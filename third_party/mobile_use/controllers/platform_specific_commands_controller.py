@@ -116,6 +116,40 @@ async def list_packages_async(ctx: ArtemisContext) -> str:
     return list_packages(ctx)
 
 
+def list_launchable_packages(ctx: ArtemisContext) -> set[str]:
+    """Packages that own a launcher activity (MAIN + LAUNCHER).
+
+    A user asking to open "an app" means one of these; system providers and
+    services (e.g. a contacts storage provider) share name segments with the
+    real app but cannot be launched. Empty set when the query is unavailable.
+    """
+    device = get_adb_device(ctx)
+    if not device:
+        return set()
+    try:
+        raw_output = str(
+            device.shell(
+                "cmd package query-activities --brief"
+                " -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
+            )
+        )
+    except Exception as e:
+        logger.debug(f"Launcher activity query failed: {e}")
+        return set()
+    packages: set[str] = set()
+    for line in raw_output.splitlines():
+        line = line.strip()
+        if "/" in line and not line.startswith(("Activity", "priority")):
+            pkg = line.split("/", 1)[0].strip()
+            if pkg and "." in pkg and " " not in pkg:
+                packages.add(pkg)
+    return packages
+
+
+async def list_launchable_packages_async(ctx: ArtemisContext) -> set[str]:
+    return list_launchable_packages(ctx)
+
+
 def get_current_foreground_package(ctx: ArtemisContext) -> str | None:
     """Get the package name of the currently focused/foreground app dynamically."""
     device = get_adb_device(ctx)

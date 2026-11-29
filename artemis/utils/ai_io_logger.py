@@ -263,6 +263,7 @@ def log_ai_input(
     turn: int | None = None,
     session_id: str | None = None,
     session_dir: Path | str | None = None,
+    prefix_note: str | None = None,
 ) -> None:
     """Logs the exact prompt payload and tools sent into the AI."""
     if not is_ai_io_debug_enabled():
@@ -294,6 +295,8 @@ def log_ai_input(
         f"{', '.join(tool_names) if tool_names else 'None'}"
     )
     msg_summary = f"{Fore.YELLOW}• Tổng số Messages gửi đi:{Style.RESET_ALL} {len(messages)}"
+    if prefix_note:
+        msg_summary += f" | {Fore.YELLOW}Prefix Cache:{Style.RESET_ALL} {prefix_note}"
 
     lines = [f"\n{header}", tools_str, msg_summary, f"{Fore.YELLOW}{'-'*80}{Style.RESET_ALL}"]
 
@@ -347,6 +350,7 @@ def log_ai_output(
     turn: int | None = None,
     session_id: str | None = None,
     session_dir: Path | str | None = None,
+    token_usage: dict[str, Any] | None = None,
 ) -> None:
     """Logs the raw response, reasoning thoughts, and tool decisions returned by the AI."""
     if not is_ai_io_debug_enabled():
@@ -406,7 +410,11 @@ def log_ai_output(
     else:
         lines.append("  (Không có tool call nào — AI chỉ trả lời bằng text)")
 
-    usage = getattr(response, "usage_metadata", None) or getattr(response, "response_metadata", {}).get("token_usage")
+    usage = (
+        getattr(response, "usage_metadata", None)
+        or (getattr(response, "response_metadata", None) or {}).get("token_usage")
+        or token_usage
+    )
     if usage:
         lines.append(f"{Fore.GREEN}• Token Usage:{Style.RESET_ALL} {usage}")
 

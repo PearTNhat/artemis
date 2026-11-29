@@ -10,6 +10,15 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.14 (Tối ưu Context Prefix Cache & Lịch sử Gọn cho Flash P0–P5 — Flash, 2026-11-29)
+- **Đo đạc KV-cache & đầu dò Ollama (`ai_io_logger.py`, `turn_log.py`, `scripts/probe_prefix_cache.py`, `agents/flash/history_context.py`):** Thêm `PrefixStabilityTracker` (đo `messages[:turn_base]` — chỉ `S + H` không tính tail) ghi `prefix_stable`, `prefix_status`, `prefix_diff_idx`, `prompt_tokens`/`completion_tokens` vào `ai_io.log` và `turns.jsonl`; cảnh báo khi vượt `num_ctx_warning`; script `scripts/probe_prefix_cache.py` hỗ trợ so `scrub` vs `frozen` trên `/api/chat`.
+- **Chế độ lịch sử cố định theo tham chiếu (`agent.flash.history.mode: "scrub" | "frozen"`, mặc định `"frozen"` cho Flash):**
+  - **P1 (`memory/transcript.py`, `agents/flash/runner.py`):** Khi bật `"frozen"`, `TranscriptLedger.stage_turn(..., history_observation=...)` chèn header gọn `# STEP n [T+mm:ss] screen: "<title>" (pkg)` (chỉ nhận text heading không bấm được ở toolbar, bỏ qua `clickable`/`ImageButton` như `Navigate up`, không có thì để trống) và giữ nguyên `AIMessage`/`ToolMessage` theo tham chiếu (bất biến 1-1); làm giàu nhãn phần tử thật trong `ToolMessage` tại Flash runner mà không đổi đầu ra actuator.
+  - **P2 (`ScreenMemoryTracker` + `visual_hints`):** Chỉ giữ thông báo nhất thời ở Tail; lưu nhớ thao tác lặp/ngõ cụt gắn với dấu vân tay màn qua `A -> B -> Back -> A`. Bổ sung tín hiệu thị giác v4 (`flash.history.visual_hints`, tự bật cùng `frozen`): bấm toạ độ không tác dụng vẽ vòng rỗng `○` + notice ở tail; XML giữ nguyên nhưng pixel đổi (che nhiễu status bar qua `mask_noise`) ghi `(pixels changed in [x1,y1,x2,y2]; element list unchanged)` vào tool result và kèm ảnh crop trước đó ở tail khi vùng đổi nhỏ (≤ `visual_hint_max_area_ratio`).
+  - **P3 (`compact_frozen_history_if_needed`):** Nén tất định 0 LLM calls nửa cũ các lượt khi vượt `budget_tokens` (tính cả 80+ lượt), giữ trích đoạn reasoning ngắn của AI, chỉ giữ chỉ dẫn người dùng thực sự (`User instruction:` / `User choice:`) và không tách cặp tool-call.
+  - **P5 (`config/agent.py`, `agents/flash/flash_runner.md`):** Tách ước lượng token System/Tools (`measure_system_and_tools_tokens`), cờ tĩnh `include_recall_tools` và cờ tuỳ chọn `situational_hints_in_tail` nhận diện hoàn toàn theo thuộc tính/hình học UI (không hardcode từ khoá theo `AGENTS.md 2.7`).
+- **Kiểm thử offline:** `tests/unit/agents/flash/test_flash_frozen_history.py` (**13/13 passed**); hồi quy `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/ tests/unit/test_config_package.py` (**997 passed, 5 skipped, 2 failed** — 2 lỗi có sẵn: `test_gemini_model_without_google_key_uses_universal_engine` và `test_final_summary_wait_caps_the_shutdown_flush`). Đo trên emulator 2026-11-29: Mục 1.16 (`frozen` 28/28 lượt `appended_only`, LLM 7–12 s/lượt không tăng; `scrub` trượt cache tại message 1 ở lượt 6 → 22,5 s). Sửa thêm khi chạy thật: L-064 (mở nhầm gói provider), L-065 (tên màn lấy gói bàn phím / nhãn nút).
+
 ### 📌 Bản 3 (Hiện tại - Đột phá: Trụ cột G & Kiến trúc App-Agnostic hoàn thiện)
 - **Trụ cột G ("AI giao việc, thiết bị tự chờ và kiểm tra"):**
   - Bổ sung bộ 3 công cụ chờ sự kiện: `wait_for_text` (chờ text xuất hiện), `wait_until_gone` (chờ spinner/dialog biến mất), `wait_for_screen_change` (so khớp XML diff trước và pixel diff 64x64 sau, che nhiễu đồng hồ/status bar).
@@ -537,12 +546,26 @@ Kết luận: autopilot giúp rõ ở luồng native lặp lại (Đồng hồ: 
 
 Giới hạn Qwen 4B quan sát được (không do autopilot): lặp gõ lại / bấm lại cùng điểm hàng chục lượt khi tắt hỏi người dùng; mở app qua ô tìm kiếm launcher thay vì `manage_app`.
 
+### 1.16. Context `frozen` vs `scrub` — emulator `Grab_API34` (720×1280, Android 14, `-gpu swiftshader_indirect`), `qwen3-vl:8b-32k` (Colab T4), workflow off, 2026-11-29
+
+| Trace | Chế độ | Tác vụ | Lượt | LLM/lượt | Cache (bộ dò S+H) | Kết quả |
+|:--|:-:|:--|:-:|:--|:--|:--|
+| `77a686fc` | frozen | Danh bạ: tạo "Lan Pham" + số | 17 (dừng tay) | 7,3–9,4 s (lượt 1: 50 s vì L-064) | 17/17 `appended_only` | thất bại: model tìm ô "Last name" không tồn tại (app chỉ có ô "Name"), không do context |
+| `930b39a3` | frozen | Đồng hồ: thêm Helsinki | 11 | 9,3–11,8 s (lượt 1: 16 s) | 11/11 `appended_only` | ✅ |
+| `0157f188` | scrub | Đồng hồ: thêm Lisbon | 2 | — | — | không so được (Lisbon có sẵn) |
+| `a04f46b4` | scrub | Đồng hồ: thêm Nairobi | 6 | lượt 2–5: 7,4–9,7 s; **lượt 6: 22,5 s** | lượt 6 `prefix_broken` tại message 1 (1/13) | ✅ |
+
+- Xác nhận giả thuyết KE_HOACH_CONTEXT_FLASH Mục 1: ở `scrub`, lượt 6 (ảnh ở độ sâu 6 bị xoá) làm trượt cache ngay sau system prompt → ~2,5× thời gian lượt. `frozen` không trượt lượt nào trên 28 lượt, thời gian lượt phẳng.
+- Mỗi ô 1 lần chạy, tác vụ ngắn (≤ 17 lượt): chưa đủ để kết luận tỷ lệ hoàn thành; chưa chạy bài cuộn dài + chọn tuỳ chọn (Mục 4 kế hoạch).
+- Probe token-level `scripts/probe_prefix_cache.py` chưa chạy: trace mới lưu step trong DB, thư mục `steps/` rỗng → script chưa đọc được.
+
 ## 2. TRẠNG THÁI TRIỂN KHAI (đến bản 3)
 
 | Hạng mục | Trạng thái | Ghi chú |
 |:--|:-:|:--|
 | **Chống lặp vô hạn Flash** (chốt vòng lặp theo nội dung màn + thao tác) | ✅ Xong | Bản 3.11; bắt 2/2 vòng lặp thật, chặn nhầm 1/57 phiên offline; chưa chạy lại trên máy (Colab hết giờ) |
 | **Chờ UI đứng yên** (thay settle cố định, Flash) | ✅ Xong | Bản 3.11; 0.7–1.8 s/thao tác trên emulator |
+| **Tối ưu Context & KV Prefix Cache cho Flash (`agent.flash.history`, P0–P5)** | ✅ Code + unit test offline xong (mặc định `"frozen"`), chờ probe Ollama/Colab | Bản 3.14 (`docs/KE_HOACH_CONTEXT_FLASH.md` v3): `history_context.py`, `probe_prefix_cache.py`, `frozen_history` trên `TranscriptLedger`, `ScreenMemoryTracker` + tín hiệu thị giác P2 v4, nén tất định 0-LLM & tách `[S]`; 13/13 unit test mới pass; hồi quy 997 pass / 2 fail có sẵn. |
 | **App workflow** (ghi luồng + autopilot phát lại có kiểm màn đích, Flash, cờ `agent.flash.workflow.mode`) | ✅ Code + unit test W0–W4 xong (mặc định off), chờ `W5` emulator | Bản 3.10 + 3.12 (`docs/KE_HOACH_APP_WORKFLOW.md` v6): 82 unit test workflow; offline W0 `0` lỗi bấm sai không phát hiện trên 33 phiên; hồi quy 1028 pass, 2 fail có sẵn. |
 | **A.** Làm mới session agy (≥ 80k **và** tăng ≥ 15k; trần cứng 120k) | ✅ Xong | Đã thấy chạy đúng trong trace cờ vua |
 | **C.** Settle theo loại action (`manage_app` 1500ms, ENTER 1000ms, còn lại 400ms) | ✅ Xong | |

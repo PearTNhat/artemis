@@ -56,6 +56,21 @@ from langchain_core.messages import (
 )
 
 from artemis.core.tool_declaration import ToolDeclaration
+from artemis.agents.flash.history_context import (
+    PrefixStabilityTracker,
+    ScreenMemoryTracker,
+    build_frozen_history_observation,
+    compact_frozen_history_if_needed,
+    compute_pixel_change_bbox,
+    crop_changed_region_bytes,
+    detect_situational_tail_hints,
+    draw_missed_tap_ring,
+    enrich_tool_outcome,
+    estimate_message_tokens,
+    extract_coordinate_tap_point,
+    extract_screen_identity,
+    measure_system_and_tools_tokens,
+)
 from artemis.agents.flash.summarizer import VisualStepSummarizer, build_focus_context
 from artemis.agents.flash.loop_guard import LoopGuard
 from artemis.agents.flash.workflow_hook import FlashWorkflowHook, WORKFLOW_AUTOPILOT_TOOL
@@ -94,7 +109,12 @@ from artemis.config import (
     StepSummarizerConfig,
     load_agent_config,
 )
-from artemis.config.agent import FlashModelImageConfig, FlashProfileConfig, FlashUserChoiceConfig
+from artemis.config.agent import (
+    FlashHistoryConfig,
+    FlashModelImageConfig,
+    FlashProfileConfig,
+    FlashUserChoiceConfig,
+)
 from artemis.config.llm import get_default_llm_config
 from artemis.utils import turn_log
 from artemis.context import ArtemisContext
@@ -334,6 +354,9 @@ class FlashRunner:
             self.max_silent_turns = getattr(cfg.flash, "max_silent_turns", 5)
             self.fast_burst = getattr(cfg.flash, "fast_burst", False)
             self.step_summarizer_cfg = cfg.flash.step_summarizer
+            self.history_cfg = getattr(cfg.flash, "history", FlashHistoryConfig())
+            self.history_mode = str(getattr(self.history_cfg, "mode", "scrub"))
+            self.history_budget_tokens = int(getattr(self.history_cfg, "budget_tokens", 8000))
             self.model_image_cfg = getattr(cfg.flash, "model_image", FlashModelImageConfig())
             self.compact_list = getattr(cfg.flash, "element_list", "full") == "compact"
             self.final_summary_wait_s = float(getattr(cfg.flash, "final_summary_wait_s", 3.0))
@@ -357,6 +380,9 @@ class FlashRunner:
             self.max_silent_turns = 5
             self.fast_burst = False
             self.step_summarizer_cfg = StepSummarizerConfig()
+            self.history_cfg = FlashHistoryConfig()
+            self.history_mode = self.history_cfg.mode
+            self.history_budget_tokens = 8000
             self.model_image_cfg = FlashModelImageConfig()
             self.compact_list = False
             self.final_summary_wait_s = 3.0
@@ -406,6 +432,13 @@ class FlashRunner:
         self.executor.task_goal = goal
         self._typed_field_history: list[dict[str, str]] = []
         self._reminded_missing_literals: bool = False
+        self._prefix_tracker = PrefixStabilityTracker()
+        self._screen_memory = ScreenMemoryTracker()
+        self._pending_history_obs: BaseMessage | None = None
+        self._pending_missed_tap: list[int] | None = None
+        self._pending_diff_crop: tuple[list[int], bytes] | None = None
+        self._turn_prefix_check = None
+        use_summarizer = self.step_summarizer_cfg.enabled and self.history_mode != "frozen"
         self.summarizer = (
             VisualStepSummarizer(
                 ctx,
@@ -417,7 +450,7 @@ class FlashRunner:
                 # the user is not kept waiting on them for long.
                 flush_timeout_s=min(self.memory_runtime_cfg.flush_timeout_s, self.final_summary_wait_s),
             )
-            if self.step_summarizer_cfg.enabled
+            if use_summarizer
             else None
         )
         # Publish the service on the composition root (ctx.step_memory) so
@@ -474,7 +507,8 @@ class FlashRunner:
         # Helper tools shared with the Pro operator: the history tools are
         # declared from the very same args schemas the LangChain tools bind
         # (same availability gates: a DataEngine session, recall config).
-        tools.extend(history_tool_declarations(self.ctx))
+        if getattr(getattr(self, "history_cfg", None), "include_recall_tools", True):
+            tools.extend(history_tool_declarations(self.ctx))
         if self._video_tools_enabled():
             from artemis.tools.video_tool import VIDEO_ANALYZER_TOOL
 
@@ -516,9 +550,10 @@ class FlashRunner:
         engine = getattr(self.ctx, "data_engine", None)
         session_start = getattr(engine, "session_start_time", None) if engine else None
         cfg = self.transcript_cfg
+        is_frozen = getattr(self, "history_mode", "scrub") == "frozen"
         ledger = TranscriptLedger(
-            step_memory=self.summarizer,
-            prune_history_xml=self.step_summarizer_cfg.prune_history_xml,
+            step_memory=None if is_frozen else self.summarizer,
+            prune_history_xml=False if is_frozen else self.step_summarizer_cfg.prune_history_xml,
             image_scrub_depth=getattr(cfg, "image_scrub_depth", 3),
             pending_grace_steps=getattr(cfg, "pending_grace_steps", 3),
             xml_scrub_depth=getattr(cfg, "xml_scrub_depth", 1),
@@ -526,8 +561,9 @@ class FlashRunner:
             context_budget_tokens=getattr(cfg, "context_budget_tokens", None),
             start_ratio=getattr(cfg, "start_ratio", None),
             session_start=session_start if isinstance(session_start, (int, float)) else None,
+            frozen_history=is_frozen,
         )
-        if engine is not None:
+        if engine is not None and not is_frozen:
             try:
                 from artemis.memory import HistoryChunkManager
 
@@ -574,6 +610,10 @@ class FlashRunner:
             goal=self.goal,
             available_tools=available_tools,
             compact_list=getattr(self, "compact_list", False),
+            history_mode=getattr(self, "history_mode", "scrub"),
+            situational_hints_in_tail=bool(
+                getattr(getattr(self, "history_cfg", None), "situational_hints_in_tail", False)
+            ),
         )
 
     # ------------------------------------------------------------------
@@ -669,6 +709,8 @@ class FlashRunner:
         if img_bytes and not self._send_image(turns, img_bytes, xml_list, bool(notices)):
             img_bytes = None
             blocks.append({"type": "text", "text": TEXT_ONLY_NOTE})
+        missed_tap_pt = getattr(self, "_pending_missed_tap", None)
+        diff_crop = getattr(self, "_pending_diff_crop", None)
         if img_bytes:
             # Only the model's copy gets SoM marks and shrinks; OCR, guards and traces keep the original.
             image_cfg = getattr(self, "model_image_cfg", None)
@@ -679,14 +721,45 @@ class FlashRunner:
                 img_bytes = draw_som_marks(img_bytes, elements, max_side=max_side, jpeg_quality=jpeg_q)
             elif max_side:
                 img_bytes = shrink_for_model(img_bytes, max_side, jpeg_q)
+            if missed_tap_pt:
+                img_bytes = draw_missed_tap_ring(img_bytes, missed_tap_pt)
             img_b64 = base64.b64encode(img_bytes).decode("utf-8")
             blocks.append({"type": "text", "text": "--- Current Screenshot ---"})
             blocks.append(self._image_block(img_b64))
         if xml_list:
             blocks.append({"type": "text", "text": f"{PRO_UI_LIST_MARKER}\n{xml_list}"})
         ephemeral: list[int] = []
+        if diff_crop and isinstance(diff_crop, tuple) and len(diff_crop) == 2:
+            crop_bbox, crop_bytes = diff_crop
+            ephemeral.append(len(blocks))
+            blocks.append(
+                {"type": "text", "text": f"--- Previous Screenshot Crop {crop_bbox} (before action) ---"}
+            )
+            ephemeral.append(len(blocks))
+            blocks.append(self._image_block(base64.b64encode(crop_bytes).decode("utf-8")))
         # (text, ephemeral) in tail order.
         per_turn: list[tuple[str, bool]] = [(text, True) for text in (notices or [])]
+        if missed_tap_pt:
+            per_turn.append(
+                (f"Marked ○ at {missed_tap_pt} = where your last tap landed (no effect)", True)
+            )
+        ctx = getattr(self, "ctx", None)
+        raw_obs = getattr(ctx, "last_raw_observation", None) if ctx is not None else None
+        screen_mem = getattr(self, "_screen_memory", None)
+        if screen_mem is not None:
+            ex = getattr(self, "executor", None)
+            screen_mem.sync_from_executor_ineffective_taps(
+                getattr(ex, "_ineffective_taps", None),
+                raw_obs=raw_obs,
+                elements=elements,
+                current_sig=getattr(ex, "_last_elements_signature", None),
+            )
+            mem_notice = screen_mem.format_tail_notice(raw_obs, elements)
+            if mem_notice:
+                per_turn.append((mem_notice, True))
+        if getattr(getattr(self, "history_cfg", None), "situational_hints_in_tail", False):
+            for hint in detect_situational_tail_hints(elements, xml_list):
+                per_turn.append((hint, True))
         if injected:
             # The wrapper is per-turn; the verbatim body right after it is a
             # regular block that stays until the turn is chunked.
@@ -703,6 +776,23 @@ class FlashRunner:
         tail = HumanMessage(content=blocks)
         if ephemeral:
             mark_ephemeral(tail, ephemeral)
+        if getattr(self, "history_mode", "scrub") == "frozen":
+            screen_title, pkg_name = extract_screen_identity(raw_obs, elements)
+            extra_hist: list[str] = []
+            if injected and getattr(injected, "body", None):
+                extra_hist.append(injected.body)
+            for n_txt in notices or []:
+                if "autopilot" in str(n_txt).casefold():
+                    extra_hist.append(str(n_txt))
+            self._pending_history_obs = build_frozen_history_observation(
+                turns,
+                ledger.elapsed_label(),
+                screen_title,
+                pkg_name,
+                extra_lines=extra_hist or None,
+            )
+        else:
+            self._pending_history_obs = None
         return tail
 
     def _send_image(self, turn: int, img_bytes: bytes, xml_list: str | None, has_notices: bool) -> bool:
@@ -1226,6 +1316,14 @@ class FlashRunner:
             loop_guard = None  # the autopilot only moves forward on its own
         loop_pre = getattr(self.ctx, "last_raw_observation", None) if loop_guard is not None else None
         pre_raw_obs = getattr(self.ctx, "last_raw_observation", None)
+        raw_pre_idx = (
+            index_elements
+            if isinstance(index_elements, list)
+            else getattr(state, "indexed_elements", None)
+        )
+        pre_elements_snapshot = list(raw_pre_idx) if isinstance(raw_pre_idx, list) else []
+        pre_screen = extract_screen_identity(pre_raw_obs, pre_elements_snapshot)
+        shot_before_action = pre_screenshot_bytes
         try:
             exec_result = await self.executor.execute(
                 name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
@@ -1360,11 +1458,112 @@ class FlashRunner:
             # next observation tail, never a tool-message image. The image
             # carrier follows the model's provider (tool_result_messages).
             raw_blocks = exec_result.raw_result if name not in action_names else None
+            if name == "get_step_screenshot" and isinstance(raw_blocks, list):
+                raw_blocks = [
+                    (
+                        {**b, "text": b["text"].replace("--- Current Screenshot ---", "--- Historical Step Screenshot ---")}
+                        if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)
+                        else b
+                    )
+                    for b in raw_blocks
+                ]
             content = (
                 raw_blocks
                 if isinstance(raw_blocks, list) and raw_blocks
                 else exec_result.text_summary or f"Action '{name}' dispatched."
             )
+            post_raw_obs = getattr(self.ctx, "last_raw_observation", None)
+            raw_post_idx = getattr(state, "indexed_elements", None)
+            post_elements_snapshot = list(raw_post_idx) if isinstance(raw_post_idx, list) else None
+            meta = getattr(exec_result, "metadata", None) or {}
+            if name in action_names and isinstance(content, str):
+                post_screen = extract_screen_identity(post_raw_obs, post_elements_snapshot)
+                content = enrich_tool_outcome(
+                    name,
+                    args,
+                    content,
+                    target_semantics=meta.get("target_semantics"),
+                    elements_before=pre_elements_snapshot,
+                    elements_after=post_elements_snapshot,
+                    pre_screen=pre_screen,
+                    post_screen=post_screen,
+                    status=exec_result.status,
+                )
+            visual_hints_on = bool(
+                getattr(getattr(self, "history_cfg", None), "visual_hints_enabled", False)
+            )
+            no_effect_flag = bool(
+                meta.get("no_effect") or "(no visible change)" in (exec_result.text_summary or "")
+            )
+            if visual_hints_on and name in action_names:
+                coord_pt = extract_coordinate_tap_point(name, args) if no_effect_flag else None
+                if coord_pt is not None:
+                    self._pending_missed_tap = coord_pt
+                else:
+                    self._pending_missed_tap = None
+                self._pending_diff_crop = None
+                if (
+                    exec_result.status == "success"
+                    and isinstance(content, str)
+                    and shot_before_action
+                    and post_img_bytes
+                    and pre_elements_snapshot
+                    and post_elements_snapshot
+                ):
+                    def _el_key(el_list):
+                        return [
+                            (
+                                str(e.get("text") or ""),
+                                str(e.get("content-desc") or ""),
+                                tuple(e.get("bounds") or ()) if isinstance(e.get("bounds"), (list, tuple)) else str(e.get("bounds") or ""),
+                                e.get("checked"),
+                                e.get("selected"),
+                                e.get("enabled"),
+                            )
+                            for e in el_list
+                            if isinstance(e, dict)
+                        ]
+
+                    xml_unchanged = _el_key(pre_elements_snapshot) == _el_key(post_elements_snapshot)
+                    if xml_unchanged and pre_screen == post_screen:
+                        diff_res = compute_pixel_change_bbox(
+                            shot_before_action, post_img_bytes, post_elements_snapshot
+                        )
+                        if diff_res is not None:
+                            bbox_norm, area_ratio = diff_res
+                            content = f"{content} (pixels changed in {bbox_norm}; element list unchanged)"
+                            max_area = float(
+                                getattr(
+                                    getattr(self, "history_cfg", None),
+                                    "visual_hint_max_area_ratio",
+                                    0.15,
+                                )
+                            )
+                            if area_ratio <= max_area:
+                                img_cfg = getattr(self, "model_image_cfg", None)
+                                m_side = int(getattr(img_cfg, "max_side", 0) or 0) if img_cfg is not None else 0
+                                m_qual = int(getattr(img_cfg, "jpeg_quality", 80) or 80) if img_cfg is not None else 80
+                                crop_bytes = crop_changed_region_bytes(
+                                    shot_before_action,
+                                    bbox_norm,
+                                    max_side=m_side,
+                                    jpeg_quality=m_qual,
+                                )
+                                if crop_bytes:
+                                    self._pending_diff_crop = (bbox_norm, crop_bytes)
+            screen_mem = getattr(self, "_screen_memory", None)
+            if screen_mem is not None and name in action_names:
+                screen_mem.note_action_outcome(
+                    name,
+                    args,
+                    pre_raw=pre_raw_obs,
+                    post_raw=post_raw_obs,
+                    pre_elements=pre_elements_snapshot,
+                    post_elements=post_elements_snapshot,
+                    target_semantics=meta.get("target_semantics"),
+                    no_effect=bool(meta.get("no_effect") or "(no visible change)" in (exec_result.text_summary or "")),
+                    ineffective_tap=bool(meta.get("ineffective_tap")),
+                )
             messages.extend(
                 tool_result_messages(
                     tc_id, content, name=name, status=exec_result.status, llm=self._llm
@@ -2356,6 +2555,12 @@ class FlashRunner:
             "media_resolution": getattr(self, "media_resolution", None),
             "actions": [],
         }
+        pcheck = getattr(self, "_turn_prefix_check", None)
+        if pcheck is not None:
+            self._turn_rec["prefix_stable_msgs"] = pcheck.ratio_label
+            self._turn_rec["prefix_status"] = pcheck.status
+            if pcheck.first_diff_idx is not None:
+                self._turn_rec["prefix_first_diff_idx"] = pcheck.first_diff_idx
 
     def _write_turn_record(self, timing: dict, total_s: float, action_s: float, observe_s: float) -> None:
         """Closes and appends this turn's record."""
@@ -3030,6 +3235,20 @@ class FlashRunner:
             extra_step_keys=turn.step_keys[1:],
         )
 
+    def _stage_committed_turn(
+        self,
+        ledger: TranscriptLedger,
+        messages: list[BaseMessage],
+        turn_base: int,
+    ) -> None:
+        """Stages the finished turn, swapping tail observation when in frozen mode."""
+        history_obs = getattr(self, "_pending_history_obs", None)
+        self._pending_history_obs = None
+        if getattr(self, "history_mode", "scrub") == "frozen" and history_obs is not None:
+            ledger.stage_turn(messages[turn_base:], history_observation=history_obs)
+        else:
+            ledger.stage_turn(messages[turn_base:])
+
     @trace(type="agent", name="FlashRunner")
     async def run(self, state: State) -> dict:
         limit = self.turn_limit
@@ -3102,6 +3321,11 @@ class FlashRunner:
             # Commit the previous turn: its step ids and outcomes exist now.
             self._commit_turn(ledger, previous_turn)
             previous_turn = None
+            if getattr(self, "history_mode", "scrub") == "frozen":
+                if compact_frozen_history_if_needed(
+                    ledger, budget_tokens=getattr(self, "history_budget_tokens", 8000)
+                ):
+                    logger.info("Frozen history compacted oldest turns under token budget.")
 
             # App workflow autopilot: replay recorded, verifiable steps before
             # asking the model; the next tail carries the hand-over notice.
@@ -3156,8 +3380,37 @@ class FlashRunner:
                 pending_notices = []
 
                 # S + F + A + tail: chunk compression and the scrub edge advance here.
-                messages = ledger.render([tail])
-                turn_base = len(messages) - 1
+                tail_msgs = [tail]
+                messages = ledger.render(tail_msgs)
+                turn_base = len(messages) - len(tail_msgs)
+
+                if getattr(self, "_prefix_tracker", None) is None:
+                    self._prefix_tracker = PrefixStabilityTracker()
+                # Check S + H only (up to turn_base) so ephemeral tail changes never
+                # register as a false prefix_broken under frozen history mode.
+                pcheck = self._prefix_tracker.check(messages[:turn_base])
+                self._turn_prefix_check = pcheck
+                prefix_note = f"{pcheck.ratio_label} ({pcheck.status})"
+                if pcheck.first_diff_idx is not None:
+                    prefix_note += f" diff@{pcheck.first_diff_idx}({pcheck.first_diff_role})"
+                if turns == 1:
+                    sys_text = getattr(messages[0], "content", "") if messages else ""
+                    s_stats = measure_system_and_tools_tokens(str(sys_text), current_tools)
+                    logger.info(
+                        f"Flash static prefix [S]: ~{s_stats['static_prefix_tokens_est']} tokens "
+                        f"(system ~{s_stats['system_tokens_est']}, tools[{s_stats['tools_count']}] "
+                        f"~{s_stats['tools_tokens_est']})"
+                    )
+                else:
+                    logger.info(f"Prefix stability Turn {turns}: {prefix_note}")
+                num_ctx_warn = int(getattr(getattr(self, "history_cfg", None), "num_ctx_warning", 0) or 0)
+                if num_ctx_warn > 0:
+                    est_tok = estimate_message_tokens(messages)
+                    if est_tok >= int(num_ctx_warn * 0.85):
+                        logger.warning(
+                            f"Estimated prompt tokens (~{est_tok}) approaching num_ctx={num_ctx_warn}; "
+                            "eviction may slide KV cache."
+                        )
 
                 # Log Android Output & AI Input if ARTEMIS_DEBUG_AI_IO is enabled
                 session_id = getattr(getattr(self.ctx, "data_engine", None), "current_session_id", None)
@@ -3178,6 +3431,7 @@ class FlashRunner:
                     turn=turns,
                     session_id=str(session_id) if session_id else None,
                     session_dir=session_dir,
+                    prefix_note=prefix_note,
                 )
 
                 llm_started = time.monotonic()
@@ -3214,6 +3468,8 @@ class FlashRunner:
                     # closed, another screen). Observe it again and re-ask
                     # instead of acting on the pre-pause screenshot.
                     logger.info("Resumed after LLM pause; re-observing the device.")
+                    self._pending_missed_tap = None
+                    self._pending_diff_crop = None
                     (
                         current_pre_screenshot_bytes,
                         current_xml_list,
@@ -3245,6 +3501,13 @@ class FlashRunner:
 
             messages.append(response)
 
+            # Extract thought and tool calls
+            raw_text = self._extract_response_text(response)
+            native_text = self._extract_response_thinking(response)
+
+            # Extract token usage metadata from response
+            step_token_usage, measured = self._resolve_token_usage(response, messages, raw_text)
+
             # Log AI Output if ARTEMIS_DEBUG_AI_IO is enabled
             session_id = getattr(getattr(self.ctx, "data_engine", None), "current_session_id", None)
             session_dir = getattr(getattr(self.ctx, "data_engine", None), "base_dir", None)
@@ -3254,14 +3517,8 @@ class FlashRunner:
                 turn=turns,
                 session_id=str(session_id) if session_id else None,
                 session_dir=session_dir,
+                token_usage=step_token_usage,
             )
-
-            # Extract thought and tool calls
-            raw_text = self._extract_response_text(response)
-            native_text = self._extract_response_thinking(response)
-
-            # Extract token usage metadata from response
-            step_token_usage, measured = self._resolve_token_usage(response, messages, raw_text)
             # The ledger's compaction thresholds read the runner's own prompt
             # size, never the session-wide meter (which any agent overwrites).
             # The prompt as sent (``messages`` minus the just-appended reply)
@@ -3314,7 +3571,9 @@ class FlashRunner:
                 silent_carry["turns"] += 1
                 silent_carry["resumes"] += resumes
                 pending_notices.append(_NO_TOOL_CALL_NOTICE)
-                ledger.stage_turn(messages[turn_base:])
+                self._pending_missed_tap = None
+                self._pending_diff_crop = None
+                self._stage_committed_turn(ledger, messages, turn_base)
                 previous_turn = _TurnRecord()
                 counted_turns += 1
                 continue
@@ -3330,7 +3589,9 @@ class FlashRunner:
                 silent_carry = {"llm_s": 0.0, "prep_s": 0.0, "turns": 0, "resumes": 0}
 
             silent_turns = 0
-            # Process tool calls
+            # Process tool calls (clear prior turn's visual hints before executing new actions)
+            self._pending_missed_tap = None
+            self._pending_diff_crop = None
             turn = _TurnRecord()
             self._turn_ended_by_user_choice = False
             before_turn_bytes = current_pre_screenshot_bytes
@@ -3365,7 +3626,7 @@ class FlashRunner:
                         pending_notices=pending_notices,
                     )
                     self._add_comparable_items_hint(state, pending_notices)
-            ledger.stage_turn(messages[turn_base:])
+            self._stage_committed_turn(ledger, messages, turn_base)
             previous_turn = turn
             self._log_turn_timing(turns, time.monotonic() - turn_started)
             if final_report_from_calls is not None:

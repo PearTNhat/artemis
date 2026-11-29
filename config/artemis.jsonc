@@ -177,6 +177,12 @@
         "ask_when_stuck": true,      // default for the user's "ask when stuck" switch
         "stuck_after_no_progress_turns": 2,
         "max_options": 8
+      },
+      // 🔒 Cache-friendly history mode ('scrub' | 'frozen'): 'frozen' freezes each committed turn immediately without rewriting S+H
+      "history": {
+        "mode": "frozen",
+        "budget_tokens": 8000,
+        "include_recall_tools": true
       }
     },
     // ==========================================================================

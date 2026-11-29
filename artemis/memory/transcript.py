@@ -272,6 +272,7 @@ class TranscriptLedger:
         start_ratio: float | None = None,
         clock: Callable[[], float] | None = None,
         session_start: float | None = None,
+        frozen_history: bool = False,
     ):
         # ``session_start`` is an epoch-seconds origin (the DataEngine's
         # ``session_start_time``); with it the ledger reads the wall clock so
@@ -289,6 +290,7 @@ class TranscriptLedger:
         self._active: list[BaseMessage] = []
         self._staged: list[BaseMessage] | None = None
         self._turn_count = 0
+        self._frozen_history = bool(frozen_history)
 
         # L2/L3 chunk compression. ``_turns`` records each committed
         # turn's message span in ``_active``; a compression event advances
@@ -603,11 +605,21 @@ class TranscriptLedger:
     def active_messages(self) -> tuple[BaseMessage, ...]:
         return tuple(self._active)
 
-    def stage_turn(self, messages: list[BaseMessage]) -> None:
+    def stage_turn(
+        self,
+        messages: list[BaseMessage],
+        *,
+        history_observation: BaseMessage | list[BaseMessage] | None = None,
+    ) -> None:
         """Hold a finished turn's messages until the next build commits them.
 
         Committing is deferred because the turn's DataEngine step id and its
         validator result only exist after the operator returns.
+
+        When ``history_observation`` is given (Flash ``frozen`` mode), the
+        leading observation tail slice (every message before the first
+        ``AIMessage``) is replaced with ``history_observation`` while keeping
+        ``AIMessage`` and ``ToolMessage`` instances untouched by reference.
         """
         if self._staged is not None:
             logger.warning(
@@ -615,7 +627,26 @@ class TranscriptLedger:
                 " committing it without step metadata."
             )
             self.commit_staged()
-        self._staged = [m for m in messages if isinstance(m, BaseMessage)]
+        clean = [m for m in messages if isinstance(m, BaseMessage)]
+        if history_observation is not None:
+            repl = (
+                [history_observation]
+                if isinstance(history_observation, BaseMessage)
+                else [m for m in history_observation if isinstance(m, BaseMessage)]
+            )
+            first_ai = next(
+                (i for i, m in enumerate(clean) if isinstance(m, AIMessage)),
+                None,
+            )
+            if first_ai is not None:
+                clean = [*repl, *clean[first_ai:]]
+            elif clean and isinstance(clean[0], HumanMessage):
+                non_human = next(
+                    (i for i, m in enumerate(clean) if not isinstance(m, HumanMessage)),
+                    len(clean),
+                )
+                clean = [*repl, *clean[non_human:]]
+        self._staged = clean
 
     def commit_staged(
         self,
@@ -769,6 +800,15 @@ class TranscriptLedger:
     # Rendering
     # ------------------------------------------------------------------
 
+    def rendered_history_messages(self) -> list[BaseMessage]:
+        """Returns the immutable ``S + F + A`` prefix without any tail messages."""
+        return [
+            *self._static,
+            *self._restored,
+            *self._frozen_blocks,
+            *self._active[self._active_start :],
+        ]
+
     def render(self, tail: list[BaseMessage]) -> list[BaseMessage]:
         """Advance compression and return ``S + F + A + tail``.
 
@@ -783,7 +823,8 @@ class TranscriptLedger:
         appending to it (the operator's in-turn tool loop) never mutates the
         ledger regions.
         """
-        self._compressor.compress(self._active, image_scrub_depth=self.effective_image_scrub_depth)
+        if not self._frozen_history:
+            self._compressor.compress(self._active, image_scrub_depth=self.effective_image_scrub_depth)
         if self._chunker is not None:
             try:
                 self._chunker.on_render(self)

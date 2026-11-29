@@ -41,6 +41,7 @@ from artemis.agents.operator.prompts import (
     render_user_instruction,
 )
 from artemis.agents.validator.tool_declarations import ToolExecutionResult
+from artemis.config.agent import FlashHistoryConfig, FlashProfileConfig
 from artemis.context import ArtemisContext
 from artemis.graph.state import State
 from artemis.memory.transcript import (
@@ -415,6 +416,8 @@ async def test_run_builds_prompt_from_ledger_with_session_offsets(mock_context):
     action's outcome — no execution-result message repeats them) and a fresh
     observation tail carrying the last action's post screenshot — the Pro
     transcript shape, with no cap."""
+    mock_context.agent_config = Mock()
+    mock_context.agent_config.flash = FlashProfileConfig(history=FlashHistoryConfig(mode="scrub"))
     responses = [
         AIMessage(
             content="I will tap then wait.",

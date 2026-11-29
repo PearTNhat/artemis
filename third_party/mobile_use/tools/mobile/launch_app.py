@@ -21,6 +21,7 @@
 from artemis.context import ArtemisContext
 from third_party.mobile_use.agents.hopper.hopper import HopperOutput, hopper
 from third_party.mobile_use.controllers.platform_specific_commands_controller import (
+    list_launchable_packages_async,
     list_packages_async,
 )
 from third_party.mobile_use.utils.logger import get_logger
@@ -81,10 +82,22 @@ async def find_package(ctx: ArtemisContext, app_name: str, use_fallback: bool = 
                 package_cache[app_name] = app_name
             return app_name
 
-        # Fast path: the name matches exactly one installed package (no LLM call,
-        # so a slow or overloaded model never delays a launch). Ambiguous or
+        # Only packages with a launcher activity can be opened as an app: a
+        # system provider or service sharing a name segment with the real app
+        # (``...providers.contacts`` vs ``...android.contacts``) is never a
+        # valid answer. Fall back to every package when the query fails.
+        try:
+            launchable = await list_launchable_packages_async(ctx=ctx)
+        except Exception:  # pylint: disable=broad-exception-caught
+            launchable = set()
+        launchable &= package_set
+        candidates = launchable or package_set
+
+        # Fast path: the name matches exactly one launchable package (no LLM
+        # call, so a slow or overloaded model never delays a launch, and the
+        # model's prompt cache is not evicted by a side call). Ambiguous or
         # unmatched names still go to Hopper.
-        direct = match_package_by_name(app_name, package_set)
+        direct = match_package_by_name(app_name, candidates)
         if direct:
             logger.info(f"Matched app '{app_name}' to package '{direct}' without the LLM")
             if isinstance(package_cache, dict):
@@ -94,7 +107,7 @@ async def find_package(ctx: ArtemisContext, app_name: str, use_fallback: bool = 
         hopper_output: HopperOutput = await hopper(
             ctx=ctx,
             request=(f"I'm looking for the package name of the following app: '{app_name}'"),
-            data=all_packages,
+            data="\n".join(sorted(candidates)),
             use_fallback=use_fallback,
         )
         if not hopper_output.found or not hopper_output.output:

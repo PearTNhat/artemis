@@ -688,3 +688,36 @@ và test điền sau.
 - Việc cần làm (runner, mọi phiên): lần báo completed thứ 2 mà giá trị vẫn thiếu → nhận báo cáo nhưng kết thúc phiên với
   trạng thái trung thực (vd `failed` kèm lý do "requested value '0917400174' never entered / not on screen"); recorder không
   ghi; UI hiển thị lý do. Không nhắc lần 3 (tránh vòng lặp). Test: 2 lần báo thiếu → status failed + lý do. CHƯA CÓ TEST.
+
+### [L-064] `manage_app("Contacts")` mở nhầm gói provider không có màn hình → lượt đầu 112 s — ĐÃ SỬA (29/11, Claude)
+- Triệu chứng (emulator, 8B, 77a686fc lượt 1): "Failed to launch com.android.providers.contacts after 3 attempts", 59 s
+  thực thi + 50 s LLM; model phải tự mở app qua ô tìm kiếm launcher.
+- Nguyên nhân gốc: `find_package` so tên app với **mọi** gói đã cài (`pm list packages`). "contacts" khớp 2 gói
+  (`com.android.providers.contacts`, `com.google.android.contacts`) → khớp nhanh bỏ qua → gọi LLM phụ Hopper, Hopper chọn
+  gói provider (không có activity LAUNCHER). Lời gọi Hopper còn dùng chung instance Ollama với lượt chính.
+- Cách sửa: `list_launchable_packages` (`cmd package query-activities -a MAIN -c LAUNCHER`) → chỉ so và chỉ đưa cho
+  Hopper các gói mở được; truy vấn lỗi thì quay về toàn bộ gói. Tổng quát cho mọi app (gói provider/service trùng tên).
+- Kiểm chứng: 2 lần mở "Clock" sau sửa mở đúng `com.google.android.deskclock` ngay lượt 1, không gọi Hopper.
+  Test: `test_find_package_prefers_launchable_over_provider`, `test_find_package_falls_back_to_all_packages_when_launcher_query_fails`
+  (`tests/unit/mcp/test_launch_package_match.py`).
+
+### [L-065] Lịch sử `frozen` ghi tên màn sai: gói bàn phím, nhãn nút "Save", bỏ mất tiêu đề sát status bar — ĐÃ SỬA (29/11, Claude)
+- Triệu chứng (77a686fc): `# STEP 7 … screen: "Save" (com.google.android.inputmethod.latin)` trên màn tạo liên hệ khi
+  bàn phím mở; tiêu đề thật "Create contact" (top=43/1000) không được chọn.
+- Nguyên nhân gốc: `extract_screen_identity` lấy gói của phần tử đầu tiên không phải systemui (có thể là IME); chỉ loại
+  node `clickable` chứ không loại chữ nằm **trong** một control bấm được; ngưỡng `top <= 45` cắt tiêu đề trên màn thấp.
+- Cách sửa: chuẩn hoá bằng `workflow.fingerprint.normalize` + `foreground_package` (gói chiếm diện tích lớn nhất → app,
+  không phải bàn phím); chỉ nhận chữ của gói đó, không nằm trong vùng control bấm được; ngưỡng trên `top < 20` (status bar
+  đã loại theo gói systemui).
+- Kiểm chứng: lần Đồng hồ 930b39a3 ghi "Create contact" / "World Clock" đúng gói. Test:
+  `test_screen_identity_ignores_keyboard_package_and_button_labels`, `test_screen_identity_keeps_toolbar_title_right_below_status_bar`
+  (`tests/unit/agents/flash/test_flash_frozen_history.py`).
+
+
+### [L-066] Gợi ý "pixels changed" gắn vào cú bấm lỗi và bắt cả con trỏ nhấp nháy — ĐÃ SỬA (30/11, Claude)
+- Triệu chứng (77a686fc lượt 16): `Error during click: Invalid target index 13 … (pixels changed in [176, 468, 184, 509];
+  element list unchanged)` + ảnh crop gửi kèm ở tail. Cú bấm không chạy; vùng 8×41 là con trỏ trong ô đang nhập.
+- Nguyên nhân gốc: (1) runner tính tín hiệu thị giác cả khi `exec_result.status != "success"`; (2) `mask_noise` chỉ che con
+  trỏ khi phần tử có `focused` + bounds đúng dạng, danh sách đã index không có → con trỏ lọt qua.
+- Cách sửa: chỉ tính khi thao tác thành công; `compute_pixel_change_bbox` bỏ vùng có cạnh < 15/1000 (con trỏ, gạch chân),
+  tổng quát cho mọi app. Test: `test_pixel_change_ignores_blinking_caret_but_keeps_control_change`.

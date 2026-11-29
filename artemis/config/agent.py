@@ -930,8 +930,80 @@ class FlashWorkflowConfig(BaseModel):
     model_config = {"extra": "allow"}
 
 
+class FlashHistoryConfig(BaseModel):
+    """Cache-friendly history construction and budget settings for Flash (KE_HOACH_CONTEXT_FLASH)."""
+
+    mode: Literal["scrub", "frozen"] = Field(
+        default="frozen",
+        description=(
+            "'scrub': keep recent screenshots/observations in the active window and"
+            " rewrite older ones via ScrubEdgeCompressor. 'frozen' (default): commit each"
+            " turn immediately in final compact form (screen title + real element"
+            " labels + outcomes) so S+H is append-only and never mutated."
+        ),
+    )
+    budget_tokens: int = Field(
+        default=8000,
+        ge=1000,
+        description=(
+            "Estimated token budget for frozen history H before oldest half of"
+            " committed turns is deterministically compacted into one-line ledgers."
+        ),
+    )
+    include_recall_tools: bool = Field(
+        default=True,
+        description=(
+            "Whether search_history/replay_steps/get_step_screenshot are bound"
+            " from Turn 1 (fixed for the whole session)."
+        ),
+    )
+    situational_hints_in_tail: bool = Field(
+        default=False,
+        description=(
+            "Move situational guidance (ads, messaging) out of the static system"
+            " prompt and inject into the observation tail only when matched."
+        ),
+    )
+    num_ctx_warning: int = Field(
+        default=32768,
+        ge=0,
+        description=(
+            "Warn when estimated prompt tokens reach 85% of num_ctx (0 disables)."
+        ),
+    )
+    visual_hints: bool | None = Field(
+        default=None,
+        description=(
+            "P2 tail-only visual compensation hints when discarding old images"
+            " (missed coordinate tap ring, changed-pixel bbox when XML unchanged,"
+            " and pre-action crop). None enables automatically in 'frozen' mode."
+        ),
+    )
+    visual_hint_max_area_ratio: float = Field(
+        default=0.15,
+        gt=0.0,
+        le=1.0,
+        description=(
+            "Maximum normalized changed-pixel bounding-box area fraction for"
+            " attaching a pre-action crop on the next tail when XML is unchanged."
+        ),
+    )
+    model_config = {"extra": "allow"}
+
+    @property
+    def visual_hints_enabled(self) -> bool:
+        if self.visual_hints is not None:
+            return bool(self.visual_hints)
+        return self.mode == "frozen"
+
+
 class FlashProfileConfig(BaseModel):
     """Configuration options specific to the ⚡ Flash execution profile (FlashRunner/ReactiveRunner)."""
+
+    history: FlashHistoryConfig = Field(
+        default_factory=FlashHistoryConfig,
+        description="History construction mode ('scrub' | 'frozen') and budget for Flash.",
+    )
 
     model_image: FlashModelImageConfig = Field(
         default_factory=FlashModelImageConfig,
