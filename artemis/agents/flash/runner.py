@@ -139,7 +139,7 @@ from artemis.graph.state import State
 from artemis.llm.structured import ParseFailure, parse_structured
 from artemis.mcp.action_executor import McpActionExecutor
 from artemis.mcp.action_types import is_device_offline_result
-from artemis.mcp.screen_effect import NO_EFFECT_MARKER
+from artemis.mcp.screen_effect import NO_EFFECT_MARKER, action_had_no_effect
 from artemis.mcp.observation import observe
 from artemis.memory.transcript import PRO_UI_LIST_MARKER, TranscriptLedger, mark_ephemeral
 from artemis.llm.reliability import FailureCategory, LLMPermanentError
@@ -347,19 +347,7 @@ def _jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b) if (a or b) else 1.0
 
 
-def _action_had_no_effect(summary_text: str | None, meta: dict | None) -> bool:
-    """Whether an executed action left the screen unchanged.
-
-    Every executor wording counts: the ``[NO_EFFECT]`` marker, the tap suffix
-    ``(no visible change)`` and the swipe sentence ``No visible change after
-    swiping …`` (edge / no scrollable container), plus the metadata flag.
-    """
-    text = str(summary_text or "")
-    return (
-        NO_EFFECT_MARKER in text
-        or "no visible change" in text.casefold()
-        or bool((meta or {}).get("no_effect"))
-    )
+_action_had_no_effect = action_had_no_effect
 
 
 def _pixels_changed(before: bytes, after: bytes) -> bool:
@@ -2862,6 +2850,20 @@ class FlashRunner:
         own = _fold(_label(target_el))
         aimed = _fold(desc)
         if own and own in aimed:
+            return None
+        # A filled input's text is its value, not its name: its hint / nearby
+        # label names it (run 14f76ca1 refused "Phone number field" on a field
+        # holding "0912000333"). Any of the element's names matching passes.
+        names = [
+            _fold(" ".join(str(target_el.get(k) or "").split()))
+            for k in ("text", "content_desc", "hint", "nearby_label", "resource_id")
+        ]
+        name_words = set()
+        for nm in names:
+            if len(nm) >= 2 and nm in aimed:
+                return None
+            name_words |= set(re.findall(r"[^\W_]{3,}", nm))
+        if name_words & set(re.findall(r"[^\W_]{3,}", aimed)):
             return None
         if len(own) < 2:
             return self._unseen_target_tap(desc, target, target_el, listed, state, aimed, own, _label)

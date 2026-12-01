@@ -33,6 +33,7 @@ import uuid
 from langchain_core.messages import HumanMessage
 
 from artemis.core.tool_declaration import ToolDeclaration
+from artemis.mcp.screen_effect import action_had_no_effect
 from artemis.workflow.autopilot import REVISIT_NOTICE, Autopilot
 from artemis.workflow.fingerprint import ScreenFingerprint, app_fingerprint, normalize
 from artemis.workflow.playbook import build_playbook, next_playbook_step
@@ -331,8 +332,8 @@ class FlashWorkflowHook:
         if post is not None and getattr(post, "seq", None) == pre_seq:
             post = None
         meta = getattr(exec_result, "metadata", None) or {}
-        summary = str(getattr(exec_result, "text_summary", "") or "")
-        no_effect = bool(meta.get("no_effect")) or "(no visible change)" in summary
+        summary = getattr(exec_result, "text_summary", None)
+        no_effect = action_had_no_effect(summary, meta)
         after_choice = self._choice_pending and name in ("click", "tap", "long_press", "input_text")
         if after_choice:
             self._choice_pending = False

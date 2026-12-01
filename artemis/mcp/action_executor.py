@@ -668,14 +668,38 @@ class McpActionExecutor:
         ]
         return hashlib.md5("|".join(parts).encode("utf-8")).hexdigest()
 
+    _FORM_NAV_OR_CONFIRM_KEYS = frozenset({"ENTER", "66", "TAB", "61", "DPAD_DOWN", "20"})
+
+    @staticmethod
+    def _normalized_press_key(args: dict[str, Any] | None) -> str:
+        raw = str((args or {}).get("key") or (args or {}).get("keycode") or "").strip().upper()
+        return raw.removeprefix("KEYCODE_")
+
+    @classmethod
+    def _unchanged_feedback_suffix(cls, raw_name: str, args: dict[str, Any] | None, obs: Any) -> str:
+        """Returns the unchanged-screen suffix, with a two-way form/search hint when
+        a navigation/confirm key has no visible effect while the keyboard is open."""
+        if (
+            raw_name == "press_key"
+            and cls._normalized_press_key(args) in cls._FORM_NAV_OR_CONFIRM_KEYS
+            and getattr(obs, "hierarchy_ok", False)
+            and any(isinstance(el, dict) and el.get("is_keyboard") for el in (getattr(obs, "elements", None) or ()))
+        ):
+            return (
+                " (no visible change; key had no effect here — if waiting for search"
+                " results, wait briefly; if moving to another field on a form, close the"
+                " keyboard (press_key BACK or its close key) and scroll instead of"
+                " repeating this key)"
+            )
+        return " (no visible change)"
+
     def _determine_settle_ms(
         self, raw_name: str, args: dict[str, Any], target_semantics: dict[str, Any]
     ) -> int:
         if raw_name == "manage_app":
             return 1500
         if raw_name == "press_key":
-            key = str(args.get("key") or args.get("keycode") or "").upper()
-            if key in ("ENTER", "66", "SEARCH", "84"):
+            if self._normalized_press_key(args) in ("ENTER", "66", "SEARCH", "84"):
                 return 1000
         if raw_name in ("click", "long_press") and "edittext" in str(
             (target_semantics or {}).get("target_class") or ""
@@ -1184,7 +1208,7 @@ class McpActionExecutor:
                                     + ")"
                                 )
                             else:
-                                message += " (no visible change)"
+                                message += self._unchanged_feedback_suffix(raw_name, args, obs)
 
                         self._last_elements_signature = curr_sig
                         if curr_hash:

@@ -187,6 +187,21 @@ async def _capture_frame(capture: Capture) -> Frame | None:
 NO_EFFECT_MARKER = "[NO_EFFECT]"
 
 
+def action_had_no_effect(summary_text: str | None, meta: dict | None) -> bool:
+    """Whether an executed action left the screen unchanged.
+
+    Matches the ``[NO_EFFECT]`` marker, ``(no visible change...)`` suffixes
+    (including suffixed hints), swipe ``no visible change after swiping...``
+    messages, and explicit ``no_effect`` metadata.
+    """
+    text = str(summary_text or "")
+    return (
+        NO_EFFECT_MARKER in text
+        or "no visible change" in text.casefold()
+        or bool((meta or {}).get("no_effect"))
+    )
+
+
 async def pre_wait_result(
     tracker: ScreenEffectTracker,
     capture: Capture,

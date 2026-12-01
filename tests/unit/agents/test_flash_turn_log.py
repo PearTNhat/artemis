@@ -102,7 +102,9 @@ def test_append_never_raises(tmp_path):
 
 def test_final_summary_wait_caps_the_shutdown_flush(monkeypatch):
     """The step-summary flush only runs once the task is over: bounded by the Flash knob."""
-    from artemis.config.agent import FlashProfileConfig, MemoryRuntimeConfig
+    from types import SimpleNamespace
+
+    from artemis.config.agent import FlashHistoryConfig, FlashProfileConfig, MemoryRuntimeConfig
 
     assert FlashProfileConfig().final_summary_wait_s == 3.0
     assert MemoryRuntimeConfig().flush_timeout_s == 30.0
@@ -115,6 +117,11 @@ def test_final_summary_wait_caps_the_shutdown_flush(monkeypatch):
     monkeypatch.setattr("artemis.agents.flash.runner.VisualStepSummarizer", _Summarizer)
     ctx = MagicMock()
     ctx.step_memory = None
+    # VisualStepSummarizer only runs when Flash history mode is scrub (frozen skips it).
+    ctx.agent_config = SimpleNamespace(
+        flash=FlashProfileConfig(history=FlashHistoryConfig(mode="scrub")),
+        user_choice_enabled=True,
+    )
     runner = FlashRunner(ctx, "goal")
     assert captured["flush_timeout_s"] == min(runner.memory_runtime_cfg.flush_timeout_s, runner.final_summary_wait_s)
     assert captured["flush_timeout_s"] <= 3.0

@@ -671,6 +671,96 @@ async def test_screen_unchanged_neutral_feedback_without_hardcoded_keywords():
     assert "Notice:" not in res_3.text_summary
 
 
+@pytest.mark.asyncio
+async def test_press_key_unchanged_with_open_keyboard_gives_two_way_hint():
+    from artemis.mcp.action_types import ActionResult
+
+    executor = _make_executor(width=1000, height=2000)
+    state = _indexed_state()
+
+    elements_keyboard_open = [
+        {"index": 1, "text": "Name", "center": [500, 300], "bounds": [100, 250, 900, 350], "class": "android.widget.EditText"},
+        {"index": 2, "text": "Done", "center": [900, 1700], "bounds": [820, 1650, 980, 1750], "class": "android.widget.Button", "is_keyboard": True},
+    ]
+    elements_no_keyboard = [
+        {"index": 1, "text": "Name", "center": [500, 300], "bounds": [100, 250, 900, 350], "class": "android.widget.EditText"},
+    ]
+
+    session_mock = Mock()
+    session_mock.started = True
+    session_mock.call = AsyncMock(return_value=ActionResult.success("press_key", "Pressed key."))
+    executor._session = session_mock
+
+    # 1. Keyboard open + navigation/confirm key (ENTER, KEYCODE_ENTER, 66, TAB, 61, DPAD_DOWN, 20)
+    executor._last_elements_signature = executor._elements_signature(elements_keyboard_open)
+    session_mock.observe = AsyncMock(
+        return_value=Mock(ok=True, hierarchy_ok=True, elements=elements_keyboard_open, screenshot_path=None, elements_text="")
+    )
+    for key_args in (
+        {"key": "ENTER"},
+        {"key": "KEYCODE_ENTER"},
+        {"keycode": "66"},
+        {"key": "TAB"},
+        {"key": "61"},
+        {"key": "KEYCODE_DPAD_DOWN"},
+        {"keycode": 20},
+    ):
+        res = await executor.execute("press_key", key_args, "call_nav", state)
+        assert res.status == "success"
+        assert "(no visible change;" in res.text_summary
+        assert "waiting for search results" in res.text_summary
+        assert "close the keyboard" in res.text_summary
+        assert "press_key BACK" in res.text_summary
+
+    # 2. BACK or NEXT with keyboard open stays neutral (never advises closing via BACK again)
+    for ignored_args in ({"key": "BACK"}, {"key": "NEXT"}, {"key": "HOME"}):
+        res = await executor.execute("press_key", ignored_args, "call_other", state)
+        assert res.text_summary.endswith("(no visible change)")
+        assert "close the keyboard" not in res.text_summary
+
+    # 3. ENTER when keyboard is NOT open stays neutral (no BACK suggestion)
+    executor._last_elements_signature = executor._elements_signature(elements_no_keyboard)
+    session_mock.observe = AsyncMock(
+        return_value=Mock(ok=True, hierarchy_ok=True, elements=elements_no_keyboard, screenshot_path=None, elements_text="")
+    )
+    res_no_kb = await executor.execute("press_key", {"key": "ENTER"}, "call_no_kb", state)
+    assert res_no_kb.text_summary.endswith("(no visible change)")
+    assert "close the keyboard" not in res_no_kb.text_summary
+    assert "press_key BACK" not in res_no_kb.text_summary
+
+
+@pytest.mark.asyncio
+async def test_workflow_hook_marks_no_effect_for_press_key_hint(tmp_path):
+    from artemis.agents.flash.workflow_hook import FlashWorkflowHook
+    from artemis.mcp.action_types import ActionResult
+
+    executor = _make_executor(width=1000, height=2000)
+    state = _indexed_state()
+    elements_keyboard_open = [
+        {"index": 1, "text": "Name", "center": [500, 300], "bounds": [100, 250, 900, 350], "class": "android.widget.EditText"},
+        {"index": 2, "text": "Done", "center": [900, 1700], "bounds": [820, 1650, 980, 1750], "class": "android.widget.Button", "is_keyboard": True},
+    ]
+    executor._last_elements_signature = executor._elements_signature(elements_keyboard_open)
+    session_mock = Mock()
+    session_mock.started = True
+    session_mock.call = AsyncMock(return_value=ActionResult.success("press_key", "Pressed key."))
+    session_mock.observe = AsyncMock(
+        return_value=Mock(ok=True, hierarchy_ok=True, elements=elements_keyboard_open, screenshot_path=None, elements_text="")
+    )
+    executor._session = session_mock
+
+    exec_res = await executor.execute("press_key", {"key": "ENTER"}, "call_wf", state)
+    hook = FlashWorkflowHook(
+        runner=Mock(ctx=Mock(last_raw_observation=None, data_engine=None)),
+        mode="record",
+        store_dir=str(tmp_path),
+    )
+    hook.after_action("press_key", {"key": "ENTER"}, None, exec_res, None)
+    assert len(hook.steps) == 1
+    assert hook.steps[0].ok is True
+    assert hook.steps[0].no_effect is True
+
+
 def test_commitment_pattern_covers_payment_only_not_routine_or_cancel_controls():
     from artemis.utils.screen_diff import COMMITMENT_PATTERN
 

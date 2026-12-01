@@ -186,6 +186,7 @@ def test_mobile_manage_task_answer_choice_set_mode_inject_and_stop(tmp_path, mon
         "choice_id": "c-99",
         "type": "option",
         "option_id": "1",
+        "source": "mcp",
     }
 
     # Auto
@@ -204,6 +205,7 @@ def test_mobile_manage_task_answer_choice_set_mode_inject_and_stop(tmp_path, mon
         "choice_id": "c-99",
         "type": "custom",
         "text": "Tap More then Settings",
+        "source": "mcp",
     }
 
     # set_choice_mode writes user_choice_mode.json

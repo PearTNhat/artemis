@@ -153,7 +153,12 @@ def test_unconfigured_ocr_and_user_denylist_hide_tools_on_ultra():
 
 
 def test_gemini_model_without_google_key_uses_universal_engine():
-    with patch.object(settings, "GOOGLE_API_KEY", None):
+    empty_pool = MagicMock()
+    empty_pool.has_keys.return_value = False
+    with (
+        patch.object(settings, "GOOGLE_API_KEY", None),
+        patch("artemis.llm.google.key_pool.get_key_pool", return_value=empty_pool),
+    ):
         explorer = Explorer(_context(model="gemini-3.8-flash"))
     assert explorer.use_native_gemini is False
 

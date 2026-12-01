@@ -213,3 +213,62 @@ def test_flash_user_choice_prompt_segments_gated_by_tool():
     assert "elements whose purpose you are unsure of" in with_tool
     for forbidden in ("Shopee", "Grab", "TikTok", "Add to cart", "Place Order"):
         assert forbidden.lower() not in with_tool.lower()
+
+
+def test_flash_render_matrix_and_size_budget():
+    """Renders all 4 (history_mode x compact_list) combinations across full and
+    minimal toolsets, checking template hygiene, forbidden strings, and size cap."""
+    template_text = (REPO_ROOT / "artemis/agents/flash/flash_runner.md").read_text(encoding="utf-8")
+    tpl = Template(template_text)
+    full_tools = FLASH_FULL | {
+        "long_press",
+        "input_text",
+        "press_key",
+        "ask_explorer",
+        "wait_for_screen_change",
+        "wait_for_text",
+        "wait_until_gone",
+        "search_history",
+        "replay_steps",
+        "get_step_screenshot",
+        "video_analyzer",
+        "ask_user_choice",
+        "report_task_status",
+    }
+    min_tools = frozenset({"click", "click_sequence", "long_press", "input_text", "swipe", "press_key", "report_task_status"})
+    forbidden_strings = (
+        'press_key("ENTER")',
+        "at most 3 swipes",
+        "Sponsored",
+        "Quảng cáo",
+        "Tài trợ",
+        "Shopee",
+        "Grab",
+        "TikTok",
+        "Add to cart",
+        "Place Order",
+    )
+
+    for history_mode in ("frozen", "scrub"):
+        for compact_list in (True, False):
+            for tools, user_rules in ((full_tools, True), (min_tools, False)):
+                out = tpl.render(
+                    goal="test goal",
+                    available_tools=tools,
+                    history_mode=history_mode,
+                    compact_list=compact_list,
+                    has_user_rules=user_rules,
+                    has_rule_check=user_rules,
+                    situational_hints_in_tail=False,
+                )
+                assert "{%" not in out and "{{" not in out
+                assert len(out) <= 12500, f"Prompt grew past budget ({len(out)} chars) for {history_mode}/{compact_list}"
+                for bad in forbidden_strings:
+                    assert bad.lower() not in out.lower(), f"Forbidden phrase {bad!r} appeared in rendered prompt"
+                if tools is full_tools:
+                    # Rule 6 bottom CTA warning must survive trimming (runner probe runs only at completed).
+                    assert "bottom confirm/submit bar does NOT mean" in out
+                    assert "Within one turn every index refers to this list" in out
+                    assert "Never redo earlier steps" in out
+                    assert "which option was chosen and by which criterion" in out
+                    assert "if a value differs between screens" in out

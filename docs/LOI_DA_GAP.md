@@ -942,4 +942,18 @@ Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiế
   `test_unseen_target_*` trong `test_flash_mis_aim.py`.
   Kết quả 4 lần (Qwen 8B, cùng bài tiếng Việt): 12da36ea ✅ (lòng vòng, chốt chặn bị crash), 25b915a4 ❌ (bấm ENTER lặp — prompt dạy "ENTER
   sang ô kế" nhưng form này ENTER không đổi gì), 55eaa8ea ❌ (chốt chặn bị crash), 789ab125 ✅ (tự cuộn; chốt chặn bắt [3] "+1" → model sửa [5]).
-  Còn mở: vòng ENTER lặp trên form không đổi màn hình.
+  Còn mở: xem L-086.
+
+### [L-086] Bấm lặp `press_key("ENTER")` trên form không chuyển ô vì prompt xui `ENTER` và executor chỉ báo trung tính — ĐÃ SỬA (01/12)
+- Triệu chứng (`25b915a4`, máy ảo, Qwen 8B, bài Danh bạ tiếng Việt): ở T4 khi bàn phím che ô Phone, model tự viết "close the keyboard first by pressing the 'Done' key, then scroll down" nhưng lại gọi `press_key("ENTER")` 4 lượt liên tiếp (`T4`–`T7`). Ở cả 4 lượt, executor trả `"Pressed key 'ENTER'. (no visible change)"`; model nhận `[Loop warning]` ở T7 rồi vẫn lặp nên bị `LoopGuard` dừng.
+- Nguyên nhân gốc: (1) `artemis/agents/flash/flash_runner.md` dòng 54 dạy *"press the keyboard's next/enter key (`press_key("ENTER")`), or press BACK..."* khiến model 8B dịch nút `"Done"` trên bàn phím thành `press_key("ENTER")`; (2) `ActionExecutor` chỉ nối hậu tố trung tính `" (no visible change)"` ngay cả khi bàn phím đang mở, không gợi ý đóng bàn phím và cuộn; (3) `FlashWorkflowHook.after_action` (`workflow_hook.py:335`) tìm cứng chuỗi `"(no visible change)"` thay vì so chuỗi con như `runner._action_had_no_effect`.
+- Cách sửa:
+  - `artemis/mcp/action_executor.py`: thêm `_FORM_NAV_OR_CONFIRM_KEYS` (`ENTER`/`66`, `TAB`/`61`, `DPAD_DOWN`/`20`, bỏ tiền tố `KEYCODE_`, không gồm `BACK`/`NEXT`), `_normalized_press_key`, `_unchanged_feedback_suffix`. Khi nhóm phím này không làm đổi màn (`screen_unchanged`) và `obs.elements` có `is_keyboard`, trả ngay từ lần 1 câu gợi ý 2 nhánh (đang chờ tìm kiếm → chờ thêm; đang chuyển ô trên form → đóng bàn phím rồi cuộn, không lặp phím này). Các phím khác hoặc khi bàn phím đóng giữ `" (no visible change)"`.
+  - `artemis/agents/flash/flash_runner.md`: cắt gọn toàn file (27,216 → 11,754 ký tự thô; bản render `frozen` + `compact_list` 24,513 → 10,489 ký tự), bỏ `press_key("ENTER")` khỏi mục Forms, viết lại đoạn In-Feed Ads theo hình thái UI (không hardcode chữ quảng cáo), giữ Rule 1 (index dùng chung trong 1 lượt) và các ràng buộc báo cáo/ràng buộc prompt.
+  - `artemis/mcp/screen_effect.py`: rút `action_had_no_effect` dùng chung cho `runner.py` (`_action_had_no_effect = action_had_no_effect`) và `workflow_hook.py:335`.
+- Test: `test_press_key_unchanged_with_open_keyboard_gives_two_way_hint`, `test_workflow_hook_marks_no_effect_for_press_key_hint` (`tests/unit/mcp/test_pillar_g_event_waiting.py`), `test_flash_render_matrix_and_size_budget` (`tests/unit/agents/test_prompt_assembly.py`). Còn mở: đo A/B trên máy ảo với Qwen 8B (`Mục 9` trong `docs/KE_HOACH_CAT_GIAM_FLASH_RUNNER.md`).
+- Bổ sung (01/12, sau khi cắt prompt): `_mis_aimed_tap` chặn NHẦM ô nhập đã có giá trị — 14f76ca1: ô Phone đang chứa "0912000333"
+  (form nháp còn sót sau khi máy ảo crash) bị coi là "[1] is '0912000333'" khi model mô tả "Phone number input field". Nguyên nhân: tên ô lấy
+  từ `text`, mà với ô đã điền thì `text` là GIÁ TRỊ. Sửa: so mô tả với mọi tên của phần tử (`text`, `content_desc`, `hint`, `nearby_label`,
+  `resource_id`, tách từ theo cả dấu `_`); trùng một tên hoặc một từ là cho qua. Test: `test_filled_input_is_named_by_its_hint_not_its_value`,
+  `test_resource_id_words_count_as_a_name`. Bài học cho benchmark: trước mỗi lần chạy phải bỏ form nháp (BACK → Discard), `force-stop` không xoá.

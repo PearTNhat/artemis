@@ -112,3 +112,23 @@ def test_no_check_on_a_fixed_screen_without_keyboard():
     r, st = _form_runner(scrollable=False)
     no_kb = [el for el in _FORM if not el.get("is_keyboard")]
     assert r._mis_aimed_tap("input_text", {"target": 10, "target_description": "Phone field"}, no_kb, st) is None
+
+
+def test_filled_input_is_named_by_its_hint_not_its_value():
+    """Run 14f76ca1: a field holding "0912000333" is still the phone field."""
+    r, st = _form_runner()
+    form = [
+        {"index": 1, "text": "0912000333", "hint": "Phone", "editable": True, "bounds": [96, 300, 624, 380]},
+        {"index": 3, "text": "", "nearby_label": "Company", "editable": True, "bounds": [96, 607, 624, 682]},
+        {"index": 30, "text": "q", "is_keyboard": True},
+    ]
+    assert r._mis_aimed_tap("input_text", {"target": 1, "target_description": "Phone number input field"}, form, st) is None
+    note = r._mis_aimed_tap("input_text", {"target": 3, "target_description": "Phone number input field"}, form, st)
+    assert note is None or "'Phone'" not in note  # [3] is Company; the phone field [1] is on screen, so no "unseen" claim
+
+
+def test_resource_id_words_count_as_a_name():
+    r, st = _form_runner()
+    form = [{"index": 2, "text": "", "resource_id": "com.app:id/phone_input", "editable": True, "bounds": [96, 300, 624, 380]},
+            {"index": 30, "text": "q", "is_keyboard": True}]
+    assert r._mis_aimed_tap("input_text", {"target": 2, "target_description": "phone field"}, form, st) is None
