@@ -64,12 +64,49 @@ class SessionRepository:
         return pid_is_alive(pid_int)
 
     def get_all_sessions(self) -> list[dict[str, Any]]:
+        rows, _ = self.get_sessions_page()
+        return rows
+
+    def get_sessions_page(
+        self,
+        limit: int | None = None,
+        offset: int = 0,
+        q: str | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Return a paginated slice of sessions and the total matching count."""
+        where_clauses: list[str] = []
+        params: list[Any] = []
+        query = (q or "").strip().lower()
+        if query:
+            like = f"%{query}%"
+            where_clauses.append(
+                "(LOWER(session_id) LIKE ? OR LOWER(COALESCE(initial_goal, '')) LIKE ?)"
+            )
+            params.extend([like, like])
+
+        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+
         with db_session(self.db_path) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM sessions ORDER BY start_time DESC")
-            return [_canonicalize_status(dict(r)) for r in cursor.fetchall()]
+            total = int(
+                cursor.execute(f"SELECT COUNT(*) FROM sessions {where_sql}", params).fetchone()[0]
+            )
+            sql = f"SELECT * FROM sessions {where_sql} ORDER BY start_time DESC"
+            query_params = list(params)
+            if limit is not None:
+                safe_limit = max(1, int(limit))
+                safe_offset = max(0, int(offset))
+                sql += " LIMIT ? OFFSET ?"
+                query_params.extend([safe_limit, safe_offset])
+            cursor.execute(sql, query_params)
+            rows = [_canonicalize_status(dict(r)) for r in cursor.fetchall()]
+            return rows, total
 
-    def get_video_recordings_map(self) -> dict[str, str]:
+    def get_video_recordings_map(
+        self, session_ids: list[str] | None = None
+    ) -> dict[str, str]:
+        if session_ids is not None and len(session_ids) == 0:
+            return {}
         with db_session(self.db_path) as conn:
             cursor = conn.cursor()
             cursor.execute(
@@ -83,10 +120,17 @@ class SessionRepository:
             ready_clause = (
                 "status IN ('ready', 'failed')" if "status" in columns else "end_time IS NOT NULL"
             )
+            filter_sql = ""
+            params: list[Any] = []
+            if session_ids is not None:
+                placeholders = ", ".join("?" for _ in session_ids)
+                filter_sql = f" AND session_id IN ({placeholders})"
+                params.extend(str(sid) for sid in session_ids)
             cursor.execute(
                 "SELECT session_id, local_video_path FROM video_recordings "
                 "WHERE session_id IS NOT NULL AND local_video_path IS NOT NULL "
-                f"AND {ready_clause} ORDER BY start_time ASC"
+                f"AND {ready_clause}{filter_sql} ORDER BY start_time ASC",
+                params,
             )
             return {str(r[0]): str(r[1]) for r in cursor.fetchall() if r[0] and r[1]}
 
@@ -117,14 +161,18 @@ class SessionRepository:
         except Exception:
             return None
 
-    def get_latest_video_recordings_map(self) -> dict[str, dict[str, Any]]:
-        """Return the newest recording row for every session in one query.
+    def get_latest_video_recordings_map(
+        self, session_ids: list[str] | None = None
+    ) -> dict[str, dict[str, Any]]:
+        """Return the newest recording row for every session (or given slice) in one query.
 
-        The task-list endpoint renders every session at once. Calling
+        The task-list endpoint renders sessions in bulk. Calling
         ``get_video_recording_for_session`` in that loop used to open a new
         SQLite connection for every row, which made a refresh progressively
         slower as history grew.
         """
+        if session_ids is not None and len(session_ids) == 0:
+            return {}
         try:
             with db_session(self.db_path) as conn:
                 cursor = conn.cursor()
@@ -134,9 +182,17 @@ class SessionRepository:
                 if cursor.fetchone() is None:
                     return {}
 
+                filter_sql = ""
+                params: list[Any] = []
+                if session_ids is not None:
+                    placeholders = ", ".join("?" for _ in session_ids)
+                    filter_sql = f" AND session_id IN ({placeholders})"
+                    params.extend(str(sid) for sid in session_ids)
+
                 rows = cursor.execute(
-                    "SELECT * FROM video_recordings WHERE session_id IS NOT NULL "
-                    "ORDER BY start_time DESC"
+                    "SELECT * FROM video_recordings WHERE session_id IS NOT NULL"
+                    f"{filter_sql} ORDER BY start_time DESC",
+                    params,
                 ).fetchall()
                 latest: dict[str, dict[str, Any]] = {}
                 for row in rows:
@@ -285,14 +341,25 @@ class SessionRepository:
         except Exception:
             return []
 
-    def get_agent_trace_names_map(self) -> dict[str, list[str]]:
+    def get_agent_trace_names_map(
+        self, session_ids: list[str] | None = None
+    ) -> dict[str, list[str]]:
         """Return distinct agent/LLM trace names grouped by session."""
+        if session_ids is not None and len(session_ids) == 0:
+            return {}
         with db_session(self.db_path) as conn:
             cursor = conn.cursor()
+            filter_sql = ""
+            params: list[Any] = []
+            if session_ids is not None:
+                placeholders = ", ".join("?" for _ in session_ids)
+                filter_sql = f" AND session_id IN ({placeholders})"
+                params.extend(str(sid) for sid in session_ids)
             cursor.execute(
                 "SELECT session_id, name FROM traces "
-                "WHERE type IN ('agent', 'llm_call') AND session_id IS NOT NULL "
-                "GROUP BY session_id, name"
+                "WHERE type IN ('agent', 'llm_call') AND session_id IS NOT NULL"
+                f"{filter_sql} GROUP BY session_id, name",
+                params,
             )
             result: dict[str, list[str]] = {}
             for row in cursor.fetchall():

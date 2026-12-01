@@ -203,3 +203,18 @@ def test_flash_prompt_describes_the_list_format_in_use():
     assert '`[3] "Wi-Fi" 40,120,344,143`' in compact and "(icon)" in compact
     assert "`[3] Text: 'Wi-Fi' | Bounds: ...`" in full and "(icon)" not in full
     assert "1-2 sentences" in compact
+
+
+def test_field_already_holding_text_is_marked_as_input_field():
+    """Run b7d37ee7: the Phone field prefilled with "+1" was listed as plain text, so the
+    model tapped its label and a calling-card icon instead of typing into it."""
+    nodes = [
+        _node("Phone (Mobile)", "[120,700][400,740]"),
+        _node("+1", "[100,700][860,830]", cls="android.widget.EditText", editable="true"),
+        _node("Notes", "[120,900][300,940]"),
+    ]
+    text, _, _ = format_minimal_list_with_elements(nodes, W, H, compact=True)
+    line = next(l for l in text.splitlines() if '"+1"' in l)
+    assert "(input field)" in line
+    plain = next(l for l in text.splitlines() if '"Notes"' in l)
+    assert "(input field)" not in plain

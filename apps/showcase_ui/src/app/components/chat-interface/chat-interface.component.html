@@ -183,6 +183,20 @@ limitations under the License.
               </div>
             </div>
           }
+          @if (agentService.sessionsHasMore()) {
+            <button
+              type="button"
+              class="btn-load-more-history"
+              (click)="agentService.loadMoreSessions(); $event.stopPropagation()"
+              [disabled]="agentService.isLoadingMoreSessions()"
+            >
+              @if (agentService.isLoadingMoreSessions()) {
+                Loading...
+              } @else {
+                Load more ({{ historyTasks().length }} / {{ agentService.sessionsTotalCount() }})
+              }
+            </button>
+          }
         </div>
       </details>
     }

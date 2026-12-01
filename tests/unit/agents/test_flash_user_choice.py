@@ -1262,3 +1262,42 @@ async def test_repeated_answered_question_reaches_user_again_after_two_refusals(
     except Exception:
         pass
     assert shown and "could not act on your previous answer" in shown[0]["reason"]
+
+
+def test_requested_literal_inside_another_requested_value_is_not_counted_present(tmp_path):
+    """Run e60b1cec: a value seen only inside another requested value (there "Pham" inside
+    the email) passed the L-058 completion check. Same shape with two extracted literals:
+    a phone number that only appears inside the email address."""
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(ctx, goal='Save phone "0987654321" and email "0987654321@example.com"')
+    runner.executor._typed_values = ["0987654321@example.com"]
+    state = State.initial("g")
+    state.indexed_elements = [{"text": "0987654321@example.com", "center": [1, 1]}]
+    assert runner._consume_missing_requested_literals(state, '[1] "0987654321@example.com"') == ["0987654321"]
+
+    runner2 = None
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner2 = FlashRunner(ctx, goal='Save phone "0987654321" and email "0987654321@example.com"')
+    runner2.executor._typed_values = ["0987654321", "0987654321@example.com"]
+    assert runner2._consume_missing_requested_literals(state, "") == []
+
+
+def test_quoted_values_missing_at_completion_are_reminded_once(tmp_path):
+    """Run e60b1cec: the contact was saved as "Tuan" only and reported complete. Quoted values
+    are reminded once (L-078) and the email holding "pham" does not count as "Pham"."""
+    goal = ('Create a contact with First name "Tuan", Last name "Pham", Phone "0987654321" '
+            'and Email "tuan.pham@example.com", then save it.')
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(ctx, goal=goal)
+    runner.executor._typed_values = ["tuan", "0987654321", "tuan.pham@example.com"]
+    state = State.initial("g")
+    state.indexed_elements = [
+        {"text": "Tuan", "center": [1, 1]},
+        {"text": "0987654321", "center": [1, 2]},
+        {"text": "tuan.pham@example.com", "center": [1, 3]},
+    ]
+    assert runner._consume_missing_requested_literals(state, "") == []
+    assert runner._consume_missing_requested_literals(state, "", quoted=True) == ["Pham"]
+    assert runner._consume_missing_requested_literals(state, "", quoted=True) == []  # once

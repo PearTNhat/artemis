@@ -15,8 +15,9 @@
 import asyncio
 import json
 import time
+from typing import Annotated
 from uuid import UUID
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel
 
 from artemis.config import DB_PATH, TRACES_PATH
@@ -40,22 +41,54 @@ router = APIRouter(tags=["sessions"])
 
 
 @router.get("/api/sessions")
-async def list_sessions():
+async def list_sessions(
+    response: Response = None,
+    limit: Annotated[int | None, Query(ge=1, le=500)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    q: Annotated[str | None, Query()] = None,
+    paginated: Annotated[bool, Query()] = False,
+):
     # The body does blocking work (sqlite queries, filesystem scans, ffmpeg
     # conversion on first sight of a new recording), so run it off the event
     # loop — the frontend polls this endpoint and it must not stall other
     # requests.
     try:
-        return await asyncio.to_thread(_list_sessions_sync)
+        effective_limit = limit if limit is not None else (50 if paginated else None)
+        items, total = await asyncio.to_thread(
+            _list_sessions_sync, effective_limit, offset, q
+        )
+        if response is not None:
+            response.headers["X-Total-Count"] = str(total)
+        if paginated:
+            return {
+                "items": items,
+                "total": total,
+                "limit": effective_limit,
+                "offset": offset,
+                "has_more": offset + len(items) < total,
+            }
+        return items
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-def _list_sessions_sync():
-    rows = session_repo.get_all_sessions()
-    video_rec_map = session_repo.get_video_recordings_map()
-    latest_recordings = session_repo.get_latest_video_recordings_map()
-    agent_names_by_session = session_repo.get_agent_trace_names_map()
+def _list_sessions_sync(
+    limit: int | None = None,
+    offset: int = 0,
+    q: str | None = None,
+):
+    if limit is not None or (q and q.strip()):
+        rows, total = session_repo.get_sessions_page(limit=limit, offset=offset, q=q)
+        page_session_ids = [str(r.get("session_id")) for r in rows if r.get("session_id")]
+        video_rec_map = session_repo.get_video_recordings_map(page_session_ids)
+        latest_recordings = session_repo.get_latest_video_recordings_map(page_session_ids)
+        agent_names_by_session = session_repo.get_agent_trace_names_map(page_session_ids)
+    else:
+        rows = session_repo.get_all_sessions()
+        total = len(rows)
+        video_rec_map = session_repo.get_video_recordings_map()
+        latest_recordings = session_repo.get_latest_video_recordings_map()
+        agent_names_by_session = session_repo.get_agent_trace_names_map()
     video_idx = media_service.build_video_index()
     default_model_info = model_service.get_active_model_info()
 
@@ -165,7 +198,7 @@ def _list_sessions_sync():
         except Exception as e:
             print(f"[list_sessions] Failed to update orphaned sessions: {e}")
 
-    return result
+    return result, total
 
 
 @router.get("/api/sessions/{session_id}")

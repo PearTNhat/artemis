@@ -126,6 +126,11 @@ export class AgentService {
   private rawSessions = signal<Session[]>([]);
   private pendingQueue = signal<Session[]>([]);
   public activeTasks = signal<any[]>([]);
+  public readonly sessionsPageSize = 30;
+  public sessionsTotalCount = signal<number>(0);
+  public sessionsHasMore = signal<boolean>(false);
+  public isLoadingMoreSessions = signal<boolean>(false);
+  private loadedSessionsLimit = this.sessionsPageSize;
   // Persistent tracking of active/pending sessions across polling boundaries
   private activeSessionTracking = new Map<string, Session>();
 
@@ -824,12 +829,20 @@ export class AgentService {
   }
 
   /**
-   * Fetch all past and active sessions from the backend
+   * Fetch paginated past and active sessions from the backend
    */
   public fetchSessions(): void {
-    this.http.get<Session[]>('/api/sessions').subscribe({
-      next: (data) => {
+    const limit = Math.max(this.sessionsPageSize, this.loadedSessionsLimit);
+    this.http.get<Session[] | { items: Session[]; total: number; has_more: boolean }>(
+      `/api/sessions?limit=${limit}&offset=0&paginated=true`
+    ).subscribe({
+      next: (res) => {
+        const data = Array.isArray(res) ? res : (res?.items || []);
+        const total = Array.isArray(res) ? data.length : Number(res?.total ?? data.length);
+        const hasMore = Array.isArray(res) ? false : Boolean(res?.has_more);
         this.rawSessions.set(data);
+        this.sessionsTotalCount.set(total);
+        this.sessionsHasMore.set(hasMore);
         this.persistSessionsCache(data);
         // On initial load, if nothing is selected, not pinned, not running, and sessions exist, select latest
         if (!this.currentSessionId() && !this.userPinnedSessionId() && !this.newChatMode() && this.agentStatus() !== 'running' && data.length > 0) {
@@ -838,6 +851,46 @@ export class AgentService {
       },
       error: (err) => {
         console.error('Failed to fetch sessions from backend:', err);
+      }
+    });
+  }
+
+  /**
+   * Load the next page of historical sessions and append to the current list
+   */
+  public loadMoreSessions(): void {
+    if (this.isLoadingMoreSessions() || !this.sessionsHasMore()) {
+      return;
+    }
+    this.isLoadingMoreSessions.set(true);
+    const offset = this.rawSessions().length;
+    this.http.get<Session[] | { items: Session[]; total: number; has_more: boolean }>(
+      `/api/sessions?limit=${this.sessionsPageSize}&offset=${offset}&paginated=true`
+    ).subscribe({
+      next: (res) => {
+        const items = Array.isArray(res) ? res : (res?.items || []);
+        const total = Array.isArray(res) ? offset + items.length : Number(res?.total ?? offset + items.length);
+        const hasMore = Array.isArray(res) ? false : Boolean(res?.has_more);
+        this.rawSessions.update((existing) => {
+          const seen = new Set(existing.map((s) => s.session_id));
+          const merged = [...existing];
+          for (const item of items) {
+            if (!seen.has(item.session_id)) {
+              merged.push(item);
+              seen.add(item.session_id);
+            }
+          }
+          return merged;
+        });
+        this.loadedSessionsLimit = Math.max(this.loadedSessionsLimit, this.rawSessions().length);
+        this.sessionsTotalCount.set(total);
+        this.sessionsHasMore.set(hasMore);
+        this.persistSessionsCache(this.rawSessions());
+        this.isLoadingMoreSessions.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load more sessions:', err);
+        this.isLoadingMoreSessions.set(false);
       }
     });
   }

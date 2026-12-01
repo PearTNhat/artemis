@@ -586,6 +586,11 @@ Mọi lượt ở 5 phiên đều `appended_only`, LLM 7–10,5 s/lượt. Các 
 | `964d5840` | Gemini 3.1 Flash Lite | Bold text | 9 | ✅ | quy ước cuộn; ~2 s/lượt |
 | `48564f66` | Gemini 3.1 Flash Lite | 24h | 18 | ✅ | ở home gửi `up` theo thói quen → mở thanh thông báo nhiều lần |
 | `faa3b21d` | Gemini 3.1 Flash Lite | 24h | 14 | ✅ | sau chặn cuộn trên màn cố định: lần đầu bị chặn → `manage_app` |
+| `9d3867b1` | Qwen3-VL 8B | Tạo danh bạ | 12 | ✗ Loop | chặn nhầm `input_text` sau click; OCR đọc phím bàn phím; mở nhầm dialer (L-077) |
+| `b7d37ee7` | Qwen3-VL 8B | Tạo danh bạ | 14 | ✗ | ô "+1" không được đánh dấu ô nhập; chặn cuộn chặn nhầm form Compose (L-077) |
+| `7e7a8f39` | Qwen3-VL 8B | Tạo danh bạ | 9 | ✗ | cuộn vạch qua bàn phím → gõ trượt "Hi" vào Name (L-077) |
+| `e60b1cec` | Qwen3-VL 8B | Tạo danh bạ | 12 | ◐ lưu được, thiếu họ | tên/phone/email: "Tuan" / đúng / đúng; báo xong sai (thiếu "Pham") |
+| `9ac2d227` | Qwen3-VL 8B | Tạo danh bạ | 10 | ✅ | sau L-077/L-078: given=Tuan, family=Pham, phone, email đúng trong DB; không hỏi người dùng |
 
 Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e4` dòng "Bold text" không xuất hiện dưới dạng OCR sát mép). Model so sánh Gemini mặc định từ nay: `gemini-3.1-flash-lite` (3.6 Flash nhanh hết hạn mức).
 - Probe token-level `scripts/probe_prefix_cache.py` chưa chạy: trace mới lưu step trong DB, thư mục `steps/` rỗng → script chưa đọc được.

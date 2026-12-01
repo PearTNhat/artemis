@@ -246,6 +246,7 @@ async def test_first_scroll_on_a_fixed_screen_is_not_sent():
     """Run 48564f66: on the launcher (nothing scrollable) Flash Lite sent direction='up'
     by habit; under the scroll convention that pulls the notification shade down."""
     executor, state, session = _executor_on(LOCKED_SCREEN)
+    executor._foreground_is_home_launcher = lambda: True
     state.screen_scrollable = False
     state.latest_ui_hierarchy = None
     first = await executor.execute("swipe", {"direction": "up"}, "s1", state)
@@ -260,3 +261,57 @@ async def test_first_scroll_on_a_fixed_screen_is_not_sent():
     state2.latest_ui_hierarchy = None
     await executor2.execute("swipe", {"direction": "down"}, "s3", state2)
     session2.call.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_typing_into_a_field_just_tapped_is_not_a_repeated_tap():
+    """Run 9d3867b1: click on the Phone field had no visible change, the following
+    input_text on the same field was rejected as 'Repeated tap' three times."""
+    field = [{"index": 1, "text": "", "hint": "Phone", "center": [360, 670], "bounds": [60, 640, 660, 700],
+              "editable": "true", "class": "android.widget.EditText", "enabled": "true"}]
+    executor, state, session = _executor_on(field)
+    executor.record_observation(field, None)  # the screen the model saw
+    await executor.execute("click", {"target": 1}, "c1", state)
+    assert executor._last_point_action and executor._last_point_action["screen_unchanged"]
+    res = await executor.execute("input_text", {"target": 1, "text": "0987654321"}, "c2", state)
+    assert "Repeated tap rejected" not in res.text_summary
+    again = await executor.execute("click", {"target": 1}, "c3", state)
+    assert "Repeated tap rejected" in again.text_summary
+
+
+def test_tapping_a_text_field_waits_for_the_keyboard():
+    executor, _, _ = _executor_on(LOCKED_SCREEN)
+    assert executor._determine_settle_ms("click", {}, {"target_class": "android.widget.EditText"}) == 900
+    assert executor._determine_settle_ms("click", {}, {"target_class": "android.widget.Button"}) == 400
+
+
+@pytest.mark.asyncio
+async def test_scroll_on_an_app_screen_reported_fixed_is_sent():
+    """Run b7d37ee7: a Compose contact form reported "fixed" still scrolls; only the
+    launcher is held back."""
+    executor, state, session = _executor_on(LOCKED_SCREEN)
+    executor._foreground_is_home_launcher = lambda: False
+    state.screen_scrollable = False
+    state.latest_ui_hierarchy = None
+    await executor.execute("swipe", {"direction": "down"}, "s1", state)
+    session.call.assert_called_once()
+
+
+def test_vertical_scroll_is_kept_above_an_open_keyboard():
+    """Run 7e7a8f39: scrolling across the keyboard was read as glide typing ("Hi")."""
+    from artemis.mcp.action_executor import _keep_vertical_swipe_above_keyboard
+
+    W, H = 720, 1280
+    app = [
+        {"package": "com.example.app", "bounds": "[0,80][720,160]", "text": "Create contact", "clickable": "true"},
+        {"package": "com.example.app", "bounds": "[60,300][660,380]", "class": "android.widget.EditText",
+         "text": "Tuan Pham"},
+    ]
+    keys = [
+        {"package": "com.example.keyboard", "bounds": f"[{x},{y}][{x + 70},{y + 90}]", "text": ch, "clickable": "true"}
+        for y in (760, 850, 940) for x, ch in zip(range(0, 720, 72), "QWERTYUIOP")
+    ]
+    y1, y2 = _keep_vertical_swipe_above_keyboard(1000, 300, app + keys, W, H)
+    assert y1 > y2 and max(y1, y2) < 760
+    # no keyboard: untouched
+    assert _keep_vertical_swipe_above_keyboard(1000, 300, app, W, H) == (1000, 300)

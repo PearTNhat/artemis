@@ -1988,6 +1988,34 @@ class FlashRunner:
                         )
                     return None, pre_screenshot_bytes, xml_list, action_sequence
 
+                missing_quoted = self._consume_missing_requested_literals(state, xml_list, quoted=True)
+                if missing_quoted:
+                    quoted_desc = ", ".join(repr(v) for v in missing_quoted[:5])
+                    messages.append(
+                        ToolMessage(
+                            tool_call_id=tc_id,
+                            name="report_task_status",
+                            content=(
+                                f"Completion not accepted yet (L-078): the task quotes {quoted_desc}, which"
+                                " is neither on the current screen nor typed in this run. If it is data the"
+                                " task asked you to enter (a name, a value), check whether it was entered and"
+                                " enter it if not. If it only names a button, screen or option, ignore this"
+                                " and report again. This reminder is given once."
+                            ),
+                            status="error",
+                        )
+                    )
+                    for rem_tc in tool_calls[idx + 1:]:
+                        messages.append(
+                            ToolMessage(
+                                tool_call_id=rem_tc.get("id") or str(uuid.uuid4()),
+                                name=rem_tc.get("name", "").split(":")[-1],
+                                content="Action skipped: check the quoted values before finishing.",
+                                status="error",
+                            )
+                        )
+                    return None, pre_screenshot_bytes, xml_list, action_sequence
+
             if name == "report_task_status":
                 probed = await self._probe_unseen_content(
                     args,
@@ -2381,14 +2409,30 @@ class FlashRunner:
             parts.append(normalize_field_value(xml_list))
         return "".join(p for p in parts if p)
 
-    def _consume_missing_requested_literals(self, state: State | None, xml_list: str | None) -> list[str]:
-        """Checks once before ``completed`` whether any explicit numeric/quoted
-        literal from the goal was neither typed nor visible on screen (L-058)."""
-        if getattr(self, "_reminded_missing_literals", False):
+    def _consume_missing_requested_literals(
+        self, state: State | None, xml_list: str | None, *, quoted: bool = False
+    ) -> list[str]:
+        """Checks once before ``completed`` whether any explicit numeric/email
+        literal from the goal was neither typed nor visible on screen (L-058).
+
+        ``quoted=True`` checks the goal's quoted strings instead (L-078), once and
+        separately: they may be data ("Last name 'Pham'") or control labels
+        ("do not tap 'Place Order'", L-061), so the caller only reminds.
+        """
+        flag = "_reminded_missing_quoted" if quoted else "_reminded_missing_literals"
+        if getattr(self, flag, False):
             return []
         from artemis.workflow.targets import extract_requested_literals, normalize_field_value, resolve_slot_value
 
-        literals = extract_requested_literals(getattr(self, "goal", "") or "")
+        goal_text = getattr(self, "goal", "") or ""
+        literals = extract_requested_literals(goal_text)
+        all_norms = [normalize_field_value(v) for v in extract_requested_literals(goal_text, include_quoted=True)]
+        if quoted:
+            base = {normalize_field_value(v) for v in literals}
+            literals = [
+                v for v in extract_requested_literals(goal_text, include_quoted=True)
+                if normalize_field_value(v) not in base
+            ]
         if not literals:
             return []
 
@@ -2409,20 +2453,32 @@ class FlashRunner:
         typed_norms = [normalize_field_value(v) for v in typed_items if v]
         typed_blob = "".join(n for n in typed_norms if n)
 
+        lit_norms = {lit: normalize_field_value(lit) for lit in literals}
         missing: list[str] = []
         for lit in literals:
-            lit_norm = normalize_field_value(lit)
+            lit_norm = lit_norms[lit]
             if not lit_norm:
                 continue
-            in_screen = self._literal_in_blob(lit, screen_blob)
-            in_typed = any(lit_norm == tn or lit_norm in tn for tn in typed_norms) or (
-                bool(typed_blob) and lit_norm in typed_blob
+            # A literal that is part of another requested one ("Pham" inside
+            # "tuan.pham@example.com", run e60b1cec) must not count as present
+            # through that other value: strip the containing values first.
+            shadows = [
+                n for n in set(lit_norms.values()) | set(all_norms) if n and n != lit_norm and lit_norm in n
+            ]
+            scr, tblob, tnorms = screen_blob, typed_blob, typed_norms
+            for sh in shadows:
+                scr = scr.replace(sh, "|")
+                tblob = tblob.replace(sh, "|")
+                tnorms = [tn.replace(sh, "|") for tn in tnorms]
+            in_screen = self._literal_in_blob(lit, scr)
+            in_typed = any(lit_norm == tn or lit_norm in tn for tn in tnorms) or (
+                bool(tblob) and lit_norm in tblob
             )
             if not in_screen and not in_typed:
                 missing.append(lit)
 
         if missing:
-            self._reminded_missing_literals = True
+            setattr(self, flag, True)
         return missing
 
     def _typed_progress_line(self, elements: list[dict] | None = None) -> str:

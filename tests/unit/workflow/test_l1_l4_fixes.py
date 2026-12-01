@@ -3800,18 +3800,20 @@ def test_l060_swipe_diff_direction_and_scroll_edge_feedback():
     ex._wait_screen_settled = lambda *_a, **_kw: asyncio.sleep(0)
     state = SimpleNamespace(indexed_elements=mid_els, indexed_points=[e["center"] for e in mid_els], latest_screenshot=None, screen_scrollable=True)
 
-    # 1) Initial swipe down moves toward TOP and reports New & Hidden elements:
-    res_down = asyncio.run(ex.execute("swipe", {"direction": "down"}, "tc-s1", state, index_elements=mid_els))
+    # 1) Scrolling up (scroll convention, L-076) moves toward TOP and reports New & Hidden elements:
+    res_down = asyncio.run(ex.execute("swipe", {"direction": "up"}, "tc-s1", state, index_elements=mid_els))
     assert res_down.status == "success"
     assert "moved toward its TOP" in res_down.text_summary
     assert 'New: "Choose picture", (icon)' in res_down.text_summary
     assert 'Hidden: "Phone", "Email"' in res_down.text_summary
     assert ex.scroll_edge_state() is None
 
-    # 2) Swiping down again at TOP edge produces No visible change -> TOP edge hint:
-    res_top = asyncio.run(ex.execute("swipe", {"direction": "down"}, "tc-s2", state, index_elements=top_els))
+    # 2) Scrolling up again at TOP edge produces No visible change -> TOP edge hint
+    #    (the automatic reverse scroll of L-073 is switched off to look at the hint itself):
+    ex._is_top_edge_noop_swipe = lambda *_a, **_kw: False
+    res_top = asyncio.run(ex.execute("swipe", {"direction": "up"}, "tc-s2", state, index_elements=top_els))
     assert "already at the TOP edge" in res_top.text_summary
-    assert "direction='up'" in res_top.text_summary
+    assert "direction='down'" in res_top.text_summary
     assert ex.scroll_edge_state() == "top"
 
     runner = FlashRunner.__new__(FlashRunner)
@@ -3822,12 +3824,12 @@ def test_l060_swipe_diff_direction_and_scroll_edge_feedback():
     ledger = MagicMock()
     ledger.elapsed_label.return_value = "T+00:12"
     tail_top = runner._build_tail(ledger, 2, None, top_xml, scrollable=True)
-    assert "hit TOP edge" in tail_top.content[0]["text"]
-    assert "direction='up'" in tail_top.content[0]["text"]
+    assert "at TOP edge" in tail_top.content[0]["text"]
+    assert "direction='down'" in tail_top.content[0]["text"]
 
-    # 3) Swiping up moves back toward BOTTOM and clears TOP edge state:
+    # 3) Scrolling down moves back toward BOTTOM and clears TOP edge state:
     obs_state.update({"tree": mid_tree, "els": mid_els, "xml": mid_xml})
-    res_up = asyncio.run(ex.execute("swipe", {"direction": "up"}, "tc-s3", state, index_elements=top_els))
+    res_up = asyncio.run(ex.execute("swipe", {"direction": "down"}, "tc-s3", state, index_elements=top_els))
     assert "moved toward its BOTTOM" in res_up.text_summary
     assert ex.scroll_edge_state() is None
     tail_mid = runner._build_tail(ledger, 3, None, mid_xml, scrollable=True)

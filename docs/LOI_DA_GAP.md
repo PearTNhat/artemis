@@ -809,3 +809,30 @@ và test điền sau.
 ### [L-070] (bổ sung 01/12) Một chữ lệch xa cũng đủ để chụp lại
 - Run cada99e4: sau cú vuốt chỉ "Font size" lặp lại (XML y=932, ảnh y=574); khung cũ của nó che chỗ "Bold text" nên OCR bỏ dòng này,
   model bịa index 17. `_xml_lags_pixels` giờ tính chữ lệch ≥ 10% chiều cao là 2 (đủ ngưỡng). Test: `test_one_text_a_page_away_is_enough`.
+
+### [L-077] Bài tạo danh bạ (Qwen 8B) — 5 lỗi hệ thống lộ ra khi điền form — ĐÃ SỬA (01/12, Claude)
+Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiếu họ, xem "còn mở").
+1. **Chặn bấm lặp chặn cả `input_text`** sau khi `click` vào cùng ô (9d3867b1: 3 lần "Repeated tap rejected" → Loop detected).
+   Sửa: hai bộ chặn bấm lặp chỉ so cùng loại action (`raw_name`). Test: `test_typing_into_a_field_just_tapped_is_not_a_repeated_tap`.
+2. **Chụp giữa lúc bàn phím trượt lên** → cây chưa có phím, ảnh có phím → OCR liệt kê "WE", "OP", "RIT" như phần tử app, model gõ vào "cy".
+   Sửa: bấm vào phần tử lớp `EditText` thì settle 900 ms. Test: `test_tapping_a_text_field_waits_for_the_keyboard`.
+3. **Ô nhập đã có chữ không được đánh dấu là ô nhập** (`[3] "+1"` của ô Phone) → model bấm nhãn/icon (mở nhầm dialer).
+   Sửa: danh sách compact thêm ` (input field)` cho `EditText`/editable có chữ. Test: `test_field_already_holding_text_is_marked_as_input_field`.
+4. **Cuộn khi bàn phím mở vạch qua bàn phím** → Gboard hiểu là gõ trượt, chèn "Hi" vào ô Name mỗi lần cuộn (7e7a8f39).
+   Sửa: `_keep_vertical_swipe_above_keyboard` dời vuốt dọc vào dải phía trên bàn phím (vị trí bàn phím từ `_keyboard_window_info` trên cây gốc).
+   Test: `test_vertical_scroll_is_kept_above_an_open_keyboard`.
+5. **Chặn cuộn trên màn "fixed" (L-076) chặn nhầm form Compose** báo không cuộn được (b7d37ee7). Sửa: chỉ chặn khi app trên cùng là
+   launcher mặc định (resolve intent HOME chuẩn, có cache). Test: `test_scroll_on_an_app_screen_reported_fixed_is_sent`.
+- Phụ: kiểm tra giá trị thiếu khi báo xong (L-058) không còn coi một giá trị là "có" chỉ vì nó nằm trong giá trị yêu cầu khác
+  (số điện thoại nằm trong email). Test: `test_requested_literal_inside_another_requested_value_is_not_counted_present`.
+- **Còn mở:** e60b1cec lưu "Tuan" (thiếu "Pham"): app chỉ có một ô "Name" (tách họ/tên nằm sau nút mở rộng), model gõ "Tuan" rồi bỏ qua
+  "Pham" và báo xong sai. L-058 không bắt được vì chuỗi trong ngoặc kép bị loại có chủ đích (L-061: ngoặc kép hay là tên nút).
+
+### [L-078] Báo xong khi thiếu một giá trị chữ trong ngoặc kép (họ "Pham") — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng (e60b1cec): liên hệ lưu "Tuan", thiếu "Pham", model vẫn báo completed. L-058 chỉ đối chiếu số/email; chuỗi trong ngoặc
+  kép bị loại có chủ đích (L-061: hay là tên nút).
+- Cách sửa: `runner._consume_missing_requested_literals(..., quoted=True)` — khi báo xong, chuỗi trong ngoặc kép không có trên màn hình
+  và chưa từng gõ → từ chối MỘT lần với lời nhắc trung tính (nếu là dữ liệu thì kiểm tra/nhập, nếu là tên nút/màn hình thì bỏ qua và báo lại);
+  không bảo model bấm gì nên không đẩy tới nút cam kết. Phần trùng nằm trong giá trị yêu cầu khác (email chứa "pham") không được tính.
+  Test: `test_quoted_values_missing_at_completion_are_reminded_once`.
+- Kiểm chứng 9ac2d227 (cùng các sửa L-077): Qwen 8B xong 10 lượt, DB: given=Tuan, family=Pham, phone, email đúng; nhắc L-078 không cần kích hoạt.

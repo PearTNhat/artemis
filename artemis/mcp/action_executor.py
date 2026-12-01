@@ -322,6 +322,37 @@ class _DisabledTargetError(_ArgError):
     """First tap on an element the accessibility tree marks enabled:false."""
 
 
+def _keep_vertical_swipe_above_keyboard(
+    y1: int, y2: int, ui_tree: Any, width: int, height: int
+) -> tuple[int, int]:
+    """Moves a vertical scroll off an open soft keyboard.
+
+    A swipe that crosses the keyboard is read as glide typing (run 7e7a8f39:
+    every scroll appended "Hi" to the focused Name field). The swipe keeps its
+    direction and length ratio inside the band above the keyboard.
+    """
+    if y1 == y2 or not isinstance(ui_tree, list) or not ui_tree:
+        return y1, y2
+    try:
+        from artemis.utils.visualization import _keyboard_window_info
+
+        _, kb_box = _keyboard_window_info(ui_tree, width, height)
+    except Exception:
+        return y1, y2
+    if not kb_box:
+        return y1, y2
+    kb_top = int(kb_box[1])
+    if max(y1, y2) < kb_top:
+        return y1, y2
+    band_top = int(height * 0.12)
+    band_bottom = kb_top - int(height * 0.02)
+    if band_bottom - band_top < int(height * 0.08):
+        return y1, y2
+    low = band_top + int((band_bottom - band_top) * 0.15)
+    high = band_bottom - int((band_bottom - band_top) * 0.10)
+    return (high, low) if y1 > y2 else (low, high)
+
+
 class McpActionExecutor:
     """Routes agent tool calls through the unified action MCP session."""
 
@@ -482,6 +513,10 @@ class McpActionExecutor:
         direction = args.get("direction") or args.get("gesture")
         if not isinstance(direction, str) or not direction.strip():
             return
+        # Only the launcher: an app screen reported "fixed" may still scroll (a
+        # Compose form, run b7d37ee7, was held back from reaching its Phone field).
+        if not self._foreground_is_home_launcher():
+            return
         sig = self._elements_signature(self._index_elements(state, index_elements))
         key = (sig, direction.strip().lower())
         warned = getattr(self, "_fixed_scroll_warned", None)
@@ -492,15 +527,49 @@ class McpActionExecutor:
         warned.append(key)
         del warned[:-10]
         raise _ArgError(
-            f"Scroll not sent: this screen has no scrollable content, so scrolling"
-            f" {direction.strip().lower()} cannot reveal anything here (on a home screen it would"
-            " open the notification shade instead). To open an app use"
+            f"Scroll not sent: this is the home screen, which has no scrollable content, so"
+            f" scrolling {direction.strip().lower()} cannot reveal anything (it would open the"
+            " notification shade instead). To open an app use"
             " manage_app(action='launch'); for a gesture named by the finger movement (e.g."
             " open the app drawer) use swipe with start/end coordinates. Repeat the same"
             " call to send it anyway."
         )
 
-    def _is_known_ineffective_tap(self, target_coordinates: Any) -> bool:
+    def _foreground_is_home_launcher(self) -> bool:
+        """True when the foreground app is the device's default HOME activity.
+
+        Resolved from the standard HOME intent (cached), never a package list;
+        False whenever either side cannot be read.
+        """
+        try:
+            from third_party.mobile_use.controllers.platform_specific_commands_controller import (
+                get_adb_device,
+                get_current_foreground_package,
+            )
+
+            home = getattr(self, "_home_package", None)
+            if home is None:
+                home = ""
+                device = get_adb_device(self.ctx)
+                if device is not None:
+                    out = str(
+                        device.shell(
+                            "cmd package resolve-activity --brief"
+                            " -a android.intent.action.MAIN -c android.intent.category.HOME"
+                        )
+                    )
+                    for line in reversed(out.strip().splitlines()):
+                        if "/" in line:
+                            home = line.split("/", 1)[0].strip()
+                            break
+                self._home_package = home
+            if not home:
+                return False
+            return get_current_foreground_package(self.ctx) == home
+        except Exception:
+            return False
+
+    def _is_known_ineffective_tap(self, target_coordinates: Any, raw_name: str | None = None) -> bool:
         """True when this point already had no effect on the current screen.
 
         "Current screen" needs the element signature AND (when both exist) the
@@ -513,6 +582,8 @@ class McpActionExecutor:
         screen_h = self._last_image_hash
         for entry in self._ineffective_taps:
             if entry.get("sig") != screen_sig:
+                continue
+            if raw_name and entry.get("raw_name") and entry.get("raw_name") != raw_name:
                 continue
             if screen_h and entry.get("hash"):
                 dist = hamming_distance_hex(screen_h, entry["hash"])
@@ -565,6 +636,13 @@ class McpActionExecutor:
             key = str(args.get("key") or args.get("keycode") or "").upper()
             if key in ("ENTER", "66", "SEARCH", "84"):
                 return 1000
+        if raw_name in ("click", "long_press") and "edittext" in str(
+            (target_semantics or {}).get("target_class") or ""
+        ).lower():
+            # Focusing a text field slides the keyboard in; observing mid-animation
+            # gave pixels with keys but a tree without them, and OCR listed the
+            # keys as app elements (run 9d3867b1: "WE", "OP", "RIT").
+            return 900
         return 400
 
     @property
@@ -851,7 +929,10 @@ class McpActionExecutor:
                         if self._last_point_action:
                             last_coords = self._last_point_action.get("target_coordinates")
                             last_unchanged = self._last_point_action.get("screen_unchanged", False)
-                            if last_coords and last_unchanged:
+                            # Typing into a field just tapped is not a repeat of the tap
+                            # (run 9d3867b1 rejected input_text after a click on the field).
+                            same_kind = self._last_point_action.get("raw_name") == raw_name
+                            if last_coords and last_unchanged and same_kind:
                                 dx = target_coordinates[0] - last_coords[0]
                                 dy = target_coordinates[1] - last_coords[1]
                                 if (dx * dx + dy * dy) <= 400:  # <= 20 units (~2% threshold)
@@ -864,7 +945,7 @@ class McpActionExecutor:
                         # 2. Pure-repetition check: the same point was already tapped on
                         # this exact screen with no effect, and nothing was interacted
                         # with since (waits do not count). See _note_interaction.
-                        if self._is_known_ineffective_tap(target_coordinates):
+                        if self._is_known_ineffective_tap(target_coordinates, raw_name):
                             raise _RepeatedTapError(
                                 f"Repeated tap rejected: Point {target_coordinates} was already tapped on this "
                                 f"screen and did not change anything, and nothing else was changed since. "
@@ -1162,6 +1243,7 @@ class McpActionExecutor:
                                     "screen_unchanged": True,
                                 }
                                 self._ineffective_taps.append({
+                                    "raw_name": raw_name,
                                     "target_coordinates": target_coordinates,
                                     "sig": curr_sig,
                                     "hash": curr_hash,
@@ -2661,6 +2743,7 @@ class McpActionExecutor:
                 height=height,
                 duration=final_duration,
             )
+            y1, y2 = _keep_vertical_swipe_above_keyboard(y1, y2, ui_tree, width, height)
 
             def _norm(v: float, size: int) -> int:
                 return int(max(0, min(1000, round(v * 1000 / max(1, size)))))

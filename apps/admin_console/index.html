@@ -1397,13 +1397,45 @@
             }
         }
 
+        const SESSIONS_PAGE_SIZE = 30;
         let allSessionsData = [];
+        let sessionsTotalCount = 0;
+        let sessionsHasMore = false;
+        let isLoadingSessions = false;
+        let sessionsSearchTimer = null;
 
-        async function loadSessions() {
+        async function loadSessions(reset = true) {
+            if (isLoadingSessions) return;
+            isLoadingSessions = true;
             try {
-                const res = await fetch('/api/sessions');
-                allSessionsData = await res.json();
-                filterSessionsList();
+                const input = document.getElementById('session-search-input');
+                const query = input ? input.value.trim() : '';
+                const offset = reset ? 0 : allSessionsData.length;
+                const params = new URLSearchParams({
+                    limit: String(SESSIONS_PAGE_SIZE),
+                    offset: String(offset),
+                    paginated: 'true'
+                });
+                if (query) params.set('q', query);
+
+                const res = await fetch(`/api/sessions?${params.toString()}`);
+                const payload = await res.json();
+                const items = Array.isArray(payload) ? payload : (payload.items || []);
+                sessionsTotalCount = Array.isArray(payload) ? items.length : Number(payload.total || 0);
+                sessionsHasMore = Array.isArray(payload) ? false : Boolean(payload.has_more);
+
+                if (reset) {
+                    allSessionsData = items;
+                } else {
+                    const seen = new Set(allSessionsData.map(s => s.session_id));
+                    for (const item of items) {
+                        if (!seen.has(item.session_id)) {
+                            allSessionsData.push(item);
+                            seen.add(item.session_id);
+                        }
+                    }
+                }
+                renderSessionsList(allSessionsData);
 
                 if (!initialUrlSessionRestored) {
                     initialUrlSessionRestored = true;
@@ -1426,21 +1458,16 @@
                 }
             } catch (err) {
                 document.getElementById('session-list').innerText = 'Failed to load sessions';
+            } finally {
+                isLoadingSessions = false;
             }
         }
 
         function filterSessionsList() {
-            const input = document.getElementById('session-search-input');
-            const query = input ? input.value.trim().toLowerCase() : '';
-            
-            const filtered = allSessionsData.filter(session => {
-                if (!query) return true;
-                const sid = (session.session_id || '').toLowerCase();
-                const goal = (session.initial_goal || '').toLowerCase();
-                return sid.includes(query) || goal.includes(query);
-            });
-            
-            renderSessionsList(filtered);
+            if (sessionsSearchTimer) clearTimeout(sessionsSearchTimer);
+            sessionsSearchTimer = setTimeout(() => {
+                loadSessions(true);
+            }, 250);
         }
 
         function renderSessionsList(sessions) {
@@ -1479,6 +1506,20 @@
                 `;
                 list.appendChild(div);
             });
+            if (sessionsHasMore) {
+                const moreWrap = document.createElement('div');
+                moreWrap.style.cssText = 'padding: 10px 12px; text-align: center;';
+                const moreBtn = document.createElement('button');
+                moreBtn.textContent = `Load more (${sessions.length} / ${sessionsTotalCount})`;
+                moreBtn.style.cssText = 'width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e0; background: #f8fafc; color: #2d3748; font-size: 0.85rem; font-weight: 500; cursor: pointer;';
+                moreBtn.onclick = () => {
+                    moreBtn.disabled = true;
+                    moreBtn.textContent = 'Loading...';
+                    loadSessions(false);
+                };
+                moreWrap.appendChild(moreBtn);
+                list.appendChild(moreWrap);
+            }
             updateSelectedCount();
         }
 

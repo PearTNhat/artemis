@@ -1318,6 +1318,11 @@ def format_minimal_list_with_elements(
                     line += f" error:{quote(error)}"
                 if id(node) in required_ids:
                     line += " (required)"
+                if text.strip() and _is_input_element(node):
+                    # A field already holding text (a prefilled "+1", a typed name) read
+                    # like plain text, so the model tapped its label instead of typing
+                    # into it (run b7d37ee7). Empty fields show as hint/(input field).
+                    line += " (input field)"
             else:
                 line = f"[{idx}] {kind}: '{shown}' | Bounds: {norm_bounds}"
             # Explicit XML state for stateful controls: an ON and an OFF
