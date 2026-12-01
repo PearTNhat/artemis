@@ -104,6 +104,38 @@ async def _gap_ocr(
         return []
 
 
+def _xml_lags_pixels(elements: list[dict[str, Any]] | None, height: int | None) -> int:
+    """How many OCR-added lines repeat an accessibility node's text at another height.
+
+    OCR rows are only added where no listed element covers the text, so the
+    same text read from the pixels a clear distance away from the node that
+    carries it means the tree still describes an earlier frame (a list that
+    just scrolled, a collapsing toolbar). Returns the number of such texts.
+    """
+    if not elements or not height:
+        return 0
+    xml_centers: dict[str, list[float]] = {}
+    for el in elements:
+        if not isinstance(el, dict) or el.get("is_ocr") or el.get("ocr_virtual") or el.get("ocr_label"):
+            continue
+        text = str(el.get("text") or "").strip().casefold()
+        center = el.get("center")
+        if text and isinstance(center, (list, tuple)) and len(center) == 2:
+            xml_centers.setdefault(text, []).append(float(center[1]))
+    gap = 0.03 * float(height)
+    lagging: set[str] = set()
+    for el in elements:
+        if not isinstance(el, dict) or not (el.get("is_ocr") and el.get("ocr_virtual")):
+            continue
+        text = str(el.get("text") or "").strip().casefold()
+        center = el.get("center")
+        if not text or text not in xml_centers or not isinstance(center, (list, tuple)) or len(center) != 2:
+            continue
+        if min(abs(float(center[1]) - y) for y in xml_centers[text]) > gap:
+            lagging.add(text)
+    return len(lagging)
+
+
 async def _capture(controller: Any) -> Any:
     """Screen data without the driver's built-in settle delay when supported."""
     try:
@@ -317,6 +349,33 @@ async def observe(
             minimal_list_str, elements, ocr_results = await _flash_ocr_list(
                 ctx, screenshot_bytes, xml_hierarchy, width, height, timings, persist
             )
+            lagging = _xml_lags_pixels(elements, height) if persist else 0
+            if lagging >= 2:
+                # The tree trails the pixels (run 9e2d28c3: after a scroll with a
+                # collapsing toolbar every node kept its old position and the row
+                # to tap was missing). Capture once more after a short pause.
+                logger.info(f"Accessibility tree lags the screenshot ({lagging} texts moved); re-capturing once.")
+                timings["xml_lag_texts"] = lagging
+                try:
+                    await asyncio.sleep(0.4)
+                    retry_data = await _capture(controller)
+                    retry_bytes = base64.b64decode(retry_data.base64)
+                    retry_xml = retry_data.elements
+                    if isinstance(retry_xml, list) and retry_xml:
+                        device_data, screenshot_bytes, xml_hierarchy = retry_data, retry_bytes, retry_xml
+                        width = device_data.width or width
+                        height = device_data.height or height
+                        _publish_raw_observation(ctx, xml_hierarchy, width, height)
+                        scrollable = has_large_scrollable(xml_hierarchy, width, height)
+                        timings.pop("list_s_without_ocr", None)
+                        minimal_list_str, elements, ocr_results = await _flash_ocr_list(
+                            ctx, screenshot_bytes, xml_hierarchy, width, height, timings, persist
+                        )
+                        timings["xml_lag_after_retry"] = _xml_lags_pixels(elements, height)
+                except DeviceOfflineError:
+                    raise
+                except Exception as e:  # pylint: disable=broad-exception-caught
+                    logger.warning(f"Re-capture after a lagging tree failed; keeping the first capture: {e}")
             # "list" keeps meaning list building only; OCR time is under "ocr".
             phase_start = time.monotonic() - timings.pop("list_s_without_ocr", 0.0)
         else:

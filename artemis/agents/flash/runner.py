@@ -312,6 +312,21 @@ def _jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b) if (a or b) else 1.0
 
 
+def _action_had_no_effect(summary_text: str | None, meta: dict | None) -> bool:
+    """Whether an executed action left the screen unchanged.
+
+    Every executor wording counts: the ``[NO_EFFECT]`` marker, the tap suffix
+    ``(no visible change)`` and the swipe sentence ``No visible change after
+    swiping …`` (edge / no scrollable container), plus the metadata flag.
+    """
+    text = str(summary_text or "")
+    return (
+        NO_EFFECT_MARKER in text
+        or "no visible change" in text.casefold()
+        or bool((meta or {}).get("no_effect"))
+    )
+
+
 def _pixels_changed(before: bytes, after: bytes) -> bool:
     """64x64 grayscale comparison (status bar masked), as in wait_for_screen_change."""
     if before == after:
@@ -1408,11 +1423,7 @@ class FlashRunner:
                     turn.backtrack_called = True
                 summary_text = exec_result.text_summary or ""
                 meta = getattr(exec_result, "metadata", None) or {}
-                if (
-                    NO_EFFECT_MARKER in summary_text
-                    or "(no visible change)" in summary_text
-                    or bool(meta.get("no_effect"))
-                ):
+                if _action_had_no_effect(summary_text, meta):
                     turn.had_no_effect = True
                 if "ineffective_tap" in meta:
                     if meta.get("ineffective_tap"):
@@ -1493,7 +1504,7 @@ class FlashRunner:
                 getattr(getattr(self, "history_cfg", None), "visual_hints_enabled", False)
             )
             no_effect_flag = bool(
-                meta.get("no_effect") or "(no visible change)" in (exec_result.text_summary or "")
+                _action_had_no_effect(exec_result.text_summary, meta)
             )
             if visual_hints_on and name in action_names:
                 coord_pt = extract_coordinate_tap_point(name, args) if no_effect_flag else None
@@ -1561,7 +1572,7 @@ class FlashRunner:
                     pre_elements=pre_elements_snapshot,
                     post_elements=post_elements_snapshot,
                     target_semantics=meta.get("target_semantics"),
-                    no_effect=bool(meta.get("no_effect") or "(no visible change)" in (exec_result.text_summary or "")),
+                    no_effect=_action_had_no_effect(exec_result.text_summary, meta),
                     ineffective_tap=bool(meta.get("ineffective_tap")),
                 )
             messages.extend(

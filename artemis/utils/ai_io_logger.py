@@ -79,11 +79,11 @@ def _write_to_log_file(
     session_dir: Path | str | None = None,
     session_id: str | None = None,
 ) -> None:
-    """Appends clean text without ANSI colors to persistent log files.
+    """Appends clean text without ANSI colors to the session log file.
 
-    1. Writes to ``<session_dir>/ai_io.log`` if session directory is known.
-    2. Also appends to global ``<ROOT_DIR>/logs/ai_io.log``, adding a session banner
-       whenever switching to a new session.
+    1. Writes to ``<session_dir>/ai_io.log`` when ``session_dir`` is known.
+    2. Falls back to global ``<ROOT_DIR>/logs/ai_io.log`` only when no session
+       directory is available.
     """
     global _LAST_LOGGED_SESSION_ID
     clean_text = _ANSI_ESCAPE_RE.sub("", text)
@@ -94,7 +94,7 @@ def _write_to_log_file(
     effective_sid = session_id or auto_sid
     effective_sdir = session_dir or auto_sdir
 
-    # 1. Write to session-specific log file
+    # 1. Write to session-specific log file when available
     if effective_sdir:
         try:
             s_log_path = Path(effective_sdir) / "ai_io.log"
@@ -103,8 +103,9 @@ def _write_to_log_file(
                 f.write(entry)
         except Exception as exc:
             logger.debug(f"Could not append to session log {effective_sdir}: {exc}")
+        return
 
-    # 2. Write to global log file
+    # 2. Fallback to global log file only when no session directory is known
     try:
         global_log_path = get_ai_io_log_file_path()
         global_log_path.parent.mkdir(parents=True, exist_ok=True)

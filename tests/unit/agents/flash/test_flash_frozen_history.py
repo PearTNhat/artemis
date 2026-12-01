@@ -902,3 +902,35 @@ def test_pixel_change_ignores_blinking_caret_but_keeps_control_change():
     assert res is not None
     bbox, area = res
     assert 400 <= bbox[0] <= 420 and 460 <= bbox[1] <= 475 and area < 0.01
+
+
+def test_swipe_at_edge_counts_as_no_effect_and_is_remembered_per_screen():
+    """Device run ad2d9dc8: three 'swipe down' at the TOP edge on the same screen never
+    reached the 'Already tried' notice (only '(no visible change)' was recognized)."""
+    from artemis.agents.flash.runner import _action_had_no_effect
+
+    edge_msg = (
+        "No visible change after swiping down (finger down): already at the TOP edge — "
+        "content further DOWN needs direction='up'."
+    )
+    assert _action_had_no_effect(edge_msg, {})
+    assert _action_had_no_effect("No visible change after swiping up: this screen has no scrollable container.", None)
+    assert _action_had_no_effect("Tapped at [1, 2] (normalized). (no visible change)", {})
+    assert _action_had_no_effect("Pressed key", {"no_effect": True})
+    assert not _action_had_no_effect('Swiped up (finger up): the page moved toward its BOTTOM. New: "A".', {})
+
+    screen = {"elements": [{"text": "Item A", "bounds": [0, 100, 1000, 200], "package": "com.example"}]}
+    mem = ScreenMemoryTracker()
+    mem.note_action_outcome(
+        "swipe",
+        {"direction": "down"},
+        pre_raw=screen,
+        post_raw=screen,
+        pre_elements=screen["elements"],
+        post_elements=screen["elements"],
+        target_semantics=None,
+        no_effect=_action_had_no_effect(edge_msg, {}),
+        ineffective_tap=False,
+    )
+    notice = mem.format_tail_notice(screen)
+    assert notice is not None and "swipe down" in notice

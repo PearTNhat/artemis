@@ -126,6 +126,52 @@ class _RepeatedTapError(_ArgError):
     """Repeated/ineffective tap rejection from the executor's local tap guards."""
 
 
+def _disabled_element_at(
+    elements: list[dict[str, Any]] | None,
+    point: Any,
+    width: int | None,
+    height: int | None,
+) -> dict[str, Any] | None:
+    """The innermost element under a 0-1000 tap point when it is disabled.
+
+    Reads only the standard accessibility ``enabled`` attribute (AGENTS.md 2.7);
+    ``None`` when the point, the screen size or the bounds are unknown, or when
+    the innermost element under the point is enabled.
+    """
+    if not elements or not width or not height:
+        return None
+    if not isinstance(point, (list, tuple)) or len(point) != 2:
+        return None
+    try:
+        px = float(point[0]) * float(width) / 1000.0
+        py = float(point[1]) * float(height) / 1000.0
+    except (TypeError, ValueError):
+        return None
+    best: dict[str, Any] | None = None
+    best_area: float | None = None
+    for el in elements:
+        if not isinstance(el, dict):
+            continue
+        b = el.get("bounds")
+        if not isinstance(b, (list, tuple)) or len(b) != 4:
+            continue
+        try:
+            l, t, r, btm = (float(v) for v in b)
+        except (TypeError, ValueError):
+            continue
+        if not (l <= px <= r and t <= py <= btm):
+            continue
+        area = max(0.0, r - l) * max(0.0, btm - t)
+        if best_area is None or area < best_area:
+            best, best_area = el, area
+    if best is None:
+        return None
+    enabled = best.get("enabled")
+    if enabled is False or str(enabled).strip().lower() == "false":
+        return best
+    return None
+
+
 class McpActionExecutor:
     """Routes agent tool calls through the unified action MCP session."""
 
@@ -239,8 +285,20 @@ class McpActionExecutor:
     def _elements_signature(elements: list[dict[str, Any]] | None) -> str:
         if not elements:
             return ""
+        # Text read by OCR (virtual OCR rows, OCR-labelled icons) varies between two
+        # captures of the same pixels ("Use location" -> "Usellocation"), so it is
+        # left out: an OCR-only screen then compares by its image hash alone
+        # instead of looking changed after every no-effect tap (run 400d4495).
         parts = [
-            f"{el.get('text')}:{el.get('center')}:{el.get('checked')}:{el.get('selected')}:{el.get('error')}"
+            (
+                f"ocr:{el.get('checked')}:{el.get('selected')}"
+                if el.get("is_ocr") or el.get("ocr_virtual")
+                else f"{'' if el.get('ocr_label') else el.get('text')}:{el.get('center')}:"
+                f"{el.get('checked')}:{el.get('selected')}:{el.get('error')}:"
+                # A control becoming enabled/disabled is a real effect (run aab8ace4:
+                # turning a master toggle off unlocked another row, pixels barely moved).
+                f"{str(el.get('enabled', '')).strip().lower()}"
+            )
             for el in elements
         ]
         return hashlib.md5("|".join(parts).encode("utf-8")).hexdigest()
@@ -673,8 +731,24 @@ class McpActionExecutor:
                                     err = el.get("error")
                                     if err:
                                         element_errors.append(str(err))
+                            disabled_el = (
+                                _disabled_element_at(
+                                    obs.elements, target_coordinates, obs.width, obs.height
+                                )
+                                if raw_name in _POINT_TARGET_ACTIONS and obs.hierarchy_ok
+                                else None
+                            )
                             if element_errors:
                                 message += f" (no visible change; element error: '{element_errors[0]}')"
+                            elif disabled_el is not None:
+                                label = str(
+                                    disabled_el.get("text") or disabled_el.get("content-desc") or ""
+                                ).strip()
+                                who = f"'{label}'" if label else "the tapped element"
+                                message += (
+                                    f" (no visible change; {who} is disabled (enabled:false):"
+                                    " another setting on this screen may need to change first)"
+                                )
                             else:
                                 message += " (no visible change)"
 

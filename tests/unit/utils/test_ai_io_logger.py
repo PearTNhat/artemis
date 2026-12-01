@@ -100,12 +100,17 @@ def test_session_aware_logging(tmp_path, monkeypatch):
     assert "Goal 1" not in s2_text
     assert "Hi there" not in s2_text
 
-    # Global log should have both sessions demarcated
+    # Global log should NOT be written when session_dir is provided
+    assert not global_log.exists()
+
+    # Fallback: when session_dir is None, it writes to global log
+    ai_io_logger.log_ai_output(
+        response=SimpleNamespace(content="Fallback response", tool_calls=[]),
+        latency_s=0.5, turn=1, session_id="sess-fallback", session_dir=None
+    )
     assert global_log.exists()
     g_text = global_log.read_text(encoding="utf-8")
-    assert "BẮT ĐẦU PHIÊN CHAT / TASK: [sess-1]" in g_text
-    assert "BẮT ĐẦU PHIÊN CHAT / TASK: [sess-2]" in g_text
-    assert "Goal 1" in g_text
-    assert "Goal 2" in g_text
+    assert "BẮT ĐẦU PHIÊN CHAT / TASK: [sess-fallback]" in g_text
+    assert "Fallback response" in g_text
 
     ai_io_logger.set_ai_io_debug_enabled(None)

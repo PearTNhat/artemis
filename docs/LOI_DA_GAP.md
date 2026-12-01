@@ -721,3 +721,39 @@ và test điền sau.
   trỏ khi phần tử có `focused` + bounds đúng dạng, danh sách đã index không có → con trỏ lọt qua.
 - Cách sửa: chỉ tính khi thao tác thành công; `compute_pixel_change_bbox` bỏ vùng có cạnh < 15/1000 (con trỏ, gạch chân),
   tổng quát cho mọi app. Test: `test_pixel_change_ignores_blinking_caret_but_keeps_control_change`.
+
+### [L-067] Vuốt không tác dụng không vào "Already tried" và bộ đếm "không tiến triển" — ĐÃ SỬA (30/11, Claude)
+- Triệu chứng (ad2d9dc8): 3 lần `swipe down` ở mép TOP cùng một màn, danh sách "Already tried" chỉ có các cú bấm.
+- Nguyên nhân gốc: runner dò chuỗi `"(no visible change)"` (đuôi của tap); câu của swipe là `"No visible change after swiping…"`.
+  Cả `turn.had_no_effect` (bộ đếm kẹt) cũng không đếm vuốt hỏng.
+- Cách sửa: `_action_had_no_effect` (runner) nhận `[NO_EFFECT]`, mọi cách viết "no visible change", cờ metadata; dùng ở 3 chỗ.
+  Test: `test_swipe_at_edge_counts_as_no_effect_and_is_remembered_per_screen`.
+
+### [L-068] Bấm vào phần tử bị khoá chỉ báo "(no visible change)" — ĐÃ SỬA (30/11, Claude)
+- Triệu chứng (fdbc0605): model bấm mãi "Use 24-hour format" (`enabled:false` cho tới khi tắt "Use locale default").
+- Cách sửa: `_disabled_element_at` (action_executor) tìm phần tử trong cùng dưới điểm bấm; nếu `enabled=false` thì
+  kết quả ghi `(no visible change; '<label>' is disabled (enabled:false): another setting on this screen may need to change first)`.
+  Chỉ đọc thuộc tính accessibility chuẩn (AGENTS 2.7). Kiểm chứng aab8ace4: model tự tắt "Use locale default" ở lượt kế.
+  Test: `tests/unit/mcp/test_disabled_tap_target.py`.
+
+### [L-069] Chữ ký màn hình tính cả chữ OCR → cú bấm không tác dụng bị coi là "màn đã đổi" — ĐÃ SỬA (30/11, Claude)
+- Triệu chứng (400d4495): danh sách chỉ còn OCR; cùng pixel đọc "Use location" rồi "Usellocation" → không có `(no visible change)`,
+  chặn bấm lặp không bắt được.
+- Cách sửa: `_elements_signature` bỏ chữ/toạ độ của dòng OCR ảo và nhãn OCR của icon (pixel vẫn do dhash so).
+  Test: `test_elements_signature_ignores_ocr_read_text`.
+- Ghi chú môi trường: ở phiên này Settings trên emulator trả cây accessibility rỗng chữ (cả `uiautomator dump`) sau khi model
+  tắt "Set time automatically"; khởi động lại Settings là hết. Không phải lỗi ARTEMIS.
+
+### [L-070] Cây accessibility trễ sau cú vuốt (toolbar co lại) → danh sách vị trí cũ, thiếu hàng cần bấm — ĐÃ SỬA (30/11, Claude)
+- Triệu chứng (9e2d28c3 lượt 10): phần tử XML còn ở vị trí trước khi cuộn, OCR đọc cùng chữ ("12:35 AM", "Time zone") ở chỗ khác;
+  "Use 24-hour format" không có trong list → model bấm "1:00 PM".
+- Cách sửa: `observation._xml_lags_pixels` đếm chữ OCR thêm vào trùng chữ một node XML nhưng lệch > 3% chiều cao; ≥ 2 chữ →
+  chờ 0,4 s chụp lại 1 lần (`timings.xml_lag_texts`). Màn bình thường không tốn thêm. Test: `tests/unit/mcp/test_xml_lag_detection.py`.
+  Chưa gặp lại trên thiết bị sau sửa nên nhánh chụp lại chưa được kiểm thật.
+
+### [L-071] Phần tử chuyển khoá → mở không được tính là thay đổi → báo sai "(no visible change)" — ĐÃ SỬA (30/11, Claude)
+- Triệu chứng (aab8ace4 lượt 11): tắt "Use locale default" thành công (setting đổi) nhưng kết quả "(no visible change)";
+  lượt 13 bấm lại bị "Repeated tap rejected", model hỏi người dùng (stuck).
+- Nguyên nhân gốc: `_elements_signature` không có `enabled`; công tắc đổi rất ít pixel (dhash dưới ngưỡng).
+- Cách sửa: thêm `enabled` vào chữ ký. Test: `test_elements_signature_sees_a_row_becoming_enabled`;
+  `test_screen_transition_retry_when_unchanged_after_tap` giờ dùng `_elements_signature` thay vì tự dựng định dạng cũ.

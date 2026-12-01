@@ -557,6 +557,17 @@ Giới hạn Qwen 4B quan sát được (không do autopilot): lặp gõ lại /
 
 - Xác nhận giả thuyết KE_HOACH_CONTEXT_FLASH Mục 1: ở `scrub`, lượt 6 (ảnh ở độ sâu 6 bị xoá) làm trượt cache ngay sau system prompt → ~2,5× thời gian lượt. `frozen` không trượt lượt nào trên 28 lượt, thời gian lượt phẳng.
 - Mỗi ô 1 lần chạy, tác vụ ngắn (≤ 17 lượt): chưa đủ để kết luận tỷ lệ hoàn thành; chưa chạy bài cuộn dài + chọn tuỳ chọn (Mục 4 kế hoạch).
+- **Bài cuộn dài + bật tuỳ chọn (Settings → System → Date & time → "Use 24-hour format", frozen, 2026-11-30):**
+
+| Trace | Lượt | Kết quả | Nguyên nhân / lỗi tìm ra |
+|:--|:-:|:--|:--|
+| `ad2d9dc8` | 23 | thất bại (chốt vòng lặp) | vuốt sai chiều; vuốt hỏng không vào "Already tried" (L-067) |
+| `fdbc0605` | 14 | ✅ sau 1 câu hỏi (trả lời custom) | hàng 24h `enabled:false`, kết quả không nói (L-068) |
+| `400d4495` | 15 (dừng tay) | — | Settings trả cây rỗng chữ (môi trường); chữ ký tính chữ OCR (L-069) |
+| `9e2d28c3` | 13 | thất bại | cây accessibility trễ sau vuốt (L-070) |
+| `aab8ace4` | 14 | ✅ sau 1 câu hỏi (trả lời auto) | L-068 giúp model tự tắt "Use locale default"; báo sai "(no visible change)" (L-071) |
+
+Mọi lượt ở 5 phiên đều `appended_only`, LLM 7–10,5 s/lượt. Các lỗi L-067…L-071 đã sửa sau đó, chưa chạy lại toàn bộ sau bản sửa cuối.
 - Probe token-level `scripts/probe_prefix_cache.py` chưa chạy: trace mới lưu step trong DB, thư mục `steps/` rỗng → script chưa đọc được.
 
 ## 2. TRẠNG THÁI TRIỂN KHAI (đến bản 3)

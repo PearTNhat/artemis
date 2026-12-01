@@ -480,9 +480,7 @@ async def test_screen_transition_retry_when_unchanged_after_tap():
     executor._session = session_mock
 
     # Set prior signature to match obs1 so first observe looks unchanged
-    import hashlib
-    parts = [f"{el.get('text')}:{el.get('center')}:{el.get('checked')}:{el.get('selected')}:{el.get('error')}" for el in obs1.elements]
-    executor._last_elements_signature = hashlib.md5("|".join(parts).encode("utf-8")).hexdigest()
+    executor._last_elements_signature = executor._elements_signature(obs1.elements)
 
     res = await executor.execute(
         "click",
