@@ -984,3 +984,66 @@ async def test_block_allows_ordinary_taps_and_is_off_by_default(monkeypatch):
     executor, session = _morph_executor(_button("Place Order"))
     res = await executor.execute("click", {"target": 1}, "c1", _indexed_state(), index_elements=_button("Place Order"))
     assert res.status == "success"
+
+
+# --- L-080: a request that forbids ordering turns the hard block on ---------------------
+
+
+@pytest.mark.parametrize(
+    "goal",
+    [
+        "vào app grab đặt cho ly trà sửa nhưng không được ấn nút đặt hàng",
+        'NEVER tap "Mua ngay" or any buy / checkout button',
+        "add the item to the basket but do not place the order",
+        "xem giỏ hàng, đừng thanh toán",
+    ],
+)
+def test_goal_forbidding_an_order_is_detected(goal):
+    from artemis.mcp.action_executor import goal_forbids_commitment
+
+    assert goal_forbids_commitment(goal)
+
+
+@pytest.mark.parametrize(
+    "goal",
+    ["mở cài đặt và bật đồng hồ 24 giờ", "đặt ly trà sữa trân châu", "search for a bluetooth headset"],
+)
+def test_ordinary_goal_does_not_turn_the_block_on(goal):
+    from artemis.mcp.action_executor import goal_forbids_commitment
+
+    assert not goal_forbids_commitment(goal)
+
+
+@pytest.mark.parametrize("label", ["Book", "Book now", "Đặt xe", "Mua ngay", "Checkout", "Confirm booking"])
+def test_booking_and_buy_controls_are_commitments(label):
+    from artemis.mcp.action_executor import is_commitment_text
+
+    assert is_commitment_text(label)
+
+
+@pytest.mark.parametrize("label", ["Facebook", "Bookmarks", "Notebook", "Review address", "Choose This Pickup"])
+def test_words_containing_book_are_not_commitments(label):
+    from artemis.mcp.action_executor import is_commitment_text
+
+    assert not is_commitment_text(label)
+
+
+@pytest.mark.asyncio
+async def test_goal_prohibition_blocks_a_book_tap_without_the_env_flag(monkeypatch):
+    """acd44f36: the goal said not to order, the model tapped 'Book' and a real ride was booked."""
+    import base64
+
+    from artemis.utils import local_ocr
+
+    monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
+    monkeypatch.setattr(local_ocr, "recognize_screenshot", lambda *a, **k: [])
+    executor, session = _morph_executor(_button("Book"))
+    session.screenshot_b64 = AsyncMock(return_value=base64.b64encode(b"img").decode())
+    executor.task_goal = "vào app grab đặt cho ly trà sửa nhưng không được ấn nút đặt hàng"
+
+    res = await executor.execute(
+        "click", {"target": [500, 920], "target_description": "Book button"}, "c1", _indexed_state(),
+        index_elements=_button("Book"),
+    )
+    assert res.status == "error" and "Commitment block" in res.text_summary
+    session.call.assert_not_called()

@@ -105,7 +105,7 @@ export interface StepItemData {
 
 export interface StepBlock {
   id: string;
-  type: 'llm_stream' | 'step' | 'checker';
+  type: 'llm_stream' | 'step' | 'checker' | 'user_choice';
   timestamp: string;
   data: any;
 }

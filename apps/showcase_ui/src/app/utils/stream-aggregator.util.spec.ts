@@ -636,5 +636,97 @@ describe('stream aggregator single source of truth (Option A)', () => {
     expect(updatedBlocks[0].data.operator_raw_thinking).toBe('Here is the fresh completed plan.');
     expect(updatedBlocks[0].data.isCompleted).toBeTrue();
   });
+
+  it('keeps user_choice_event history blocks and suppresses duplicate ask_user_choice step action cards', () => {
+    const logs = [
+      {
+        type: 'user_choice_event',
+        timestamp: '2026-09-03T10:00:01.000Z',
+        data: {
+          choice_id: 'c_rules',
+          kind: 'confirm_rules',
+          question: 'Kiểm tra lại yêu cầu?',
+          reason: 'PHẢI LÀM:\n• điền tên',
+          options: [{ id: '1', label: 'Đúng, bắt đầu chạy' }],
+          waited_s: 4.2,
+          status: 'resolved',
+          answer: { choice_id: 'c_rules', type: 'option', option_id: '1', label: 'Đúng, bắt đầu chạy' },
+          answer_summary: '1. Đúng, bắt đầu chạy'
+        }
+      },
+      {
+        type: 'user_choice_event',
+        timestamp: '2026-09-03T10:00:10.000Z',
+        data: {
+          choice_id: 'c_pick',
+          kind: 'pick_item',
+          question: 'Chọn món nào?',
+          options: [{ id: '1', label: 'Món A' }, { id: '2', label: 'Món B' }],
+          waited_s: 6.0,
+          status: 'resolved',
+          answer: { choice_id: 'c_pick', type: 'option', option_id: '2', label: 'Món B' },
+          answer_summary: '2. Món B'
+        }
+      },
+      {
+        type: 'step_updated',
+        timestamp: '2026-09-03T10:00:16.000Z',
+        data: {
+          step_id: 'step-1',
+          step_number: 1,
+          operator_raw_thinking: 'Cần hỏi người dùng chọn món.',
+          action_taken: {
+            action: 'ask_user_choice',
+            question: 'Chọn món nào?',
+            answer_summary: '2. Món B'
+          },
+          extra_metadata: {
+            user_choice: { choice_id: 'c_pick' }
+          }
+        }
+      }
+    ];
+
+    const blocks = consolidateLogsToBlocks(logs);
+    expect(blocks.map((b) => b.type)).toEqual(['user_choice', 'user_choice', 'step']);
+    expect(blocks[0].id).toBe('choice-c_rules');
+    expect(blocks[2].data._suppressUserChoiceAction).toBeTrue();
+    const stepEvents = getSortedStepEvents(blocks[2].data);
+    expect(stepEvents.some((e) => e.type === 'action')).toBeFalse();
+    expect(stepEvents.some((e) => e.type === 'text')).toBeTrue();
+  });
+
+  it('synthesizes a rich user_choice block from a legacy ask_user_choice step when no user_choice_event exists', () => {
+    const blocks = consolidateLogsToBlocks([
+      {
+        type: 'step_updated',
+        timestamp: '2026-09-03T10:00:05.000Z',
+        data: {
+          step_id: 'step-9',
+          step_number: 1,
+          pre_image_name: 'shot123',
+          action_taken: {
+            action: 'ask_user_choice',
+            question: "Which 'trà sữa' location would you like to select?",
+            answer_summary: 'Yêu cầu khác: chọn food mới đúng',
+            args: {
+              kind: 'pick_item',
+              options: [
+                { id: '1', label: 'Trà Sữa Nọng', detail: '0.89km' },
+                { id: '2', label: 'Trà Sữa HongKong', detail: '1.25km' }
+              ]
+            }
+          }
+        }
+      }
+    ]);
+
+    const ucBlock = blocks.find((b) => b.type === 'user_choice');
+    expect(ucBlock).toBeDefined();
+    expect(ucBlock!.data.question).toContain("trà sữa");
+    expect(ucBlock!.data.options.length).toBe(2);
+    expect(ucBlock!.data.screenshot_url).toBe('/api/images/shot123.jpg');
+    expect(blocks.find((b) => b.type === 'step')!.data._suppressUserChoiceAction).toBeTrue();
+  });
 });
 

@@ -1301,3 +1301,126 @@ def test_quoted_values_missing_at_completion_are_reminded_once(tmp_path):
     assert runner._consume_missing_requested_literals(state, "") == []
     assert runner._consume_missing_requested_literals(state, "", quoted=True) == ["Pham"]
     assert runner._consume_missing_requested_literals(state, "", quoted=True) == []  # once
+
+
+def _declined_runner(text):
+    from artemis.agents.flash.runner import FlashRunner
+
+    r = FlashRunner.__new__(FlashRunner)
+    r._declined_choice = {
+        "text": text,
+        "options": [
+            {"id": "1", "label": "Trà Sữa Nọng Nguyễn Thị Định"},
+            {"id": "2", "label": "Trà Sữa HongKong Baley"},
+        ],
+        "refused": False,
+    }
+    return r
+
+
+def test_tap_on_an_option_the_user_declined_is_refused_once():
+    """acd44f36: the user answered 'wrong screen, go back', the model tapped option 1 anyway."""
+    r = _declined_runner("bạn đang đi vào sai cái rồi phải chọn food mới đúng hãy back về đi")
+    args = {"target": [303, 300], "target_description": "Trà Sữa Nọng Nguyễn Thị Định option"}
+
+    note = r._declined_option_tap("click", args, [], None)
+    assert note and "did not pick" in note and "back về đi" in note
+    assert r._declined_option_tap("click", args, [], None) is None  # never trap the model
+    # Going back is not a tap on an option.
+    assert _declined_runner("back").__class__._declined_option_tap(
+        _declined_runner("back"), "press_key", {"key": "BACK"}, [], None
+    ) is None
+
+
+def test_option_named_by_the_users_own_words_stays_tappable():
+    by_number = _declined_runner("chọn cái số 2 nhé")
+    assert by_number._declined_option_tap(
+        "click", {"target": 7}, [{"index": 7, "text": "Trà Sữa HongKong Baley"}], None
+    ) is None
+    by_name = _declined_runner("lấy Trà Sữa Nọng Nguyễn Thị Định")
+    assert by_name._declined_option_tap(
+        "click", {"target_description": "Trà Sữa Nọng Nguyễn Thị Định"}, [], None
+    ) is None
+
+
+@pytest.mark.asyncio
+async def test_wait_for_user_choice_persists_history_ledger_on_resolve_and_cancel(tmp_path, monkeypatch):
+    from artemis.agents.flash.user_choice import (
+        USER_CHOICES_FILENAME,
+        read_user_choice_history,
+    )
+
+    monkeypatch.setattr(trace_store, "TRACES_DIR", str(tmp_path))
+    sid = "sess-history-1"
+    trace_dir = tmp_path / sid
+    trace_store.init_trace(sid, "goal", "flash")
+
+    published: list[tuple[str, dict]] = []
+    engine = SimpleNamespace(_publish=lambda evt, data: published.append((evt, data)))
+
+    # 1. Resolved confirm_rules question with source='mcp'
+    async def driver_resolve():
+        while read_pending_choice(trace_dir) is None:
+            await asyncio.sleep(0.01)
+        pending = read_pending_choice(trace_dir)
+        write_choice_answer(
+            trace_dir,
+            {
+                "choice_id": pending["choice_id"],
+                "type": "custom",
+                "text": "Không được lưu liên hệ",
+                "source": "mcp",
+            },
+        )
+
+    t1 = asyncio.create_task(driver_resolve())
+    ans, waited = await wait_for_user_choice(
+        trace_dir=trace_dir,
+        session_id=sid,
+        kind="confirm_rules",
+        question="Kiểm tra lại yêu cầu trước khi chạy?",
+        options=[{"id": "1", "label": "Đúng, bắt đầu chạy"}],
+        reason="PHẢI LÀM:\n• điền tên",
+        data_engine=engine,
+        poll_interval_s=0.01,
+    )
+    await t1
+    assert ans["source"] == "mcp"
+    assert waited >= 0.0
+
+    # 2. Cancelled confirm_tap question
+    t2 = asyncio.create_task(
+        wait_for_user_choice(
+            trace_dir=trace_dir,
+            session_id=sid,
+            kind="confirm_tap",
+            question="Cho bấm Save?",
+            options=[{"id": "1", "label": "Cho bấm"}, {"id": "2", "label": "Không bấm"}],
+            reason="Luật của bạn: không lưu",
+            data_engine=engine,
+            poll_interval_s=0.01,
+        )
+    )
+    while read_pending_choice(trace_dir) is None:
+        await asyncio.sleep(0.01)
+    t2.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await t2
+
+    # History ledger persists across cleanups
+    assert (trace_dir / USER_CHOICES_FILENAME).is_file()
+    records = read_user_choice_history(trace_dir)
+    assert len(records) == 2
+    assert records[0]["kind"] == "confirm_rules"
+    assert records[0]["status"] == "resolved"
+    assert records[0]["reason"] == "PHẢI LÀM:\n• điền tên"
+    assert records[0]["answer"]["source"] == "mcp"
+    assert "Không được lưu liên hệ" in records[0]["answer_summary"]
+    assert records[1]["kind"] == "confirm_tap"
+    assert records[1]["status"] == "cancelled"
+    assert records[1]["answer"]["type"] == "cancelled"
+
+    resolved_events = [data for evt, data in published if evt == "user_choice_resolved"]
+    assert len(resolved_events) == 2
+    assert resolved_events[0]["record"]["choice_id"] == records[0]["choice_id"]
+    assert resolved_events[1]["record"]["status"] == "cancelled"

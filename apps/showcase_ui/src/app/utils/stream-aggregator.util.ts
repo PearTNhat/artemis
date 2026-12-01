@@ -15,7 +15,7 @@
  */
 
 import { StepBlock, PhaseBlock, StepEvent, StreamSegment, StreamResetNotice, DEFAULT_STREAM_RESET_MESSAGE, PersistedCheckerStream } from '../core/models/stream.model';
-import { isAndroidAction, isReportStatusAction, getReportStatusExplanation, getReportStatusValue, getActionObject } from './action-formatter.util';
+import { isAndroidAction, isReportStatusAction, isUserChoiceAction, getReportStatusExplanation, getReportStatusValue, getActionObject } from './action-formatter.util';
 import { getUniqueGenericTools, isInternalPlumbingTool } from './tool-formatter.util';
 
 /**
@@ -257,6 +257,106 @@ export function isBackendSwitchNote(tool: any): boolean {
     && Boolean(tool?.payload?.previous_backend);
 }
 
+/**
+ * Apply one `user_choice_event` to the block list, deduplicating by `choice_id`
+ * so live SSE records and `/choices` ledger backfill merge cleanly.
+ */
+function applyUserChoiceLog(blocks: StepBlock[], log: any): void {
+  const d = log?.data || {};
+  const cid = d.choice_id ? String(d.choice_id) : '';
+  if (!cid) return;
+  const id = `choice-${cid}`;
+  const idx = blocks.findIndex((b) => b.id === id);
+  const existing = idx > -1 ? blocks[idx] : null;
+  const waited = typeof d.waited_s === 'number' ? d.waited_s : existing?.data?.waited_s;
+  const data = {
+    ...(existing?.data || {}),
+    ...d,
+    choice_id: cid,
+    duration: typeof waited === 'number' && waited > 0 ? waited : undefined,
+    isCompleted: true,
+  };
+  const block: StepBlock = {
+    id,
+    type: 'user_choice',
+    timestamp: existing?.timestamp || log.timestamp,
+    data,
+  };
+  if (existing) {
+    blocks[idx] = block;
+  } else {
+    blocks.push(block);
+  }
+}
+
+/**
+ * Reconcile `user_choice` history blocks with `ask_user_choice` step blocks:
+ * - When a `user_choice` block already exists (from `/choices` or live SSE),
+ *   suppress the duplicate mini action card inside the matching step.
+ * - When a step carries `ask_user_choice` without a `user_choice` block yet
+ *   (e.g. older backends or before `/choices` arrives), synthesize a rich
+ *   `user_choice` block directly from the step so it never falls back to raw
+ *   monospace key-value grids.
+ */
+function deduplicateUserChoiceSteps(blocks: StepBlock[]): void {
+  const choiceIds = new Set<string>();
+  for (const b of blocks) {
+    if (b.type === 'user_choice' && b.data?.choice_id) {
+      choiceIds.add(String(b.data.choice_id));
+    }
+  }
+
+  const synthesized: StepBlock[] = [];
+  blocks.forEach((b, i) => {
+    if (b.type !== 'step' || !b.data) return;
+    if (!isUserChoiceAction(b.data.action_taken)) return;
+    const uc = b.data.extra_metadata?.user_choice;
+    const act = getActionObject(b.data.action_taken) || {};
+    const args = act.args && typeof act.args === 'object' ? act.args : {};
+    const stepCid = uc?.choice_id
+      ? String(uc.choice_id)
+      : `step-${b.data.step_id || b.data.step_number || i}`;
+
+    if (!choiceIds.has(stepCid)) {
+      choiceIds.add(stepCid);
+      const ans = uc?.answer && typeof uc.answer === 'object' ? uc.answer : {};
+      const preImg = b.data.pre_image_name ? String(b.data.pre_image_name) : '';
+      const waited = typeof uc?.user_wait_s === 'number' ? uc.user_wait_s : undefined;
+      synthesized.push({
+        id: `choice-${stepCid}`,
+        type: 'user_choice',
+        timestamp: b.timestamp,
+        data: {
+          choice_id: stepCid,
+          session_id: b.data.session_id,
+          kind: uc?.kind || args.kind || act.kind || 'pick_item',
+          question: uc?.question || act.question || args.question || '',
+          reason: uc?.reason || args.reason || act.reason || '',
+          options: Array.isArray(uc?.options) ? uc.options : (Array.isArray(args.options) ? args.options : []),
+          multi_select: Boolean(args.multi_select),
+          max_select: args.max_select ?? null,
+          screenshot_url: preImg ? `/api/images/${encodeURIComponent(preImg)}.jpg` : null,
+          waited_s: waited,
+          duration: typeof waited === 'number' && waited > 0 ? waited : undefined,
+          status: ans?.type === 'cancelled' ? 'cancelled' : 'resolved',
+          answer: ans,
+          answer_summary: act.answer_summary || '',
+          isCompleted: true,
+        },
+      });
+    }
+
+    blocks[i] = {
+      ...b,
+      data: { ...b.data, _suppressUserChoiceAction: true },
+    };
+  });
+
+  if (synthesized.length > 0) {
+    blocks.push(...synthesized);
+  }
+}
+
 /** Consolidate raw SSE logs into deduplicated and ordered StepBlocks. */
 export function consolidateLogsToBlocks(rawLogs: any[]): StepBlock[] {
   if (!rawLogs || rawLogs.length === 0) return [];
@@ -268,6 +368,11 @@ export function consolidateLogsToBlocks(rawLogs: any[]): StepBlock[] {
 
     if (log.type === 'checker_event') {
       applyCheckerLog(blocks, log);
+      return;
+    }
+
+    if (log.type === 'user_choice_event') {
+      applyUserChoiceLog(blocks, log);
       return;
     }
 
@@ -587,6 +692,7 @@ export function consolidateLogsToBlocks(rawLogs: any[]): StepBlock[] {
   });
 
   relocateCheckerTools(blocks);
+  deduplicateUserChoiceSteps(blocks);
 
   blocks.sort((a, b) => {
     const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
@@ -653,7 +759,7 @@ function estimatePayloadSize(payload: any): { isImage: boolean; length: number }
  * Safely extract and aggregate token usage for a step block
  */
 export function extractBlockTokens(block: StepBlock): { total: number; prompt: number; completion: number } {
-  if (!block || !block.data) return { total: 0, prompt: 0, completion: 0 };
+  if (!block || !block.data || block.type === 'user_choice') return { total: 0, prompt: 0, completion: 0 };
   const data = block.data;
 
   // 1. Direct total_tokens or token_usage object
@@ -818,6 +924,7 @@ export function getSortedStepEvents(
     nativeText.length,
     rawText.length,
     stepData.isReset ? '1' : '0',
+    stepData._suppressUserChoiceAction ? '1' : '0',
     stepData.resetMessage ?? '',
     stepData.stream_resets ? stepData.stream_resets.map((r: any) => `${r.id}:${r.isWaiting ? 1 : 0}`).join(',') : '',
     segments ? segments.map((s) => `${s.execution_id}:${s.stream_type}:${s.text.length}`).join(',') : ''
@@ -888,7 +995,12 @@ export function getSortedStepEvents(
   // Fallback: only add action_taken if generic_tools did NOT already contain an action trace.
   // Pushed before uniqueTools so that when timestamps are missing/equal, the primary action
   // preserves deterministic sequence ordering ahead of generic fallback tools.
-  if (!hasActionInTools && stepData.action_taken && (isAndroidAction(stepData.action_taken) || isReportStatusAction(stepData.action_taken))) {
+  if (
+    !hasActionInTools
+    && stepData.action_taken
+    && !(stepData._suppressUserChoiceAction && isUserChoiceAction(stepData.action_taken))
+    && (isAndroidAction(stepData.action_taken) || isReportStatusAction(stepData.action_taken))
+  ) {
     const actObj = getActionObject(stepData.action_taken);
     const actTime = getItemTimestamp(
       actObj?.timestamp ?? actObj?.start_time ?? actObj?.created_at,

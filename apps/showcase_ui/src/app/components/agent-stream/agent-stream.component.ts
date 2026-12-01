@@ -1465,6 +1465,24 @@ export class AgentStreamComponent implements AfterViewInit {
     return defaultExpanded;
   }
 
+  public copiedErrorKey = signal<string | null>(null);
+  private copiedErrorTimer: ReturnType<typeof setTimeout> | null = null;
+
+  public copyErrorText(key: string, text: string, event?: Event): void {
+    if (event) event.stopPropagation();
+    const value = String(text || '').trim();
+    if (!value || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard.writeText(value).then(() => {
+      this.copiedErrorKey.set(key);
+      if (this.copiedErrorTimer) clearTimeout(this.copiedErrorTimer);
+      this.copiedErrorTimer = setTimeout(() => {
+        if (this.copiedErrorKey() === key) {
+          this.copiedErrorKey.set(null);
+        }
+      }, 1800);
+    }).catch(() => {});
+  }
+
   public toggleActionExpanded(cardId: string, event?: Event, defaultExpanded: boolean = false): void {
     if (event) {
       event.stopPropagation();
@@ -1741,6 +1759,136 @@ export class AgentStreamComponent implements AfterViewInit {
     return blocks.length > 0 && blocks.every((b) => this.isCheckerBlock(b));
   }
 
+  // --- User-choice Q&A history blocks -------------------------------------------
+  public isUserChoiceBlock(block: any): boolean {
+    return block?.type === 'user_choice';
+  }
+
+  public isUserChoicePhase(phase: any): boolean {
+    const blocks: any[] = Array.isArray(phase?.blocks) ? phase.blocks : [];
+    return blocks.length > 0 && blocks.every((b) => this.isUserChoiceBlock(b));
+  }
+
+  public getUserChoiceIcon(kind: string | undefined): string {
+    switch (kind) {
+      case 'stuck':
+        return 'help_center';
+      case 'form_options':
+        return 'check_box';
+      case 'confirm_rules':
+        return 'rule';
+      case 'confirm_tap':
+        return 'gpp_maybe';
+      default:
+        return 'checklist';
+    }
+  }
+
+  public getUserChoiceKindLabel(kind: string | undefined): string {
+    switch (kind) {
+      case 'stuck':
+        return 'AI cần bạn chỉ hướng';
+      case 'form_options':
+        return 'Chọn tùy chọn';
+      case 'confirm_rules':
+        return 'Xác nhận yêu cầu trước khi chạy';
+      case 'confirm_tap':
+        return 'Hỏi trước khi bấm nút nhạy cảm';
+      default:
+        return 'AI cần bạn chọn';
+    }
+  }
+
+  public getUserChoiceSourceLabel(source: string | undefined): string | null {
+    switch (String(source || '').toLowerCase()) {
+      case 'ui':
+        return 'Web UI';
+      case 'mcp':
+        return 'MCP';
+      case 'cli':
+        return 'CLI';
+      case 'injected':
+        return 'Gửi giữa chừng';
+      default:
+        return null;
+    }
+  }
+
+  public getUserChoiceWaitLabel(waitedS: number | undefined): string | null {
+    if (typeof waitedS !== 'number' || isNaN(waitedS) || waitedS <= 0) return null;
+    const secs = Math.round(waitedS);
+    if (secs < 60) return `${secs}s`;
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    return `${mins}m ${rem}s`;
+  }
+
+  public collapsedUserChoices = signal<Set<string>>(new Set<string>());
+
+  public isUserChoiceCollapsed(choiceId: string | undefined): boolean {
+    if (!choiceId) return false;
+    return this.collapsedUserChoices().has(choiceId);
+  }
+
+  public toggleUserChoiceCollapsed(choiceId: string | undefined, event?: Event): void {
+    if (event) event.stopPropagation();
+    if (!choiceId) return;
+    this.collapsedUserChoices.update((set) => {
+      const next = new Set(set);
+      if (next.has(choiceId)) {
+        next.delete(choiceId);
+      } else {
+        next.add(choiceId);
+      }
+      return next;
+    });
+  }
+
+  public isUserChoiceOptionSelected(choiceData: any, opt: any): boolean {
+    const ans = choiceData?.answer;
+    if (!ans || !opt) return false;
+    const ansType = String(ans.type || '').toLowerCase();
+    const optId = opt.id !== undefined && opt.id !== null ? String(opt.id) : '';
+    const optKind = opt.kind ? String(opt.kind) : '';
+    if (ansType === 'option') {
+      return Boolean(optId) && String(ans.option_id || '') === optId && !optKind;
+    }
+    if (ansType === 'options') {
+      const ids = Array.isArray(ans.option_ids) ? ans.option_ids.map(String) : [];
+      return Boolean(optId) && ids.includes(optId) && !optKind;
+    }
+    if (ansType === 'auto') return optKind === 'auto' || optId === 'auto';
+    if (ansType === 'manual') return optKind === 'manual' || optId === 'manual';
+    if (ansType === 'custom') return optKind === 'custom' || optId === 'custom';
+    return false;
+  }
+
+  public getUserChoiceAnswerDisplay(choiceData: any): string {
+    if (!choiceData) return '';
+    if (choiceData.answer_summary) return String(choiceData.answer_summary);
+    const ans = choiceData.answer || {};
+    const ansType = String(ans.type || '').toLowerCase();
+    if (ansType === 'option') {
+      return ans.label ? `${ans.option_id}. ${ans.label}` : String(ans.option_id || '');
+    }
+    if (ansType === 'options') {
+      return Array.isArray(ans.labels) ? ans.labels.join(', ') : '';
+    }
+    if (ansType === 'custom') {
+      return ans.text ? `Yêu cầu khác: ${ans.text}` : 'Yêu cầu khác';
+    }
+    if (ansType === 'manual') {
+      return 'Tự thao tác trên điện thoại rồi bấm Tiếp tục';
+    }
+    if (ansType === 'auto') {
+      return 'Để AI tự chọn';
+    }
+    if (ansType === 'cancelled' || choiceData.status === 'cancelled') {
+      return 'Đã dừng khi đang chờ trả lời';
+    }
+    return '';
+  }
+
   public getCheckerPhaseLabel(block: any): string {
     switch (block?.data?.phase) {
       case 'final':
@@ -1912,7 +2060,7 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public hasVisibleContent(block: any): boolean {
     if (!block) return false;
-    if (block.type === 'checker') return true;
+    if (block.type === 'checker' || block.type === 'user_choice') return true;
     const hasNative = Boolean(this.getNativeThinking(block));
     const hasRaw = Boolean(this.getRawThinking(block));
     const hasReset = this.hasBlockResets(block, false) || this.hasBlockResets(block, true);
@@ -1923,7 +2071,10 @@ export class AgentStreamComponent implements AfterViewInit {
       || this.isReportStatusAction(t)
       || this.isBackendSwitchNote(t)
     );
-    const hasAndroidActions = Boolean(block.data?.action_taken) && (this.isAndroidAction(block.data.action_taken) || this.isReportStatusAction(block.data.action_taken));
+    const suppressChoiceAction = Boolean(block.data?._suppressUserChoiceAction) && isUserChoiceAction(block.data?.action_taken);
+    const hasAndroidActions = !suppressChoiceAction
+      && Boolean(block.data?.action_taken)
+      && (this.isAndroidAction(block.data.action_taken) || this.isReportStatusAction(block.data.action_taken));
     return hasNative || hasRaw || hasReset || hasVisibleTools || hasAndroidActions;
   }
 

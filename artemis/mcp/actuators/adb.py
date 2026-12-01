@@ -267,7 +267,10 @@ class AdbActuator:
         elif not await self.controller.type_text(text, clear_existing=clear_exist):
             return ActionResult.failure(
                 "input_text",
-                f"Failed typing '{text}'.",
+                f"Could not confirm '{text}' in the field: the focused field still "
+                "reads empty (some fields hide their text from the element list). "
+                "Look at the screenshot before typing again; the field is cleared "
+                "first on every retry.",
                 normalized_coordinates=coords,
             )
 

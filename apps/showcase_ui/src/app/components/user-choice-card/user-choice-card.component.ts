@@ -40,11 +40,11 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
         <div class="uc-header">
           <div class="uc-title-group">
             <span class="material-symbols-outlined uc-icon">
-              {{ choice.kind === 'stuck' ? 'help_center' : choice.kind === 'form_options' ? 'check_box' : 'checklist' }}
+              {{ choice.kind === 'stuck' ? 'help_center' : choice.kind === 'form_options' ? 'check_box' : choice.kind === 'confirm_rules' ? 'rule' : choice.kind === 'confirm_tap' ? 'gpp_maybe' : 'checklist' }}
             </span>
             <div>
               <div class="uc-kicker">
-                {{ choice.kind === 'stuck' ? 'AI cần bạn chỉ hướng' : 'AI cần bạn chọn' }}
+                {{ choice.kind === 'stuck' ? 'AI cần bạn chỉ hướng' : choice.kind === 'confirm_rules' ? 'Xác nhận yêu cầu trước khi chạy' : choice.kind === 'confirm_tap' ? 'AI không chắc nút này có bị cấm không' : 'AI cần bạn chọn' }}
               </div>
               <div class="uc-question">{{ choice.question }}</div>
             </div>
@@ -134,6 +134,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                   </label>
                 }
 
+                @if (hasSysOption('auto')) {
                 <label class="uc-option-row uc-sys" [class.is-selected]="selectedOption() === 'auto'">
                   <input
                     type="radio"
@@ -146,6 +147,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                     <span class="uc-opt-label">🤖 {{ autoOptionLabel() }}</span>
                   </div>
                 </label>
+                }
 
                 <label class="uc-option-row uc-sys" [class.is-selected]="selectedOption() === 'custom'">
                   <input
@@ -156,7 +158,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                     (change)="selectOption('custom')"
                   />
                   <div class="uc-opt-text uc-custom-wrap">
-                    <span class="uc-opt-label">✏️ Yêu cầu khác…</span>
+                    <span class="uc-opt-label">✏️ {{ customOptionLabel() }}</span>
                     <textarea
                       class="uc-custom-input"
                       rows="2"
@@ -167,6 +169,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                   </div>
                 </label>
 
+                @if (hasSysOption('manual')) {
                 <label class="uc-option-row uc-sys" [class.is-selected]="selectedOption() === 'manual'">
                   <input
                     type="radio"
@@ -179,6 +182,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                     <span class="uc-opt-label">✋ Tôi tự thao tác trên điện thoại</span>
                   </div>
                 </label>
+                }
               </div>
 
               @if (errorMsg()) {
@@ -270,6 +274,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
         white-space: nowrap;
       }
       .uc-reason {
+        white-space: pre-line;
         font-size: 12.5px;
         color: #475569;
         background: rgba(15, 23, 42, 0.04);
@@ -473,6 +478,18 @@ export class UserChoiceCardComponent implements OnChanges {
     return (this.choice?.options || []).filter((o) => !o.kind);
   });
 
+  /** System rows (auto / manual) the backend offered; a rules confirmation offers neither. */
+  public hasSysOption(kind: 'auto' | 'manual'): boolean {
+    const opts = this.choice?.options || [];
+    if (!opts.some((o) => o.kind)) return true; // older payloads without system rows
+    return opts.some((o) => o.kind === kind);
+  }
+
+  public customOptionLabel = computed(() => {
+    const opt = (this.choice?.options || []).find((o) => o.kind === 'custom');
+    return opt?.label || 'Yêu cầu khác…';
+  });
+
   public autoOptionLabel = computed(() => {
     const autoOpt = (this.choice?.options || []).find((o) => o.kind === 'auto');
     if (autoOpt?.label) return autoOpt.label;
@@ -481,7 +498,9 @@ export class UserChoiceCardComponent implements OnChanges {
 
   public screenshotUrl = computed(() => {
     const c = this.choice;
-    if (!c?.session_id || !c?.screenshot_path) return null;
+    if (!c) return null;
+    if (c.screenshot_url) return c.screenshot_url;
+    if (!c.session_id || !c.screenshot_path) return null;
     return `/api/tasks/${encodeURIComponent(c.session_id)}/choice/screenshot?c=${encodeURIComponent(c.choice_id)}`;
   });
 

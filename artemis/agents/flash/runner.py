@@ -89,6 +89,19 @@ from artemis.agents.flash.user_choice import (
     write_user_choice_mode,
 )
 from artemis.agents.operator.prompts import REASONING_REMINDER, UserGuidance, render_user_guidance
+from artemis.agents.flash.user_rules import (
+    CONFIRM_KIND,
+    CONFIRM_TAP_KIND,
+    RULE_CHECK_ACTIONS,
+    RULE_CHECK_PARAM,
+    parse_rule_check,
+    CONFIRM_OPTION_LABEL,
+    UserRules,
+    build_extract_prompt,
+    parse_rules,
+    render_rules_block,
+    render_rules_for_user,
+)
 from artemis.agents.validator.tool_declarations import (
     ASK_EXPLORER_TOOL,
     CLICK_SEQUENCE_TOOL,
@@ -223,6 +236,27 @@ _MALFORMED_REPLY_NOTICE = (
     " the tool arguments). Reply again with exactly ONE valid tool call whose arguments"
     " are plain JSON."
 )
+#: Per-turn notice while a soft keyboard is open (L-084).
+_KEYBOARD_OPEN_NOTICE = (
+    "[Keyboard open: it hides the lower part of the screen. A target that is not in the "
+    "list may be under it: close the keyboard (its Done/next key or press_key BACK) and "
+    "scroll. Never tap another element in its place.]"
+)
+_SCROLL_STREAK_NOTICE_AT = 3
+
+
+def _scroll_streak_notice(count: int, edge: str | None) -> str:
+    """Per-turn notice after several swipes in a row (L-084): the model judges the list."""
+    at_edge = f", the {edge} edge is reached" if edge else ""
+    return (
+        f"[You have scrolled {count} times in a row{at_edge}. If what you are looking for "
+        "has not appeared: at an edge it is not on this screen; if new items keep loading "
+        "without getting closer, the list may be endless. Decide now whether to keep "
+        "scrolling; otherwise ask the user (ask_user_choice, kind='stuck'). Never tap "
+        "something else instead.]"
+    )
+
+
 _FINAL_TURN_WARNING = "[WARNING] This is your final turn; only 'report_task_status' is available."
 
 _INTERACTION_TOOLS = frozenset(
@@ -388,6 +422,8 @@ class FlashRunner:
             self._stuck_after_no_progress_turns = int(
                 getattr(uc_cfg, "stuck_after_no_progress_turns", 2)
             )
+            self.user_rules_enabled = bool(getattr(uc_cfg, "extract_rules", True))
+            self.confirm_user_rules = bool(getattr(uc_cfg, "confirm_rules", True))
             wf_cfg = getattr(cfg.flash, "workflow", None)
         except Exception:
             wf_cfg = None
@@ -411,6 +447,8 @@ class FlashRunner:
             self._user_choice_max_options = 8
             self._user_choice_max_form_options = 20
             self._stuck_after_no_progress_turns = 2
+            self.user_rules_enabled = True
+            self.confirm_user_rules = True
 
         if isinstance(getattr(self.ctx, "user_choice_enabled", None), bool):
             self.user_choice_enabled = bool(self.ctx.user_choice_enabled)
@@ -419,6 +457,8 @@ class FlashRunner:
         if isinstance(getattr(self.ctx, "ask_when_stuck", None), bool):
             self._default_ask_when_stuck = bool(self.ctx.ask_when_stuck)
         self._user_choice_poll_interval_s = 0.5
+        #: The request's rules pinned to every turn (L-082); None until extracted.
+        self.user_rules: UserRules | None = None
         self._reset_user_choice_state()
         # App workflow: record successful runs, replay verified steps (off by default).
         wf_mode, wf_dir, wf_max_steps = resolve_workflow_mode(wf_cfg, ctx=self.ctx)
@@ -479,6 +519,8 @@ class FlashRunner:
     def _reset_user_choice_state(self) -> None:
         """Reset per-run human-in-the-loop choice tracking state."""
         self._last_answered_choice_key: tuple[str, frozenset[str]] | None = None
+        #: Taps the user allowed / refused after the model was unsure (L-083).
+        self._rule_tap_answers: dict[str, bool] = {}
         self._last_answered_choice_summary: str = ""
         self._acted_since_last_choice: bool = True
         self._controlled_try: bool = False
@@ -543,7 +585,30 @@ class FlashRunner:
             from artemis.mcp.action_manifest import filter_declarations
 
             tools = filter_declarations(tools, actuator, "flash")
+        if self._rule_check_armed():
+            tools = [self._with_rule_check(t) if t.name in RULE_CHECK_ACTIONS else t for t in tools]
         return tools
+
+    def _rule_check_armed(self) -> bool:
+        """Taps must declare their effect against the user's rules (L-083)."""
+        rules = getattr(self, "user_rules", None)
+        executor = getattr(self, "executor", None)
+        return bool(
+            rules is not None
+            and rules.must_not
+            and getattr(executor, "forbid_commitment", None) is True
+        )
+
+    @staticmethod
+    def _with_rule_check(decl: ToolDeclaration) -> ToolDeclaration:
+        fn = decl.get("function", {})
+        params = json.loads(json.dumps(fn.get("parameters") or {"type": "object", "properties": {}}))
+        params.setdefault("properties", {})["rule_check"] = json.loads(json.dumps(RULE_CHECK_PARAM))
+        required = list(params.get("required") or [])
+        if "rule_check" not in required:
+            required.append("rule_check")
+        params["required"] = required
+        return ToolDeclaration(fn.get("name", ""), fn.get("description", ""), params)
 
     def _prune_intermediate_screenshots(self, messages: list[BaseMessage]) -> None:
         """Prunes binary screenshot blocks from intermediate observation messages."""
@@ -625,6 +690,8 @@ class FlashRunner:
             goal=self.goal,
             available_tools=available_tools,
             compact_list=getattr(self, "compact_list", False),
+            has_user_rules=bool(render_rules_block(getattr(self, "user_rules", None))),
+            has_rule_check=self._rule_check_armed(),
             history_mode=getattr(self, "history_mode", "scrub"),
             situational_hints_in_tail=bool(
                 getattr(getattr(self, "history_cfg", None), "situational_hints_in_tail", False)
@@ -772,6 +839,13 @@ class FlashRunner:
             mem_notice = screen_mem.format_tail_notice(raw_obs, elements)
             if mem_notice:
                 per_turn.append((mem_notice, True))
+        if any(isinstance(el, dict) and el.get("is_keyboard") for el in elements or ()):
+            per_turn.append((_KEYBOARD_OPEN_NOTICE, True))
+        streak = int(getattr(self, "_scroll_streak", 0) or 0)
+        if streak >= _SCROLL_STREAK_NOTICE_AT:
+            edge_fn = getattr(getattr(self, "executor", None), "scroll_edge_state", None)
+            edge = edge_fn() if callable(edge_fn) else None
+            per_turn.append((_scroll_streak_notice(streak, edge), True))
         if getattr(getattr(self, "history_cfg", None), "situational_hints_in_tail", False):
             for hint in detect_situational_tail_hints(elements, xml_list):
                 per_turn.append((hint, True))
@@ -780,6 +854,10 @@ class FlashRunner:
             # regular block that stays until the turn is chunked.
             per_turn.append((injected.wrapper, True))
             per_turn.append((injected.body, False))
+        rules_block = render_rules_block(getattr(self, "user_rules", None))
+        if rules_block:
+            # Re-sent on every turn next to the current screen, never compressed.
+            per_turn.append((rules_block, True))
         if is_final:
             per_turn.append((_FINAL_TURN_WARNING, True))
         if previous_turn_silent:
@@ -1340,10 +1418,25 @@ class FlashRunner:
         pre_screen = extract_screen_identity(pre_raw_obs, pre_elements_snapshot)
         shot_before_action = pre_screenshot_bytes
         try:
-            exec_result = await self.executor.execute(
-                name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
-                verify_live_target=verify_live_target,
-            )
+            if isinstance(args, dict) and "rule_check" in args:
+                args = dict(args)
+                rule_check_raw = args.pop("rule_check")
+            else:
+                rule_check_raw = None
+            declined_note = await self._rule_check_tap(name, args, rule_check_raw, state)
+            if not declined_note:
+                declined_note = self._mis_aimed_tap(name, args, index_elements, state)
+            if not declined_note:
+                declined_note = self._declined_option_tap(name, args, index_elements, state)
+            if declined_note:
+                from artemis.mcp.action_types import ActionResult
+
+                exec_result = ActionResult.failure(name, declined_note)
+            else:
+                exec_result = await self.executor.execute(
+                    name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
+                    verify_live_target=verify_live_target,
+                )
             if name == "input_text" and getattr(exec_result, "status", "") == "success":
                 self._record_typed_field_entry(
                     args,
@@ -1352,6 +1445,10 @@ class FlashRunner:
                     pre_raw=loop_pre or pre_raw_obs,
                     exec_result=exec_result,
                 )
+            if name == "swipe":
+                self._scroll_streak = int(getattr(self, "_scroll_streak", 0) or 0) + 1
+            elif name in action_names:
+                self._scroll_streak = 0
             turn.last_recovered_screen_changed = bool(
                 (getattr(exec_result, "metadata", None) or {}).get("recovered_screen_changed")
             )
@@ -1436,6 +1533,7 @@ class FlashRunner:
                 if exec_result.status == "success" and name not in _WAIT_ACTION_TOOLS:
                     self._acted_since_last_choice = True
                     self._repeat_choice_rejects = 0
+                    self._declined_choice = None
 
             # ⚡ Non-blocking dispatch of objective visual transition summarizer
             if self.summarizer and name in action_names:
@@ -2699,6 +2797,288 @@ class FlashRunner:
 
         return get_traces_dir() / "flash_user_choice"
 
+    def _mis_aimed_tap(
+        self,
+        name: str,
+        args: dict,
+        index_elements: list[dict] | None,
+        state: Any,
+    ) -> str | None:
+        """L-084: refuse once a tap whose description names another listed element.
+
+        The model sends an index plus its own description; only the index decides
+        where the tap lands. When the description names a different element of
+        the same list ("Food") and not the one at the index ("Car"), the tap is
+        not sent and the model gets both indices. An unlabeled target, or a
+        description naming nothing in the list, is left alone: wording may differ
+        from the app's language, so only an exact label match counts.
+        """
+        if name not in ("click", "long_press", "input_text"):
+            return None
+        desc = str(args.get("target_description") or "").strip()
+        target = args.get("target")
+        if isinstance(target, list) and len(target) == 1:
+            target = target[0]
+        if not desc or not isinstance(target, int) or isinstance(target, bool):
+            return None
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        if not isinstance(listed, list):
+            return None
+        from artemis.mcp.action_executor import _fold
+
+        def _label(el: dict) -> str:
+            return " ".join(
+                str(el.get("text") or el.get("content_desc") or el.get("hint") or "").split()
+            )
+
+        target_el = next(
+            (el for el in listed if isinstance(el, dict) and el.get("index") == target), None
+        )
+        if target_el is None:
+            return None
+        own = _fold(_label(target_el))
+        aimed = _fold(desc)
+        if len(own) < 2 or own in aimed:
+            return None
+        best: tuple[int, dict] | None = None
+        for el in listed:
+            if not isinstance(el, dict) or el is target_el or el.get("is_keyboard"):
+                continue
+            lab = _fold(_label(el))
+            if len(lab) < 3 or lab == own:
+                continue
+            if re.search(r"(?<!\w)" + re.escape(lab) + r"(?!\w)", aimed):
+                if best is None or len(lab) > best[0]:
+                    best = (len(lab), el)
+        if best is None:
+            return None
+        refused = getattr(self, "_mis_aim_refused", None)
+        if not isinstance(refused, set):
+            refused = self._mis_aim_refused = set()
+        key = (target, aimed)
+        if key in refused:
+            return None  # said twice: the model insists, never trap it
+        refused.add(key)
+        other = best[1]
+        return (
+            f"Tap not sent: you described the target as '{desc}', but [{target}] is "
+            f"'{_label(target_el)}'. '{_label(other)}' is [{other.get('index')}]. "
+            "Send the index of the element you mean."
+        )
+
+    async def _rule_check_tap(
+        self, name: str, args: dict, raw: Any, state: Any
+    ) -> str | None:
+        """The model's own rule declaration on a tap (L-083); a refusal note, or None to tap.
+
+        'yes' cancels the tap, 'unsure' asks the user on a card (answer remembered
+        for the same target and effect), 'no' lets it through. No extra model call.
+        """
+        if name not in RULE_CHECK_ACTIONS or not self._rule_check_armed():
+            return None
+        parsed = parse_rule_check(raw)
+        target = str(args.get("target_description") or args.get("target_text") or args.get("target") or "")
+        self._log_rule_check(name, target, raw, parsed)
+        if parsed is None:
+            return (
+                "Tap not sent: while the USER RULES forbid something, every tap carries "
+                "rule_check={effect: what this tap will do, violates: 'no'|'unsure'|'yes'}. "
+                "Add it and send the tap again."
+            )
+        effect, verdict = parsed
+        if verdict == "no":
+            return None
+        key = f"{target.casefold()}|{effect.casefold()}"
+        if not isinstance(getattr(self, "_rule_tap_answers", None), dict):
+            self._rule_tap_answers = {}
+        if not isinstance(getattr(self, "_rule_tap_refusals", None), dict):
+            self._rule_tap_refusals = {}
+        known = self._rule_tap_answers.get(key)
+        if verdict == "yes" and known is not True:
+            self._rule_tap_refusals[key] = self._rule_tap_refusals.get(key, 0) + 1
+            if self._rule_tap_refusals[key] == 1 or known is False:
+                return (
+                    f"Tap not sent: you declared that this tap ('{effect}') breaks the USER RULES. "
+                    "Do not tap it. If the task cannot go further without it, stop here with "
+                    "report_task_status and say which step the user must do themselves."
+                )
+            # Asked for the same forbidden tap again: the rules and a later user
+            # instruction may conflict, so the user decides instead of a loop.
+        if known is True:
+            return None
+        if known is False:
+            return f"Tap not sent: the user already refused '{effect}'. Do not tap it; continue another way or report."
+        if not getattr(self, "user_choice_enabled", False):
+            return (
+                f"Tap not sent: you are unsure whether '{effect}' breaks the USER RULES and the "
+                "user cannot be asked. Do not tap it; report what is left for the user."
+            )
+        engine = getattr(self.ctx, "data_engine", None)
+        session_id = getattr(engine, "current_session_id", None) if engine is not None else None
+        rules_text = "; ".join((getattr(self.user_rules, "must_not", None) or [])[:4])
+        answer, _ = await wait_for_user_choice(
+            trace_dir=self._user_choice_trace_dir(),
+            session_id=str(session_id) if session_id else None,
+            kind=CONFIRM_TAP_KIND,
+            question=(
+                f"AI muốn bấm '{target or effect}' ({effect}) dù tự nhận là vi phạm luật của bạn. Cho bấm?"
+                if verdict == "yes"
+                else f"AI không chắc có được bấm '{target or effect}' không ({effect}). Cho bấm?"
+            ),
+            options=[
+                {"id": "1", "label": "Cho bấm"},
+                {"id": "2", "label": "Không bấm"},
+            ],
+            reason=f"Luật của bạn: {rules_text}",
+            screenshot_path=getattr(state, "latest_screenshot", None),
+            data_engine=engine,
+            poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
+        )
+        if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
+            self._rule_tap_answers[key] = True
+            return None
+        if answer.get("type") == "custom":
+            text = str(answer.get("text") or "").strip()
+            ledger_ = getattr(self.ctx, "transcript_ledger", None)
+            self._note_user_instruction(text, ledger_.elapsed_label() if ledger_ is not None else "")
+            return f'Tap not sent. The user answered: "{text}". Do what the user said.'
+        self._rule_tap_answers[key] = False
+        return (
+            f"Tap not sent: the user refused '{effect}'. Do not tap it; continue another way "
+            "or stop with report_task_status."
+        )
+
+    def _log_rule_check(self, name: str, target: str, raw: Any, parsed: tuple[str, str] | None) -> None:
+        """Appends every declaration to rule_checks.jsonl: measures how the model judges taps."""
+        engine = getattr(self.ctx, "data_engine", None)
+        base = getattr(engine, "base_dir", None) if engine is not None else None
+        if not base:
+            return
+        try:
+            line = json.dumps(
+                {
+                    "t": time.time(),
+                    "action": name,
+                    "target": target,
+                    "effect": parsed[0] if parsed else None,
+                    "violates": parsed[1] if parsed else None,
+                    "raw": raw if parsed is None else None,
+                },
+                ensure_ascii=False,
+                default=str,
+            )
+            with open(Path(base) / "rule_checks.jsonl", "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+        except OSError:
+            pass
+
+    def _note_user_instruction(self, text: str, offset_label: str = "") -> None:
+        """Pins an instruction the user typed during the run to every later turn (L-082)."""
+        text = (text or "").strip()
+        if not text:
+            return
+        if getattr(self, "user_rules", None) is None:
+            self.user_rules = UserRules()
+        self.user_rules.add_note(text, offset_label)
+
+    async def _extract_user_rules(self, llm: Any, corrections: list[str]) -> UserRules | None:
+        prompt = build_extract_prompt(self.goal, corrections)
+        try:
+            resp = await asyncio.wait_for(llm.ainvoke([HumanMessage(content=prompt)]), timeout=120)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.warning(f"User rules extraction failed: {e}")
+            return None
+        raw_reply = self._extract_response_text(resp)
+        logger.info(f"User rules extraction reply: {raw_reply[:800]}")
+        rules = parse_rules(raw_reply)
+        if rules is None:
+            logger.warning("User rules extraction returned no usable JSON.")
+        return rules
+
+    async def _prepare_user_rules(self, llm: Any) -> None:
+        """Restates the request as rules, has the user confirm them, arms the gate (L-082).
+
+        The rules ride on every observation tail. ``no_commitment`` arms the hard
+        commitment block for this run; when extraction fails the executor falls
+        back to reading the goal itself.
+        """
+        if not getattr(self, "user_rules_enabled", True) or not (self.goal or "").strip():
+            return
+        engine = getattr(self.ctx, "data_engine", None)
+        session_id = getattr(engine, "current_session_id", None) if engine is not None else None
+        can_ask = bool(
+            getattr(self, "confirm_user_rules", True)
+            and getattr(self, "user_choice_enabled", False)
+            and getattr(engine, "base_dir", None)
+        )
+        corrections: list[str] = []
+        rules: UserRules | None = None
+        for attempt in range(4):
+            fresh = await self._extract_user_rules(llm, corrections)
+            if fresh is None:
+                break
+            rules = fresh
+            for corr in corrections:
+                rules.add_note(corr, "before start")
+            if not can_ask or attempt == 3:
+                break
+            answer, _ = await wait_for_user_choice(
+                trace_dir=self._user_choice_trace_dir(),
+                session_id=str(session_id) if session_id else None,
+                kind=CONFIRM_KIND,
+                question="Kiểm tra lại yêu cầu trước khi chạy: AI hiểu như sau, đúng chưa?",
+                options=[{"id": "1", "label": CONFIRM_OPTION_LABEL}],
+                reason=render_rules_for_user(rules),
+                data_engine=engine,
+                poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
+            )
+            text = str(answer.get("text") or "").strip()
+            if answer.get("type") == "custom" and text:
+                corrections.append(text)
+                continue
+            rules.confirmed = True
+            break
+        if rules is None and corrections:
+            rules = UserRules()
+            for corr in corrections:
+                rules.add_note(corr, "before start")
+        self.user_rules = rules
+        executor = getattr(self, "executor", None)
+        if executor is not None:
+            # On: always trusted. Off: trusted only when the user confirmed it;
+            # otherwise the executor keeps its own reading of the goal.
+            if rules is not None and (rules.no_commitment or rules.confirmed):
+                executor.forbid_commitment = rules.no_commitment
+            else:
+                executor.forbid_commitment = None
+        if rules is not None:
+            logger.info(
+                f"User rules ({'confirmed' if rules.confirmed else 'unconfirmed'}): "
+                f"{render_rules_block(rules)} | no_commitment={rules.no_commitment}"
+            )
+            base = getattr(engine, "base_dir", None) if engine is not None else None
+            if base:
+                try:
+                    (Path(base) / "user_rules.json").write_text(
+                        json.dumps(
+                            {
+                                "must_do": rules.must_do,
+                                "must_not": rules.must_not,
+                                "stop_when": rules.stop_when,
+                                "no_commitment": rules.no_commitment,
+                                "notes": rules.notes,
+                                "confirmed": rules.confirmed,
+                            },
+                            ensure_ascii=False,
+                            indent=2,
+                        ),
+                        encoding="utf-8",
+                    )
+                except OSError as e:
+                    logger.debug(f"Could not save user_rules.json: {e}")
+
     def _current_user_choice_mode(self) -> tuple[bool, bool]:
         engine = getattr(self.ctx, "data_engine", None)
         trace_dir = getattr(engine, "base_dir", None) if engine is not None else None
@@ -2725,6 +3105,54 @@ class FlashRunner:
                 )
             except OSError as exc:
                 logger.debug(f"Could not initialize user_choice_mode.json: {exc}")
+
+    def _declined_option_tap(
+        self,
+        name: str,
+        args: dict,
+        index_elements: list[dict] | None,
+        state: Any,
+    ) -> str | None:
+        """L-081: refuse once a tap on an option the user just declined.
+
+        After a free-text answer to an ``ask_user_choice`` card, the user has not
+        picked any of its options. The first action that taps one of them is not
+        sent; the model gets the user's words back. An option the instruction
+        itself names (its label, or its number) stays tappable.
+        """
+        pending = getattr(self, "_declined_choice", None)
+        if not pending or pending.get("refused") or name not in ("click", "long_press", "click_sequence"):
+            return None
+        from artemis.mcp.action_executor import _fold
+
+        said = _fold(pending.get("text") or "")
+        said_numbers = set(re.findall(r"\d+", said))
+        parts = [str(args.get("target_text") or ""), str(args.get("target_description") or "")]
+        target = args.get("target")
+        if isinstance(target, list) and len(target) == 1:
+            target = target[0]
+        if isinstance(target, int) and not isinstance(target, bool):
+            listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+            for el in listed or []:
+                if isinstance(el, dict) and el.get("index") == target:
+                    parts.append(str(el.get("text") or el.get("content_desc") or ""))
+                    break
+        aimed = _fold(" ".join(parts))
+        if not aimed.strip():
+            return None
+        for opt in pending.get("options") or []:
+            label = _fold(opt.get("label") or "").strip()
+            if len(label) < 3 or label not in aimed:
+                continue
+            if label in said or (opt.get("id") and opt["id"] in said_numbers):
+                return None  # the user's own words point at this option
+            pending["refused"] = True
+            return (
+                f"Tap not sent: '{opt.get('label')}' is one of the options you asked about, and the "
+                f'user did not pick it. The user said: "{pending.get("text")}". Do what the user '
+                "said first (going back is press_key('BACK'))."
+            )
+        return None
 
     def _format_user_choice_outcome(
         self,
@@ -2827,11 +3255,13 @@ class FlashRunner:
                 )
             else:
                 tool_msg = (
-                    f'User instruction: "{text}". Follow it. This answer does not by itself '
-                    "complete the original goal or pick an option: once you have followed it, "
-                    "keep working toward the original goal, and if the choice is still open, "
-                    "ask again (ask_user_choice) with the options you can see now. Do not report "
-                    "the task completed while the goal's choice has not been made."
+                    f'User instruction: "{text}". The user did NOT pick any of the options you '
+                    "listed: do not tap them. This instruction overrides your current plan: carry "
+                    "it out first, starting with your next action (if it says to go back, "
+                    "press_key('BACK') now). Only after that continue toward the original goal, "
+                    "and if the choice is still open, ask again (ask_user_choice) with the options "
+                    "you can see then. Do not report the task completed while the goal's choice "
+                    "has not been made."
                 )
                 injected = f'Asked user ({kind}): "{question}" -> User instructed: "{text}"'
             short = f'custom instruction: "{text}"'
@@ -2876,6 +3306,7 @@ class FlashRunner:
                     "choice_id": answer.get("choice_id"),
                     "kind": norm_args["kind"],
                     "question": norm_args["question"],
+                    "reason": norm_args.get("reason", ""),
                     "options": norm_args["options"],
                     "answer": answer,
                     "user_wait_s": waited_s,
@@ -3062,6 +3493,21 @@ class FlashRunner:
             answer=answer,
         )
         self._last_answered_choice_summary = short_summary
+        self._declined_choice = None
+        if answer.get("type") == "custom":
+            ledger_ = getattr(self.ctx, "transcript_ledger", None)
+            label = ledger_.elapsed_label() if ledger_ is not None else ""
+            self._note_user_instruction(str(answer.get("text") or ""), label)
+        if answer.get("type") == "custom" and not answer.get("release_loop"):
+            self._declined_choice = {
+                "text": str(answer.get("text") or "").strip(),
+                "options": [
+                    {"id": str(o.get("id") or ""), "label": str(o.get("label") or "")}
+                    for o in (norm_args.get("options") or [])
+                    if o.get("label")
+                ],
+                "refused": False,
+            }
         if norm_args["kind"] in ("pick_item", "form_options"):
             if answer.get("type") in ("custom", "manual"):
                 self._open_choice_kind = norm_args["kind"]
@@ -3351,6 +3797,9 @@ class FlashRunner:
         llm = self._init_llm()
         self._llm = llm
 
+        # Rules first: while they forbid something, tap tools carry rule_check.
+        await self._prepare_user_rules(llm)
+
         tools_declaration = self._get_tools()
         report_only_tools = [t for t in tools_declaration if t.name == "report_task_status"]
 
@@ -3441,6 +3890,7 @@ class FlashRunner:
                 if new_injected:
                     injected_texts.append(new_injected)
                     injected = "\n".join(injected_texts)
+                    self._note_user_instruction(new_injected, ledger.elapsed_label())
                 # Guidance read before a pause still applies to the re-asked turn.
                 guidance = injected_guidance or guidance
 

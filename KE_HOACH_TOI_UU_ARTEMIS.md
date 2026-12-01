@@ -591,6 +591,7 @@ Mọi lượt ở 5 phiên đều `appended_only`, LLM 7–10,5 s/lượt. Các 
 | `7e7a8f39` | Qwen3-VL 8B | Tạo danh bạ | 9 | ✗ | cuộn vạch qua bàn phím → gõ trượt "Hi" vào Name (L-077) |
 | `e60b1cec` | Qwen3-VL 8B | Tạo danh bạ | 12 | ◐ lưu được, thiếu họ | tên/phone/email: "Tuan" / đúng / đúng; báo xong sai (thiếu "Pham") |
 | `9ac2d227` | Qwen3-VL 8B | Tạo danh bạ | 10 | ✅ | sau L-077/L-078: given=Tuan, family=Pham, phone, email đúng trong DB; không hỏi người dùng |
+| `3e84ac50` | Qwen3-VL 8B | Shopee tìm "tai nghe bluetooth" (máy thật, chỉ xem) | 8 | ✗ | báo completed sai: từ khoá gõ lặp (L-079) và bấm thẻ quảng cáo vào trang shop thay vì sản phẩm; không chạm giỏ/mua |
 
 Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e4` dòng "Bold text" không xuất hiện dưới dạng OCR sát mép). Model so sánh Gemini mặc định từ nay: `gemini-3.1-flash-lite` (3.6 Flash nhanh hết hạn mức).
 - Probe token-level `scripts/probe_prefix_cache.py` chưa chạy: trace mới lưu step trong DB, thư mục `steps/` rỗng → script chưa đọc được.
@@ -632,6 +633,9 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Gộp OCR "XML trước" mọi màn (Flash) + chốt chặn cam kết khi chạy thử** | ✅ Xong (2026-11-25), chưa chạy máy | Bản 3.8; 0.78 s/màn, +6.3 dòng/màn; 8 test mới; hồi quy 1066 pass, 2 fail có sẵn |
 | **OCR tiếng Việt: VietOCR là bộ đọc duy nhất (RapidOCR chỉ tìm vùng chữ), chỉ đọc dòng cần** | ✅ Xong (2026-11-25), chưa chạy máy | Bản 3.8; 0.86 s/màn (Paddle 0.80); đúng dấu, số sai ~38% dòng có số → prompt báo AI; 7 test mới; hồi quy 1073 pass, 2 fail có sẵn |
 | **Hỏi người dùng chọn & khi bí cho Flash (`ask_user_choice`, Admin Console + Angular UI + MCP)** | ✅ Code + unit test xong (2026-11-25), chưa benchmark trên máy | Bản 3.9 (`docs/KE_HOACH_HOI_USER_CHON_LUA_CHON.md` v6); bật/tắt 2 công tắc độc lập, chờ vô hạn không mất lock, thử có kiểm soát `2N`, đo offline đầy đủ (Flash/Admin/MCP/UI) |
+| **Ràng buộc người dùng gắn mọi lượt (L-082)** — tách PHẢI LÀM / KHÔNG ĐƯỢC LÀM / DỪNG KHI, người dùng xác nhận trên thẻ, lời ghi giữa chừng được ghim; `no_commitment` bật chặn cam kết | ✅ Code + unit test xong (2026-12-01), chưa chạy máy | 22 test mới; hồi quy 1038 pass, 2 fail có sẵn; bước tiếp: nhận diện nút ghim đáy thay danh sách từ, chặn bấm lệch mô tả |
+| **Khai báo luật theo từng cú bấm (L-083)** — `rule_check{effect, violates}` trong lệnh bấm, `unsure` hỏi người dùng, không thêm lượt AI | ✅ Code + test xong, chạy máy ảo 1 lần (2026-12-01) | 13 test mới (35 trong file); Qwen 8B điền đủ khai báo; lỗi gõ nhầm ô Company còn mở |
+| **Chặn bấm lệch đích + nhắc bàn phím/cuộn (L-084)** | ✅ Code + test xong, chạy máy ảo (2026-12-01) | 6 test mới; hồi quy 1058 pass; Qwen 8B vẫn cố ý gõ số vào ô Company — cần inputType từ helper |
 | Gộp PR upstream đợt 1 (#216, #244, #181, #171) | ✅ Xong | Xem Mục 11; 2635 unit tests passed |
 | Gộp PR upstream đợt 2 (#189, #217, #219, #221) | ❌ Chưa | Xung đột với code đã sửa, phải gộp tay |
 | Test suite cho Trụ cột G & kiểm tra hồi quy | ✅ Xong | 757 unit tests passed (27/27 tests Trụ cột G & Turn Snapshot passed), khắc phục triệt để toàn bộ các lỗi phát hiện qua review (cho phép action không mục tiêu sau wait, lấy dữ liệu qua pipeline observe chuẩn cho target_text, flatten XML cây phân cấp lồng nhau, chuẩn hóa cờ timed_out có cấu trúc) |

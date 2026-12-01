@@ -49,6 +49,26 @@ def _no_commitment_block_from_env(monkeypatch):
     monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _no_live_rules_extraction(monkeypatch, request):
+    """Loop tests script the model turn by turn; the start-of-run rules extraction
+    (L-082) would call a real model and wait for a confirmation card. Tests of the
+    rules call ``_prepare_user_rules`` themselves and opt in with ``user_rules``.
+    """
+    if request.node.get_closest_marker("user_rules"):
+        return
+
+    async def _skip(self, llm):
+        return None
+
+    try:
+        monkeypatch.setattr(
+            "artemis.agents.flash.runner.FlashRunner._prepare_user_rules", _skip
+        )
+    except (ImportError, AttributeError):
+        pass
+
+
 @pytest.fixture
 def mock_driver():
     """Provide an isolated mock mobile driver."""

@@ -720,7 +720,7 @@ limitations under the License.
       </div>
     }
 
-    @if (!agentService.isSessionContentLoading() && consolidatedBlocks().length === 0 && !showPlanningLoader() && startupWorkItems().length === 0) {
+    @if (!agentService.isSessionContentLoading() && consolidatedBlocks().length === 0 && !showPlanningLoader() && startupWorkItems().length === 0 && !agentService.pendingChoice()) {
       <div class="empty-state">
         <div class="empty-icon"><span class="material-symbols-outlined">sensors</span></div>
         <h3>No Stream Activity Selected</h3>
@@ -729,7 +729,7 @@ limitations under the License.
     }
 
     <!-- The phase-based session logs list -->
-    @if (!agentService.isSessionContentLoading() && (phases().length > 0 || showPlanningLoader() || startupWorkItems().length > 0)) {
+    @if (!agentService.isSessionContentLoading() && (phases().length > 0 || showPlanningLoader() || startupWorkItems().length > 0 || agentService.pendingChoice())) {
       <div class="logs-list-container">
         @if (startupWorkItems().length > 0) {
           <div class="phase-container startup-phase" aria-live="polite">
@@ -765,7 +765,7 @@ limitations under the License.
                 class="phase-header"
                 [class.first-phase]="first && startupWorkItems().length === 0"
                 >
-                <span class="phase-worked-time">{{ isCheckerPhase(phase) ? 'Checked' : 'Worked' }} for {{ phase.durationSeconds }}s</span>
+                <span class="phase-worked-time">{{ isCheckerPhase(phase) ? 'Checked for ' + phase.durationSeconds + 's' : isUserChoicePhase(phase) ? 'Hỏi người dùng · chờ ' + phase.durationSeconds + 's' : 'Worked for ' + phase.durationSeconds + 's' }}</span>
                 @if (getPhaseBreakdown(phase); as bd) {
                   <span class="phase-breakdown" title="Chi tiết: LLM suy nghĩ vs ADB thiết bị">
                     (LLM: {{ bd.llmSeconds }}s · ADB: {{ bd.actionSeconds }}s)
@@ -798,6 +798,84 @@ limitations under the License.
                         <!-- Check block (verifier lane): header, then the declared check items
                              and how each is judged; the chronological stream follows, and the
                              result rows close the block (see check-result below). -->
+                        @if (isUserChoiceBlock(block)) {
+                          <div class="user-choice-history-card" [class.is-cancelled]="block.data.status === 'cancelled'" [class.is-rules]="block.data.kind === 'confirm_rules'" [class.is-tap]="block.data.kind === 'confirm_tap'" [class.is-stuck]="block.data.kind === 'stuck'">
+                            <div class="uch-header" (click)="toggleUserChoiceCollapsed(block.data.choice_id, $event)">
+                              <div class="uch-title-wrap">
+                                <span class="material-symbols-outlined uch-icon">{{ getUserChoiceIcon(block.data.kind) }}</span>
+                                <div class="uch-title-text">
+                                  <div class="uch-kicker">{{ getUserChoiceKindLabel(block.data.kind) }}</div>
+                                  <div class="uch-question">{{ block.data.question }}</div>
+                                </div>
+                              </div>
+                              <div class="uch-meta">
+                                @if (getUserChoiceSourceLabel(block.data.answer?.source); as srcLabel) {
+                                  <span class="uch-badge uch-source">{{ srcLabel }}</span>
+                                }
+                                @if (getUserChoiceWaitLabel(block.data.waited_s); as waitLbl) {
+                                  <span class="uch-badge uch-wait" title="Thời gian chờ trả lời">⏳ {{ waitLbl }}</span>
+                                }
+                                <span class="uch-badge" [class.is-done]="block.data.status !== 'cancelled'" [class.is-cancelled]="block.data.status === 'cancelled'">
+                                  {{ block.data.status === 'cancelled' ? 'Đã dừng khi chờ' : 'Đã trả lời' }}
+                                </span>
+                                <span class="material-symbols-outlined uch-chevron">
+                                  {{ isUserChoiceCollapsed(block.data.choice_id) ? 'expand_more' : 'expand_less' }}
+                                </span>
+                              </div>
+                            </div>
+
+                            @if (getUserChoiceAnswerDisplay(block.data); as ansText) {
+                              <div class="uch-answer-banner" [class.is-cancelled]="block.data.status === 'cancelled'">
+                                <span class="material-symbols-outlined uch-ans-icon">
+                                  {{ block.data.status === 'cancelled' ? 'cancel' : 'check_circle' }}
+                                </span>
+                                <div class="uch-ans-text">
+                                  <span class="uch-ans-label">{{ block.data.status === 'cancelled' ? 'Trạng thái' : 'Bạn trả lời' }}</span>
+                                  <span class="uch-ans-value">{{ ansText }}</span>
+                                </div>
+                              </div>
+                            }
+
+                            @if (!isUserChoiceCollapsed(block.data.choice_id)) {
+                              @if (block.data.reason) {
+                                <div class="uch-reason">{{ block.data.reason }}</div>
+                              }
+
+                              @if (block.data.screenshot_url || block.data.options?.length) {
+                                <div class="uch-body">
+                                  @if (block.data.screenshot_url) {
+                                    <div class="uch-thumb-wrap" (click)="openImageModal(block.data.screenshot_url, null, $event)" title="Bấm để phóng to màn hình lúc hỏi">
+                                      <img class="uch-thumb" [src]="block.data.screenshot_url" alt="Màn hình lúc hỏi" loading="lazy" />
+                                    </div>
+                                  }
+
+                                  @if (block.data.options?.length) {
+                                    <div class="uch-details">
+                                      <div class="uch-section-label">Các lựa chọn ({{ block.data.options.length }})</div>
+                                      <div class="uch-options">
+                                        @for (opt of block.data.options; track opt.id || $index) {
+                                          <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-sys]="!!opt.kind">
+                                            <span class="material-symbols-outlined uch-opt-icon">
+                                              {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (block.data.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked') }}
+                                            </span>
+                                            <div class="uch-opt-content">
+                                              <span class="uch-opt-label">
+                                                @if (!opt.kind && opt.id) { <span class="uch-opt-num">{{ opt.id }}.</span> } {{ opt.label }}
+                                              </span>
+                                              @if (opt.detail) {
+                                                <span class="uch-opt-detail">{{ opt.detail }}</span>
+                                              }
+                                            </div>
+                                          </div>
+                                        }
+                                      </div>
+                                    </div>
+                                  }
+                                </div>
+                              }
+                            }
+                          </div>
+                        }
                         @if (isCheckerBlock(block)) {
                           <div class="check-lane" [ngClass]="'tone-' + getCheckerTone(block)">
                             <div class="check-header">
@@ -1107,9 +1185,29 @@ limitations under the License.
                                           </div>
                                         }
                                         @for (param of getActionExtraParams(item.data); track trackParam($index, param)) {
-                                          <div class="grid-item">
-                                            <span class="grid-label">{{ param.key }}</span>
-                                            <span class="grid-value code-pill">{{ param.value }}</span>
+                                          <div class="grid-item" [class.full-width]="param.key === 'Payload' || param.value.includes('\n') || param.value.length > 36">
+                                            <div class="grid-label-row">
+                                              <span class="grid-label">{{ param.key }}</span>
+                                              @if (param.key === 'Payload') {
+                                                <button
+                                                  type="button"
+                                                  class="btn-copy-inline"
+                                                  (click)="copyErrorText('payload-' + block.id + '-' + itemIdx, param.value, $event)"
+                                                  [title]="copiedErrorKey() === 'payload-' + block.id + '-' + itemIdx ? 'Đã sao chép' : 'Sao chép Payload'"
+                                                  aria-label="Sao chép Payload"
+                                                >
+                                                  <span class="material-symbols-outlined copy-icon">
+                                                    {{ copiedErrorKey() === 'payload-' + block.id + '-' + itemIdx ? 'check' : 'content_copy' }}
+                                                  </span>
+                                                  <span>{{ copiedErrorKey() === 'payload-' + block.id + '-' + itemIdx ? 'Copied' : 'Copy' }}</span>
+                                                </button>
+                                              }
+                                            </div>
+                                            @if (param.key === 'Payload' || param.value.includes('\n')) {
+                                              <pre class="grid-value payload-pre">{{ param.value }}</pre>
+                                            } @else {
+                                              <span class="grid-value code-pill">{{ param.value }}</span>
+                                            }
                                           </div>
                                         }
                                         <!-- Fallback item if all detail fields are empty -->
@@ -1147,10 +1245,23 @@ limitations under the License.
                                         </div>
                                       }
                                       @if (isActionFailed(item.data, block.data)) {
-                                        <div class="expanded-error-banner">
-                                          <span class="material-symbols-outlined icon">error</span>
-                                          <span class="error-text">{{ getActionErrorMessage(item.data, block.data) }}</span>
-                                        </div>
+                                        @if (getActionErrorMessage(item.data, block.data); as errMsg) {
+                                          <div class="expanded-error-banner">
+                                            <span class="material-symbols-outlined icon">error</span>
+                                            <span class="error-text">{{ errMsg }}</span>
+                                            <button
+                                              type="button"
+                                              class="btn-copy-error"
+                                              (click)="copyErrorText('action-' + block.id + '-' + itemIdx, errMsg, $event)"
+                                              [title]="copiedErrorKey() === 'action-' + block.id + '-' + itemIdx ? 'Đã sao chép' : 'Sao chép lỗi'"
+                                              aria-label="Sao chép nội dung lỗi"
+                                            >
+                                              <span class="material-symbols-outlined copy-icon">
+                                                {{ copiedErrorKey() === 'action-' + block.id + '-' + itemIdx ? 'check' : 'content_copy' }}
+                                              </span>
+                                            </button>
+                                          </div>
+                                        }
                                       }
                                     </div>
                                   }
@@ -1605,7 +1716,6 @@ limitations under the License.
         <!-- Human-in-the-loop Choice Card -->
         <app-user-choice-card
           [choice]="agentService.pendingChoice()"
-          [resolvedSummary]="agentService.resolvedChoiceSummary()"
         ></app-user-choice-card>
 
         <!-- Planning Loader -->

@@ -196,3 +196,9 @@ async def get_all_notes(session_id: str):
 async def get_session_checks(session_id: str):
     """Checker verdict ledger + run outcome (backfill for the Checker panel)."""
     return media_service.get_session_checks(session_id)
+
+
+@router.get("/api/sessions/{session_id}/choices")
+async def get_session_choices(session_id: str):
+    """User-choice Q&A history ledger + active pending choice for a session."""
+    return await asyncio.to_thread(media_service.get_session_choices, session_id)

@@ -18,12 +18,12 @@ import { Injectable, signal, inject, computed, DestroyRef, NgZone } from '@angul
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { Session, ModelInfo, TaskQueueItem, AgentStatusResponse, SessionUsage, PendingChoice } from '../core/models/session.model';
+import { Session, ModelInfo, TaskQueueItem, AgentStatusResponse, SessionUsage, PendingChoice, UserChoiceHistoryItem } from '../core/models/session.model';
 import { ProTuningDefaults, ProTuningOptions } from '../core/models/pro-tuning.model';
 import { StepItemData, StepReplayFrame, LLMStreamResetEventData, StreamResetNotice, DEFAULT_STREAM_RESET_MESSAGE, PersistedCheckerStream, StreamSegment } from '../core/models/stream.model';
 import { extractStepReplayFrames } from '../utils/action-formatter.util';
 import { persistedStreamToSegments } from '../utils/stream-aggregator.util';
-export type { Session, ModelInfo, TaskQueueItem, AgentStatusResponse, StepItemData, StepReplayFrame, LLMStreamResetEventData, StreamResetNotice, PendingChoice };
+export type { Session, ModelInfo, TaskQueueItem, AgentStatusResponse, StepItemData, StepReplayFrame, LLMStreamResetEventData, StreamResetNotice, PendingChoice, UserChoiceHistoryItem };
 
 const SESSION_CACHE_KEY = 'artemis.sessions.v1';
 
@@ -1021,6 +1021,7 @@ export class AgentService {
     this.pausedError.set(null);
     this.fetchNotes(sessionId);
     this.fetchChecks(sessionId);
+    this.fetchChoices(sessionId);
     this.fetchPendingChoice(sessionId);
 
     // If video window is currently open, dynamically sync/refresh video for new session
@@ -1055,6 +1056,8 @@ export class AgentService {
       const curId = this.currentSessionId();
       if (curId) {
         this.backfillSessionSteps(curId);
+        this.fetchChoices(curId);
+        this.fetchPendingChoice(curId);
       }
     });
 
@@ -1149,7 +1152,19 @@ export class AgentService {
           if (eventType === 'user_choice_resolved') {
             const targetSid = evtSessionId || this.runningSessionId() || this.currentSessionId();
             if (targetSid) {
-              this.clearPendingChoiceForSession(String(targetSid));
+              const sidStr = String(targetSid);
+              const prevPending = this.pendingChoicesBySession()[sidStr];
+              this.clearPendingChoiceForSession(sidStr);
+              const record = this.normalizeChoiceRecord(sidStr, parsedData, prevPending);
+              if (record) {
+                this.upsertUserChoiceLog(sidStr, record);
+                if (record.answer_summary && record.status !== 'cancelled') {
+                  this.resolvedChoicesBySession.update((map) => ({
+                    ...map,
+                    [sidStr]: { choice_id: record.choice_id, summary: record.answer_summary! }
+                  }));
+                }
+              }
             }
             return;
           }
@@ -1187,6 +1202,7 @@ export class AgentService {
                 // The exit final review / run outcome may have landed while the
                 // stream was reconnecting: reconcile from the persisted ledger.
                 this.fetchChecks(endedId);
+                this.fetchChoices(endedId);
               }
               if (
                 this.isVideoWindowOpen()
@@ -2045,6 +2061,125 @@ export class AgentService {
       });
     }
     return logs;
+  }
+
+  /**
+   * Backfill persisted user-choice Q&A records (`/api/sessions/{id}/choices`)
+   * into `sessionLogs` as synthetic `user_choice_event` entries so every
+   * confirmation, tap check, and choice prompt stays visible in history.
+   */
+  public fetchChoices(sessionId: string): void {
+    if (!sessionId) return;
+    this.http.get<{ records?: UserChoiceHistoryItem[]; pending_choice?: PendingChoice | null }>(
+      `/api/sessions/${encodeURIComponent(sessionId)}/choices`
+    ).subscribe({
+      next: (res) => {
+        if (this.currentSessionId() !== sessionId) return;
+        const records = Array.isArray(res?.records) ? res.records : [];
+        const snapshotLogs = records
+          .filter((rec) => rec && rec.choice_id)
+          .map((rec) => this.buildUserChoiceSnapshotLog(sessionId, rec));
+        this.sessionLogs.update((logs) => [
+          ...logs.filter((log) => !log.choices_snapshot),
+          ...snapshotLogs
+        ]);
+        if (res?.pending_choice) {
+          this.setPendingChoiceForSession(sessionId, res.pending_choice);
+        }
+      },
+      error: (err) => {
+        console.debug(`Failed to fetch user choices for session ${sessionId}:`, err);
+      }
+    });
+  }
+
+  private resolveChoiceScreenshotUrl(sessionId: string, record: Partial<UserChoiceHistoryItem>): string | null {
+    if (record.screenshot_url) return record.screenshot_url;
+    const rawPath = record.screenshot_path ? String(record.screenshot_path).trim() : '';
+    if (!rawPath || !record.choice_id) return null;
+    const fileName = rawPath.split(/[\\/]/).pop() || '';
+    if (rawPath.includes('/images/') || rawPath.includes('\\images\\')) {
+      if (fileName) return `/api/images/${encodeURIComponent(fileName)}`;
+    }
+    return `/api/tasks/${encodeURIComponent(sessionId)}/choices/${encodeURIComponent(String(record.choice_id))}/screenshot`;
+  }
+
+  private buildUserChoiceSnapshotLog(sessionId: string, record: UserChoiceHistoryItem): any {
+    const tsSec = typeof record.created_at === 'number' && record.created_at > 0
+      ? record.created_at
+      : (typeof record.resolved_at === 'number' && record.resolved_at > 0 ? record.resolved_at : Date.now() / 1000);
+    const screenshotUrl = this.resolveChoiceScreenshotUrl(sessionId, record);
+    return {
+      type: 'user_choice_event',
+      session_id: sessionId,
+      timestamp: new Date(tsSec * 1000).toISOString(),
+      choices_snapshot: true,
+      data: {
+        ...record,
+        session_id: record.session_id || sessionId,
+        screenshot_url: screenshotUrl
+      }
+    };
+  }
+
+  private normalizeChoiceRecord(
+    sessionId: string,
+    parsedData: any,
+    prevPending?: PendingChoice | null
+  ): UserChoiceHistoryItem | null {
+    const rec = parsedData?.record && typeof parsedData.record === 'object'
+      ? parsedData.record
+      : null;
+    const choiceId = String(rec?.choice_id || parsedData?.choice_id || prevPending?.choice_id || '');
+    if (!choiceId) return null;
+    const resolution = rec?.answer || parsedData?.resolution || { choice_id: choiceId, type: 'cancelled' };
+    const createdAt = typeof rec?.created_at === 'number'
+      ? rec.created_at
+      : (typeof prevPending?.created_at === 'number' ? prevPending.created_at : Date.now() / 1000);
+    const resolvedAt = typeof rec?.resolved_at === 'number' ? rec.resolved_at : Date.now() / 1000;
+    const merged: UserChoiceHistoryItem = {
+      choice_id: choiceId,
+      session_id: sessionId,
+      kind: rec?.kind || parsedData?.kind || prevPending?.kind || 'pick_item',
+      question: rec?.question ?? prevPending?.question ?? '',
+      reason: rec?.reason ?? prevPending?.reason ?? '',
+      options: Array.isArray(rec?.options) ? rec.options : (prevPending?.options || []),
+      multi_select: Boolean(rec?.multi_select ?? prevPending?.multi_select),
+      max_select: rec?.max_select ?? prevPending?.max_select ?? null,
+      screenshot_path: rec?.screenshot_path ?? prevPending?.screenshot_path ?? null,
+      screenshot_url: rec?.screenshot_url ?? prevPending?.screenshot_url ?? null,
+      created_at: createdAt,
+      resolved_at: resolvedAt,
+      waited_s: typeof rec?.waited_s === 'number' ? rec.waited_s : Math.max(0, Math.round((resolvedAt - createdAt) * 10) / 10),
+      status: rec?.status || (resolution?.type === 'cancelled' ? 'cancelled' : 'resolved'),
+      answer: resolution,
+      answer_summary: rec?.answer_summary || ''
+    };
+    merged.screenshot_url = this.resolveChoiceScreenshotUrl(sessionId, merged);
+    return merged;
+  }
+
+  private upsertUserChoiceLog(sessionId: string, record: UserChoiceHistoryItem): void {
+    const tsSec = typeof record.created_at === 'number' && record.created_at > 0
+      ? record.created_at
+      : (typeof record.resolved_at === 'number' && record.resolved_at > 0 ? record.resolved_at : Date.now() / 1000);
+    const entry = {
+      type: 'user_choice_event',
+      session_id: sessionId,
+      timestamp: new Date(tsSec * 1000).toISOString(),
+      data: record
+    };
+    this.sessionLogs.update((logs) => {
+      const idx = logs.findIndex(
+        (l) => l.type === 'user_choice_event' && l.data?.choice_id === record.choice_id
+      );
+      if (idx > -1) {
+        const copy = [...logs];
+        copy[idx] = { ...copy[idx], ...entry, data: { ...copy[idx].data, ...record } };
+        return copy;
+      }
+      return [...logs, entry];
+    });
   }
 
   public fetchNotes(sessionId: string): void {

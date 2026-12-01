@@ -491,4 +491,47 @@ describe('AgentService task cancellation and active session tracking', () => {
       body: { session_id: 'sess-2', ask_on_choice: false, ask_when_stuck: true }
     });
   });
+
+  it('backfills user choice history via fetchChoices without duplicating live records', () => {
+    const service = Object.create(AgentService.prototype) as AgentService;
+    service.currentSessionId = signal<string | null>('sess-h');
+    service.sessionLogs = signal<any[]>([
+      {
+        type: 'user_choice_event',
+        session_id: 'sess-h',
+        timestamp: '2026-09-03T10:00:00.000Z',
+        choices_snapshot: true,
+        data: { choice_id: 'old', kind: 'confirm_rules', question: 'Old?' }
+      }
+    ]);
+    service.pendingChoicesBySession = signal<Record<string, any>>({});
+    service.resolvedChoicesBySession = signal<Record<string, any>>({});
+    (service as any).http = {
+      get: (url: string) => of({
+        records: [
+          {
+            choice_id: 'c_1',
+            session_id: 'sess-h',
+            kind: 'confirm_rules',
+            question: 'Xác nhận?',
+            reason: 'PHẢI LÀM:\n• điền tên',
+            options: [{ id: '1', label: 'Đúng, bắt đầu chạy' }],
+            created_at: 100,
+            resolved_at: 103,
+            waited_s: 3,
+            status: 'resolved',
+            answer: { choice_id: 'c_1', type: 'option', option_id: '1', label: 'Đúng, bắt đầu chạy' },
+            answer_summary: '1. Đúng, bắt đầu chạy'
+          }
+        ],
+        pending_choice: null
+      })
+    };
+
+    service.fetchChoices('sess-h');
+    const logs = service.sessionLogs();
+    expect(logs.length).toBe(1);
+    expect(logs[0].type).toBe('user_choice_event');
+    expect(logs[0].data.choice_id).toBe('c_1');
+  });
 });

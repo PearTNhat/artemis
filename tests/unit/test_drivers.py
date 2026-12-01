@@ -266,3 +266,59 @@ async def test_android_driver_raises_device_offline_on_disconnect(monkeypatch):
         await driver.get_screen_data(skip_settling=True)
     with pytest.raises(DeviceOfflineError, match="offline"):
         await driver.tap(100, 100)
+
+
+_HIDDEN_TEXT_FIELD = (
+    '<node class="android.widget.EditText" focused="true" text="" hint="search" />'
+)
+
+
+@pytest.mark.asyncio
+async def test_unconfirmed_paste_is_cleared_before_the_next_typing_tier():
+    """L-079: a field that hides its text from accessibility reads empty after
+    every tier. Each later tier must start from an empty field, otherwise the
+    text lands twice ("abcabc")."""
+    client = MagicMock()
+    client.clear_text.return_value = True
+    client.set_clipboard.return_value = True
+    client.send_text.return_value = True
+    client.get_hierarchy.return_value = _HIDDEN_TEXT_FIELD
+    driver = AndroidAdbDriver(
+        device_id="emulator-5554", adb_client=MagicMock(), ui_adb_client=client
+    )
+    device = MagicMock()
+    device.shell.return_value = ""
+    driver._device = device
+
+    order: list[str] = []
+    client.clear_text.side_effect = lambda: order.append("clear") or True
+    client.send_text.side_effect = lambda _t: order.append("send_text") or True
+    device.shell.side_effect = lambda cmd: order.append(cmd) or ""
+
+    assert await driver.input_text("abc", clear_existing=True) is False
+
+    paste = order.index("input keyevent 279")
+    send = order.index("send_text")
+    native = order.index("input text abc")
+    assert "clear" in order[paste:send]
+    assert "clear" in order[send:native]
+
+
+@pytest.mark.asyncio
+async def test_unconfirmed_paste_in_append_mode_does_not_type_again():
+    """L-079: in append mode the first copy cannot be undone, so no second tier runs."""
+    client = MagicMock()
+    client.set_clipboard.return_value = True
+    client.get_hierarchy.return_value = _HIDDEN_TEXT_FIELD
+    driver = AndroidAdbDriver(
+        device_id="emulator-5554", adb_client=MagicMock(), ui_adb_client=client
+    )
+    device = MagicMock()
+    device.shell.return_value = ""
+    driver._device = device
+
+    assert await driver.input_text("abc", clear_existing=False) is False
+    client.send_text.assert_not_called()
+    client.clear_text.assert_not_called()
+    shell_cmds = [c.args[0] for c in device.shell.call_args_list]
+    assert not any(cmd.startswith("input text") for cmd in shell_cmds)

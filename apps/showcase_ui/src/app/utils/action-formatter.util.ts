@@ -567,7 +567,8 @@ export function extractActionExtraParams(action: any, cache?: WeakMap<any, Actio
     'before_screenshot', 'after_screenshot', 'status', 'success', 'timestamp',
     'created_at', 'start_time', 'execution_id', 'controller', 'agent', 'session_id', 'step_id',
     'app_name', 'package_name', 'app', 'key', 'keycode', 'time_in_ms', 'delay_ms', 'delay_seconds', 'duration', 'duration_ms',
-    'args', 'kwargs', 'parameters', 'extra_params', 'direction', 'gesture'
+    'args', 'kwargs', 'parameters', 'extra_params', 'direction', 'gesture',
+    'id', 'is_primary_step_action', 'error'
   ]);
 
   const result: ActionParam[] = [];
@@ -630,7 +631,11 @@ export function extractActionExtraParams(action: any, cache?: WeakMap<any, Actio
         })
         .join(' · ');
     } else if (typeof v === 'object') {
-      try { valStr = JSON.stringify(v); } catch { valStr = String(v); }
+      try {
+        valStr = lowerK === 'payload' ? JSON.stringify(v, null, 2) : JSON.stringify(v);
+      } catch {
+        valStr = String(v);
+      }
     }
 
     let prettyKey = k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());

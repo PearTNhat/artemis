@@ -32,7 +32,7 @@ export interface PendingChoiceOption {
 export interface PendingChoice {
   choice_id: string;
   session_id?: string | null;
-  kind: 'pick_item' | 'stuck' | 'form_options';
+  kind: 'pick_item' | 'stuck' | 'form_options' | 'confirm_rules' | 'confirm_tap';
   question: string;
   /** form_options: true for a checkbox group (several picks allowed). */
   multi_select?: boolean;
@@ -40,8 +40,41 @@ export interface PendingChoice {
   options: PendingChoiceOption[];
   reason?: string;
   screenshot_path?: string | null;
+  screenshot_url?: string | null;
   created_at?: number;
   waiting_seconds?: number;
+}
+
+export interface UserChoiceAnswer {
+  choice_id?: string;
+  type: 'option' | 'options' | 'auto' | 'custom' | 'manual' | 'cancelled' | string;
+  option_id?: string;
+  option_ids?: string[];
+  label?: string;
+  labels?: string[];
+  detail?: string;
+  details?: string[];
+  text?: string;
+  source?: string;
+}
+
+export interface UserChoiceHistoryItem {
+  choice_id: string;
+  session_id?: string | null;
+  kind: 'pick_item' | 'stuck' | 'form_options' | 'confirm_rules' | 'confirm_tap' | string;
+  question: string;
+  reason?: string;
+  options: PendingChoiceOption[];
+  multi_select?: boolean;
+  max_select?: number | null;
+  screenshot_path?: string | null;
+  screenshot_url?: string | null;
+  created_at?: number | null;
+  resolved_at?: number | null;
+  waited_s?: number;
+  status: 'resolved' | 'cancelled' | string;
+  answer: UserChoiceAnswer;
+  answer_summary?: string;
 }
 
 export interface TaskQueueItem {

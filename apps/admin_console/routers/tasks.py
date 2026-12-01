@@ -459,27 +459,53 @@ async def get_task_choice(session_id: str):
     }
 
 
-@router.get("/api/tasks/{session_id}/choice/screenshot")
-async def get_task_choice_screenshot(session_id: str):
-    """Serve the screenshot attached to a session's ``pending_choice.json``."""
-    pending = _read_session_pending_choice(session_id)
-    shot = pending.get("screenshot_path") if pending else None
+def _serve_choice_screenshot_path(session_id: str, shot: Any) -> FileResponse:
     if not shot:
-        raise HTTPException(status_code=404, detail="No pending choice screenshot.")
+        raise HTTPException(status_code=404, detail="No choice screenshot.")
+    from artemis.config import IMAGES_DIR
     from artemis.runtime import trace_store
 
     trace_dir = Path(_resolve_session_trace_dir(session_id)).resolve()
     traces_root = Path(trace_store.TRACES_DIR).resolve()
+    images_root = Path(IMAGES_DIR).resolve()
     shot_path = Path(str(shot))
     if not shot_path.is_absolute():
         shot_path = (trace_dir / shot_path).resolve()
     else:
         shot_path = shot_path.resolve()
-    if not (shot_path.is_relative_to(trace_dir) or shot_path.is_relative_to(traces_root)):
+    if not (
+        shot_path.is_relative_to(trace_dir)
+        or shot_path.is_relative_to(traces_root)
+        or shot_path.is_relative_to(images_root)
+    ):
         raise HTTPException(status_code=403, detail="Screenshot path outside trace directory.")
     if not shot_path.is_file():
         raise HTTPException(status_code=404, detail="Screenshot file not found.")
     return FileResponse(str(shot_path))
+
+
+@router.get("/api/tasks/{session_id}/choice/screenshot")
+async def get_task_choice_screenshot(session_id: str):
+    """Serve the screenshot attached to a session's ``pending_choice.json``."""
+    pending = _read_session_pending_choice(session_id)
+    shot = pending.get("screenshot_path") if pending else None
+    return _serve_choice_screenshot_path(session_id, shot)
+
+
+@router.get("/api/tasks/{session_id}/choices/{choice_id}/screenshot")
+async def get_task_history_choice_screenshot(session_id: str, choice_id: str):
+    """Serve the screenshot attached to a historical or pending choice record."""
+    from artemis.agents.flash.user_choice import read_user_choice_history
+
+    pending = _read_session_pending_choice(session_id)
+    if pending and str(pending.get("choice_id") or "") == choice_id:
+        return _serve_choice_screenshot_path(session_id, pending.get("screenshot_path"))
+
+    trace_dir = _resolve_session_trace_dir(session_id)
+    for rec in read_user_choice_history(trace_dir):
+        if str(rec.get("choice_id") or "") == choice_id:
+            return _serve_choice_screenshot_path(session_id, rec.get("screenshot_path"))
+    raise HTTPException(status_code=404, detail="Choice screenshot not found.")
 
 
 @router.post("/api/tasks/choice-mode")

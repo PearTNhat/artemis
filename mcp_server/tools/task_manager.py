@@ -661,6 +661,7 @@ def mobile_manage_task(
                 "text": raw_inst,
             }
 
+        ans_payload["source"] = "mcp"
         write_choice_answer(trace_dir, ans_payload)
         update_status_user_choice(trace_id, None)
         return {

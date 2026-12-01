@@ -590,6 +590,144 @@ class MediaService:
         return {"records": records, "streams": streams, "run_outcome": run_outcome}
 
     @staticmethod
+    def _resolve_choice_screenshot_url(
+        session_id: str,
+        choice_id: str | None,
+        screenshot_path: str | None,
+        *,
+        is_pending: bool = False,
+    ) -> str | None:
+        if not screenshot_path:
+            return None
+        shot = str(screenshot_path).strip()
+        if not shot:
+            return None
+        try:
+            images_root = IMAGES_DIR.resolve()
+            shot_p = Path(shot)
+            # Most choice screenshots come from observe() and live in IMAGES_DIR.
+            candidate = (images_root / shot_p.name).resolve()
+            if candidate.is_file() and candidate.is_relative_to(images_root):
+                return f"/api/images/{urllib.parse.quote(candidate.name, safe='')}"
+        except OSError:
+            pass
+        if is_pending:
+            return (
+                f"/api/tasks/{urllib.parse.quote(session_id, safe='')}/choice/screenshot"
+                + (f"?c={urllib.parse.quote(str(choice_id), safe='')}" if choice_id else "")
+            )
+        if choice_id:
+            return (
+                f"/api/tasks/{urllib.parse.quote(session_id, safe='')}/choices/"
+                f"{urllib.parse.quote(str(choice_id), safe='')}/screenshot"
+            )
+        return None
+
+    @staticmethod
+    def get_session_choices(session_id: str) -> dict[str, Any]:
+        """User-choice Q&A ledger (``user_choices.jsonl``) + active pending choice.
+
+        Falls back to synthesizing legacy ``ask_user_choice`` steps from the
+        session's SQLite steps when ``user_choices.jsonl`` was not written.
+        """
+        from artemis.agents.flash.user_choice import (
+            USER_CHOICES_FILENAME,
+            read_pending_choice,
+            user_answer_summary,
+        )
+
+        session_dir = TRACES_PATH / session_id
+        records = MediaService._read_jsonl_records(
+            session_dir / USER_CHOICES_FILENAME, "user choices", session_id
+        )
+        seen_ids: set[str] = {
+            str(r.get("choice_id")) for r in records if r.get("choice_id")
+        }
+
+        # Synthesize legacy ask_user_choice steps recorded before user_choices.jsonl existed.
+        try:
+            if __name__.startswith("apps."):
+                from apps.admin_console.database.repositories.step_repository import step_repo
+            else:
+                from admin_console.database.repositories.step_repository import step_repo
+
+            steps = step_repo.get_session_steps(session_id) or []
+            for st in steps:
+                if not isinstance(st, dict):
+                    continue
+                meta = st.get("extra_metadata") if isinstance(st.get("extra_metadata"), dict) else {}
+                uc = meta.get("user_choice") if isinstance(meta.get("user_choice"), dict) else None
+                act = st.get("action_taken") if isinstance(st.get("action_taken"), dict) else {}
+                act_name = str(act.get("action") or act.get("name") or "").lower()
+                if not uc and act_name != "ask_user_choice":
+                    continue
+                uc = uc or {}
+                cid = str(uc.get("choice_id") or f"step-{st.get('step_id') or st.get('step_number')}")
+                if cid in seen_ids:
+                    continue
+                seen_ids.add(cid)
+                ans = uc.get("answer") if isinstance(uc.get("answer"), dict) else {}
+                ts = st.get("timestamp")
+                waited = float(uc.get("user_wait_s") or 0.0)
+                pre_img = st.get("pre_image_name")
+                shot_path = str(IMAGES_DIR / f"{pre_img}.jpg") if pre_img else None
+                records.append(
+                    {
+                        "choice_id": cid,
+                        "session_id": session_id,
+                        "kind": uc.get("kind") or (act.get("args") or {}).get("kind") or "pick_item",
+                        "question": uc.get("question") or act.get("question") or (act.get("args") or {}).get("question") or "",
+                        "reason": uc.get("reason") or (act.get("args") or {}).get("reason") or "",
+                        "options": uc.get("options") or (act.get("args") or {}).get("options") or [],
+                        "multi_select": bool((act.get("args") or {}).get("multi_select", False)),
+                        "max_select": (act.get("args") or {}).get("max_select"),
+                        "screenshot_path": shot_path,
+                        "created_at": (float(ts) - waited) if isinstance(ts, (int, float)) else None,
+                        "resolved_at": float(ts) if isinstance(ts, (int, float)) else None,
+                        "waited_s": waited,
+                        "status": "resolved",
+                        "answer": ans,
+                        "answer_summary": act.get("answer_summary") or user_answer_summary(ans),
+                    }
+                )
+        except Exception as exc:
+            logger.debug(f"Legacy user choice backfill skipped for {session_id}: {exc}")
+
+        enriched: list[dict[str, Any]] = []
+        for rec in records:
+            item = dict(rec)
+            cid = item.get("choice_id")
+            if not item.get("screenshot_url"):
+                item["screenshot_url"] = MediaService._resolve_choice_screenshot_url(
+                    session_id,
+                    str(cid) if cid else None,
+                    item.get("screenshot_path"),
+                    is_pending=False,
+                )
+            enriched.append(item)
+
+        enriched.sort(
+            key=lambda r: float(
+                r.get("created_at") if isinstance(r.get("created_at"), (int, float))
+                else (r.get("resolved_at") if isinstance(r.get("resolved_at"), (int, float)) else 0.0)
+            )
+        )
+
+        pending = read_pending_choice(session_dir)
+        if isinstance(pending, dict):
+            pending = dict(pending)
+            pending.setdefault("session_id", session_id)
+            if not pending.get("screenshot_url"):
+                pending["screenshot_url"] = MediaService._resolve_choice_screenshot_url(
+                    session_id,
+                    str(pending.get("choice_id") or "") or None,
+                    pending.get("screenshot_path"),
+                    is_pending=True,
+                )
+
+        return {"records": enriched, "pending_choice": pending}
+
+    @staticmethod
     def get_session_notes_content(session_id: str) -> dict[str, str]:
         notes_dir = TRACES_PATH / session_id / "notes"
         notes_content = {}

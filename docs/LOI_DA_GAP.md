@@ -836,3 +836,81 @@ Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiế
   không bảo model bấm gì nên không đẩy tới nút cam kết. Phần trùng nằm trong giá trị yêu cầu khác (email chứa "pham") không được tính.
   Test: `test_quoted_values_missing_at_completion_are_reminded_once`.
 - Kiểm chứng 9ac2d227 (cùng các sửa L-077): Qwen 8B xong 10 lượt, DB: given=Tuan, family=Pham, phone, email đúng; nhắc L-078 không cần kích hoạt.
+
+### [L-079] Gõ chữ bị lặp hai lần ("tai nghe bluetoothtai nghe bluetooth") và vẫn báo "Failed typing" — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng (3e84ac50, máy thật Android 16, ô tìm kiếm React Native của Shopee): `input_text` trả lỗi nhưng ô chứa từ khoá hai lần.
+- Nguyên nhân gốc: `AndroidAdbDriver.input_text` thử lần lượt dán clipboard → helper `send_text` (nối thêm) → `input text`, sang tầng
+  sau khi `_verify_focused_text` thấy ô focus vẫn rỗng. Ô này không đưa chữ ra cây accessibility (chỉ còn hint), nên tầng nào cũng bị coi là
+  chưa gõ → tầng sau gõ chồng lên. Kết quả cuối cũng "rỗng" → báo "Failed typing" dù chữ đã có.
+- Cách sửa: `_clipboard_paste` trả 3 trạng thái (True xác nhận / False đã gửi chưa xác nhận / None chưa gửi). Một tầng đã gửi mà chưa xác
+  nhận: chế độ xoá-rồi-gõ thì `_clear_focused_field` trước tầng sau (ô chỉ còn một bản); chế độ nối thêm thì dừng, không gõ lại. Thông báo
+  lỗi ở `mcp/actuators/adb.py` đổi thành "Could not confirm … look at the screenshot before typing again" (không khẳng định là hỏng).
+- Test: `tests/unit/test_drivers.py::test_unconfirmed_paste_is_cleared_before_the_next_typing_tier`,
+  `test_unconfirmed_paste_in_append_mode_does_not_type_again` (cả hai FAIL trên code cũ).
+- Bài học: kiểm tra "chưa thấy chữ" qua cây accessibility không chứng minh được là chưa gõ; trước khi thử cách khác phải đưa ô về trạng thái biết chắc.
+
+### [L-080] Yêu cầu cấm đặt hàng nhưng model vẫn bấm "Book" — ĐÃ SỬA một phần (01/12, Claude)
+- Triệu chứng (acd44f36, Grab, Qwen 8B): goal ghi "không được ấn nút đặt hàng", model lạc vào luồng Car và bấm "Book"; một chuyến xe thật
+  được đặt, người dùng huỷ kịp.
+- Nguyên nhân gốc: lớp chặn cứng (`ARTEMIS_BLOCK_COMMITMENT_TAPS`) mặc định tắt; lời cấm chỉ nằm trong prompt, mà model nhỏ không tuân theo.
+- Cách sửa: `goal_forbids_commitment` (từ phủ định gần từ cam kết trong goal) bật lớp chặn cho lần chạy đó. Từ L-082, đây chỉ còn là
+  đường dự phòng khi không tách được ràng buộc; nhận diện nút vẫn dựa trên danh sách từ (sẽ thay bằng nhận diện nút ghim đáy).
+- Test: `tests/unit/mcp/test_pillar_g_event_waiting.py::test_goal_forbidding_an_order_is_detected`, `test_ordinary_goal_does_not_turn_the_block_on`.
+- Bài học: lời cấm trong prompt không phải là biện pháp an toàn; phải có lớp chặn trong code.
+
+### [L-081] Người dùng ghi lời trên thẻ lựa chọn ("quay lại") nhưng model bấm tiếp lựa chọn chưa chọn — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng (acd44f36): người dùng trả lời thẻ bằng lời ghi tay, model vẫn bấm một trong các lựa chọn đã liệt kê.
+- Nguyên nhân gốc: câu gửi kèm vừa bảo làm theo người dùng vừa bảo đi tiếp mục tiêu; model 8B chọn đi tiếp.
+- Cách sửa: viết lại câu (người dùng KHÔNG chọn lựa chọn nào, lời họ ghi đè kế hoạch, cần quay lại thì BACK ngay); thêm
+  `runner._declined_option_tap`: lần đầu model bấm vào lựa chọn người dùng chưa chọn thì không gửi xuống máy và trích lại lời người dùng.
+- Test: `tests/unit/agents/test_flash_user_choice.py::test_tap_on_an_option_the_user_declined_is_refused_once`.
+- Bài học: lời người dùng chỉ được nói một lần thì sẽ bị quên — xem L-082.
+
+### [L-082] Lời cấm trong yêu cầu và lời ghi trên thẻ bị model quên sau vài lượt — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng: model phớt lờ "không được đặt hàng" và lời ghi tay trên thẻ lựa chọn (acd44f36).
+- Nguyên nhân gốc: goal chỉ có MỘT lần, ở cuối system prompt ~26 KB; lời ghi trên thẻ chỉ có một lần trong ToolMessage. Phần gửi kèm mỗi
+  lượt không nhắc lại, lịch sử bị nén, model 8B chủ yếu nhìn màn hình mới nhất.
+- Cách sửa (`artemis/agents/flash/user_rules.py`, `runner._prepare_user_rules`): đầu lần chạy model đọc riêng yêu cầu và viết lại thành
+  PHẢI LÀM / KHÔNG ĐƯỢC LÀM (mô tả theo tác dụng, không theo chữ trên nút) / DỪNG KHI / `no_commitment`. Người dùng xác nhận hoặc sửa trên thẻ
+  `kind="confirm_rules"` (sửa → tách lại, tối đa 3 lần). Khối `--- USER RULES ---` được gắn vào cuối MỌI observation tail (ephemeral, không
+  bị nén), kèm các lời người dùng ghi trong lúc chạy (thẻ lựa chọn, nhắn giữa chừng; giữ 6 lời gần nhất). `no_commitment` đặt
+  `executor.forbid_commitment`: True luôn bật chặn; False chỉ được tin khi người dùng đã xác nhận; không tách được → dùng L-080.
+  Tắt bằng `flash.user_choice.extract_rules` / `confirm_rules`. Lưu `user_rules.json` trong thư mục trace.
+- Test: `tests/unit/agents/test_flash_user_rules.py` (22 test).
+- Bài học: điều người dùng dặn phải nằm cạnh màn hình hiện tại ở mọi lượt, không chỉ ở đầu prompt.
+
+### [L-083] Lời cấm có trong khối ràng buộc nhưng model không đối chiếu khi bấm — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng: lần Grab (acd44f36) model bấm "Book" mà không hề nghĩ tới lời cấm; nút chốt có thể nằm ở bất kỳ đâu (đáy, góc trên như
+  "Save" của Danh bạ, trong hộp thoại), nên nhận diện theo vị trí hay theo chữ trên nút đều sót.
+- Nguyên nhân gốc: không có chỗ nào buộc model so cú bấm với luật ngay lúc bấm.
+- Cách sửa (không thêm lượt gọi model): khi ràng buộc L-082 có MUST NOT và chặn cứng BẬT, `click` / `long_press` / `click_sequence` có thêm
+  tham số bắt buộc `rule_check={effect, violates: no|unsure|yes}` (`runner._get_tools` → `_with_rule_check`). `runner._rule_check_tap`:
+  `yes` → không bấm; `unsure` → thẻ `kind="confirm_tap"` hỏi người dùng (nhớ câu trả lời theo nhãn + effect); `no` → bấm; thiếu → từ chối và
+  nhắc. Mọi lời khai ghi vào `rule_checks.jsonl` trong trace để đo độ tin cậy của model.
+- Test: `tests/unit/agents/test_flash_user_rules.py` (`test_rule_check_*`, `test_tap_tools_require_rule_check_only_when_armed`).
+- Kiểm chứng máy ảo (71dca65b, Qwen 8B): model điền `rule_check` cho mọi cú bấm, không bấm Save. Lỗi khác lộ ra: gõ số điện thoại vào ô
+  Company (`target_description` tự ghi "Company input field") rồi báo xong — chưa sửa.
+- Bài học: an toàn ở đây vẫn phụ thuộc model; lời khai sai "no" không bị chặn. Dùng `rule_checks.jsonl` để quyết định model có đủ dùng không.
+- Bổ sung (01/12, máy ảo 7fc95486): khi lời người dùng nhắn giữa chừng ("bấm Save") mâu thuẫn với luật, model khai `yes` nhưng thử lại
+  4 lần → LoopGuard dừng task (failed). Sửa: lần `yes` đầu không bấm; model đòi lại đúng nút đó → thẻ `confirm_tap` hỏi người dùng
+  (`test_repeated_forbidden_tap_asks_user_instead_of_looping`). CLI: `format_pending_choice_prompt` giữ bố cục nhiều dòng, `a`/`m` chỉ nhận
+  khi thẻ có lựa chọn đó. Unit test chạy cả vòng `run()` bỏ qua bước tách rules qua fixture `_no_live_rules_extraction` (marker
+  `user_rules` để bật) — trước đó các test này gọi model thật và treo.
+- Quan sát (f8e5926b): cùng một câu cấm, lần tách thứ hai Qwen 8B bỏ sót "không được lưu" khỏi KHÔNG ĐƯỢC LÀM; thẻ xác nhận bắt được và
+  người dùng sửa lại được. Thẻ xác nhận là bắt buộc với model nhỏ.
+
+### [L-084] Đích không có trên màn hình thì model nhận vơ phần tử khác ("Phone" → bấm ô Company / ảnh thẻ gọi) — ĐÃ SỬA một phần (01/12, Claude)
+- Triệu chứng (f8e5926b, máy ảo, Qwen 8B): bàn phím che ô Phone; model gửi `target=10` ("Company") rồi `target=8` (nút không nhãn = ảnh thẻ
+  gọi) kèm mô tả "Phone input field" → lạc vào màn chỉnh thẻ gọi, bấm "Next" bị mờ tới khi LoopGuard dừng. Cùng loại với acd44f36 (ghi "Food",
+  bấm [4] "Car"). Chỉ số thứ tự quyết định chỗ bấm; mô tả là model tự viết, không ai đối chiếu.
+- Nguyên nhân gốc: model nhỏ không nói "không thấy", chọn một dòng có vẻ hợp rồi viết mô tả theo ý định. Luật "cuộn / đóng bàn phím / hỏi stuck"
+  đã có trong prompt nhưng nằm sâu trong ~26 KB.
+- Cách sửa (`artemis/agents/flash/runner.py`): `_mis_aimed_tap` — mô tả nêu đúng nhãn của một phần tử KHÁC trong danh sách mà không nêu nhãn của
+  phần tử ở chỉ số → không bấm, trả cả hai chỉ số (một lần; lặp lại thì cho qua). Đích không nhãn hoặc mô tả không khớp nhãn nào → không xét
+  (mô tả có thể khác ngôn ngữ với app). Tail mỗi lượt: `_KEYBOARD_OPEN_NOTICE` khi có phím `is_keyboard`; `_scroll_streak_notice` sau ≥3 lần
+  `swipe` liên tiếp (kèm mép trên/dưới) để model tự đánh giá danh sách vô hạn và hỏi `stuck`. Prompt thêm 1 câu "không bấm phần tử khác thay
+  cho đích không thấy". Bước tách rules: `no_commitment=true` mà `must_not` rỗng → thêm `NO_COMMITMENT_RULE` (Qwen bỏ sót 3/5 lần).
+- Test: `tests/unit/agents/test_flash_mis_aim.py` (5), `test_no_commitment_without_must_not_gets_a_visible_rule`.
+- Còn mở (303a7e86): model CỐ Ý gõ số điện thoại vào ô "Company" (mô tả khớp nhãn nên không bị chặn), dù thông báo bàn phím đã tới 3 lần.
+  Cần biết loại ô (inputType phone/text): cây uiautomator và helper hiện không có trường này.
+- Phụ: `manage_app launch` báo thất bại khi app mở lại một màn của gói khác (dialer còn sót màn thẻ gọi) — chưa sửa.

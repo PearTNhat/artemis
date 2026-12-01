@@ -109,9 +109,50 @@ def is_commitment_text(text: str) -> bool:
 
 
 COMMITMENT_PATTERN_ASCII = re.compile(
-    r"\b(place\s*order|dat\s+(?:don|hang)|pay\s+now|thanh\s+toan|confirm\s+purchase|xac\s+nhan\s+mua)\b",
+    r"\b(place\s*order|order\s+now|dat\s+(?:don|hang|xe|chuyen|ngay|ve|phong|ban)|"
+    r"book(?:\s+(?:now|ride|this))?|buy\s+now|mua\s+ngay|check\s*out|pay\s+now|"
+    r"thanh\s+toan|confirm\s+(?:purchase|order|booking|payment|ride)|"
+    r"xac\s+nhan\s+(?:mua|dat|thanh\s+toan))\b",
     re.IGNORECASE,
 )
+
+# Words a request uses to forbid an action ("không được ấn nút đặt hàng",
+# "never tap Buy", "do not place the order"), after diacritics are removed.
+_GOAL_NEGATION = re.compile(
+    r"\b(khong|dung|cam|chua|never|don'?t|do\s+not|not|no|without)\b", re.IGNORECASE
+)
+# A goal-level commitment term: the controls above plus the bare verbs a request
+# uses for them ("order", "pay", "mua", "đặt").
+_GOAL_COMMITMENT = re.compile(
+    r"\b(order|pay|payment|purchase|buy|book|booking|checkout|mua|dat|thanh\s+toan)\b",
+    re.IGNORECASE,
+)
+
+
+def _fold(text: str) -> str:
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", (text or "").replace("đ", "d").replace("Đ", "D"))
+    return "".join(c for c in plain if not unicodedata.combining(c)).lower()
+
+
+def goal_forbids_commitment(goal: str, window: int = 6) -> bool:
+    """True when the request forbids ordering / paying / booking (L-080).
+
+    A negation word followed within ``window`` words by a commitment term. Such
+    a run gets the hard commitment block, so the prohibition does not depend on
+    the model obeying the prompt.
+    """
+    words = re.findall(r"[\w']+", _fold(goal))
+    for i, word in enumerate(words):
+        if not _GOAL_NEGATION.fullmatch(word) and not (
+            word == "do" and i + 1 < len(words) and words[i + 1] == "not"
+        ):
+            continue
+        tail = " ".join(words[i + 1 : i + 1 + window])
+        if _GOAL_COMMITMENT.search(tail):
+            return True
+    return False
 
 
 def _timings(obs: Any) -> dict[str, float]:
@@ -974,7 +1015,7 @@ class McpActionExecutor:
                             await self._guard_morphed_commitment(
                                 session, target_coordinates, state, index_elements
                             )
-                if commitment_block_enabled():
+                if self._commitment_block_armed():
                     block_points: list[Any] = []
                     if raw_name in _POINT_TARGET_ACTIONS and wire_args.get("target"):
                         block_points = [wire_args.get("target")]
@@ -2606,6 +2647,18 @@ class McpActionExecutor:
                     best = (area, label)
         return best[1] if best else ""
 
+    #: Set by the runner from the user's confirmed rules (L-082): True arms the
+    #: commitment block, False keeps it off, None falls back to reading the goal.
+    forbid_commitment: bool | None = None
+
+    def _commitment_block_armed(self) -> bool:
+        if commitment_block_enabled():
+            return True
+        forbid = getattr(self, "forbid_commitment", None)
+        if isinstance(forbid, bool):
+            return forbid
+        return goal_forbids_commitment(str(getattr(self, "task_goal", "") or ""))
+
     async def _guard_commitment_block(
         self,
         session: Any,
@@ -2642,7 +2695,7 @@ class McpActionExecutor:
                 if label and is_commitment_text(label):
                     raise _ArgError(
                         f"Commitment block: the control at {list(point)} is '{label}' ({source} element)."
-                        " Commitment actions (placing an order, paying) are disabled for this run;"
+                        " Commitment actions (placing an order, booking, paying) are disabled for this run;"
                         " stop here and report the task status instead."
                     )
             if not shot:
@@ -2665,7 +2718,7 @@ class McpActionExecutor:
                     if is_commitment_text(text):
                         raise _ArgError(
                             f"Commitment block: the screen shows '{text}' at {list(point)}."
-                            " Commitment actions (placing an order, paying) are disabled for this run;"
+                            " Commitment actions (placing an order, booking, paying) are disabled for this run;"
                             " stop here and report the task status instead."
                         )
 

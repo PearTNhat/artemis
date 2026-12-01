@@ -907,6 +907,20 @@ class FlashUserChoiceConfig(BaseModel):
             " group is shown in full)."
         ),
     )
+    extract_rules: bool = Field(
+        default=True,
+        description=(
+            "Restate the request as do / do-not / stop-when rules at the start of a run"
+            " and pin them, plus every instruction the user types, to each turn (L-082)."
+        ),
+    )
+    confirm_rules: bool = Field(
+        default=True,
+        description=(
+            "Show the extracted rules on a choice card for the user to confirm or correct"
+            " before the device is touched. Needs the master switch 'enabled'."
+        ),
+    )
     model_config = {"extra": "allow"}
 
 

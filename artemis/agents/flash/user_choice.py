@@ -42,6 +42,7 @@ logger = get_logger(__name__)
 PENDING_CHOICE_FILENAME = "pending_choice.json"
 CHOICE_ANSWER_FILENAME = "choice_answer.json"
 USER_CHOICE_MODE_FILENAME = "user_choice_mode.json"
+USER_CHOICES_FILENAME = "user_choices.jsonl"
 
 _cli_choice_prompt_handler: Callable[[dict[str, Any]], str | None] | None = None
 
@@ -55,6 +56,7 @@ SYSTEM_AUTO_LABEL_PICK = "Để AI tự chọn"
 SYSTEM_AUTO_LABEL_STUCK = "Cho AI thử các hướng trên"
 SYSTEM_CUSTOM_LABEL = "Yêu cầu khác…"
 SYSTEM_MANUAL_LABEL = "Tôi tự thao tác trên điện thoại"
+SYSTEM_CORRECT_LABEL = "Sửa lại (ghi điều cần thêm / bỏ / đổi)…"
 
 ASK_USER_CHOICE_TOOL = ToolDeclaration(
     name="ask_user_choice",
@@ -271,13 +273,18 @@ def build_pending_choice_payload(
     """Assemble ``pending_choice.json`` with system-appended options."""
     auto_label = SYSTEM_AUTO_LABEL_STUCK if kind == "stuck" else SYSTEM_AUTO_LABEL_PICK
     full_options = [dict(opt) for opt in options]
-    full_options.extend(
-        [
-            {"id": "auto", "label": auto_label, "kind": "auto"},
-            {"id": "custom", "label": SYSTEM_CUSTOM_LABEL, "kind": "custom"},
-            {"id": "manual", "label": SYSTEM_MANUAL_LABEL, "kind": "manual"},
-        ]
-    )
+    if kind in ("confirm_rules", "confirm_tap"):
+        # Rules confirmation (L-082) / a tap the model was unsure about (L-083):
+        # the listed options, or a typed instruction.
+        full_options.append({"id": "custom", "label": SYSTEM_CORRECT_LABEL, "kind": "custom"})
+    else:
+        full_options.extend(
+            [
+                {"id": "auto", "label": auto_label, "kind": "auto"},
+                {"id": "custom", "label": SYSTEM_CUSTOM_LABEL, "kind": "custom"},
+                {"id": "manual", "label": SYSTEM_MANUAL_LABEL, "kind": "manual"},
+            ]
+        )
     payload: dict[str, Any] = {
         "choice_id": choice_id,
         "session_id": session_id,
@@ -352,6 +359,83 @@ def clear_user_choice_files(trace_dir: str | Path | None) -> None:
     _safe_unlink(base / CHOICE_ANSWER_FILENAME)
 
 
+def append_user_choice_history(trace_dir: str | Path, record: dict[str, Any]) -> None:
+    """Append a completed/cancelled user-choice Q&A record to ``user_choices.jsonl``."""
+    base = Path(trace_dir)
+    base.mkdir(parents=True, exist_ok=True)
+    path = base / USER_CHOICES_FILENAME
+    line = json.dumps(record, ensure_ascii=False, default=str) + "\n"
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(line)
+            fh.flush()
+            os.fsync(fh.fileno())
+    except OSError as exc:
+        logger.debug(f"Could not append user choice history to {path}: {exc}")
+
+
+def read_user_choice_history(trace_dir: str | Path | None) -> list[dict[str, Any]]:
+    """Read all persisted Q&A records from ``user_choices.jsonl``."""
+    if not trace_dir:
+        return []
+    path = Path(trace_dir) / USER_CHOICES_FILENAME
+    if not path.is_file():
+        return []
+    records: list[dict[str, Any]] = []
+    try:
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                item = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(item, dict):
+                records.append(item)
+    except OSError as exc:
+        logger.debug(f"Could not read user choice history from {path}: {exc}")
+    return records
+
+
+def build_user_choice_history_record(
+    *,
+    pending: dict[str, Any],
+    resolved: dict[str, Any] | None,
+    waited_s: float,
+    resolved_at: float | None = None,
+) -> dict[str, Any]:
+    """Build the persistent Q&A record saved to ``user_choices.jsonl`` and SSE."""
+    is_resolved = resolved is not None
+    answer = (
+        dict(resolved)
+        if resolved is not None
+        else {"choice_id": pending.get("choice_id"), "type": "cancelled"}
+    )
+    record: dict[str, Any] = {
+        "choice_id": pending.get("choice_id"),
+        "session_id": pending.get("session_id"),
+        "kind": pending.get("kind"),
+        "question": pending.get("question", ""),
+        "reason": pending.get("reason", ""),
+        "options": pending.get("options", []),
+        "multi_select": bool(pending.get("multi_select", False)),
+        "max_select": pending.get("max_select"),
+        "screenshot_path": pending.get("screenshot_path"),
+        "created_at": pending.get("created_at"),
+        "resolved_at": time.time() if resolved_at is None else float(resolved_at),
+        "waited_s": round(max(0.0, float(waited_s)), 3),
+        "status": "resolved" if is_resolved else "cancelled",
+        "answer": answer,
+        "answer_summary": (
+            user_answer_summary(answer)
+            if is_resolved
+            else "Đã dừng khi đang chờ trả lời"
+        ),
+    }
+    return record
+
+
 def compact_pending_choice(pending: dict[str, Any]) -> dict[str, Any]:
     """Return the compact summary stored in ``status.json`` / ``active_tasks``."""
     created_at = pending.get("created_at")
@@ -366,6 +450,7 @@ def compact_pending_choice(pending: dict[str, Any]) -> dict[str, Any]:
         "question": pending.get("question"),
         "options": pending.get("options", []),
         "reason": pending.get("reason", ""),
+        "screenshot_path": pending.get("screenshot_path"),
         "multi_select": bool(pending.get("multi_select", False)),
         "max_select": pending.get("max_select"),
         "created_at": created_at,
@@ -509,31 +594,34 @@ def _validate_answer_for_pending(
     expected_id = pending.get("choice_id")
     if answer.get("choice_id") != expected_id:
         return None
+    source = str(answer.get("source") or "").strip()
     ans_type = str(answer.get("type") or "").strip().lower()
+    out: dict[str, Any] | None = None
     if ans_type == "option":
         opt_id = str(answer.get("option_id") or "").strip()
         for opt in pending.get("options") or []:
             if isinstance(opt, dict) and str(opt.get("id")) == opt_id and "kind" not in opt:
-                return {
+                out = {
                     "choice_id": expected_id,
                     "type": "option",
                     "option_id": opt_id,
                     "label": opt.get("label", ""),
                     "detail": opt.get("detail", ""),
                 }
-        return None
-    if ans_type == "options":
-        return _validate_multi_answer(answer, pending)
-    if ans_type == "auto":
-        return {"choice_id": expected_id, "type": "auto"}
-    if ans_type == "custom":
+                break
+    elif ans_type == "options":
+        out = _validate_multi_answer(answer, pending)
+    elif ans_type == "auto":
+        out = {"choice_id": expected_id, "type": "auto"}
+    elif ans_type == "custom":
         text = str(answer.get("text") or "").strip()
-        if not text:
-            return None
-        return {"choice_id": expected_id, "type": "custom", "text": text}
-    if ans_type == "manual":
-        return {"choice_id": expected_id, "type": "manual"}
-    return None
+        if text:
+            out = {"choice_id": expected_id, "type": "custom", "text": text}
+    elif ans_type == "manual":
+        out = {"choice_id": expected_id, "type": "manual"}
+    if out is not None and source:
+        out["source"] = source
+    return out
 
 
 def _validate_multi_answer(answer: dict[str, Any], pending: dict[str, Any]) -> dict[str, Any] | None:
@@ -645,6 +733,7 @@ async def wait_for_user_choice(
                 return
             parsed = parse_choice_input(raw, pending)
             if parsed is not None:
+                parsed["source"] = "cli"
                 await asyncio.to_thread(write_choice_answer, base, parsed)
 
         cli_prompt_task = asyncio.create_task(_drive_cli_prompt())
@@ -691,6 +780,13 @@ async def wait_for_user_choice(
                     pass
             if not cli_prompt_task.done():
                 cli_prompt_task.cancel()
+        final_waited_s = round(max(0.0, time.monotonic() - started), 3)
+        history_record = build_user_choice_history_record(
+            pending=pending,
+            resolved=resolved,
+            waited_s=final_waited_s,
+        )
+        append_user_choice_history(base, history_record)
         clear_user_choice_files(base)
         update_status_user_choice(session_id, None)
         _publish_choice_event(
@@ -701,6 +797,7 @@ async def wait_for_user_choice(
                 "session_id": str(session_id) if session_id else None,
                 "kind": kind,
                 "resolution": resolved or {"choice_id": choice_id, "type": "cancelled"},
+                "record": history_record,
             },
         )
 
@@ -980,9 +1077,10 @@ def parse_choice_input(raw_input: str, pending: dict[str, Any]) -> dict[str, Any
         for o in (pending.get("options") or [])
         if isinstance(o, dict) and "kind" not in o
     }
-    if lowered in ("auto", "a"):
+    offered = {str(o.get("kind")) for o in (pending.get("options") or []) if isinstance(o, dict)}
+    if lowered in ("auto", "a") and "auto" in offered:
         return {"choice_id": choice_id, "type": "auto"}
-    if lowered in ("manual", "m"):
+    if lowered in ("manual", "m") and "manual" in offered:
         return {"choice_id": choice_id, "type": "manual"}
     if raw in valid_option_ids:
         return {"choice_id": choice_id, "type": "option", "option_id": raw}
@@ -1000,7 +1098,10 @@ def format_pending_choice_prompt(pending: dict[str, Any]) -> str:
     question = str(pending.get("question") or "").strip()
     reason = str(pending.get("reason") or "").strip()
     lines = [f"[?] {question}"]
-    if reason:
+    if reason and "\n" in reason:
+        # Multi-line reasons (the rules confirmation, L-082) keep their layout.
+        lines.extend(f"    {line}" if line.strip() else "" for line in reason.splitlines())
+    elif reason:
         lines.append(f"    ({reason})")
     for opt in pending.get("options") or []:
         if not isinstance(opt, dict):

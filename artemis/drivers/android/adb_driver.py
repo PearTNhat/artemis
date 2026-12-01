@@ -397,11 +397,40 @@ class AndroidAdbDriver(BaseDeviceDriver):
             self._input_client = None
         return self._input_client
 
-    async def _clipboard_paste(self, text: str) -> bool:
-        """Set the clipboard and paste with KEYCODE_PASTE. True on confirmed paste."""
+    async def _clear_focused_field(self, client: Any) -> None:
+        """Empty the focused field: one helper RPC, key events as the fallback."""
+        if client is not None and hasattr(client, "clear_text"):
+            try:
+                res = client.clear_text()
+                if asyncio.iscoroutine(res):
+                    res = await res
+                if res:
+                    return
+            except Exception as e:
+                logger.debug(f"Helper clear_text failed: {e}")
+        # Move to End -> Ctrl+A -> Delete -> fallback backspaces.
+        # `--meta 1 122` (Shift+MOVE_HOME) only moves the caret to the start
+        # without selecting, so the backspaces after it deleted nothing
+        # (verified on API 34). `;` keeps the backspace fallback running where
+        # `keycombination` is unavailable (Android < 12).
+        clear_cmd = (
+            "input keyevent 123; "
+            "input keycombination 113 29; "
+            "input keyevent 67; "
+            "input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67"
+        )
+        await asyncio.to_thread(self.device.shell, clear_cmd)
+
+    async def _clipboard_paste(self, text: str) -> bool | None:
+        """Set the clipboard and paste with KEYCODE_PASTE.
+
+        True: the paste is confirmed in the focused field. False: the paste was
+        sent but the field does not show it (it may have landed in a field that
+        hides its text from accessibility). None: nothing was sent.
+        """
         client = await self._get_input_client()
         if client is None:
-            return False
+            return None
 
         # The first RPC after a cold start can lose the race with the helper's
         # backend attach / forward setup and return False even though the
@@ -439,13 +468,13 @@ class AndroidAdbDriver(BaseDeviceDriver):
                 await asyncio.sleep(1.0)
 
         if not set_ok:
-            return False
+            return None
 
         try:
             await asyncio.to_thread(self.device.shell, "input keyevent 279")
         except Exception as e:
             logger.debug(f"KEYCODE_PASTE failed: {e}")
-            return False
+            return None
         # The paste usually lands at once; check right away and give the IME
         # up to the old 0.35 s to drain it before judging.
         await asyncio.sleep(0.05)
@@ -527,44 +556,36 @@ class AndroidAdbDriver(BaseDeviceDriver):
             #    reliable than 21 synthesized backspaces on custom keyboards.
             #    Only when clearing was requested: in append mode the existing
             #    text must survive.
-            cleared = False
-            if clear_existing and client is not None and hasattr(client, "clear_text"):
-                try:
-                    res = client.clear_text()
-                    if asyncio.iscoroutine(res):
-                        res = await res
-                    cleared = bool(res)
-                except Exception as e:
-                    logger.debug(f"Helper clear_text failed: {e}")
+            if clear_existing:
+                await self._clear_focused_field(client)
+            else:
+                # Append mode: move cursor to the very end of existing text
+                await asyncio.to_thread(
+                    self.device.shell,
+                    "input keyevent 123",  # KEYCODE_MOVE_END
+                )
 
-            if not cleared:
-                if clear_existing:
-                    # Move to End -> Ctrl+A -> Delete -> fallback backspaces.
-                    # `--meta 1 122` (Shift+MOVE_HOME) only moves the caret to
-                    # the start without selecting, so the backspaces after it
-                    # deleted nothing (verified on API 34). `;` keeps the
-                    # backspace fallback running where `keycombination` is
-                    # unavailable (Android < 12).
-                    clear_cmd = (
-                        "input keyevent 123; "
-                        "input keycombination 113 29; "
-                        "input keyevent 67; "
-                        "input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67"
-                    )
-                    await asyncio.to_thread(self.device.shell, clear_cmd)
-                else:
-                    # Append mode: move cursor to the very end of existing text
-                    await asyncio.to_thread(
-                        self.device.shell,
-                        "input keyevent 123",  # KEYCODE_MOVE_END
-                    )
+            # A tier that sent the text without the field confirming it may
+            # still have typed it: some fields (React Native search boxes) keep
+            # their text out of the accessibility tree. The next tier must not
+            # type on top of it (L-079): in clear mode the field is cleared
+            # again first; in append mode there is no safe way to undo the
+            # first copy, so the unconfirmed result is returned as is.
+            async def _before_next_tier() -> bool:
+                if not clear_existing:
+                    return False
+                await self._clear_focused_field(client)
+                return True
 
             # 1. Tier 1: clipboard injection + KEYCODE_PASTE. This is the
             #    IME-free path and is what apps with a custom keypad (e.g. a
             #    phone-number field that ignores synthesized input events)
             #    actually accept.
-            if await self._clipboard_paste(norm_text):
+            pasted = await self._clipboard_paste(norm_text)
+            if pasted:
                 return True
+            if pasted is False and not await _before_next_tier():
+                return False
             logger.debug(
                 "Clipboard paste did not take; trying the helper's direct text entry."
             )
@@ -583,6 +604,8 @@ class AndroidAdbDriver(BaseDeviceDriver):
                         await asyncio.sleep(0.2)
                         if await self._verify_focused_text(norm_text, strict=True):
                             return True
+                        if not await _before_next_tier():
+                            return False
                 except Exception as e:
                     logger.debug(f"Helper send_text failed: {e}")
 
