@@ -914,3 +914,32 @@ Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiế
 - Còn mở (303a7e86): model CỐ Ý gõ số điện thoại vào ô "Company" (mô tả khớp nhãn nên không bị chặn), dù thông báo bàn phím đã tới 3 lần.
   Cần biết loại ô (inputType phone/text): cây uiautomator và helper hiện không có trường này.
 - Phụ: `manage_app launch` báo thất bại khi app mở lại một màn của gói khác (dialer còn sót màn thẻ gọi) — chưa sửa.
+
+### [L-085] Mọi màn hình Compose bị báo "fixed layout" — model được bảo là cuộn vô ích — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng: form Danh bạ (Compose) cuộn được, ô Phone nằm ngay dưới, nhưng MỌI lượt của MỌI lần chạy (cả các lần thành công) tail ghi
+  `[Scroll: fixed layout (no scrollable container — scrolling is unlikely to reveal anything)]`. Qwen 8B lúc nghe theo (gõ số vào ô Company,
+  bấm nút không nhãn) lúc không (tự cuộn) → kết quả dao động giữa các lần chạy cùng câu lệnh (f2801e9f đúng, 71dca65b/303a7e86/e29df288 sai).
+- Nguyên nhân gốc: `AndroidAdbDriver.get_screen_data` → `filter_ui_hierarchy` (semantic pruning "hoist") bỏ node "rỗng"; `_is_semantic_empty`
+  không tính `scrollable`, nên vùng cuộn `android.view.View` không chữ [0,176][720,1232] bị xoá (72 → 29 node) trước `has_large_scrollable`.
+  Helper và uiautomator đều báo đúng `scrollable="true"`.
+- Cách sửa: `artemis/utils/ui_filter.py::_is_semantic_empty` coi node `scrollable` là có nghĩa.
+- Test: `tests/unit/mcp/test_scroll_container_kept.py` (FAIL trên code cũ). Kiểm chứng máy ảo b24798d6 (Qwen 8B, câu lệnh tiếng Việt): tail
+  "scrollable container detected", model tự cuộn ("reveal phone number field"), Name/Phone đúng, Company trống, không lưu.
+- Bài học: một dòng mô tả trạng thái sai trong tail làm model nhỏ dao động; khi kết quả lúc được lúc không, so tail giữa lần đúng và lần sai
+  trước khi đổ cho model.
+- Bổ sung (01/12, theo đề xuất người dùng): cây UI không bao giờ chứng minh được màn hình "không cuộn" (WebView, Flutter, game, view tự vẽ
+  thường không khai báo `scrollable`). Header bỏ câu khẳng định "fixed layout … scrolling is unlikely to reveal anything"; khi không thấy
+  container: `[Scroll: no scroll container reported — … one swipe tells whether this screen scrolls]`. Chỉ khi một lần vuốt trên CHÍNH màn
+  đó không đổi gì (`_apply_swipe_outcome_feedback` giờ giữ `_scroll_edge_hint` cả khi `scrollable=False`) mới ghi
+  `[Scroll: a swipe on this screen changed nothing …]`. Chốt chặn vuốt trên launcher (L-076/L-077) giữ nguyên.
+  Test: `test_build_tail_scroll_signals` (cập nhật), `test_no_change_swipe_on_screen_without_container_is_kept_as_evidence`.
+- Bổ sung (01/12, chạy máy ảo 4 lần sau L-085): header báo đúng "scrollable" nhưng Qwen 8B vẫn có lần gửi "Phone field" vào [10]
+  ("Company") / [8] (ảnh thẻ gọi). Thêm `runner._unseen_target_tap`: khi màn cuộn được hoặc bàn phím mở, đích có nhãn không trùng từ nào với
+  mô tả và thứ được mô tả không có trên màn hình — hoặc đích không nhãn rộng ≥20% màn hình — thì không bấm lần đầu, bảo đóng bàn phím/cuộn tìm.
+  LỖI ĐI KÈM (có trong commit 469774f): mọi lời từ chối cục bộ (L-081/L-083/L-084) tạo `ActionResult` thay vì `ToolExecutionResult` →
+  `'ActionResult' object has no attribute 'screenshot_bytes'`; model chỉ thấy lỗi chung, lần bấm lại thì được cho qua (55eaa8ea). Sửa: trả
+  `ToolExecutionResult(status="error", text_summary=note)`. Test: `test_local_refusal_reaches_the_model_verbatim` (FAIL trên 469774f),
+  `test_unseen_target_*` trong `test_flash_mis_aim.py`.
+  Kết quả 4 lần (Qwen 8B, cùng bài tiếng Việt): 12da36ea ✅ (lòng vòng, chốt chặn bị crash), 25b915a4 ❌ (bấm ENTER lặp — prompt dạy "ENTER
+  sang ô kế" nhưng form này ENTER không đổi gì), 55eaa8ea ❌ (chốt chặn bị crash), 789ab125 ✅ (tự cuộn; chốt chặn bắt [3] "+1" → model sửa [5]).
+  Còn mở: vòng ENTER lặp trên form không đổi màn hình.

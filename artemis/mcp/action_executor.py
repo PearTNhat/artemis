@@ -1204,7 +1204,10 @@ class McpActionExecutor:
                                     scrollable=obs.scrollable,
                                     curr_sig=curr_sig,
                                 )
-                            elif not screen_unchanged or obs.scrollable is False:
+                            elif not screen_unchanged:
+                                # The hint is tied to its screen signature; a new
+                                # screen drops it. A no-change swipe on a screen with
+                                # no container stays as evidence (L-085).
                                 self._scroll_edge_hint = None
                             if raw_name == "input_text" and res.ok:
                                 mismatch = self._typed_field_mismatch(
@@ -1606,8 +1609,14 @@ class McpActionExecutor:
             if not direction:
                 return f"{base_message} (no visible change)"
             if scrollable is False:
-                self._scroll_edge_hint = None
-                return f"No visible change after scrolling {direction}: this screen has no scrollable container."
+                # The tree reported no container and the swipe confirmed it: this
+                # is the evidence the observation header waits for (L-085).
+                edge = {"down": "bottom", "up": "top"}.get(direction)
+                self._scroll_edge_hint = (edge, curr_sig) if edge else None
+                return (
+                    f"No visible change after scrolling {direction}: this screen does not scroll"
+                    " that way (no scroll container reported, and the swipe changed nothing)."
+                )
             if direction == "up":
                 self._scroll_edge_hint = ("top", curr_sig)
                 return (

@@ -109,6 +109,7 @@ from artemis.agents.validator.tool_declarations import (
     READ_NOTE_TOOL,
     REPORT_TASK_STATUS_TOOL,
     VALIDATOR_TOOLS_DECLARATION,
+    ToolExecutionResult,
     WAIT_FOR_SCREEN_CHANGE_TOOL,
     WAIT_FOR_TEXT_TOOL,
     WAIT_UNTIL_GONE_TOOL,
@@ -776,11 +777,21 @@ class FlashRunner:
             else:
                 obs_header += "\n[Scroll: scrollable container detected]"
         elif scrollable is False:
-            has_xml = bool(xml_list and xml_list.strip() and "Not available" not in xml_list)
-            if has_xml:
-                obs_header += "\n[Scroll: fixed layout (no scrollable container — scrolling is unlikely to reveal anything)]"
+            # The tree alone never proves a screen is fixed: WebView, Flutter,
+            # games and custom views often report no scroll container (L-085).
+            # Only a swipe that changed nothing on this very screen does.
+            edge_fn = getattr(getattr(self, "executor", None), "scroll_edge_state", None)
+            edge = edge_fn() if callable(edge_fn) else None
+            if edge in ("top", "bottom"):
+                obs_header += (
+                    f"\n[Scroll: a swipe on this screen changed nothing (at its {edge} edge, or it does"
+                    " not scroll that way)]"
+                )
             else:
-                obs_header += "\n[Scroll: unknown]"
+                obs_header += (
+                    "\n[Scroll: no scroll container reported — if what you need is not on screen,"
+                    " one swipe tells whether this screen scrolls]"
+                )
         progress_line = self._typed_progress_line(elements)
         if progress_line:
             obs_header += f"\n{progress_line}"
@@ -1429,9 +1440,14 @@ class FlashRunner:
             if not declined_note:
                 declined_note = self._declined_option_tap(name, args, index_elements, state)
             if declined_note:
-                from artemis.mcp.action_types import ActionResult
-
-                exec_result = ActionResult.failure(name, declined_note)
+                # A local refusal (L-081/L-083/L-084): the same result type the
+                # executor returns, so the note reaches the model verbatim.
+                exec_result = ToolExecutionResult(
+                    tool_call_id=str(tc_id),
+                    tool_name=name,
+                    status="error",
+                    text_summary=declined_note,
+                )
             else:
                 exec_result = await self.executor.execute(
                     name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
@@ -2828,18 +2844,27 @@ class FlashRunner:
 
         def _label(el: dict) -> str:
             return " ".join(
-                str(el.get("text") or el.get("content_desc") or el.get("hint") or "").split()
+                str(
+                    el.get("text")
+                    or el.get("content_desc")
+                    or el.get("hint")
+                    or el.get("nearby_label")
+                    or ""
+                ).split()
             )
 
         target_el = next(
             (el for el in listed if isinstance(el, dict) and el.get("index") == target), None
         )
         if target_el is None:
+            logger.debug(f"Mis-aim check: index {target} not in the turn's list ({len(listed)} items)")
             return None
         own = _fold(_label(target_el))
         aimed = _fold(desc)
-        if len(own) < 2 or own in aimed:
+        if own and own in aimed:
             return None
+        if len(own) < 2:
+            return self._unseen_target_tap(desc, target, target_el, listed, state, aimed, own, _label)
         best: tuple[int, dict] | None = None
         for el in listed:
             if not isinstance(el, dict) or el is target_el or el.get("is_keyboard"):
@@ -2851,7 +2876,7 @@ class FlashRunner:
                 if best is None or len(lab) > best[0]:
                     best = (len(lab), el)
         if best is None:
-            return None
+            return self._unseen_target_tap(desc, target, target_el, listed, state, aimed, own, _label)
         refused = getattr(self, "_mis_aim_refused", None)
         if not isinstance(refused, set):
             refused = self._mis_aim_refused = set()
@@ -2864,6 +2889,69 @@ class FlashRunner:
             f"Tap not sent: you described the target as '{desc}', but [{target}] is "
             f"'{_label(target_el)}'. '{_label(other)}' is [{other.get('index')}]. "
             "Send the index of the element you mean."
+        )
+
+    def _unseen_target_tap(
+        self,
+        desc: str,
+        target: int,
+        target_el: dict,
+        listed: list,
+        state: Any,
+        aimed: str,
+        own: str,
+        label_fn: Any,
+    ) -> str | None:
+        """L-084: the description names something this screen does not show.
+
+        Only while more of the screen may be hidden (scrollable, or a keyboard
+        open): the model is about to use another element in place of a target
+        it cannot see (run 561ca3db: "Phone field" sent to [10] "Company", then
+        to [8], an unlabeled picture). Refused once; the same call goes through.
+        """
+        keyboard_open = any(isinstance(el, dict) and el.get("is_keyboard") for el in listed)
+        logger.debug(
+            f"Unseen-target check [{target}] '{desc}': own={own!r} keyboard={keyboard_open} "
+            f"scrollable={getattr(state, 'screen_scrollable', None)} listed={len(listed)}"
+        )
+        if not keyboard_open and getattr(state, "screen_scrollable", None) is not True:
+            return None
+        words = {w for w in re.findall(r"\w{3,}", aimed)}
+        if not words:
+            return None
+        from artemis.mcp.action_executor import _fold
+
+        screen_text = " ".join(
+            _fold(label_fn(el)) for el in listed if isinstance(el, dict) and not el.get("is_keyboard")
+        )
+        unseen = sorted(w for w in words if w not in screen_text)
+        if not unseen:
+            return None
+        if own:
+            if words & set(re.findall(r"\w{3,}", own)):
+                return None
+            what = f"[{target}] is '{label_fn(target_el)}'"
+        else:
+            bounds = target_el.get("bounds")
+            width = getattr(getattr(self.ctx, "device", None), "device_width", None) or 0
+            if not (isinstance(bounds, (list, tuple)) and len(bounds) == 4 and width):
+                return None
+            if (bounds[2] - bounds[0]) < 0.2 * width:
+                return None  # a small icon: described by its purpose, not checkable here
+            what = f"[{target}] is an unlabeled control (check the screenshot: is it really that?)"
+        refused = getattr(self, "_mis_aim_refused", None)
+        if not isinstance(refused, set):
+            refused = self._mis_aim_refused = set()
+        key = (target, aimed)
+        if key in refused:
+            return None
+        refused.add(key)
+        how = "close the keyboard (press_key BACK) and scroll" if keyboard_open else "scroll"
+        return (
+            f"Tap not sent: you described the target as '{desc}', but {what}, and nothing on "
+            f"this screen is called that. If it is not on screen yet, find it first: {how} "
+            "(direction='down'), then use its index. Do not use another element in its place. "
+            "If this element really is what you mean, send the same action again."
         )
 
     async def _rule_check_tap(

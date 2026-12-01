@@ -28,8 +28,8 @@ CONFIRM_KIND = "confirm_rules"
 CONFIRM_OPTION_LABEL = "Đúng, bắt đầu chạy"
 MAX_USER_NOTES = 6
 NO_COMMITMENT_RULE = (
-    "bước chốt cuối mà yêu cầu cấm: mọi cú bấm lưu, gửi, đặt hàng, đặt xe, thanh toán "
-    "hoặc hoàn tất điều người dùng đã dặn không được làm"
+    "bước cuối mà yêu cầu đã cấm: mọi cú bấm hoàn tất, xác nhận hoặc gửi đi điều "
+    "người dùng dặn không được làm, dù nút ghi chữ gì"
 )
 _MAX_ITEMS = 6
 _MAX_ITEM_CHARS = 200
@@ -40,9 +40,9 @@ Return ONLY one JSON object, no other text:
 {{"must_do": [...], "must_not": [...], "stop_when": [...], "no_commitment": true/false}}
 
 - must_do: what the result must contain (the app, items, names, quantities, sizes, options, text to type). Keep the user's exact values.
-- must_not: everything the user forbids, one item per prohibition. A prohibition goes here even when the same sentence also says where to stop (then it goes in both lists); never leave a prohibition only in stop_when. Describe each forbidden action by its EFFECT, not by the words of one button, so it covers every app and language. For example a ban on ordering becomes "tap any final button that places an order, books a ride or service, pays, or transfers money, whatever its label".
-- stop_when: the screen or state where the agent must stop and report instead of going further (e.g. "the screen where the order could be placed").
-- no_commitment: true when the user forbids, or asks to stop before, finalizing an order, booking, payment, money transfer, deletion or any other irreversible submission; otherwise false.
+- must_not: everything the user forbids, one item per prohibition. A prohibition goes here even when the same sentence also says where to stop (then it goes in both lists); never leave a prohibition only in stop_when. Describe each forbidden action by its EFFECT, not by the words of one button, so it covers every app and language: name what the forbidden step would complete or commit, and add "whatever the button says".
+- stop_when: the screen or state where the agent must stop and report instead of going further (e.g. "the screen where the forbidden final step could be done").
+- no_commitment: true when the user forbids, or asks to stop before, completing, confirming or submitting something that cannot simply be undone; otherwise false.
 - Write the rules in the same language as the request. At most {max_items} items per list; use [] when the request says nothing.
 {corrections}
 User request:
@@ -144,7 +144,7 @@ def render_rules_for_user(rules: UserRules) -> str:
         if items:
             parts.append(title + ":\n" + "\n".join(f"• {i}" for i in items))
     parts.append(
-        "Chặn cứng nút chốt đơn / thanh toán: " + ("BẬT" if rules.no_commitment else "tắt")
+        "Chặn cứng bước chốt cuối: " + ("BẬT" if rules.no_commitment else "tắt")
     )
     return "\n\n".join(parts)
 
@@ -182,7 +182,7 @@ RULE_CHECK_PARAM: dict[str, Any] = {
     "type": "object",
     "description": (
         "Required while the user's rules forbid something. effect: what this tap will do, in a "
-        "few plain words (e.g. 'opens the cart', 'saves the contact', 'books the ride'). "
+        "few plain words (e.g. 'opens the next screen', 'fills the name field', 'confirms the form'). "
         "violates: 'yes' when that effect is something the USER RULES forbid; 'unsure' when you "
         "cannot tell whether it is, or you are not sure the target is the control you mean; "
         "otherwise 'no'. 'unsure' asks the user before the tap; 'yes' cancels the tap."

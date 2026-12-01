@@ -160,6 +160,13 @@ def _is_semantic_empty(node: dict[str, Any]) -> bool:
     if focusable is True or str(focusable).lower() == "true":
         return False
 
+    # A scroll container carries meaning even without text (L-085): dropping it
+    # made every untitled Compose page read as "fixed layout", so the model was
+    # told scrolling could not reveal a field that sat just below the fold.
+    scrollable = node.get("scrollable")
+    if scrollable is True or str(scrollable).lower() == "true":
+        return False
+
     # Check if it's a valid image container
     class_name = str(node.get("className") or node.get("class") or "").lower()
     if "image" in class_name or "icon" in class_name or "photo" in class_name:

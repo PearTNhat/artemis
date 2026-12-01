@@ -571,13 +571,19 @@ def test_build_tail_scroll_signals(mock_context):
     assert "[Scroll: scrollable container detected]" in tail1.content[0]["text"]
     assert "more content below" not in tail1.content[0]["text"]
 
-    # Level 2: scrollable is False with XML present
+    # Level 2: no scroll container reported. The tree never proves a fixed
+    # screen (L-085): the line stays neutral and invites one probing swipe.
+    runner.executor.scroll_edge_state = Mock(return_value=None)
     tail2 = runner._build_tail(ledger_mock, 1, None, "[1] Button: 'OK'", scrollable=False)
-    assert "[Scroll: fixed layout (no scrollable container — scrolling is unlikely to reveal anything)]" in tail2.content[0]["text"]
+    text2 = tail2.content[0]["text"]
+    assert "[Scroll: no scroll container reported" in text2
+    assert "fixed layout" not in text2 and "unlikely" not in text2
 
-    # Level 3: scrollable is False without XML (Flutter/Canvas)
+    # Level 3: a swipe on this very screen changed nothing: that is evidence.
+    runner.executor.scroll_edge_state = Mock(return_value="bottom")
     tail3 = runner._build_tail(ledger_mock, 1, None, None, scrollable=False)
-    assert "[Scroll: unknown]" in tail3.content[0]["text"]
+    assert "a swipe on this screen changed nothing (at its bottom edge" in tail3.content[0]["text"]
+    runner.executor.scroll_edge_state = Mock(return_value=None)
 
     # Level 4: scrollable is None (no scroll line appended)
     tail4 = runner._build_tail(ledger_mock, 1, None, None, scrollable=None)
@@ -748,3 +754,28 @@ async def test_flash_runner_stops_immediately_when_device_disconnects_mid_action
     assert "offline" in result["explanation"]
     assert runner._invoke_model.call_count == 1
 
+
+
+@pytest.mark.asyncio
+async def test_local_refusal_reaches_the_model_verbatim(mock_context):
+    """A tap refused locally (mis-aimed / declined / rule) must not crash the
+    action path: the refusal note is the tool result the model reads (run
+    55eaa8ea got "'ActionResult' object has no attribute 'screenshot_bytes'")."""
+    from artemis.agents.flash.runner import _TurnRecord
+
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(mock_context, goal="g")
+    runner.summarizer = None
+    runner.executor.execute = AsyncMock(side_effect=AssertionError("must not reach the device"))
+    runner._mis_aimed_tap = lambda *a, **k: "Tap not sent: test refusal."
+    messages: list = []
+    turn = _TurnRecord()
+    fake_obs = SimpleNamespace(ok=False, message="no screen in test")
+    with patch("artemis.agents.flash.runner.observe", AsyncMock(return_value=(fake_obs, b""))):
+        await runner._execute_and_record_action(
+            "click", {"target": 3, "target_description": "x"}, "tc", Mock(), messages,
+            "thought", {}, b"pre", "xml", 0, turn,
+        )
+    tool_msgs = [m for m in messages if isinstance(m, ToolMessage)]
+    assert tool_msgs and "Tap not sent: test refusal." in str(tool_msgs[-1].content)
+    assert turn.actions and turn.actions[-1][1] in ("error", "failure")
