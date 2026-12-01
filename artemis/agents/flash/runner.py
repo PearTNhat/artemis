@@ -195,7 +195,7 @@ logger = get_logger(__name__)
 _MAX_SCROLL_PROBES = 1
 _SCROLL_CHANGE_MIN_DISTANCE = 6
 _MORE_BELOW_NOTICE = (
-    "Report not accepted yet: this page had more content below. The system swiped up"
+    "Report not accepted yet: this page had more content below. The system scrolled down"
     " once and the screen changed, so part of the page was never reviewed. Look at the"
     " newly visible part (required choices, options, quantities, delivery, payment,"
     " promotions, notes, totals), keep scrolling to the end if needed, act on anything"
@@ -703,9 +703,9 @@ class FlashRunner:
             edge_fn = getattr(getattr(self, "executor", None), "scroll_edge_state", None)
             edge = edge_fn() if callable(edge_fn) else None
             if edge == "top":
-                obs_header += "\n[Scroll: hit TOP edge (swipe down had no effect) — use direction='up' to scroll DOWN]"
+                obs_header += "\n[Scroll: at TOP edge (scrolling up had no effect) — use direction='down' to see content below]"
             elif edge == "bottom":
-                obs_header += "\n[Scroll: hit BOTTOM edge (swipe up had no effect) — use direction='down' to scroll UP]"
+                obs_header += "\n[Scroll: at BOTTOM edge (scrolling down had no effect) — use direction='up' to go back up]"
             else:
                 obs_header += "\n[Scroll: scrollable container detected]"
         elif scrollable is False:
@@ -1435,6 +1435,7 @@ class FlashRunner:
                     turn.had_ineffective_tap = True
                 if exec_result.status == "success" and name not in _WAIT_ACTION_TOOLS:
                     self._acted_since_last_choice = True
+                    self._repeat_choice_rejects = 0
 
             # ⚡ Non-blocking dispatch of objective visual transition summarizer
             if self.summarizer and name in action_names:
@@ -2194,7 +2195,7 @@ class FlashRunner:
         mark = len(messages)
         new_bytes, new_xml, new_sequence = await self._execute_and_record_action(
             "swipe",
-            {"direction": "up"},
+            {"direction": "down"},
             tc_id,
             state,
             messages,
@@ -2933,13 +2934,27 @@ class FlashRunner:
             getattr(self, "_last_answered_choice_key", None) == sig
             and not getattr(self, "_acted_since_last_choice", True)
         ):
-            prev_summary = getattr(self, "_last_answered_choice_summary", "")
-            repeat_msg = f"You just asked this and the user answered: '{prev_summary}'. Act on it."
-            messages.append(
-                ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=repeat_msg, status="error")
-            )
-            turn.actions.append(("ask_user_choice", "error", repeat_msg))
-            return False, pre_screenshot_bytes, xml_list
+            rejects = int(getattr(self, "_repeat_choice_rejects", 0)) + 1
+            self._repeat_choice_rejects = rejects
+            if rejects <= 2:
+                prev_summary = getattr(self, "_last_answered_choice_summary", "")
+                repeat_msg = (
+                    f"You just asked this and the user answered: '{prev_summary}'. Asking the"
+                    " same question again is refused: call a device action tool now (swipe,"
+                    " click, input_text, press_key, ...) that carries out that answer on the"
+                    " current screen."
+                )
+                messages.append(
+                    ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=repeat_msg, status="error")
+                )
+                turn.actions.append(("ask_user_choice", "error", repeat_msg))
+                return False, pre_screenshot_bytes, xml_list
+            # Still asking after two refusals (run d312b243 looped 10 turns): the model
+            # could not turn the answer into an action, so the user sees the card again
+            # and can answer more concretely or operate the phone ("manual").
+            self._repeat_choice_rejects = 0
+            note = "The agent could not act on your previous answer; please give a more concrete step."
+            norm_args["reason"] = f"{note} {norm_args.get('reason', '')}".strip()
 
         engine = getattr(self.ctx, "data_engine", None)
         session_id = getattr(engine, "current_session_id", None) if engine is not None else None

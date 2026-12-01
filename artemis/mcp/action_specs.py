@@ -492,7 +492,7 @@ _SPECS: tuple[ActionSpec, ...] = (
                 "• Precise Coordinate Gestures ('start', 'end'): Best for local, fine-grained interactions such as adjusting sliders/SeekBars (e.g., volume, brightness, progress bars), drag-and-drop / list reordering, or as a reliable fallback when directional scrolling fails on specific containers. Always drag slightly PAST the target position to overcome touch slop and reliably trigger the update. When setting a slider to Maximum (100%) or Minimum (0%), swipe fully to the extreme boundary.\n"
                 "\n"
                 "Args:\n"
-                "    direction: Smart directional scrolling ('up', 'down', 'left', 'right'). Automatically computes safe swipe vectors, retaining 40% visual overlap: 'up' (reveal content below), 'down' (reveal content above), 'left', 'right'.\n"
+                "    direction: Which part of the page to bring into view ('down', 'up', 'left', 'right'), like scrolling a page: 'down' shows content further down, 'up' shows content further up, 'right' shows content to the right (next page/card), 'left' content to the left. Automatically computes safe swipe vectors, retaining 40% visual overlap. It scrolls page content only: a gesture named by the finger movement (e.g. swipe up from the bottom edge to open the app drawer, pull down the notification shade) needs 'start'/'end'.\n"
                 "    start: Start normalized coordinates [start_x, start_y] in 0-1000 scale.\n"
                 "    end: End normalized coordinates [end_x, end_y] in 0-1000 scale.\n"
                 "    target: Optional target element index (e.g. 2) or container bounds [left, top, right, bottom] to scope the directional swipe within.\n"
@@ -504,10 +504,11 @@ _SPECS: tuple[ActionSpec, ...] = (
                 ParamSpec(
                     "direction",
                     Direction | None,
-                    "Direction for scrolling and swiping: 'up' (drags bottom-to-top, scrolling down to reveal content below),"
-                    " 'down' (drags top-to-bottom, scrolling up to reveal content above),"
-                    " 'left' (drags right-to-left, scrolling right),"
-                    " 'right' (drags left-to-right, scrolling left).",
+                    "Scroll direction = the part of the page to bring into view: 'down' (see content further"
+                    " down; the finger drags bottom-to-top), 'up' (see content further up), 'right' (see"
+                    " content to the right / next page; the finger drags right-to-left), 'left' (see content"
+                    " to the left). Page scrolling only: a gesture named by the finger movement (open the app"
+                    " drawer, pull down the notification shade) needs start/end coordinates.",
                     required=False,
                     default=None,
                 ),

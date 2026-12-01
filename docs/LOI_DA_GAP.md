@@ -757,3 +757,55 @@ và test điền sau.
 - Nguyên nhân gốc: `_elements_signature` không có `enabled`; công tắc đổi rất ít pixel (dhash dưới ngưỡng).
 - Cách sửa: thêm `enabled` vào chữ ký. Test: `test_elements_signature_sees_a_row_becoming_enabled`;
   `test_screen_transition_retry_when_unchanged_after_tap` giờ dùng `_elements_signature` thay vì tự dựng định dạng cũ.
+
+### [L-072] Bấm phần tử `enabled:false` vẫn gửi lên máy, model không biết điều kiện mở khoá ở đâu — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng (aab8ace4, fdbc0605): model bấm "Use 24-hour format" đang khoá nhiều lần, mỗi lần mất settle + observe; câu báo chỉ nói "another setting".
+- Cách sửa: `action_executor._check_disabled_target` không gửi lần bấm đầu vào phần tử `enabled:false` (theo list model vừa thấy), trả
+  `Tap not sent: ... Possible condition: ...`; bấm lại đúng chỗ trên cùng list thì cho bấm thật (phòng app gắn sai). Gợi ý điều kiện
+  (`_unlock_condition_hints`) chỉ dựa cấu trúc: công tắc `checkable=true` phía trên, nếu không có thì dòng bật được ngay phía trên, ô nhập trống.
+  Chữ ký đã có `enabled` (L-071) nên khi mở khoá, chặn tự hết.
+- Bẫy gặp khi chạy thật (56f78a48): uiautomator ghi `checked="false"` trên MỌI node, kể cả TextView → không được coi `checked` là dấu hiệu công tắc; chỉ dùng `checkable`.
+- Kiểm chứng 56f78a48: lượt 10 bị chặn, lượt 11 model tắt "Use locale default", lượt 12 bật 24h, xong 13 lượt không hỏi người dùng.
+  Test: `tests/unit/mcp/test_disabled_tap_target.py`.
+
+### [L-073] Model gọi `swipe(direction='down')` khi muốn xem phần dưới, trang mới mở luôn ở đỉnh → lượt phí — ĐÃ SỬA một phần (01/12, Claude)
+- Triệu chứng (aab8ace4, d312b243, adcbce03): Qwen 8B nói "scroll down" và gửi `down` (ngón tay xuống = xem phần trên) ngay khi vào màn mới.
+  Gemini 3.6 Flash gửi đúng `up` từ đầu.
+- Cách sửa: `McpActionExecutor.execute` — `down` không làm gì vì đang ở MÉP TRÊN thì tự vuốt `up` một lần, kết quả ghi
+  `Already at the TOP edge, so swiping down ... swiped up instead`. Không đoán ở mép dưới.
+- Còn mở: sau khi đã cuộn xuống, Qwen lại gửi `down` và trang quay lên (adcbce03 lượt 4–7 dao động). Cần cân nhắc đổi ngữ nghĩa/tên tham số.
+  Thẻ UI vẫn hiển thị "DOWN" theo tham số model gửi dù máy vuốt lên. Test: `test_swipe_down_at_top_edge_is_reversed_once`.
+
+### [L-074] Model hỏi lại cùng câu sau khi người dùng đã trả lời → lặp 10 lượt "Act on it" — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng (d312b243): người dùng trả lời tự do "bạn hãy cuộn lên là được"; Qwen gọi lại y hệt `ask_user_choice` lượt 13–22.
+- Cách sửa: `runner` đếm số lần từ chối; 2 lần đầu trả lời rõ "gọi một action thiết bị ngay", lần 3 cho thẻ hỏi hiện lại với người dùng kèm
+  "The agent could not act on your previous answer"; reset khi có action thành công.
+  Test: `test_repeated_answered_question_reaches_user_again_after_two_refusals`.
+
+### [L-075] Bấm dòng chỉ OCR đọc được bị cắt ở mép đáy (dưới thanh điều hướng hệ thống) → không tác dụng — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng (adcbce03): `[22] ocr "Bold text" 65,966,293,999` — dòng nằm ngoài vùng cuộn trong cây accessibility, tap rơi vào thanh điều hướng;
+  bấm 3 lần → Loop detected, run thất bại.
+- Cách sửa: `_check_edge_peek_target` — lần bấm đầu vào phần tử OCR có đáy ≥ 97% chiều cao trên màn cuộn được thì không gửi, báo
+  "cut off at the bottom edge ... Swipe up". Phần tử XML không bị ảnh hưởng. Test: `test_first_tap_on_ocr_row_cut_by_bottom_edge_asks_to_scroll`.
+  Chưa kiểm trên thiết bị (Colab Qwen bị giới hạn).
+
+### [L-076] Quy ước `swipe(direction)` theo ngón tay ngược với cách model nói "scroll down" — ĐÃ SỬA (01/12, Claude)
+- Triệu chứng (aab8ace4, d312b243, adcbce03): Qwen3-VL 8B viết "scroll down to find System / reveal more options" nhưng gửi
+  `direction='down'` (ngón tay xuống = xem phần trên) → lượt phí, dao động lên/xuống; Gemini thì tự quy đổi được.
+- Cách sửa: chuẩn hoá theo quy ước CUỘN (như Appium `scrollGesture`): `direction` = phần trang muốn xem
+  (`down` = nội dung phía dưới, ngón tay kéo lên). Một chỗ quy đổi: `utils/coordinates.finger_direction_for_scroll`, gọi ở
+  `action_executor._translate_swipe` (Flash) và `operator` (Pro, vì mô tả tool dùng chung). Kết quả trả về "Scrolled down: the page
+  moved toward its BOTTOM", gợi ý mép, `task_tree` ("Scrolled ..."/"scroll ..."), probe hoàn thành của runner (`direction='down'`),
+  prompt `flash_runner.md`, mô tả tool (`action_specs.py` + fixture `tests/fixtures/action_surfaces/*`). Tự đảo chiều L-073 giờ là
+  `up` không chạy ở mép trên → cuộn `down`.
+- Hệ quả phụ (48564f66): Flash Lite ở màn hình chính quen gửi `up` để mở ngăn ứng dụng → nay kéo thanh thông báo xuống, mất 8 lượt.
+  Sửa: mô tả tool nói rõ cử chỉ gọi tên theo ngón tay dùng `start/end`; `_check_scroll_on_fixed_screen` không gửi lần cuộn đầu khi
+  màn hình không có vùng cuộn (`screen_scrollable is False`), gợi ý `manage_app` / `start,end`; gọi lại y hệt thì cho chạy.
+- Workflow đã ghi trước đổi quy ước (nếu có) sẽ phát lại ngược chiều; lúc đổi máy không có workflow nào.
+- Kiểm chứng: Qwen Bold text 9 lượt (f14864e2), Qwen 24h 11 lượt (a50daf32), Flash Lite Bold 9 (964d5840), Flash Lite 24h 14 (faa3b21d,
+  lần cuộn đầu ở home bị chặn rồi dùng manage_app). Test: `test_scroll_up_at_top_edge_is_reversed_once`,
+  `test_scroll_direction_maps_to_the_opposite_finger_movement`, `test_first_scroll_on_a_fixed_screen_is_not_sent`, test operator/task_tree.
+
+### [L-070] (bổ sung 01/12) Một chữ lệch xa cũng đủ để chụp lại
+- Run cada99e4: sau cú vuốt chỉ "Font size" lặp lại (XML y=932, ảnh y=574); khung cũ của nó che chỗ "Bold text" nên OCR bỏ dòng này,
+  model bịa index 17. `_xml_lags_pixels` giờ tính chữ lệch ≥ 10% chiều cao là 2 (đủ ngưỡng). Test: `test_one_text_a_page_away_is_enough`.

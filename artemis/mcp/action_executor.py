@@ -61,6 +61,7 @@ from artemis.tools.tool_wrapper import split_multimodal_result
 from artemis.utils.tap_snap import snap_to_named_element
 from artemis.utils.coordinates import (
     compute_smart_swipe_coordinates,
+    finger_direction_for_scroll,
     parse_swipe_parameters,
 )
 from artemis.utils.notes import (
@@ -172,6 +173,155 @@ def _disabled_element_at(
     return None
 
 
+def _edge_peek_element_at(
+    elements: list[dict[str, Any]] | None,
+    point: Any,
+    width: int | None,
+    height: int | None,
+) -> dict[str, Any] | None:
+    """An OCR-only text under the tap point that touches the bottom screen edge.
+
+    The accessibility tree lists what lies inside the scroll container; a row
+    read only from pixels at the very bottom is content peeking out under the
+    system navigation bar, where a tap lands on the bar (run adcbce03: "Bold
+    text" at y 966-999 was tapped 3 times with no effect).
+    """
+    if not elements or not width or not height:
+        return None
+    if not isinstance(point, (list, tuple)) or len(point) != 2:
+        return None
+    try:
+        px = float(point[0]) * float(width) / 1000.0
+        py = float(point[1]) * float(height) / 1000.0
+    except (TypeError, ValueError):
+        return None
+    for el in elements:
+        if not isinstance(el, dict) or not (el.get("ocr_virtual") or el.get("is_ocr")):
+            continue
+        b = el.get("bounds")
+        if not isinstance(b, (list, tuple)) or len(b) != 4:
+            continue
+        try:
+            l, t, r, btm = (float(v) for v in b)
+        except (TypeError, ValueError):
+            continue
+        if l <= px <= r and t <= py <= btm and btm >= 0.97 * float(height):
+            return el
+    return None
+
+
+def _element_label(el: dict[str, Any]) -> str:
+    return str(
+        el.get("text") or el.get("content-desc") or el.get("nearby_label") or el.get("hint") or ""
+    ).strip()
+
+
+def _is_false(value: Any) -> bool:
+    return value is False or str(value).strip().lower() == "false"
+
+
+def _row_label(elements: list[dict[str, Any]], control: dict[str, Any]) -> str:
+    """Text of the same row as an unlabeled control (a switch's label sits beside it)."""
+    cb = control.get("bounds")
+    if not isinstance(cb, (list, tuple)) or len(cb) != 4:
+        return ""
+    try:
+        top, bottom = float(cb[1]), float(cb[3])
+        height = max(1.0, bottom - top)
+        cy = (top + bottom) / 2
+        best: tuple[float, str] | None = None
+        for el in elements:
+            if el is control or not isinstance(el, dict):
+                continue
+            text = str(el.get("text") or "").strip()
+            eb = el.get("bounds")
+            if not text or not isinstance(eb, (list, tuple)) or len(eb) != 4:
+                continue
+            ecy = (float(eb[1]) + float(eb[3])) / 2
+            dist = abs(ecy - cy)
+            if dist <= height * 1.5 and (best is None or dist < best[0]):
+                best = (dist, text)
+        return best[1] if best else ""
+    except (TypeError, ValueError):
+        return ""
+
+
+def _unlock_condition_hints(
+    elements: list[dict[str, Any]] | None,
+    disabled_el: dict[str, Any],
+    *,
+    limit: int = 3,
+) -> list[str]:
+    """Enabled controls on the same screen that may gate a disabled element.
+
+    Structure only (AGENTS.md 2.7): enabled toggles/checkboxes above the locked
+    element (a master switch usually sits right above what it controls), then
+    empty editable fields (a form's confirm button waits for them). Each hint is
+    ``[index] description`` using the index the model sees in the list.
+    """
+    if not elements:
+        return []
+    b = disabled_el.get("bounds")
+    try:
+        d_top = float(b[1]) if isinstance(b, (list, tuple)) and len(b) == 4 else None
+    except (TypeError, ValueError):
+        d_top = None
+    toggles: list[tuple[float, str]] = []
+    rows_above: list[tuple[float, str]] = []
+    fields: list[tuple[float, str]] = []
+    for pos, el in enumerate(elements):
+        if not isinstance(el, dict) or el is disabled_el or _is_false(el.get("enabled")):
+            continue
+        idx = el.get("index") or pos + 1
+        eb = el.get("bounds")
+        try:
+            e_top = float(eb[1]) if isinstance(eb, (list, tuple)) and len(eb) == 4 else None
+        except (TypeError, ValueError):
+            e_top = None
+        label = _element_label(el) or _row_label(elements, el)
+        named = f" '{label}'" if label else ""
+        # Only ``checkable`` marks a toggle: uiautomator writes checked="false" on
+        # every node, plain text rows included (run 56f78a48).
+        checkable = str(el.get("checkable") or "").strip().lower() == "true"
+        above = d_top is not None and e_top is not None and e_top < d_top
+        if checkable:
+            if above:
+                state = str(el.get("checked") or "?").strip().lower()
+                toggles.append((d_top - e_top, f"[{idx}] toggle{named} above it (checked:{state})"))
+        elif str(el.get("editable") or "").strip().lower() == "true":
+            text = str(el.get("text") or "").strip()
+            hint = str(el.get("hint") or "").strip()
+            if not text or (hint and text.casefold() == hint.casefold()):
+                fields.append((e_top or 0.0, f"[{idx}] empty field{named}"))
+        elif above and label and not el.get("is_ocr") and not el.get("ocr_virtual"):
+            # A row whose switch is folded into its label (the list keeps the text).
+            rows_above.append((d_top - e_top, f"[{idx}]{named} just above it"))
+    toggles.sort()
+    rows_above.sort()
+    fields.sort()
+    picked = [h for _, h in toggles[:2]] or [h for _, h in rows_above[:1]]
+    return picked + [h for _, h in fields[: max(0, limit - len(picked))]]
+
+
+def _locked_element_note(elements: list[dict[str, Any]] | None, disabled_el: dict[str, Any]) -> str:
+    """Neutral explanation of a disabled target plus where its condition may be."""
+    label = _element_label(disabled_el)
+    who = f"'{label}'" if label else "the target element"
+    note = (
+        f"{who} is disabled (enabled:false): it unlocks only after a condition on this"
+        " screen is met, e.g. a required field filled, an option chosen, or another"
+        " toggle/setting changed first"
+    )
+    hints = _unlock_condition_hints(elements, disabled_el)
+    if hints:
+        note += ". Possible condition: " + "; ".join(hints)
+    return note
+
+
+class _DisabledTargetError(_ArgError):
+    """First tap on an element the accessibility tree marks enabled:false."""
+
+
 class McpActionExecutor:
     """Routes agent tool calls through the unified action MCP session."""
 
@@ -246,6 +396,109 @@ class McpActionExecutor:
             e for e in self._ineffective_taps
             if self._same_point(e.get("target_coordinates"), target_coordinates)
         ]
+
+    def _check_disabled_target(
+        self,
+        raw_name: str,
+        target_coordinates: Any,
+        state: Any,
+        index_elements: list[dict[str, Any]] | None,
+    ) -> None:
+        """Raises _DisabledTargetError on the first tap at a disabled element."""
+        if raw_name not in ("click", "long_press"):
+            return
+        elements = self._index_elements(state, index_elements)
+        width, height = self._screen_size()
+        disabled_el = _disabled_element_at(elements, target_coordinates, width, height)
+        if disabled_el is None:
+            return
+        sig = self._elements_signature(elements)
+        warned = getattr(self, "_disabled_warned", None)
+        if warned is None:
+            warned = self._disabled_warned = []
+        for entry in warned:
+            if entry["sig"] == sig and self._same_point(entry["point"], target_coordinates):
+                return  # second try on the same screen: let the device decide
+        warned.append({"sig": sig, "point": list(target_coordinates)})
+        del warned[:-10]
+        raise _DisabledTargetError(
+            f"Tap not sent: {_locked_element_note(elements, disabled_el)}."
+            " Meet that condition first; the element becomes tappable when the list shows"
+            " it without enabled:false. If you are sure it should respond, repeat the same tap."
+        )
+
+    def _check_edge_peek_target(
+        self,
+        raw_name: str,
+        target_coordinates: Any,
+        state: Any,
+        index_elements: list[dict[str, Any]] | None,
+    ) -> None:
+        """Refuses the first tap on a pixel-only row cut by the bottom screen edge
+        of a scrollable screen: scrolling brings it up into the tappable area."""
+        if raw_name not in ("click", "long_press"):
+            return
+        if getattr(state, "screen_scrollable", None) is False:
+            return
+        elements = self._index_elements(state, index_elements)
+        width, height = self._screen_size()
+        el = _edge_peek_element_at(elements, target_coordinates, width, height)
+        if el is None:
+            return
+        sig = self._elements_signature(elements)
+        warned = getattr(self, "_edge_peek_warned", None)
+        if warned is None:
+            warned = self._edge_peek_warned = []
+        for entry in warned:
+            if entry["sig"] == sig and self._same_point(entry["point"], target_coordinates):
+                return
+        warned.append({"sig": sig, "point": list(target_coordinates)})
+        del warned[:-10]
+        label = _element_label(el)
+        who = f"'{label}'" if label else "the target"
+        raise _DisabledTargetError(
+            f"Tap not sent: {who} is cut off at the bottom edge of the screen (read from"
+            " pixels only, under the system navigation bar), where a tap does not reach it."
+            " Scroll down (direction='down') to bring it higher, then tap its new index."
+        )
+
+    def _check_scroll_on_fixed_screen(
+        self,
+        args: dict[str, Any],
+        state: Any,
+        index_elements: list[dict[str, Any]] | None,
+    ) -> None:
+        """Refuses the first directional scroll on a screen with nothing scrollable.
+
+        ``direction`` scrolls page content (L-076); on a fixed screen such as a
+        launcher home page a scroll 'up' moves the finger down and opens the
+        notification shade (run 48564f66: 8 wasted turns). The model is told how
+        to do what it most likely wanted; the same call repeated goes through.
+        """
+        if getattr(state, "screen_scrollable", None) is not False:
+            return
+        if args.get("start") or args.get("end") or args.get("target"):
+            return
+        direction = args.get("direction") or args.get("gesture")
+        if not isinstance(direction, str) or not direction.strip():
+            return
+        sig = self._elements_signature(self._index_elements(state, index_elements))
+        key = (sig, direction.strip().lower())
+        warned = getattr(self, "_fixed_scroll_warned", None)
+        if warned is None:
+            warned = self._fixed_scroll_warned = []
+        if key in warned:
+            return
+        warned.append(key)
+        del warned[:-10]
+        raise _ArgError(
+            f"Scroll not sent: this screen has no scrollable content, so scrolling"
+            f" {direction.strip().lower()} cannot reveal anything here (on a home screen it would"
+            " open the notification shade instead). To open an app use"
+            " manage_app(action='launch'); for a gesture named by the finger movement (e.g."
+            " open the app drawer) use swipe with start/end coordinates. Repeat the same"
+            " call to send it anyway."
+        )
 
     def _is_known_ineffective_tap(self, target_coordinates: Any) -> bool:
         """True when this point already had no effect on the current screen.
@@ -353,7 +606,7 @@ class McpActionExecutor:
             return await self._execute_agent_tool(raw_name, name, args, tool_call_id, state)
 
         if raw_name in self.action_tool_names:
-            return await self._execute_device_action(
+            result = await self._execute_device_action(
                 raw_name,
                 name,
                 args,
@@ -363,6 +616,11 @@ class McpActionExecutor:
                 skip_observe=skip_observe,
                 verify_live_target=verify_live_target,
             )
+            if self._is_top_edge_noop_swipe(raw_name, args, result, skip_observe):
+                result = await self._reverse_top_edge_swipe(
+                    name, args, tool_call_id, state, result
+                )
+            return result
 
         return ToolExecutionResult(
             tool_call_id=tool_call_id,
@@ -370,6 +628,49 @@ class McpActionExecutor:
             status="error",
             text_summary=f"Error: Tool '{name}' not supported.",
         )
+
+    def _is_top_edge_noop_swipe(
+        self, raw_name: str, args: dict[str, Any], result: ToolExecutionResult, skip_observe: bool
+    ) -> bool:
+        """A scroll 'up' that did nothing because the page is already at its TOP
+        edge (a freshly opened page). From there the only way to move is toward
+        the bottom, so the executor does that instead of spending a turn
+        (L-073; the direction mix-up it was made for is L-076)."""
+        if raw_name != "swipe" or skip_observe:
+            return False
+        if str(args.get("direction") or args.get("gesture") or "").strip().lower() != "up":
+            return False
+        if args.get("start") or args.get("end"):
+            return False
+        hint = getattr(self, "_scroll_edge_hint", None)
+        return bool(
+            result.status == "success"
+            and isinstance(hint, tuple)
+            and hint[0] == "top"
+            and "TOP edge" in (result.text_summary or "")
+        )
+
+    async def _reverse_top_edge_swipe(
+        self,
+        name: str,
+        args: dict[str, Any],
+        tool_call_id: str,
+        state: Any,
+        first: ToolExecutionResult,
+    ) -> ToolExecutionResult:
+        reversed_args = dict(args)
+        reversed_args.pop("gesture", None)
+        reversed_args["direction"] = "down"
+        second = await self._execute_device_action(
+            "swipe", name, reversed_args, tool_call_id, state
+        )
+        if second.status != "success":
+            return first
+        note = (
+            "Already at the TOP edge, so scrolling up could not move;"
+            " scrolled down instead to show content further down. "
+        )
+        return second.model_copy(update={"text_summary": note + (second.text_summary or "")})
 
     # --- Device actions --------------------------------------------------------------
 
@@ -462,6 +763,8 @@ class McpActionExecutor:
                             el["center"] for el in last_live_elements if el.get("center")
                         ]
 
+                if raw_name == "swipe":
+                    self._check_scroll_on_fixed_screen(args, state, index_elements)
                 wire_name, wire_args, finalize, target_semantics = self._translate(
                     raw_name, args, state, index_elements=index_elements
                 )
@@ -569,7 +872,19 @@ class McpActionExecutor:
                                 f"a validation notice or content below the fold before trying again."
                             )
 
-                        # 3. Morphed-commitment guard: later in a burst the screen may
+                        # 3. Locked-target guard: the element under the point is
+                        # enabled:false in the list the model saw. The first tap is not
+                        # sent (it cannot work and costs a settle + observe); the model
+                        # gets where the unlocking condition may be. The same tap on the
+                        # same list goes through, in case the app marks it wrongly.
+                        self._check_disabled_target(
+                            raw_name, target_coordinates, state, index_elements
+                        )
+                        self._check_edge_peek_target(
+                            raw_name, target_coordinates, state, index_elements
+                        )
+
+                        # 4. Morphed-commitment guard: later in a burst the screen may
                         # have changed under a point chosen on the turn's screenshot. A
                         # control that turned into a commitment button ("Review address"
                         # becoming "Place Order" at the same spot) must not be tapped
@@ -741,13 +1056,10 @@ class McpActionExecutor:
                             if element_errors:
                                 message += f" (no visible change; element error: '{element_errors[0]}')"
                             elif disabled_el is not None:
-                                label = str(
-                                    disabled_el.get("text") or disabled_el.get("content-desc") or ""
-                                ).strip()
-                                who = f"'{label}'" if label else "the tapped element"
                                 message += (
-                                    f" (no visible change; {who} is disabled (enabled:false):"
-                                    " another setting on this screen may need to change first)"
+                                    " (no visible change; "
+                                    + _locked_element_note(obs.elements, disabled_el)
+                                    + ")"
                                 )
                             else:
                                 message += " (no visible change)"
@@ -1172,30 +1484,30 @@ class McpActionExecutor:
                 return f"{base_message} (no visible change)"
             if scrollable is False:
                 self._scroll_edge_hint = None
-                return f"No visible change after swiping {direction}: this screen has no scrollable container."
-            if direction == "down":
+                return f"No visible change after scrolling {direction}: this screen has no scrollable container."
+            if direction == "up":
                 self._scroll_edge_hint = ("top", curr_sig)
                 return (
-                    "No visible change after swiping down (finger down): already at the TOP edge — "
-                    "content further DOWN needs direction='up'."
+                    "No visible change after scrolling up: already at the TOP edge, nothing further up."
+                    " To see content further down use direction='down'."
                 )
-            if direction == "up":
+            if direction == "down":
                 self._scroll_edge_hint = ("bottom", curr_sig)
                 return (
-                    "No visible change after swiping up (finger up): already at the BOTTOM edge — "
-                    "content further UP needs direction='down'."
+                    "No visible change after scrolling down: already at the BOTTOM edge, nothing further"
+                    " down. To go back up use direction='up'."
                 )
             self._scroll_edge_hint = None
             opposite = "right" if direction == "left" else ("left" if direction == "right" else "")
             hint = f" try direction='{opposite}'." if opposite else ""
-            return f"No visible change after swiping {direction} (finger {direction}): already at that edge.{hint}"
+            return f"No visible change after scrolling {direction}: already at that edge.{hint}"
 
         self._scroll_edge_hint = None
         dir_lead = {
-            "down": "Swiped down (finger down): the page moved toward its TOP.",
-            "up": "Swiped up (finger up): the page moved toward its BOTTOM.",
-            "left": "Swiped left (finger left): the view scrolled RIGHT.",
-            "right": "Swiped right (finger right): the view scrolled LEFT.",
+            "down": "Scrolled down: the page moved toward its BOTTOM.",
+            "up": "Scrolled up: the page moved toward its TOP.",
+            "left": "Scrolled left: the view moved toward its LEFT side.",
+            "right": "Scrolled right: the view moved toward its RIGHT side.",
         }.get(direction, base_message)
 
         pre_pairs, pre_keys = self._swipe_element_labels(pre_elements)
@@ -2341,7 +2653,7 @@ class McpActionExecutor:
                 width = int(raw_obs["width"])
                 height = int(raw_obs["height"])
             x1, y1, x2, y2, smart_dur = compute_smart_swipe_coordinates(
-                direction=target,
+                direction=finger_direction_for_scroll(target),
                 target=args.get("target"),
                 indexed_elements=self._index_elements(state, index_elements) if state else None,
                 ui_hierarchy=ui_tree,
@@ -2356,7 +2668,7 @@ class McpActionExecutor:
             def finalize(res: ActionResult) -> str:
                 if not res.ok:
                     return f"Error swiping {dir_name}: {res.detail}"
-                return f"Swiped {dir_name}."
+                return f"Scrolled {dir_name}."
 
             start = [_norm(x1, width), _norm(y1, height)]
             end = [_norm(x2, width), _norm(y2, height)]

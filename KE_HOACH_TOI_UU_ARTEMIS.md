@@ -568,6 +568,26 @@ Giới hạn Qwen 4B quan sát được (không do autopilot): lặp gõ lại /
 | `aab8ace4` | 14 | ✅ sau 1 câu hỏi (trả lời auto) | L-068 giúp model tự tắt "Use locale default"; báo sai "(no visible change)" (L-071) |
 
 Mọi lượt ở 5 phiên đều `appended_only`, LLM 7–10,5 s/lượt. Các lỗi L-067…L-071 đã sửa sau đó, chưa chạy lại toàn bộ sau bản sửa cuối.
+- **Sau L-072…L-075 (2026-12-01), cùng code, workflow off, không còn workflow lưu trên máy:**
+
+| Trace | Model | Bài | Lượt | Kết quả | Ghi chú |
+|:--|:--|:--|:-:|:--|:--|
+| `56f78a48` | Qwen3-VL 8B | 24h | 13 | ✅ không hỏi | lượt 10 chặn bấm hàng khoá (L-072) → lượt 11 tắt "Use locale default" → lượt 12 bật; LLM 8–14 s/lượt |
+| `807a05a3` | Gemini 3.6 Flash | 24h | 12 | ✅ không hỏi | vuốt `up` đúng ngay từ đầu; 2–6 s/lượt |
+| `d312b243` | Qwen3-VL 8B | Bold text | 22 (dừng tay) | ✗ | vuốt `down` ở đỉnh, bấm nhầm "Preview", hỏi rồi lặp hỏi 10 lượt (L-073, L-074); Colab chậm còn ~5 tok/s (17 s/lượt) |
+| `adcbce03` | Qwen3-VL 8B | Bold text | 16 | ✗ Loop detected | tự đảo chiều vuốt hoạt động nhưng model dao động up/down; bấm dòng OCR dưới thanh điều hướng 3 lần (L-075) |
+| `6817ca78` | Gemini 3.6 Flash | Bold text | 9 | ✅ không hỏi | lượt 1–4 chậm 18–35 s (thinking), sau đó 2–8 s |
+| `18cd37b4` | Gemini 3.1 Flash Lite | Bold text | 11 | ✅ không hỏi | vuốt `up` đúng ngay; ~2 s/lượt |
+| `d369e9dc` | Gemini 3.1 Flash Lite | 24h | 13 | ✅ không hỏi | 1 lần chặn bấm hàng khoá (L-072) rồi tự tắt "Use locale default"; ~2 s/lượt |
+| `cada99e4` | Qwen3-VL 8B | Bold text | 10 | ✅ không hỏi | lần này vuốt `up` đúng; "Bold text" không có trong list → index 17 sai (list 1–15) → tự bấm toạ độ công tắc [840,950] thành công; 9–11 s/lượt |
+
+| `f14864e2` | Qwen3-VL 8B | Bold text | 9 | ✅ | **quy ước cuộn (L-076)**: 3 lần `down` đều đúng; 7–13 s/lượt |
+| `a50daf32` | Qwen3-VL 8B | 24h | 11 | ✅ | quy ước cuộn + chặn hàng khoá; trước đây 13 lượt |
+| `964d5840` | Gemini 3.1 Flash Lite | Bold text | 9 | ✅ | quy ước cuộn; ~2 s/lượt |
+| `48564f66` | Gemini 3.1 Flash Lite | 24h | 18 | ✅ | ở home gửi `up` theo thói quen → mở thanh thông báo nhiều lần |
+| `faa3b21d` | Gemini 3.1 Flash Lite | 24h | 14 | ✅ | sau chặn cuộn trên màn cố định: lần đầu bị chặn → `manage_app` |
+
+Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e4` dòng "Bold text" không xuất hiện dưới dạng OCR sát mép). Model so sánh Gemini mặc định từ nay: `gemini-3.1-flash-lite` (3.6 Flash nhanh hết hạn mức).
 - Probe token-level `scripts/probe_prefix_cache.py` chưa chạy: trace mới lưu step trong DB, thư mục `steps/` rỗng → script chưa đọc được.
 
 ## 2. TRẠNG THÁI TRIỂN KHAI (đến bản 3)

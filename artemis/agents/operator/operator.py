@@ -52,6 +52,7 @@ from artemis.utils.coordinates import (
     COORDINATE_SPACE_KEY,
     COORDINATE_SPACE_PIXEL,
     compute_smart_swipe_coordinates,
+    finger_direction_for_scroll,
     parse_swipe_parameters,
 )
 from artemis.utils.notes import get_note_file_path
@@ -1325,7 +1326,7 @@ class OperatorNode:
             described: str | None = None
             if kind == "direction":
                 x1, y1, x2, y2, smart_dur = compute_smart_swipe_coordinates(
-                    direction=target,
+                    direction=finger_direction_for_scroll(target),
                     target=args.get("target"),
                     indexed_elements=getattr(state, "indexed_elements", None),
                     ui_hierarchy=getattr(state, "latest_ui_hierarchy", None),
@@ -1390,7 +1391,7 @@ class OperatorNode:
                     "normalized_end_coordinates": [nx2, ny2],
                     "duration": duration,
                     # A directional scroll keeps the direction the agent issued so
-                    # history and replays render "Swiped up (...)" rather than a
+                    # history and replays render "Scrolled down (...)" rather than a
                     # bare coordinate path.
                     **({"direction": str(target)} if kind == "direction" else {}),
                     **({"target_description": described} if described else {}),

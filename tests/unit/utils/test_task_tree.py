@@ -786,9 +786,9 @@ def test_format_action_clean_directional_swipe_shows_direction_first():
         "args": {"direction": "up", "duration": 800},
     }
     assert (
-        format_action_clean(flash_record) == "Swiped up (from [600, 700] to [600, 300]) over 800ms"
+        format_action_clean(flash_record) == "Scrolled up (from [600, 700] to [600, 300]) over 800ms"
     )
-    assert format_action_clean({"action": "swipe", "direction": "down"}) == "Swiped down"
+    assert format_action_clean({"action": "swipe", "direction": "down"}) == "Scrolled down"
     assert (
         format_action_clean(
             {
@@ -798,7 +798,7 @@ def test_format_action_clean_directional_swipe_shows_direction_first():
                 "end_coordinates": [250, 500],
             }
         )
-        == "Swiped left (from [750, 500] to [250, 500])"
+        == "Scrolled left (from [750, 500] to [250, 500])"
     )
     # Without a direction the path is the headline, as before.
     assert (
@@ -824,7 +824,7 @@ def test_action_intent_phrase_and_incident_line_use_intent_form():
         )
         == "tap 'Wi-Fi row' (self-described) at [500, 520]"
     )
-    assert format_action_intent({"action": "swipe", "direction": "up"}) == "swipe up"
+    assert format_action_intent({"action": "swipe", "direction": "up"}) == "scroll up"
     assert (
         format_action_intent(
             {

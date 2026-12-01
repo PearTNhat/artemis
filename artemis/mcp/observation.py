@@ -123,7 +123,12 @@ def _xml_lags_pixels(elements: list[dict[str, Any]] | None, height: int | None) 
         if text and isinstance(center, (list, tuple)) and len(center) == 2:
             xml_centers.setdefault(text, []).append(float(center[1]))
     gap = 0.03 * float(height)
+    # One text a long way off (a list scrolled by a full page) is as clear as two
+    # nearby ones (run cada99e4: only "Font size" repeated, 28% of the height away,
+    # and the stale node hid the OCR row "Bold text").
+    far_gap = 0.10 * float(height)
     lagging: set[str] = set()
+    far = 0
     for el in elements:
         if not isinstance(el, dict) or not (el.get("is_ocr") and el.get("ocr_virtual")):
             continue
@@ -131,9 +136,12 @@ def _xml_lags_pixels(elements: list[dict[str, Any]] | None, height: int | None) 
         center = el.get("center")
         if not text or text not in xml_centers or not isinstance(center, (list, tuple)) or len(center) != 2:
             continue
-        if min(abs(float(center[1]) - y) for y in xml_centers[text]) > gap:
+        dist = min(abs(float(center[1]) - y) for y in xml_centers[text])
+        if dist > gap and text not in lagging:
             lagging.add(text)
-    return len(lagging)
+            if dist >= far_gap:
+                far += 1
+    return len(lagging) + far
 
 
 async def _capture(controller: Any) -> Any:

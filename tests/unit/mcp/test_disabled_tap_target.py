@@ -56,3 +56,207 @@ def test_elements_signature_sees_a_row_becoming_enabled():
     before = [{"text": "Use 24-hour format", "center": [200, 1150], "enabled": "false"}]
     after = [{"text": "Use 24-hour format", "center": [200, 1150], "enabled": "true"}]
     assert sig(before) != sig(after)
+
+
+# --- Locked-target guard: the first tap at an enabled:false element is not sent ---
+
+import pytest  # noqa: E402
+from unittest.mock import AsyncMock, Mock  # noqa: E402
+
+from artemis.mcp.action_executor import McpActionExecutor, _unlock_condition_hints  # noqa: E402
+from artemis.mcp.action_types import ActionCode  # noqa: E402
+
+LOCKED_SCREEN = [
+    {"index": 1, "text": "Use locale default", "center": [200, 1048], "bounds": [47, 1020, 368, 1076],
+     "enabled": "true"},
+    {"index": 2, "text": "", "center": [640, 1048], "bounds": [600, 1020, 680, 1076],
+     "enabled": "true", "checkable": "true", "checked": "true", "class": "android.widget.Switch"},
+    {"index": 3, "text": "Use 24-hour format", "center": [220, 1167], "bounds": [47, 1140, 392, 1194],
+     "enabled": "false"},
+    {"index": 4, "text": "", "center": [640, 1167], "bounds": [600, 1140, 680, 1194],
+     "enabled": "false", "checkable": "true", "checked": "false"},
+]
+
+
+def _executor_on(elements):
+    ctx = Mock()
+    ctx.device.device_width = 720
+    ctx.device.device_height = 1280
+    actuator = Mock()
+    actuator.controller = Mock()
+    actuator.extensions.return_value = []
+    executor = McpActionExecutor(ctx, actuator=actuator)
+    state = Mock()
+    state.indexed_elements = elements
+    state.indexed_points = [el["center"] for el in elements]
+    state.latest_ui_hierarchy = None
+    session = Mock()
+    session.started = True
+    res = Mock()
+    res.ok = True
+    res.message = "Tapped"
+    res.code = ActionCode.OK
+    session.call = AsyncMock(return_value=res)
+    obs = Mock()
+    obs.ok = True
+    obs.hierarchy_ok = True
+    obs.elements = elements
+    obs.screenshot_path = None
+    obs.elements_text = ""
+    obs.scrollable = None
+    obs.width = 720
+    obs.height = 1280
+    session.observe = AsyncMock(return_value=obs)
+    executor._session = session
+    return executor, state, session
+
+
+def test_unlock_hints_point_at_the_enabled_toggle_above():
+    hints = _unlock_condition_hints(LOCKED_SCREEN, LOCKED_SCREEN[2])
+    assert hints and hints[0].startswith("[2] toggle 'Use locale default'")
+    assert "checked:true" in hints[0]
+    # the locked row's own (disabled) switch is never suggested
+    assert not any(h.startswith("[4]") for h in hints)
+
+
+def test_unlock_hints_list_empty_required_fields():
+    form = [
+        {"index": 1, "text": "", "hint": "Name", "editable": "true", "bounds": [0, 100, 700, 160]},
+        {"index": 2, "text": "Ann", "editable": "true", "bounds": [0, 200, 700, 260]},
+        {"index": 3, "text": "Save", "enabled": "false", "bounds": [0, 1200, 700, 1260]},
+    ]
+    hints = _unlock_condition_hints(form, form[2])
+    assert hints == ["[1] empty field 'Name'"]
+
+
+@pytest.mark.asyncio
+async def test_first_tap_on_locked_element_is_not_sent_second_is():
+    executor, state, session = _executor_on(LOCKED_SCREEN)
+    first = await executor.execute("click", {"target": 3}, "c1", state)
+    assert first.status == "error"
+    assert "Tap not sent" in first.text_summary
+    assert "[2] toggle 'Use locale default'" in first.text_summary
+    session.call.assert_not_called()
+
+    second = await executor.execute("click", {"target": 3}, "c2", state)
+    assert "Tap not sent" not in second.text_summary
+    session.call.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_enabled_target_is_tapped_without_guard():
+    executor, state, session = _executor_on(LOCKED_SCREEN)
+    res = await executor.execute("click", {"target": 1}, "c1", state)
+    assert res.status == "success"
+    session.call.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_locked_element_guard_rearms_after_it_unlocks_and_locks_again():
+    executor, state, session = _executor_on(LOCKED_SCREEN)
+    await executor.execute("click", {"target": 3}, "c1", state)
+    unlocked = [dict(e) for e in LOCKED_SCREEN]
+    unlocked[2]["enabled"] = "true"
+    state.indexed_elements = unlocked
+    session.observe.return_value.elements = unlocked
+    res = await executor.execute("click", {"target": 3}, "c2", state)
+    assert "Tap not sent" not in res.text_summary
+    session.call.assert_called_once()
+
+
+def test_text_rows_with_checked_false_are_not_called_toggles():
+    """Run 56f78a48: every TextView carries checked="false"; the switch itself is folded
+    into its label row, so the hint must not claim a toggle state it cannot see."""
+    rows = [
+        {"index": 10, "text": "Time format", "bounds": [48, 904, 688, 942],
+         "enabled": "true", "checkable": "false", "checked": "false"},
+        {"index": 11, "text": "Use locale default", "bounds": [48, 990, 368, 1044],
+         "enabled": "true", "checkable": "false", "checked": "false"},
+        {"index": 12, "text": "Use 24-hour format", "bounds": [48, 1108, 393, 1162],
+         "enabled": "false", "checkable": "false", "checked": "false"},
+    ]
+    hints = _unlock_condition_hints(rows, rows[2])
+    assert hints == ["[11] 'Use locale default' just above it"]
+
+
+@pytest.mark.asyncio
+async def test_scroll_up_at_top_edge_is_reversed_once():
+    """Scroll convention (L-076): 'up' = see content further up. On a freshly opened page
+    that cannot move, so the executor scrolls down once instead (L-073)."""
+    from artemis.agents.validator.tool_declarations import ToolExecutionResult
+
+    executor, state, _ = _executor_on(LOCKED_SCREEN)
+    calls = []
+
+    async def fake_device_action(raw_name, name, args, tool_call_id, state, **kw):
+        calls.append(args.get("direction"))
+        if args.get("direction") == "up":
+            executor._scroll_edge_hint = ("top", "sig")
+            text = "No visible change after scrolling up: already at the TOP edge, nothing further up."
+        else:
+            executor._scroll_edge_hint = None
+            text = "Scrolled down: the page moved toward its BOTTOM. New: \"Bold text\"."
+        return ToolExecutionResult(tool_call_id=tool_call_id, tool_name=name, status="success", text_summary=text)
+
+    executor._execute_device_action = fake_device_action
+    res = await executor.execute("swipe", {"direction": "up"}, "s1", state)
+    assert calls == ["up", "down"]
+    assert res.text_summary.startswith("Already at the TOP edge")
+    assert "Bold text" in res.text_summary
+
+    calls.clear()
+    await executor.execute("swipe", {"direction": "down"}, "s2", state)
+    assert calls == ["down"]
+
+
+def test_scroll_direction_maps_to_the_opposite_finger_movement():
+    from artemis.utils.coordinates import finger_direction_for_scroll
+
+    assert finger_direction_for_scroll("down") == "up"
+    assert finger_direction_for_scroll("UP") == "down"
+    assert finger_direction_for_scroll("right") == "left"
+    assert finger_direction_for_scroll("left") == "right"
+
+
+@pytest.mark.asyncio
+async def test_first_tap_on_ocr_row_cut_by_bottom_edge_asks_to_scroll():
+    """Run adcbce03: 'Bold text' was read by OCR at y 966-999 (under the navigation bar)
+    and tapped 3 times without effect; the first tap now asks to scroll it higher."""
+    screen = [
+        {"index": 1, "text": "Font size", "center": [200, 600], "bounds": [40, 580, 500, 620],
+         "enabled": "true"},
+        {"index": 2, "text": "Bold text", "center": [130, 1258], "bounds": [47, 1236, 211, 1279],
+         "ocr_virtual": True, "is_ocr": True},
+    ]
+    executor, state, session = _executor_on(screen)
+    state.screen_scrollable = True
+    first = await executor.execute("click", {"target": 2}, "c1", state)
+    assert first.status == "error" and "cut off at the bottom edge" in first.text_summary
+    session.call.assert_not_called()
+    await executor.execute("click", {"target": 2}, "c2", state)
+    session.call.assert_called_once()
+    # an XML row (not OCR) is not affected
+    executor2, state2, session2 = _executor_on(screen[:1])
+    await executor2.execute("click", {"target": 1}, "c3", state2)
+    session2.call.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_first_scroll_on_a_fixed_screen_is_not_sent():
+    """Run 48564f66: on the launcher (nothing scrollable) Flash Lite sent direction='up'
+    by habit; under the scroll convention that pulls the notification shade down."""
+    executor, state, session = _executor_on(LOCKED_SCREEN)
+    state.screen_scrollable = False
+    state.latest_ui_hierarchy = None
+    first = await executor.execute("swipe", {"direction": "up"}, "s1", state)
+    assert first.status == "error" and "Scroll not sent" in first.text_summary
+    assert "manage_app" in first.text_summary
+    session.call.assert_not_called()
+    await executor.execute("swipe", {"direction": "up"}, "s2", state)
+    session.call.assert_called_once()
+    # a scrollable (or unknown) screen is never held back
+    executor2, state2, session2 = _executor_on(LOCKED_SCREEN)
+    state2.screen_scrollable = None
+    state2.latest_ui_hierarchy = None
+    await executor2.execute("swipe", {"direction": "down"}, "s3", state2)
+    session2.call.assert_called_once()

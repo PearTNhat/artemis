@@ -719,7 +719,7 @@ def test_action_phrase_action_name_wins_over_an_action_argument():
         "args": {"direction": "up"},
     }
     assert VisualStepSummarizer._action_phrase("swipe", swipe) == (
-        "Swiped up (from [600, 700] to [600, 300])"
+        "Scrolled up (from [600, 700] to [600, 300])"
     )
     index_click = {
         "coordinates": [500, 520],
@@ -792,7 +792,7 @@ def test_action_phrase_renders_flash_swipe_points_and_bursts():
         "swipe", {"start": [500, 800], "end": [500, 200], "target_description": "video list"}
     )
     assert phrase == "Swiped 'video list' (self-described) from [500, 800] to [500, 200]"
-    assert VisualStepSummarizer._action_phrase("swipe", {"direction": "up"}) == "Swiped up"
+    assert VisualStepSummarizer._action_phrase("swipe", {"direction": "up"}) == "Scrolled up"
 
     burst = VisualStepSummarizer._action_phrase(
         "tap",

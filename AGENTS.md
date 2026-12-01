@@ -99,3 +99,21 @@ Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng 
    - Nếu xử lý một mục trong **8.2 ("Cơ hội tối ưu")**, xoá/đánh dấu mục đó.
    - Thêm 1 dòng vào **Mục 10 ("Nhật ký thay đổi luồng")**: ngày, thay đổi, file, ảnh hưởng tới luồng.
 
+
+---
+
+## 4. Quy tắc chọn Model Gemini (Hạn chế Rate Limit)
+
+- Khi cấu hình hoặc chọn model Google Gemini cho các tác vụ mặc định / fallback (trong `config/artemis*.jsonc` hoặc script), **bắt buộc ưu tiên dùng `gemini-3.1-flash-lite`** để giảm thiểu tối đa lỗi giới hạn tần suất (`HTTP 429` Rate Limit) so với các bản `gemini-3.6-flash` / `gemini-3.5-flash`.
+- Ví dụ cấu hình ưu tiên:
+  ```json
+  "default": {
+    "provider": "google",
+    "model": "gemini-3.1-flash-lite",
+    "fallback": {
+      "provider": "google",
+      "model": "gemini-3.5-flash-lite"
+    }
+  }
+  ```
+- Nếu chạy kèm local Qwen (`qwen3-vl:8b-32k`), phần Google / fallback vẫn ưu tiên `gemini-3.1-flash-lite` để tránh nghẽn quota.

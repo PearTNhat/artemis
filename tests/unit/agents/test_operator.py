@@ -1421,7 +1421,7 @@ async def test_operator_swipe_translation():
 
     # 1. Directional swipe
     actions, err = node._translate_and_validate_tool(
-        {"name": "swipe", "args": {"direction": "up"}}, mock_state
+        {"name": "swipe", "args": {"direction": "down"}}, mock_state
     )
     assert err is None
     assert len(actions) == 1
@@ -1472,7 +1472,7 @@ async def test_operator_swipe_translation():
     assert err is None
     assert len(actions) == 1
     assert actions[0]["action"] == "swipe"
-    assert actions[0]["coordinates"] == [648, 720, 648, 1680]
+    assert actions[0]["coordinates"] == [648, 1680, 648, 720]
 
 
 @pytest.mark.asyncio

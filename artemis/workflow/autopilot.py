@@ -680,7 +680,7 @@ class Autopilot:
                     if self._match(sfp)[0] != node_id and not self._shares_form_fields(node_id, snorm):
                         rep.stop_reason = "scrolling for the recorded target left the recorded screen"
                         break
-                    rep.ran.append("swipe up (looking for the recorded target) -> ok")
+                    rep.ran.append("scroll down (looking for the recorded target) -> ok")
                     continue
                 if edge is None:
                     if self._finished:

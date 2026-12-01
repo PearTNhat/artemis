@@ -737,7 +737,7 @@ async def test_wait_tools_do_not_unlock_repeat_choice_and_release_loop_preserved
         _TurnRecord(),
     )
     assert msgs_repeat[0].status == "error"
-    assert "Act on it." in msgs_repeat[0].content
+    assert "You just asked this" in msgs_repeat[0].content
 
 
 @pytest.mark.asyncio
@@ -1221,3 +1221,44 @@ def test_custom_drawn_tick_boxes_form_a_group():
     multi, labels = find_selectable_group(els, width=W, height=H)
     assert multi is None
     assert labels == ["Milk tea pearl size M", "Kumquat tea size L", "Oolong jasmine milk tea M"]
+
+
+@pytest.mark.asyncio
+async def test_repeated_answered_question_reaches_user_again_after_two_refusals(tmp_path, monkeypatch):
+    """Run d312b243: after a custom answer the 8B model re-asked the same question for
+    10 turns, each refused with 'Act on it'. Two refusals, then the user sees it again."""
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import _TurnRecord
+    from artemis.agents.flash.user_choice import choice_signature
+
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(ctx, goal="Turn on Bold text")
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", '[1] "A" 0,0,10,10'))
+    shown: list = []
+
+    async def fake_wait(**kwargs):
+        shown.append(kwargs)
+        return None, 0.0
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    options = [{"label": "Scroll down further"}, {"label": "Check other settings"}]
+    runner._last_answered_choice_key = choice_signature("stuck", options)
+    runner._last_answered_choice_summary = 'custom instruction: "scroll up"'
+    runner._acted_since_last_choice = False
+    call = {"name": "ask_user_choice", "args": {"kind": "stuck", "question": "How?", "options": options}}
+
+    for i in range(2):
+        msgs: list = []
+        await runner._process_tool_calls(
+            [{**call, "id": f"tc{i}"}], State.initial("g"), msgs, "t", {}, b"PRE", "xml", 0, _TurnRecord()
+        )
+        assert msgs[0].status == "error" and "call a device action tool now" in msgs[0].content
+    assert not shown
+    try:
+        await runner._process_tool_calls(
+            [{**call, "id": "tc3"}], State.initial("g"), [], "t", {}, b"PRE", "xml", 0, _TurnRecord()
+        )
+    except Exception:
+        pass
+    assert shown and "could not act on your previous answer" in shown[0]["reason"]

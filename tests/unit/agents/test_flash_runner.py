@@ -344,9 +344,9 @@ def test_flash_records_render_in_the_ledger_with_their_arguments(mock_context):
     # A directional swipe names the direction first; the recorded canonical
     # path is the parenthesised detail.
     swipe_dir = _record(runner, "swipe", {"direction": "up"})
-    assert format_actions_clean(swipe_dir) == "Swiped up (from [600, 700] to [600, 300])"
+    assert format_actions_clean(swipe_dir) == "Scrolled up (from [600, 700] to [600, 300])"
     swipe_fa = _record(runner, "swipe", {"action": "down"})
-    assert format_actions_clean(swipe_fa) == "Swiped down (from [600, 300] to [600, 700])"
+    assert format_actions_clean(swipe_fa) == "Scrolled down (from [600, 300] to [600, 700])"
     swipe_coords = _record(runner, "swipe", {"coordinates": [556, 289, 556, 124]})
     assert format_actions_clean(swipe_coords) == "Swiped from [556, 289] to [556, 124]"
 

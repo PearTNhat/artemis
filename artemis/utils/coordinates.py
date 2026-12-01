@@ -238,6 +238,19 @@ def resolve_scrollable_container_bounds(
     return [0, 0, screen_width, screen_height]
 
 
+#: Agent-facing ``direction`` names the part of the page to bring into view
+#: (scroll convention, as Appium ``scrollGesture``): 'down' shows content further
+#: down, so the finger moves up. Models phrase it the same way ("scroll down to
+#: System"); the finger convention was misread by Qwen3-VL 8B (L-076).
+_SCROLL_TO_FINGER = {"down": "up", "up": "down", "left": "right", "right": "left"}
+
+
+def finger_direction_for_scroll(direction: Any) -> str:
+    """Finger movement for an agent scroll direction ('down' -> finger 'up')."""
+    d = str(direction or "").strip().lower()
+    return _SCROLL_TO_FINGER.get(d, d)
+
+
 def compute_smart_swipe_coordinates(
     direction: str,
     target: Any = None,

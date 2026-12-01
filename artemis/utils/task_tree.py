@@ -134,7 +134,7 @@ def format_action_clean(action_obj) -> str:
             # A directional swipe is what the agent issued; the recorded path
             # (when any) is the detail, not the headline.
             path = f" (from {start_coords} to {end_coords})" if start_coords and end_coords else ""
-            return f"Swiped {direction}{path}{duration_str}"
+            return f"Scrolled {direction}{path}{duration_str}"
         dragged = _target_label(action_obj, fallback="")
         dragged_str = f" {dragged}" if dragged else ""
         return f"Swiped{dragged_str} from {start_coords} to {end_coords}{duration_str}"
@@ -231,6 +231,7 @@ _INTENT_PREFIXES: tuple[tuple[str, str], ...] = (
     ("Tapped ", "tap "),
     ("Inputted ", "type "),
     ("Swiped ", "swipe "),
+    ("Scrolled ", "scroll "),
     ("Pressed key ", "press key "),
     ("Launched app ", "launch app "),
     ("Stopped app ", "stop app "),
