@@ -593,9 +593,9 @@ export class SystemService {
       // limited by that key's quota even when the agent runs on the CLI.
       return apiNodes.length ? `${base} + API key (${apiNodes.length} node)` : base;
     }
-    if (preset === 'fosta') return 'GPT-6.1 Sol (Fosta)';
-    if (preset === 'qwen') return 'Qwen-27B Local';
-    if (preset === 'gemini') return 'Gemini 3.6 Flash';
+    if (preset === 'fosta') return this.activeModelName() || 'GPT-6.1 Sol (Fosta)';
+    if (preset === 'qwen') return this.activeModelName() || 'Qwen Local';
+    if (preset === 'gemini') return this.activeModelName() || 'Gemini Flash';
     return this.activeModelName() || 'Custom Model';
   });
   public activeModelBadgeIcon = computed<string>(() => {

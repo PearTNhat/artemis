@@ -17,9 +17,15 @@ limitations under the License.
 <div class="agent-stream-container">
   <!-- VS Code Style Navigation Header (for responsive small screens) -->
   <header class="vscode-nav-header">
-    <!-- Active Model Indicator on Left -->
-    @if (systemService.activeModelDisplayName()) {
-      <div class="header-model-pill" [title]="'Mô hình AI đang sử dụng: ' + systemService.activeModelDisplayName() + ' (' + systemService.activeModelName() + ')'">
+    <!-- Active / Viewed Session Model Indicator on Left -->
+    @if (agentService.currentSessionId() && agentService.viewedModel()) {
+      <div class="header-model-pill" [title]="viewedModelTooltip()">
+        <span class="model-pill-icon">{{ viewedModelIcon() }}</span>
+        <span class="model-pill-label">Model:</span>
+        <span class="model-pill-name">{{ viewedModelLabel() || '—' }}</span>
+      </div>
+    } @else if (systemService.activeModelDisplayName()) {
+      <div class="header-model-pill" [title]="'Mô hình AI đang cấu hình: ' + systemService.activeModelDisplayName() + ' (' + systemService.activeModelName() + ')'">
         <span class="model-pill-icon">{{ systemService.activeModelBadgeIcon() }}</span>
         <span class="model-pill-label">Model:</span>
         <span class="model-pill-name">{{ systemService.activeModelDisplayName() }}</span>
@@ -132,6 +138,21 @@ limitations under the License.
             <div class="item-goal" title="{{ session.initial_goal }}">
               {{ session.initial_goal || 'Unnamed Task' }}
             </div>
+            <div class="item-model-row" [title]="getSessionModelTooltip(session)">
+              <span class="item-arch-pill" [class.is-pro]="getSessionArchLabel(session) === 'Pro'">
+                {{ getSessionArchLabel(session) }}
+              </span>
+              @if (getSessionModelLabel(session); as modelLabel) {
+                <span class="item-model-pill">
+                  <span class="model-pill-icon">{{ getSessionModelIcon(session) }}</span>
+                  <span class="model-pill-text">{{ modelLabel }}</span>
+                </span>
+              } @else {
+                <span class="item-model-pill is-unknown">
+                  <span class="model-pill-text">Model: —</span>
+                </span>
+              }
+            </div>
             <div class="item-footer">
               <span class="item-id" [title]="session.session_id">ID: {{ session.session_id }}</span>
               <span class="item-date">{{ session.start_time * 1000 | date:'MM/dd/yy' }}</span>
@@ -191,6 +212,21 @@ limitations under the License.
               </div>
               <div class="item-goal" title="{{ session.initial_goal }}">
                 {{ session.initial_goal || 'Unnamed Task' }}
+              </div>
+              <div class="item-model-row" [title]="getSessionModelTooltip(session)">
+                <span class="item-arch-pill" [class.is-pro]="getSessionArchLabel(session) === 'Pro'">
+                  {{ getSessionArchLabel(session) }}
+                </span>
+                @if (getSessionModelLabel(session); as modelLabel) {
+                  <span class="item-model-pill">
+                    <span class="model-pill-icon">{{ getSessionModelIcon(session) }}</span>
+                    <span class="model-pill-text">{{ modelLabel }}</span>
+                  </span>
+                } @else {
+                  <span class="item-model-pill is-unknown">
+                    <span class="model-pill-text">Model: —</span>
+                  </span>
+                }
               </div>
               <div class="item-footer">
                 <span class="item-id" [title]="session.session_id">ID: {{ session.session_id }}</span>
@@ -435,13 +471,23 @@ limitations under the License.
           <span class="model-name">{{ getModelDisplayName(model.name) }}</span>
         </button>
 
-        <!-- Active Underlying LLM Model Chip -->
-        @if (systemService.activeModelDisplayName()) {
-          <div class="model-info-chip active-llm-chip" [title]="'Mô hình AI: ' + systemService.activeModelDisplayName() + ' (' + systemService.activeModelName() + ')'">
-            <span class="llm-badge-icon">{{ systemService.activeModelBadgeIcon() }}</span>
-            <span class="model-label">Model:</span>
-            <span class="model-name">{{ systemService.activeModelDisplayName() }}</span>
-          </div>
+        <!-- Viewed Session Underlying LLM Model Chip -->
+        <div class="model-info-chip active-llm-chip" [title]="viewedModelTooltip()">
+          <span class="llm-badge-icon">{{ viewedModelIcon() }}</span>
+          <span class="model-label">Model:</span>
+          <span class="model-name">{{ viewedModelLabel() || '—' }}</span>
+        </div>
+
+        @if (shortCurrentSessionId(); as shortId) {
+          <button
+            type="button"
+            class="model-info-chip session-id-chip"
+            (click)="copyCurrentSessionId($event)"
+            [title]="'Session ID: ' + agentService.currentSessionId() + (viewedModelLabel() ? ' · Model: ' + viewedModelLabel() : '') + ' (Bấm để copy)'"
+          >
+            <span class="model-label">ID:</span>
+            <span class="model-name">{{ copiedSessionId() ? '✓ Copied' : shortId }}</span>
+          </button>
         }
 
         @if (runWorkflowBadgeLabel(); as wfLabel) {
@@ -566,9 +612,21 @@ limitations under the License.
               }
             </div>
 
+            @if (agentService.currentSessionId(); as curSid) {
+              <div class="run-info-row">
+                <span class="run-info-label">Session ID</span>
+                <span class="run-info-value run-info-id" [title]="curSid">{{ curSid }}</span>
+              </div>
+            }
+
             <div class="run-info-row">
-              <span class="run-info-label">Active Model</span>
-              <span class="run-info-value">{{ systemService.activeModelDisplayName() }}</span>
+              <span class="run-info-label">Model</span>
+              <span class="run-info-value">
+                {{ viewedModelLabel() || '—' }}
+                @if (model.provider && viewedModelLabel() && !viewedModelLabel().startsWith(model.provider + ' ')) {
+                  <span class="run-info-sub">({{ model.provider }})</span>
+                }
+              </span>
             </div>
 
             <div class="run-info-row">

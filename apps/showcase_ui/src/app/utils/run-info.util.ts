@@ -27,7 +27,7 @@ import {
   DEFAULT_EXPLORER_MODE,
   DEFAULT_VERIFICATION_LEVEL
 } from '../core/models/pro-tuning.model';
-import { SessionRunTuning, SessionWorkflowInfo } from '../core/models/session.model';
+import { ModelInfo, SessionRunTuning, SessionWorkflowInfo } from '../core/models/session.model';
 
 /** Denominator for "context used" when the backend does not report one. */
 export const OPERATOR_CONTEXT_WINDOW_TOKENS = 1_000_000;
@@ -146,4 +146,55 @@ export function formatWorkflowBadge(wf: SessionWorkflowInfo | null, fallbackAuto
     return wf.workflow_id ? `Replay · ${wf.workflow_id}` : 'Workflow Replay';
   }
   return '';
+}
+
+/** Human-readable LLM model label for a session's `model_info`. */
+export function formatSessionModelLabel(model?: ModelInfo | null): string {
+  if (!model) return '';
+  const id = String(model.id || '').trim();
+  const provider = String(model.provider || '').trim().toLowerCase();
+  if (provider === 'agy' || provider === 'agy_oneshot' || provider === 'gemini_cli') {
+    return id ? `agy · ${id}` : 'Gemini CLI (agy)';
+  }
+  if (id) return id;
+  if (provider) return provider;
+  return '';
+}
+
+/** Emoji icon matching a session's LLM provider/model. */
+export function getSessionModelIcon(model?: ModelInfo | null): string {
+  const provider = String(model?.provider || '').trim().toLowerCase();
+  const id = String(model?.id || '').trim().toLowerCase();
+  if (provider === 'agy' || provider === 'agy_oneshot' || provider === 'gemini_cli') {
+    return '🤖';
+  }
+  if (id.includes('qwen')) return '🏠';
+  if (id.includes('gemini') || provider === 'google') return '🌟';
+  if (id.includes('gpt') || id.includes('fosta')) return '⚡';
+  return '🤖';
+}
+
+/** Architecture label ('Flash' | 'Pro') for a session's `model_info`. */
+export function getSessionArchName(model?: ModelInfo | null): 'Flash' | 'Pro' {
+  const name = String(model?.name || '').toLowerCase();
+  return name.includes('pro') ? 'Pro' : 'Flash';
+}
+
+/** Descriptive tooltip summarizing session ID, LLM model, provider, and architecture. */
+export function getSessionModelTooltip(
+  model?: ModelInfo | null,
+  sessionId?: string | null
+): string {
+  const arch = getSessionArchName(model);
+  const label = formatSessionModelLabel(model);
+  const provider = String(model?.provider || '').trim();
+  const parts: string[] = [];
+  if (sessionId) parts.push(`Session: ${sessionId}`);
+  if (label) {
+    parts.push(provider && !label.startsWith(`${provider} `) ? `Model: ${label} (${provider})` : `Model: ${label}`);
+  } else {
+    parts.push('Model: chưa ghi nhận (phiên cũ)');
+  }
+  parts.push(`Arch: ARTEMIS ${arch}`);
+  return parts.join(' · ');
 }

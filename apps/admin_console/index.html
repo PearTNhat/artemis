@@ -1470,6 +1470,32 @@
             }, 250);
         }
 
+        function formatAdminSessionModelLabel(modelInfo) {
+            if (!modelInfo || typeof modelInfo !== 'object') return '';
+            const arch = modelInfo.name ? String(modelInfo.name) : '';
+            const id = modelInfo.id ? String(modelInfo.id).trim() : '';
+            const provider = modelInfo.provider ? String(modelInfo.provider).trim() : '';
+            let llmPart = '';
+            if (provider === 'agy' || provider === 'agy_oneshot' || provider === 'gemini_cli') {
+                llmPart = id ? `agy · ${id}` : 'Gemini CLI (agy)';
+            } else if (id) {
+                llmPart = provider ? `${id} (${provider})` : id;
+            } else if (provider) {
+                llmPart = provider;
+            }
+            if (arch && llmPart) return `${arch} · ${llmPart}`;
+            return llmPart || arch;
+        }
+
+        function renderAdminSessionModelBadge(modelInfo, isActive) {
+            const label = formatAdminSessionModelLabel(modelInfo);
+            if (!label) return '';
+            const bg = isActive ? 'rgba(255, 255, 255, 0.16)' : '#edf2f7';
+            const fg = isActive ? '#f8fafc' : '#2d3748';
+            const border = isActive ? 'rgba(255, 255, 255, 0.28)' : '#cbd5e0';
+            return `<div style="margin-bottom: 3px;"><span style="display: inline-block; font-size: 0.72rem; font-family: monospace; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: ${bg}; color: ${fg}; border: 1px solid ${border}; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Model: ${escapeHtml(label)}">🤖 ${escapeHtml(label)}</span></div>`;
+        }
+
         function renderSessionsList(sessions) {
             const list = document.getElementById('session-list');
             if (!list) return;
@@ -1492,16 +1518,19 @@
                 const sidDisplay = session.session_id || '';
                 const deviceSerial = session.device_serial || session.device_id || '';
                 const devicePrefix = deviceSerial ? `${escapeHtml(deviceSerial)} · ` : '';
+                const isActive = session.session_id === currentSessionId;
+                const modelBadgeHtml = renderAdminSessionModelBadge(session.model_info, isActive);
                 
                 div.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                         <input type="checkbox" class="session-checkbox" value="${escapeHtml(session.session_id)}" onclick="event.stopPropagation(); updateSelectedCount();" style="margin-top: 4px; cursor: pointer; flex-shrink: 0;" />
                         <div style="flex: 1; min-width: 0;">
                             <h3 style="font-size: 0.95rem; margin-bottom: 3px; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(titleText)}">${escapeHtml(titleText)}</h3>
-                            <div style="font-size: 0.75rem; font-family: monospace; opacity: 0.85; margin-bottom: 3px; word-break: break-all; color: ${session.session_id === currentSessionId ? '#edf2f7' : '#4a5568'};">ID: ${escapeHtml(sidDisplay)}</div>
-                            <small style="color: ${session.session_id === currentSessionId ? '#e2e8f0' : '#718096'}; font-size: 0.75rem;">${devicePrefix}${time}</small>
+                            <div style="font-size: 0.75rem; font-family: monospace; opacity: 0.85; margin-bottom: 3px; word-break: break-all; color: ${isActive ? '#edf2f7' : '#4a5568'};">ID: ${escapeHtml(sidDisplay)}</div>
+                            ${modelBadgeHtml}
+                            <small style="color: ${isActive ? '#e2e8f0' : '#718096'}; font-size: 0.75rem;">${devicePrefix}${time}</small>
                         </div>
-                        <button onclick="deleteSession(event, '${escapeHtml(session.session_id)}')" style="background: none; border: none; color: ${session.session_id === currentSessionId ? '#fff' : '#e53e3e'}; cursor: pointer; font-size: 1.1rem; padding: 0 0 0 8px; line-height: 1; flex-shrink: 0;" title="Delete Session">🗑️</button>
+                        <button onclick="deleteSession(event, '${escapeHtml(session.session_id)}')" style="background: none; border: none; color: ${isActive ? '#fff' : '#e53e3e'}; cursor: pointer; font-size: 1.1rem; padding: 0 0 0 8px; line-height: 1; flex-shrink: 0;" title="Delete Session">🗑️</button>
                     </div>
                 `;
                 list.appendChild(div);
@@ -1587,17 +1616,22 @@
             stepFilterMap = {};
             syncAdminSessionUrl(sessionId, goal, options.historyMode || 'push');
             const slugDisplay = buildSessionSlug(sessionId, goal);
+            const sessionObj = sessionsMap[sessionId];
+            const headerModelLabel = formatAdminSessionModelLabel(sessionObj ? sessionObj.model_info : null);
+            const headerModelHtml = headerModelLabel
+                ? `<span style="font-size: 0.75rem; font-family: monospace; font-weight: 600; padding: 3px 8px; border-radius: 5px; border: 1px solid #cbd5e1; background: #eef2ff; color: #3730a3;" title="Model used by this session">🤖 ${escapeHtml(headerModelLabel)}</span>`
+                : '';
             document.getElementById('session-header').innerHTML = `
                 <h1>${escapeHtml(goal || 'Session Details')}</h1>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px;">
                     <p style="margin: 0;"><small style="font-family: monospace; color: #475569;">ID: ${escapeHtml(sessionId)}</small></p>
+                    ${headerModelHtml}
                     <button type="button" onclick="copyCurrentSessionLink(this)" style="font-size: 0.75rem; padding: 3px 9px; border-radius: 5px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; font-weight: 600;" title="${escapeHtml(slugDisplay)}">🔗 Copy link</button>
                 </div>
             `;
             
 
             
-            const sessionObj = sessionsMap[sessionId];
             updateMiniVideoPlayer(sessionObj ? sessionObj.video_url : null);
             
             // Make session tabs bar visible

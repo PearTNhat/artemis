@@ -736,15 +736,23 @@ async def switch_model_preset_endpoint(req: SwitchPresetRequest):
         preset_key_var = f"{preset.upper()}_API_KEY"
         preset_url_var = f"{preset.upper()}_BASE_URL"
 
-        preset_api_key = os.getenv(preset_key_var)
-        preset_base_url = os.getenv(preset_url_var)
-
+        # The .env file wins over the process environment: the daemon's copy was
+        # loaded at start and goes stale when the user edits .env (2026-12-02:
+        # an edited QWEN_BASE_URL was ignored and the old LAN URL came back).
+        preset_api_key = None
+        preset_base_url = None
         for line in content.splitlines():
             clean = line.strip()
-            if clean.startswith(f"{preset_key_var}=") and not preset_api_key:
-                preset_api_key = clean.split("=", 1)[1].strip().strip('"').strip("'")
-            elif clean.startswith(f"{preset_url_var}=") and not preset_base_url:
-                preset_base_url = clean.split("=", 1)[1].strip().strip('"').strip("'")
+            if clean.startswith(f"{preset_key_var}="):
+                preset_api_key = clean.split("=", 1)[1].strip().strip('"').strip("'") or None
+            elif clean.startswith(f"{preset_url_var}="):
+                preset_base_url = clean.split("=", 1)[1].strip().strip('"').strip("'") or None
+        preset_api_key = preset_api_key or os.getenv(preset_key_var)
+        preset_base_url = preset_base_url or os.getenv(preset_url_var)
+        if preset_base_url:
+            os.environ[preset_url_var] = preset_base_url
+        if preset_api_key:
+            os.environ[preset_key_var] = preset_api_key
 
         if preset_api_key:
             content = set_env_kv(content, "OPENAI_API_KEY", preset_api_key)

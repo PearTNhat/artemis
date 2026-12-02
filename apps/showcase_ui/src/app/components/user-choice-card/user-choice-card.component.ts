@@ -19,8 +19,6 @@ import {
   Component,
   DestroyRef,
   Input,
-  OnChanges,
-  SimpleChanges,
   computed,
   inject,
   signal,
@@ -439,11 +437,31 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
     `,
   ],
 })
-export class UserChoiceCardComponent implements OnChanges {
+export class UserChoiceCardComponent {
   private agentService = inject(AgentService);
   private destroyRef = inject(DestroyRef);
 
-  @Input() public choice: PendingChoice | null = null;
+  private choiceSignal = signal<PendingChoice | null>(null);
+
+  @Input()
+  public set choice(value: PendingChoice | null) {
+    const prevId = this.choiceSignal()?.choice_id;
+    const nextId = value?.choice_id;
+    this.choiceSignal.set(value);
+    if (prevId !== nextId) {
+      this.selectedOption.set('');
+      this.selectedItems.set([]);
+      this.customText = '';
+      this.manualWaitingMode.set(false);
+      this.isSending.set(false);
+      this.errorMsg.set(null);
+      this.screenshotBroken.set(false);
+    }
+  }
+  public get choice(): PendingChoice | null {
+    return this.choiceSignal();
+  }
+
   @Input() public resolvedSummary: { choice_id: string; summary: string } | null = null;
 
   public selectedOption = signal<string>('');
@@ -458,13 +476,13 @@ export class UserChoiceCardComponent implements OnChanges {
   private timerId: any = null;
 
   public isMulti(): boolean {
-    return !!this.choice?.multi_select;
+    return !!this.choiceSignal()?.multi_select;
   }
 
   public toggleItem(id: string): void {
     const cur = this.selectedItems();
     const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-    const max = this.choice?.max_select;
+    const max = this.choiceSignal()?.max_select;
     if (max && next.length > max) {
       this.errorMsg.set(`Chỉ được chọn tối đa ${max} lựa chọn.`);
       return;
@@ -475,29 +493,30 @@ export class UserChoiceCardComponent implements OnChanges {
   }
 
   public itemOptions = computed(() => {
-    return (this.choice?.options || []).filter((o) => !o.kind);
+    return (this.choiceSignal()?.options || []).filter((o) => !o.kind);
   });
 
   /** System rows (auto / manual) the backend offered; a rules confirmation offers neither. */
   public hasSysOption(kind: 'auto' | 'manual'): boolean {
-    const opts = this.choice?.options || [];
+    const opts = this.choiceSignal()?.options || [];
     if (!opts.some((o) => o.kind)) return true; // older payloads without system rows
     return opts.some((o) => o.kind === kind);
   }
 
   public customOptionLabel = computed(() => {
-    const opt = (this.choice?.options || []).find((o) => o.kind === 'custom');
+    const opt = (this.choiceSignal()?.options || []).find((o) => o.kind === 'custom');
     return opt?.label || 'Yêu cầu khác…';
   });
 
   public autoOptionLabel = computed(() => {
-    const autoOpt = (this.choice?.options || []).find((o) => o.kind === 'auto');
+    const c = this.choiceSignal();
+    const autoOpt = (c?.options || []).find((o) => o.kind === 'auto');
     if (autoOpt?.label) return autoOpt.label;
-    return this.choice?.kind === 'stuck' ? 'Cho AI thử các hướng trên' : 'Để AI tự chọn';
+    return c?.kind === 'stuck' ? 'Cho AI thử các hướng trên' : 'Để AI tự chọn';
   });
 
   public screenshotUrl = computed(() => {
-    const c = this.choice;
+    const c = this.choiceSignal();
     if (!c) return null;
     if (c.screenshot_url) return c.screenshot_url;
     if (!c.session_id || !c.screenshot_path) return null;
@@ -505,8 +524,9 @@ export class UserChoiceCardComponent implements OnChanges {
   });
 
   public formattedWait = computed(() => {
-    const created = this.choice?.created_at;
-    const baseWait = this.choice?.waiting_seconds ?? 0;
+    const c = this.choiceSignal();
+    const created = c?.created_at;
+    const baseWait = c?.waiting_seconds ?? 0;
     const secs = created ? Math.max(0, Math.floor(this.nowSec() - created)) : Math.max(0, Math.floor(baseWait));
     const mins = Math.floor(secs / 60);
     const rem = secs % 60;
@@ -523,22 +543,6 @@ export class UserChoiceCardComponent implements OnChanges {
         this.timerId = null;
       }
     });
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['choice']) {
-      const prevId = changes['choice'].previousValue?.choice_id;
-      const nextId = changes['choice'].currentValue?.choice_id;
-      if (prevId !== nextId) {
-        this.selectedOption.set('');
-        this.selectedItems.set([]);
-        this.customText = '';
-        this.manualWaitingMode.set(false);
-        this.isSending.set(false);
-        this.errorMsg.set(null);
-        this.screenshotBroken.set(false);
-      }
-    }
   }
 
   public selectOption(id: string): void {

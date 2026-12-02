@@ -328,6 +328,163 @@ class SessionRepository:
                     result.setdefault(session_id, []).append(payload)
             return result
 
+    def get_session_llm_models_map(
+        self, session_ids: list[str] | None = None
+    ) -> dict[str, tuple[str | None, str | None]]:
+        """Resolve ``(provider, model_id)`` per session from recorded LLM traces."""
+        if session_ids is not None and len(session_ids) == 0:
+            return {}
+
+        try:
+            from admin_console.services.model_service import ModelService
+        except ImportError:
+            from apps.admin_console.services.model_service import ModelService
+
+        primary_nodes = {"flashrunner", "operator", "planner", "checker", "summarizer"}
+        result: dict[str, tuple[str | None, str | None]] = {}
+        try:
+            with db_session(self.db_path) as conn:
+                cursor = conn.cursor()
+                has_traces = (
+                    cursor.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='traces'"
+                    ).fetchone()
+                    is not None
+                )
+                if not has_traces:
+                    return {}
+
+                session_filter = ""
+                params: list[Any] = []
+                if session_ids is not None:
+                    placeholders = ", ".join("?" for _ in session_ids)
+                    session_filter = f" AND session_id IN ({placeholders})"
+                    params.extend(str(sid) for sid in session_ids)
+
+                # Pass 1: compact llm_usage traces carry exact "provider:model_id" in payload.source
+                rows = cursor.execute(
+                    "SELECT session_id, payload FROM ("
+                    " SELECT session_id, payload, ROW_NUMBER() OVER ("
+                    "  PARTITION BY session_id ORDER BY timestamp ASC"
+                    " ) AS rn FROM traces"
+                    " WHERE type = 'llm_call' AND name = 'llm_usage' AND session_id IS NOT NULL"
+                    f"{session_filter}"
+                    ") WHERE rn <= 8",
+                    params,
+                ).fetchall()
+
+                lens_fallback: dict[str, tuple[str | None, str | None]] = {}
+                non_primary_fallback: dict[str, tuple[str | None, str | None]] = {}
+                for row in rows:
+                    sid = str(row[0] or "")
+                    if not sid or sid in result:
+                        continue
+                    raw = row[1]
+                    try:
+                        payload = json.loads(raw) if isinstance(raw, str) else raw
+                    except (ValueError, TypeError):
+                        continue
+                    if not isinstance(payload, dict):
+                        continue
+                    src = str(payload.get("source") or "").strip()
+                    if not src:
+                        continue
+                    prov, mod = ModelService.parse_llm_source(src)
+                    if not prov and not mod:
+                        continue
+                    if src.startswith("lens:"):
+                        lens_fallback.setdefault(sid, (prov, mod))
+                        continue
+                    node_low = str(payload.get("node") or "").strip().lower()
+                    if node_low in primary_nodes or not node_low:
+                        result[sid] = (prov, mod)
+                    else:
+                        non_primary_fallback.setdefault(sid, (prov, mod))
+
+                for sid, val in non_primary_fallback.items():
+                    result.setdefault(sid, val)
+                for sid, val in lens_fallback.items():
+                    result.setdefault(sid, val)
+
+                # Pass 2: for requested sessions lacking llm_usage, check failed_outputs and retry/client traces
+                missing_ids: list[str] | None = None
+                if session_ids is not None:
+                    missing_ids = [
+                        str(sid) for sid in session_ids if str(sid) not in result
+                    ]
+                    if not missing_ids:
+                        return result
+
+                has_failed = (
+                    cursor.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='failed_outputs'"
+                    ).fetchone()
+                    is not None
+                )
+                if has_failed:
+                    fo_filter = ""
+                    fo_params: list[Any] = []
+                    if missing_ids is not None:
+                        placeholders = ", ".join("?" for _ in missing_ids)
+                        fo_filter = f" AND session_id IN ({placeholders})"
+                        fo_params.extend(missing_ids)
+                    fo_rows = cursor.execute(
+                        "SELECT session_id, model_name FROM failed_outputs "
+                        "WHERE session_id IS NOT NULL AND model_name IS NOT NULL"
+                        f"{fo_filter} ORDER BY timestamp ASC",
+                        fo_params,
+                    ).fetchall()
+                    for row in fo_rows:
+                        sid = str(row[0] or "")
+                        if not sid or sid in result:
+                            continue
+                        prov, mod = ModelService.parse_llm_source(str(row[1] or ""))
+                        if prov or mod:
+                            result[sid] = (prov, mod)
+
+                if missing_ids is not None:
+                    missing_ids = [sid for sid in missing_ids if sid not in result]
+                    if not missing_ids:
+                        return result
+
+                fb_filter = ""
+                fb_params: list[Any] = []
+                if missing_ids is not None:
+                    placeholders = ", ".join("?" for _ in missing_ids)
+                    fb_filter = f" AND session_id IN ({placeholders})"
+                    fb_params.extend(missing_ids)
+
+                fb_rows = cursor.execute(
+                    "SELECT session_id, name, payload FROM ("
+                    " SELECT session_id, name, payload, ROW_NUMBER() OVER ("
+                    "  PARTITION BY session_id ORDER BY timestamp ASC"
+                    " ) AS rn FROM traces"
+                    " WHERE type = 'llm_call'"
+                    "  AND name IN ('llm_retry', 'ChatGoogleGenerativeAI', 'ChatOpenAI', 'AgyChatModel', 'AgyOneShotChatModel')"
+                    "  AND session_id IS NOT NULL"
+                    f"{fb_filter}"
+                    ") WHERE rn <= 3",
+                    fb_params,
+                ).fetchall()
+                for row in fb_rows:
+                    sid = str(row[0] or "")
+                    if not sid:
+                        continue
+                    prov, mod = ModelService.extract_model_from_fallback_trace(row[1], row[2])
+                    if not prov and not mod:
+                        continue
+                    existing = result.get(sid)
+                    if existing is None:
+                        result[sid] = (prov, mod)
+                    else:
+                        ex_p, ex_m = existing
+                        merged = (ex_p or prov, ex_m or mod)
+                        if merged != existing:
+                            result[sid] = merged
+        except (OSError, sqlite3.Error) as exc:
+            logger.debug("Could not resolve session LLM models from traces: %s", exc)
+        return result
+
     def get_agent_trace_names(self, session_id: str) -> list[str]:
         try:
             with db_session(self.db_path) as conn:

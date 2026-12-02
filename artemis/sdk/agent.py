@@ -345,6 +345,16 @@ class Agent(AgentBase):
         device_data = context.device.model_dump() if context.device else {}
         if task.request.profile:
             device_data["profile"] = task.request.profile
+        llm_cfg = getattr(context, "llm_config", None)
+        if llm_cfg is not None:
+            primary_cfg = getattr(llm_cfg, "operator", None) or getattr(llm_cfg, "default", None)
+            if primary_cfg is not None:
+                model_id = str(getattr(primary_cfg, "model", "") or "").strip()
+                model_provider = str(getattr(primary_cfg, "provider", "") or "").strip()
+                if model_id:
+                    device_data["model_id"] = model_id
+                if model_provider:
+                    device_data["model_provider"] = model_provider
         run_tuning = run_tuning_summary(self._config, task.request.profile)
         if run_tuning:
             device_data["run_tuning"] = run_tuning

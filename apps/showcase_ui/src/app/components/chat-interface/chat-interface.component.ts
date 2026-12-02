@@ -21,6 +21,12 @@ import { AgentService } from '../../services/agent.service';
 import { Session } from '../../core/models/session.model';
 import { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote } from '../../core/models/markdown.model';
 import { parseNote, parseNoteLines } from '../../utils/markdown-parser.util';
+import {
+  formatSessionModelLabel,
+  getSessionArchName,
+  getSessionModelIcon,
+  getSessionModelTooltip
+} from '../../utils/run-info.util';
 
 export type { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote };
 
@@ -256,6 +262,22 @@ export class ChatInterfaceComponent {
 
   public trackSession(index: number, session: Session): string {
     return session.session_id;
+  }
+
+  public getSessionArchLabel(session: Session): 'Flash' | 'Pro' {
+    return getSessionArchName(session.model_info);
+  }
+
+  public getSessionModelLabel(session: Session): string {
+    return formatSessionModelLabel(session.model_info);
+  }
+
+  public getSessionModelIcon(session: Session): string {
+    return getSessionModelIcon(session.model_info);
+  }
+
+  public getSessionModelTooltip(session: Session): string {
+    return getSessionModelTooltip(session.model_info, session.session_id);
   }
 
   public trackNoteKey(index: number, key: string): string {

@@ -2,6 +2,10 @@ import {
   contextPercent,
   formatCompactTokens,
   formatElapsed,
+  formatSessionModelLabel,
+  getSessionArchName,
+  getSessionModelIcon,
+  getSessionModelTooltip,
   parseRunTuning,
   sessionElapsedSeconds,
   tuningLabel
@@ -87,6 +91,25 @@ describe('run-info.util', () => {
       expect(parseRunTuning('{not json')).toBeNull();
       expect(parseRunTuning({ run_tuning: {} })).toBeNull();
       expect(parseRunTuning(null)).toBeNull();
+    });
+  });
+
+  describe('session model helpers', () => {
+    it('formats per-session model labels cleanly across providers', () => {
+      expect(formatSessionModelLabel({ name: 'Flash', id: 'qwen3-vl:8b-32k', provider: 'openai' })).toBe('qwen3-vl:8b-32k');
+      expect(formatSessionModelLabel({ name: 'Pro', id: 'gemini-3.8-flash-low', provider: 'agy' })).toBe('agy · gemini-3.8-flash-low');
+      expect(formatSessionModelLabel({ name: 'Flash', id: '', provider: 'openai' })).toBe('openai');
+      expect(formatSessionModelLabel({ name: 'Flash', id: '', provider: '' })).toBe('');
+      expect(formatSessionModelLabel(null)).toBe('');
+    });
+
+    it('picks matching icons, architecture names and tooltips', () => {
+      expect(getSessionModelIcon({ name: 'Flash', id: 'qwen3-vl:8b-32k', provider: 'openai' })).toBe('🏠');
+      expect(getSessionModelIcon({ name: 'Flash', id: 'gemini-3.1-flash-lite', provider: 'google' })).toBe('🌟');
+      expect(getSessionModelIcon({ name: 'Pro', id: 'gemini-3.8-flash-low', provider: 'agy' })).toBe('🤖');
+      expect(getSessionArchName({ name: 'Pro', id: 'x', provider: 'google' })).toBe('Pro');
+      expect(getSessionArchName({ name: 'Flash', id: 'x', provider: 'google' })).toBe('Flash');
+      expect(getSessionModelTooltip({ name: 'Flash', id: 'qwen3-vl:8b-32k', provider: 'openai' }, 'sess-1')).toContain('Model: qwen3-vl:8b-32k (openai)');
     });
   });
 });

@@ -29,11 +29,13 @@ try:
     from admin_console.database.repositories.session_repository import session_repo
     from admin_console.services import worker_process_io
     from admin_console.services.media_service import media_service
+    from admin_console.services.model_service import model_service
 except ImportError:
     from apps.admin_console.core.state import state
     from apps.admin_console.database.repositories.session_repository import session_repo
     from apps.admin_console.services import worker_process_io
     from apps.admin_console.services.media_service import media_service
+    from apps.admin_console.services.model_service import model_service
 
 from artemis.config import (
     PAUSE_FILE,
@@ -1055,6 +1057,7 @@ class TaskQueueService:
             "ingress": ingress,
             "conversation_id": conversation_id,
             "status": "pending",
+            "model_info": model_service.get_active_model_info(profile or "flash"),
             "queue_ticket": queue_ticket,
             "created_at": now + index * 0.001,
             "start_time": now + index * 0.001,

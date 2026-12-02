@@ -595,17 +595,38 @@ async def get_status():
         or state.current_profile
         or (running_task.get("profile") if running_task and not global_owner else None)
     )
-    if not active_profile and (running_sid or latest_session_id):
+    sess_row = None
+    if running_sid or latest_session_id:
         check_sid = running_sid or latest_session_id
-        sess_row = session_repo.get_session_by_id(check_sid)
-        if sess_row:
+        if not active_profile or is_running:
+            sess_row = session_repo.get_session_by_id(check_sid)
+        if not active_profile and sess_row:
             llm_traces = session_repo.get_llm_traces_for_profile(check_sid)
             agent_names = session_repo.get_agent_trace_names(check_sid)
             active_profile = model_service.resolve_session_profile(
                 sess_row, llm_traces, agent_names=agent_names
             )
 
-    model_info = model_service.get_active_model_info(active_profile)
+    resolved_provider = owner_connection.get("model_provider") or None
+    resolved_model_id = owner_connection.get("model_id") or None
+    if (not resolved_model_id or not resolved_provider) and sess_row:
+        r_prov, r_mod = model_service.resolve_session_model(
+            sess_row,
+            running_connection=owner_connection,
+        )
+        if isinstance(r_prov, str) and r_prov:
+            resolved_provider = resolved_provider or r_prov
+        if isinstance(r_mod, str) and r_mod:
+            resolved_model_id = resolved_model_id or r_mod
+
+    if resolved_model_id or resolved_provider:
+        model_info = model_service.get_active_model_info(
+            active_profile,
+            model_id=str(resolved_model_id or ""),
+            provider=str(resolved_provider or ""),
+        )
+    else:
+        model_info = model_service.get_active_model_info(active_profile)
 
     # Unified Global Queue: merge web tasks and external SDK/CLI device queue tickets
     global_queued = DeviceExecutionLock.get_queued_tasks()
@@ -651,7 +672,14 @@ async def get_status():
         conn_info = state.active_connections[str(latest_session_id)]
         is_paused = state.is_paused
         conn_profile = conn_info.get("profile") or active_profile
-        conn_model_info = model_service.get_active_model_info(conn_profile)
+        c_mod = conn_info.get("model_id") or None
+        c_prov = conn_info.get("model_provider") or None
+        if c_mod or c_prov:
+            conn_model_info = model_service.get_active_model_info(
+                conn_profile, model_id=str(c_mod or ""), provider=str(c_prov or "")
+            )
+        else:
+            conn_model_info = model_service.get_active_model_info(conn_profile)
         return {
             "status": "paused" if is_paused else "running",
             "paused_error": state.paused_error if is_paused else None,

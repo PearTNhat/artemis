@@ -14,10 +14,13 @@
 
 import json
 import logging
+import re
 import time
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+_GOOGLE_ERR_MODEL_RE = re.compile(r"Error calling model\s+['\"]([^'\"]+)['\"]", re.IGNORECASE)
 
 
 class ModelService:
@@ -55,10 +58,20 @@ class ModelService:
         return provider, model_id
 
     @classmethod
-    def get_active_model_info(cls, profile: str | None = None) -> dict[str, str]:
+    def get_active_model_info(
+        cls,
+        profile: str | None = None,
+        *,
+        model_id: str | None = None,
+        provider: str | None = None,
+    ) -> dict[str, str]:
         """Return active architecture and underlying LLM model configuration."""
-        # 1. Determine underlying LLM model and provider from config (cached)
-        provider, model_id = cls._get_llm_provider_and_model()
+        # 1. Determine underlying LLM model and provider (explicit override or active config)
+        if model_id is not None or provider is not None:
+            resolved_provider = str(provider or "").strip()
+            resolved_model_id = str(model_id or "").strip()
+        else:
+            resolved_provider, resolved_model_id = cls._get_llm_provider_and_model()
 
         # 2. Determine agent architecture name (Flash vs Pro)
         arch_name = "Flash"
@@ -73,10 +86,131 @@ class ModelService:
 
         return {
             "name": arch_name,
-            "id": model_id,
-            "provider": provider,
+            "id": resolved_model_id,
+            "provider": resolved_provider,
             "architecture": f"ARTEMIS {arch_name}",
         }
+
+    @staticmethod
+    def parse_llm_source(source: str | None) -> tuple[str | None, str | None]:
+        """Parse a token-meter ``source`` string into ``(provider, model_id)``."""
+        raw = str(source or "").strip()
+        if not raw:
+            return None, None
+        # Strip "lens:<stage>:" prefix if falling back to a lens call
+        if raw.startswith("lens:"):
+            parts = raw.split(":", 2)
+            raw = parts[2].strip() if len(parts) == 3 else ""
+            if not raw:
+                return None, None
+        if ":" in raw:
+            prov, model = raw.split(":", 1)
+            prov_norm = prov.strip().lower().replace("-", "_")
+            if prov_norm in ("agy_oneshot", "gemini_cli"):
+                prov_norm = "agy"
+            model_clean = model.strip()
+            return (prov_norm or None), (model_clean or None)
+        # Bare model name without provider prefix
+        low = raw.lower()
+        if "gemini" in low:
+            return "google", raw
+        return None, raw
+
+    @staticmethod
+    def extract_model_from_fallback_trace(
+        trace_name: str | None, payload: Any
+    ) -> tuple[str | None, str | None]:
+        """Extract ``(provider, model_id)`` from non-``llm_usage`` LLM traces."""
+        name_low = str(trace_name or "").strip().lower()
+        obj: dict[str, Any] | None = None
+        if isinstance(payload, dict):
+            obj = payload
+        elif isinstance(payload, str) and payload.strip():
+            try:
+                parsed = json.loads(payload)
+                if isinstance(parsed, dict):
+                    obj = parsed
+            except (ValueError, TypeError):
+                obj = None
+
+        provider: str | None = None
+        model_id: str | None = None
+        if obj:
+            raw_prov = obj.get("provider")
+            if raw_prov:
+                provider = str(raw_prov).strip().lower()
+            raw_model = obj.get("model") or obj.get("model_id") or obj.get("model_name")
+            if raw_model:
+                model_id = str(raw_model).strip()
+            err_text = str(obj.get("error") or "")
+            if err_text and not model_id:
+                m = _GOOGLE_ERR_MODEL_RE.search(err_text)
+                if m:
+                    model_id = m.group(1).strip()
+
+        if not provider:
+            if name_low in ("agychatmodel", "agyoneshotchatmodel"):
+                provider = "agy"
+            elif name_low == "chatopenai":
+                provider = "openai"
+            elif name_low == "chatgooglegenerativeai":
+                provider = "google"
+
+        return provider, model_id
+
+    @classmethod
+    def resolve_session_model(
+        cls,
+        row_dict: dict[str, Any],
+        llm_model_entry: tuple[str | None, str | None] | None = None,
+        running_connection: dict[str, Any] | None = None,
+    ) -> tuple[str | None, str | None]:
+        """Resolve the actual ``(provider, model_id)`` used by a session."""
+        provider: str | None = None
+        model_id: str | None = None
+
+        if isinstance(running_connection, dict):
+            model_id = str(running_connection.get("model_id") or "").strip() or None
+            provider = str(running_connection.get("model_provider") or "").strip() or None
+
+        d_info_raw = row_dict.get("device_info")
+        if d_info_raw and (not model_id or not provider):
+            try:
+                d_info = json.loads(d_info_raw) if isinstance(d_info_raw, str) else d_info_raw
+                if isinstance(d_info, dict):
+                    if not model_id:
+                        model_id = (
+                            str(
+                                d_info.get("model_id")
+                                or d_info.get("llm_model")
+                                or ""
+                            ).strip()
+                            or None
+                        )
+                    if not provider:
+                        provider = (
+                            str(
+                                d_info.get("model_provider")
+                                or d_info.get("llm_provider")
+                                or ""
+                            ).strip()
+                            or None
+                        )
+            except (ValueError, TypeError):
+                pass
+
+        if (
+            isinstance(llm_model_entry, (tuple, list))
+            and len(llm_model_entry) == 2
+            and (not model_id or not provider)
+        ):
+            tr_prov, tr_model = llm_model_entry
+            if not model_id and isinstance(tr_model, str) and tr_model:
+                model_id = tr_model
+            if not provider and isinstance(tr_prov, str) and tr_prov:
+                provider = tr_prov
+
+        return provider, model_id
 
     @staticmethod
     def resolve_session_profile(

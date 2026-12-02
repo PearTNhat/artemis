@@ -30,7 +30,11 @@ import {
   contextPercent,
   formatCompactTokens,
   formatElapsed,
+  formatSessionModelLabel,
   formatWorkflowBadge,
+  getSessionArchName,
+  getSessionModelIcon,
+  getSessionModelTooltip,
   parseRunTuning,
   parseSessionWorkflow,
   sessionElapsedSeconds,
@@ -286,6 +290,30 @@ export class AgentStreamComponent implements AfterViewInit {
   private runInfoClock = signal<number>(Date.now());
 
   public runInfoIsPro = computed(() => this.getModelClass(this.agentService.viewedModel()?.name) === 'is-pro');
+
+  public viewedModelLabel = computed(() => formatSessionModelLabel(this.agentService.viewedModel()));
+  public viewedModelIcon = computed(() => getSessionModelIcon(this.agentService.viewedModel()));
+  public viewedModelTooltip = computed(() =>
+    getSessionModelTooltip(this.agentService.viewedModel(), this.agentService.currentSessionId())
+  );
+  public shortCurrentSessionId = computed(() => {
+    const id = this.agentService.currentSessionId();
+    if (!id) return '';
+    return id.length > 8 ? id.slice(0, 8) : id;
+  });
+  public copiedSessionId = signal<boolean>(false);
+  private copiedSessionIdTimer: ReturnType<typeof setTimeout> | null = null;
+
+  public copyCurrentSessionId(event?: Event): void {
+    event?.stopPropagation();
+    const id = this.agentService.currentSessionId();
+    if (!id || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard.writeText(id).then(() => {
+      this.copiedSessionId.set(true);
+      if (this.copiedSessionIdTimer) clearTimeout(this.copiedSessionIdTimer);
+      this.copiedSessionIdTimer = setTimeout(() => this.copiedSessionId.set(false), 1500);
+    }).catch(() => {});
+  }
 
   public runInfoElapsed = computed(() => {
     const session = this.agentService.currentSession();
@@ -1425,6 +1453,22 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public getSessionWorkflowBadge(session: Session): string {
     return formatWorkflowBadge(parseSessionWorkflow(session?.device_info), 0);
+  }
+
+  public getSessionArchLabel(session: Session): 'Flash' | 'Pro' {
+    return getSessionArchName(session.model_info);
+  }
+
+  public getSessionModelLabel(session: Session): string {
+    return formatSessionModelLabel(session.model_info);
+  }
+
+  public getSessionModelIcon(session: Session): string {
+    return getSessionModelIcon(session.model_info);
+  }
+
+  public getSessionModelTooltip(session: Session): string {
+    return getSessionModelTooltip(session.model_info, session.session_id);
   }
 
   public getActionIcon(action: any): string {

@@ -165,8 +165,13 @@ class IPCService:
                             pid = data.get("pid")
                             goal = data.get("initial_goal")
                             device_info = data.get("device_info")
-                            if isinstance(device_info, dict) and device_info.get("profile"):
-                                state.current_profile = device_info.get("profile")
+                            conn_model_id = None
+                            conn_model_provider = None
+                            if isinstance(device_info, dict):
+                                if device_info.get("profile"):
+                                    state.current_profile = device_info.get("profile")
+                                conn_model_id = device_info.get("model_id") or None
+                                conn_model_provider = device_info.get("model_provider") or None
                             if goal:
                                 state.current_goal = goal
                             print(
@@ -178,6 +183,8 @@ class IPCService:
                                     "pid": pid,
                                     "goal": goal,
                                     "profile": state.current_profile,
+                                    "model_id": conn_model_id,
+                                    "model_provider": conn_model_provider,
                                 }
                         elif event_type == "session_ended" and data:
                             ended_sid = data.get("session_id")

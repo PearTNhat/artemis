@@ -181,7 +181,9 @@ export class AgentService {
         awaiting_user: isAwaiting,
         pending_choice: pendingChoices[s.session_id] || activeMatch?.pending_choice || null,
         device_serial: serial,
-        model_info: isCurrentActive && this.activeModel() ? this.activeModel()! : s.model_info
+        model_info: (s.model_info?.id || s.model_info?.provider)
+          ? s.model_info
+          : (isCurrentActive && this.activeModel() ? this.activeModel()! : s.model_info)
       };
       sessionMap.set(s.session_id, finalSession);
       if (isTerminal) {
@@ -205,7 +207,8 @@ export class AgentService {
             : (isCurrentRunning ? (status === 'paused' ? 'paused' : 'running') : (p.status || 'pending')),
           awaiting_user: isAwaiting,
           pending_choice: pendingChoices[p.session_id] || activeMatch?.pending_choice || null,
-          device_serial: p.device_serial || p.device_id || activeMatch?.device_id || null
+          device_serial: p.device_serial || p.device_id || activeMatch?.device_id || null,
+          model_info: p.model_info || this.activeModel() || undefined
         };
         sessionMap.set(p.session_id, finalPending);
         this.activeSessionTracking.set(p.session_id, finalPending);

@@ -118,6 +118,21 @@ limitations under the License.
           <div class="task-goal" title="{{ session.initial_goal }}">
             {{ session.initial_goal || 'Unnamed Task' }}
           </div>
+          <div class="task-card-meta" [title]="getSessionModelTooltip(session)">
+            <span class="task-arch-pill" [class.is-pro]="getSessionArchLabel(session) === 'Pro'">
+              {{ getSessionArchLabel(session) }}
+            </span>
+            @if (getSessionModelLabel(session); as modelLabel) {
+              <span class="task-model-pill">
+                <span class="model-pill-icon">{{ getSessionModelIcon(session) }}</span>
+                <span class="model-pill-text">{{ modelLabel }}</span>
+              </span>
+            } @else {
+              <span class="task-model-pill is-unknown">
+                <span class="model-pill-text">Model: —</span>
+              </span>
+            }
+          </div>
           <div class="task-card-footer">
             <span class="task-id" [title]="session.session_id">ID: {{ session.session_id }}</span>
             <span class="task-date">{{ session.start_time * 1000 | date:'MM/dd/yy' }}</span>
@@ -176,6 +191,21 @@ limitations under the License.
               </div>
               <div class="task-goal" title="{{ session.initial_goal }}">
                 {{ session.initial_goal || 'Unnamed Task' }}
+              </div>
+              <div class="task-card-meta" [title]="getSessionModelTooltip(session)">
+                <span class="task-arch-pill" [class.is-pro]="getSessionArchLabel(session) === 'Pro'">
+                  {{ getSessionArchLabel(session) }}
+                </span>
+                @if (getSessionModelLabel(session); as modelLabel) {
+                  <span class="task-model-pill">
+                    <span class="model-pill-icon">{{ getSessionModelIcon(session) }}</span>
+                    <span class="model-pill-text">{{ modelLabel }}</span>
+                  </span>
+                } @else {
+                  <span class="task-model-pill is-unknown">
+                    <span class="model-pill-text">Model: —</span>
+                  </span>
+                }
               </div>
               <div class="task-card-footer">
                 <span class="task-id" [title]="session.session_id">ID: {{ session.session_id }}</span>

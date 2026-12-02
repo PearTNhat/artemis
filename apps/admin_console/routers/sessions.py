@@ -83,12 +83,16 @@ def _list_sessions_sync(
         video_rec_map = session_repo.get_video_recordings_map(page_session_ids)
         latest_recordings = session_repo.get_latest_video_recordings_map(page_session_ids)
         agent_names_by_session = session_repo.get_agent_trace_names_map(page_session_ids)
+        llm_models_by_session = session_repo.get_session_llm_models_map(page_session_ids)
     else:
         rows = session_repo.get_all_sessions()
         total = len(rows)
         video_rec_map = session_repo.get_video_recordings_map()
         latest_recordings = session_repo.get_latest_video_recordings_map()
         agent_names_by_session = session_repo.get_agent_trace_names_map()
+        llm_models_by_session = session_repo.get_session_llm_models_map()
+    if not isinstance(llm_models_by_session, dict):
+        llm_models_by_session = {}
     video_idx = media_service.build_video_index()
     default_model_info = model_service.get_active_model_info()
 
@@ -153,11 +157,27 @@ def _list_sessions_sync(
         sess_profile = model_service.resolve_session_profile(
             row_dict, None, state.current_profile, agent_names=agent_names
         )
-        row_dict["model_info"] = (
-            model_service.get_active_model_info(sess_profile)
-            if sess_profile
-            else default_model_info
+        sess_provider, sess_model_id = model_service.resolve_session_model(
+            row_dict,
+            llm_model_entry=llm_models_by_session.get(s_id),
+            running_connection=state.active_connections.get(s_id),
         )
+        is_live_status = row_dict.get("status") in ("running", "pending", "paused", "awaiting_user")
+        if sess_model_id or sess_provider:
+            row_dict["model_info"] = model_service.get_active_model_info(
+                sess_profile, model_id=sess_model_id or "", provider=sess_provider or ""
+            )
+        elif is_live_status:
+            row_dict["model_info"] = (
+                model_service.get_active_model_info(sess_profile)
+                if sess_profile
+                else default_model_info
+            )
+        else:
+            row_dict["model_info"] = model_service.get_active_model_info(
+                sess_profile, model_id="", provider=""
+            )
+        row_dict["_resolved_model"] = (sess_provider, sess_model_id)
         if not sess_profile:
             unresolved_profiles.append(row_dict)
         result.append(row_dict)
@@ -171,13 +191,32 @@ def _list_sessions_sync(
         for row_dict in unresolved_profiles:
             s_id = str(row_dict.get("session_id"))
             llm_traces = llm_traces_by_session.get(s_id)
-            if not llm_traces:
-                continue
-            sess_profile = model_service.resolve_session_profile(
-                row_dict, llm_traces, state.current_profile
-            )
-            if sess_profile:
-                row_dict["model_info"] = model_service.get_active_model_info(sess_profile)
+            if llm_traces:
+                sess_profile = model_service.resolve_session_profile(
+                    row_dict, llm_traces, state.current_profile
+                )
+                if sess_profile:
+                    s_prov, s_mod = row_dict.get("_resolved_model") or (None, None)
+                    is_live_status = row_dict.get("status") in (
+                        "running",
+                        "pending",
+                        "paused",
+                        "awaiting_user",
+                    )
+                    if s_mod or s_prov:
+                        row_dict["model_info"] = model_service.get_active_model_info(
+                            sess_profile, model_id=s_mod or "", provider=s_prov or ""
+                        )
+                    elif is_live_status:
+                        row_dict["model_info"] = model_service.get_active_model_info(sess_profile)
+                    else:
+                        row_dict["model_info"] = model_service.get_active_model_info(
+                            sess_profile, model_id="", provider=""
+                        )
+            row_dict.pop("_resolved_model", None)
+
+    for row_dict in result:
+        row_dict.pop("_resolved_model", None)
 
     if orphaned_ids:
         try:
@@ -207,7 +246,34 @@ async def get_session_details(session_id: str):
     row = session_repo.get_session_by_id(session_id)
     if not row:
         raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
-    return dict(row)
+    row_dict = dict(row)
+    agent_names = session_repo.get_agent_trace_names(session_id)
+    sess_profile = model_service.resolve_session_profile(
+        row_dict, None, state.current_profile, agent_names=agent_names
+    )
+    if not sess_profile:
+        llm_traces = session_repo.get_llm_traces_for_profile(session_id)
+        sess_profile = model_service.resolve_session_profile(
+            row_dict, llm_traces, state.current_profile
+        )
+    llm_models = session_repo.get_session_llm_models_map([session_id])
+    sess_provider, sess_model_id = model_service.resolve_session_model(
+        row_dict,
+        llm_model_entry=llm_models.get(session_id),
+        running_connection=state.active_connections.get(session_id),
+    )
+    is_live_status = row_dict.get("status") in ("running", "pending", "paused", "awaiting_user")
+    if sess_model_id or sess_provider:
+        row_dict["model_info"] = model_service.get_active_model_info(
+            sess_profile, model_id=sess_model_id or "", provider=sess_provider or ""
+        )
+    elif is_live_status:
+        row_dict["model_info"] = model_service.get_active_model_info(sess_profile)
+    else:
+        row_dict["model_info"] = model_service.get_active_model_info(
+            sess_profile, model_id="", provider=""
+        )
+    return row_dict
 
 
 @router.get("/api/sessions/{session_id}/usage")
