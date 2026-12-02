@@ -276,3 +276,57 @@ def test_needs_input_message_and_notifier_dispatch(tmp_path, monkeypatch):
     assert kwargs["event_type"] == "needs_input"
     assert kwargs["payload"]["trace_id"] == "trace-notify"
     assert kwargs["payload"]["choice_id"] == "c-stuck"
+
+
+def test_mobile_manage_task_answer_choice_grouped_form_and_validation(tmp_path, monkeypatch):
+    tid = "trace_grouped_choice"
+    pending = build_pending_choice_payload(
+        choice_id="c-grp",
+        session_id=tid,
+        kind="form_options",
+        question="Chọn mức đá & topping",
+        options=[
+            {"id": "1", "label": "Đá vừa", "group": "Mức Đá", "group_rule": "Pick 1"},
+            {"id": "2", "label": "Đá ít", "group": "Mức Đá", "group_rule": "Pick 1"},
+            {"id": "3", "label": "Bánh flan", "detail": "+8.000", "group": "Topping", "group_rule": "Optional, max 2"},
+            {"id": "4", "label": "Trân châu", "detail": "+7.000", "group": "Topping", "group_rule": "Optional, max 2"},
+            {"id": "5", "label": "Thạch dừa", "detail": "+5.000", "group": "Topping", "group_rule": "Optional, max 2"},
+        ],
+    )
+    msg = build_needs_input_message(tid, pending)
+    assert "Mức Đá (Pick 1):" in msg and "Topping (Optional, max 2):" in msg
+
+    tdir = _setup_trace_dir(
+        tmp_path,
+        monkeypatch,
+        tid,
+        status_data={
+            "trace_id": tid,
+            "status": "running",
+            "pid": os.getpid(),
+            "start_time": 100.0,
+            "awaiting_user": True,
+            "pending_choice": pending,
+        },
+    )
+    _atomic_write_json(tdir / PENDING_CHOICE_FILENAME, pending)
+
+    # Two items from Pick 1 group must be rejected without writing answer file
+    bad = task_manager.mobile_manage_task(
+        action="answer_choice", trace_id=tid, instruction="1, 2"
+    )
+    assert bad["status"] == "awaiting_user"
+    assert "chỉ được chọn 1" in bad["message"]
+    assert not (tdir / CHOICE_ANSWER_FILENAME).exists()
+
+    # Valid cross-group answer (1 from Mức Đá, 3 & 5 from Topping) succeeds
+    ok = task_manager.mobile_manage_task(
+        action="answer_choice", trace_id=tid, instruction="1; 3, 5"
+    )
+    assert ok["status"] == "running"
+    assert ok["answer"] == {
+        "choice_id": "c-grp",
+        "type": "options",
+        "option_ids": ["1", "3", "5"],
+        "source": "mcp",
+    }

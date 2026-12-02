@@ -1424,3 +1424,377 @@ async def test_wait_for_user_choice_persists_history_ledger_on_resolve_and_cance
     assert len(resolved_events) == 2
     assert resolved_events[0]["record"]["choice_id"] == records[0]["choice_id"]
     assert resolved_events[1]["record"]["status"] == "cancelled"
+
+
+def test_trace_82c523b8_selectable_group_no_false_positives_and_keeps_sugar_ice_form():
+    """Real UI snapshots from trace 82c523b8 (Turn 4, 9, 17 must not trigger
+    selectable_group_notice; Turn 14 Sugar/Ice form must still be detected)."""
+    from artemis.agents.flash.user_choice import find_selectable_group
+
+    W, H = 1280, 2772
+
+    def px(l, t, r, b):
+        return (l * W // 1000, t * H // 1000, r * W // 1000, b * H // 1000)
+
+    # Turn 4: Grab Food home with Ad merchant cards & right-edge action buttons [22], [23]
+    turn4_els = [
+        _el("What shall we deliver?", px(162, 149, 588, 176)),
+        _el("Popular Restaurants", px(40, 432, 515, 475)),
+        _el("Ad   Cơm Tấm Phúc Lộc Thọ - Nguyễn Duy Trinh", px(362, 501, 873, 525)),
+        _el("Ad", px(372, 506, 406, 521)),
+        _el("88.000", px(40, 796, 164, 819)),
+        _el("Combo Cơm Sườn Bì Chả & Canh", px(40, 824, 319, 871)),
+        _el("Ad   Cháo Sườn Phong - Đường Số 5", px(362, 924, 873, 947)),
+        _el("Ad", px(372, 928, 406, 944)),
+        _el("", px(873, 485, 995, 541), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(873, 908, 995, 964), cls="android.view.ViewGroup", is_icon=True),
+    ]
+    assert find_selectable_group(turn4_els, width=W, height=H) == (None, [])
+
+    # Turn 9: Store header + COMBO card + For You grid with '+' buttons [28], [30] and OCR [29]
+    turn9_els = [
+        _el("Today's Offer", px(40, 488, 353, 531)),
+        _el("COMBO 5 LY 135K, 135.000", px(30, 540, 970, 698)),
+        _el("135.000", px(355, 591, 496, 614)),
+        _el("For You", px(40, 726, 210, 769)),
+        _el("", px(40, 68, 142, 115), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(825, 623, 946, 679), cls="android.view.ViewGroup", is_icon=True),
+        _el("Sundaverongrabmore", px(337, 915, 459, 970), is_ocr=True),
+        _el("", px(837, 915, 959, 970), cls="android.view.ViewGroup", is_icon=True),
+    ]
+    assert find_selectable_group(turn9_els, width=W, height=H) == (None, [])
+
+    # Turn 17: Merchant menu after adding item (filter button + '+' buttons + OCR titles)
+    turn17_els = [
+        _el("Today's Offer", px(71, 137, 293, 160)),
+        _el("Vegetarian", px(629, 137, 807, 160)),
+        _el("1", px(391, 428, 406, 449)),
+        _el("27.000", px(40, 510, 158, 533)),
+        _el("33.000", px(40, 809, 164, 832)),
+        _el("", px(40, 68, 142, 115), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(847, 129, 969, 176), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(837, 410, 959, 467), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(337, 689, 459, 746), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(837, 689, 959, 746), cls="android.view.ViewGroup", is_icon=True),
+        _el("SUNDAVERSIO", px(172, 408, 369, 448), is_ocr=True),
+        _el("Basketolltem", px(121, 922, 381, 938), is_ocr=True),
+    ]
+    assert find_selectable_group(turn17_els, width=W, height=H) == (None, [])
+
+    # Turn 14: Sugar/Ice customization sheet must still be detected as a selectable group.
+    turn14_els = [
+        _el("Đường", px(40, 463, 185, 507)),
+        _el("Optional, max 1", px(713, 473, 939, 493)),
+        _el("100 % Ngọt", px(172, 521, 393, 549)),
+        _el("50% Ngọt", px(172, 572, 362, 601)),
+        _el("Đá", px(40, 648, 101, 692)),
+        _el("Optional, max 1", px(713, 658, 939, 678)),
+        _el("Đá Bình Thường", px(172, 706, 478, 734)),
+        _el("Ít Đá", px(172, 757, 261, 786)),
+        _el("Đá Riêng", px(172, 809, 342, 837)),
+        _el("Không Đá", px(172, 861, 359, 889)),
+        _el("Toppings", px(40, 937, 251, 970)),
+        _el("", px(30, 507, 152, 558), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 558, 152, 615), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 692, 152, 743), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 743, 152, 795), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 795, 152, 847), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 847, 152, 903), cls="android.view.ViewGroup", is_icon=True),
+    ]
+    multi, labels = find_selectable_group(turn14_els, width=W, height=H)
+    assert multi is None
+    assert labels == ["100 % Ngọt", "50% Ngọt", "Đá Bình Thường", "Ít Đá", "Đá Riêng", "Không Đá"]
+
+
+def test_extract_form_groups_splits_headers_verbatim_rules_details_and_horizontal_row():
+    """Lỗi 3A: split multi-group forms cleanly using geometry + verbatim rule digits only."""
+    from artemis.agents.flash.user_choice import (
+        extract_form_groups,
+        infer_group_selection_mode,
+        selectable_group_notice,
+    )
+
+    assert infer_group_selection_mode("Pick 1") == (False, 1)
+    assert infer_group_selection_mode("Optional, max 16") == (True, 16)
+    assert infer_group_selection_mode("Pick 2") == (True, 2)
+    assert infer_group_selection_mode("Optional") == (True, None)
+
+    W, H = 1280, 2772
+
+    def px(l, t, r, b):
+        return (l * W // 1000, t * H // 1000, r * W // 1000, b * H // 1000)
+
+    # Real Grab Turn 13 (9420ce72): Mức Đá (Pick 1) + Topping (Optional, max 16) + cut-off row [29]/[19]
+    turn13_els = [
+        _el("Mức Đá", px(40, 511, 205, 555)),
+        _el("Pick 1", px(853, 521, 939, 541)),
+        _el("Đá vừa", px(172, 569, 306, 597)),
+        _el("Đá ít", px(172, 620, 260, 648)),
+        _el("Đá riêng", px(172, 672, 332, 700)),
+        _el("Không đá", px(172, 724, 355, 752)),
+        _el("Topping", px(40, 800, 228, 843)),
+        _el("Optional, max 16", px(693, 809, 939, 829)),
+        _el("Bánh flan", px(172, 857, 351, 885)),
+        _el("+8.000", px(800, 858, 939, 884)),
+        _el("Trân châu đường đen", px(172, 909, 580, 937)),
+        _el("+7.000", px(807, 909, 939, 936)),
+        _el("Trân châu trắng 3Q", px(172, 960, 543, 970)),
+        _el("+7.000", px(807, 961, 939, 970)),
+        _el("", px(30, 555, 152, 606), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 606, 152, 658), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 658, 152, 709), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 709, 152, 766), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 843, 152, 895), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 895, 152, 946), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 946, 152, 970), cls="android.view.ViewGroup", is_icon=True),
+    ]
+    groups = extract_form_groups(turn13_els, width=W, height=H)
+    assert len(groups) == 2
+    assert groups[0]["title"] == "Mức Đá"
+    assert groups[0]["rule"] == "Pick 1"
+    assert groups[0]["multi_select"] is False
+    assert groups[0]["max_select"] == 1
+    assert [o["label"] for o in groups[0]["options"]] == [
+        "Đá vừa",
+        "Đá ít",
+        "Đá riêng",
+        "Không đá",
+    ]
+    assert groups[1]["title"] == "Topping"
+    assert groups[1]["rule"] == "Optional, max 16"
+    assert groups[1]["multi_select"] is True
+    assert groups[1]["max_select"] == 16
+    assert groups[1]["options"] == [
+        {"label": "Bánh flan", "detail": "+8.000"},
+        {"label": "Trân châu đường đen", "detail": "+7.000"},
+        {"label": "Trân châu trắng 3Q", "detail": "+7.000"},
+    ]
+    notice = selectable_group_notice(True, ["Đá vừa", "Đá ít"], groups=groups)
+    assert "Mức Đá (Pick 1)" in notice and "Topping (Optional, max 16)" in notice
+
+    # Horizontal row group (S / M / L) directly below a left-aligned header + rule
+    horiz_els = [
+        _el("Size", px(40, 380, 140, 420)),
+        _el("Pick 1", px(850, 390, 940, 410)),
+        _el("S", px(40, 435, 180, 490)),
+        _el("M", px(200, 435, 340, 490)),
+        _el("L", px(360, 435, 500, 490)),
+    ]
+    h_groups = extract_form_groups(horiz_els, width=W, height=H)
+    assert len(h_groups) == 1
+    assert h_groups[0]["title"] == "Size"
+    assert h_groups[0]["multi_select"] is False
+    assert [o["label"] for o in h_groups[0]["options"]] == ["S", "M", "L"]
+
+    # Feeds / menus must stay clean (0 false positives on extract_form_groups)
+    assert extract_form_groups(
+        [
+            _el("Today's Offer", px(71, 137, 293, 160)),
+            _el("Vegetarian", px(629, 137, 807, 160)),
+            _el("88.000", px(40, 796, 164, 819)),
+        ],
+        width=W,
+        height=H,
+    ) == []
+
+
+def test_grouped_form_options_validation_empty_skip_and_summary():
+    """Grouped form_options validation, per-group constraints, blank optional skip, and summary."""
+    from artemis.agents.flash.user_choice import (
+        parse_choice_input,
+        user_answer_summary,
+        validate_ask_user_choice_args,
+        validate_choice_selection,
+    )
+
+    ok, err, norm = validate_ask_user_choice_args(
+        {
+            "kind": "form_options",
+            "question": "Chọn mức đá và topping",
+            "options": [
+                {"label": "Đá vừa", "group": "Mức Đá", "group_rule": "Pick 1"},
+                {"label": "Đá ít", "group": "Mức Đá", "group_rule": "Pick 1"},
+                {
+                    "label": "Bánh flan",
+                    "detail": "+8.000",
+                    "group": "Topping",
+                    "group_rule": "Optional, max 2",
+                },
+                {
+                    "label": "Trân châu trắng 3Q",
+                    "detail": "+7.000",
+                    "group": "Topping",
+                    "group_rule": "Optional, max 2",
+                },
+                {
+                    "label": "Thạch dừa",
+                    "detail": "+5.000",
+                    "group": "Topping",
+                    "group_rule": "Optional, max 2",
+                },
+            ],
+        }
+    )
+    assert ok, err
+    assert len(norm["groups"]) == 2
+    assert norm["groups"][0]["multi_select"] is False
+    assert norm["groups"][1]["multi_select"] is True
+    assert norm["groups"][1]["max_select"] == 2
+
+    pending = build_pending_choice_payload(
+        choice_id="c-grp",
+        session_id="sess-grp",
+        kind="form_options",
+        question=norm["question"],
+        options=norm["options"],
+        multi_select=norm["multi_select"],
+        groups=norm["groups"],
+    )
+
+    # Picking 2 radio options in Mức Đá is rejected
+    bad_radio, bad_err = validate_choice_selection(
+        {"choice_id": "c-grp", "type": "options", "option_ids": ["1", "2"]},
+        pending,
+    )
+    assert bad_radio is None and "chỉ được chọn 1" in (bad_err or "")
+
+    # Picking >2 toppings in Topping (max 2) is rejected
+    bad_cap, cap_err = validate_choice_selection(
+        {"choice_id": "c-grp", "type": "options", "option_ids": ["1", "3", "4", "5"]},
+        pending,
+    )
+    assert bad_cap is None and "tối đa 2" in (cap_err or "")
+
+    # Leaving Topping unselected while picking Mức Đá (no default skip) succeeds
+    only_ice, err_ice = validate_choice_selection(
+        {"choice_id": "c-grp", "type": "options", "option_ids": ["1"]},
+        pending,
+    )
+    assert err_ice is None and only_ice is not None
+    assert user_answer_summary(only_ice) == "Mức Đá -> 1. Đá vừa"
+
+    # Picking across both groups works via parse_choice_input and produces scoped summary
+    parsed = parse_choice_input("1; 3, 5", pending)
+    assert parsed == {"choice_id": "c-grp", "type": "options", "option_ids": ["1", "3", "5"]}
+    ok_both, err_both = validate_choice_selection(parsed, pending)
+    assert err_both is None and ok_both is not None
+    assert user_answer_summary(ok_both) == (
+        "Mức Đá -> 1. Đá vừa; Topping -> 3. Bánh flan, 5. Thạch dừa"
+    )
+
+
+@pytest.mark.asyncio
+async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monkeypatch):
+    """Auto-scroll form probe gathers hidden groups below fold and adds visual-tick reminder."""
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import _TurnRecord
+
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    ctx.device = SimpleNamespace(device_width=1280, device_height=2772)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(ctx, goal="Đặt trà sữa")
+
+    W, H = 1280, 2772
+
+    def px(l, t, r, b):
+        return (l * W // 1000, t * H // 1000, r * W // 1000, b * H // 1000)
+
+    screen1_els = [
+        _el("Mức Đá", px(40, 511, 205, 555)),
+        _el("Pick 1", px(853, 521, 939, 541)),
+        _el("Đá vừa", px(172, 569, 306, 597)),
+        _el("Đá ít", px(172, 620, 260, 648)),
+        _el("", px(30, 555, 152, 606), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 606, 152, 658), cls="android.view.ViewGroup", is_icon=True),
+    ]
+    screen2_els = [
+        _el("Topping", px(40, 200, 228, 243)),
+        _el("Optional, max 16", px(693, 209, 939, 229)),
+        _el("Bánh flan", px(172, 257, 351, 285)),
+        _el("+8.000", px(800, 258, 939, 284)),
+        _el("Trân châu trắng 3Q", px(172, 309, 543, 337)),
+        _el("+7.000", px(807, 309, 939, 336)),
+        _el("", px(30, 243, 152, 295), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 295, 152, 346), cls="android.view.ViewGroup", is_icon=True),
+    ]
+
+    state = State.initial("Đặt trà sữa")
+    state.screen_scrollable = True
+    state.indexed_elements = screen1_els
+    state.latest_screenshot = str(tmp_path / "shot.png")
+
+    swipe_calls = 0
+
+    async def fake_execute(name, args, tc_id, st, **_kwargs):
+        nonlocal swipe_calls
+        assert name == "swipe" and args == {"direction": "down"}
+        swipe_calls += 1
+        if swipe_calls == 1:
+            st.indexed_elements = screen2_els
+            return ToolExecutionResult(
+                tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Swiped down."
+            )
+        return ToolExecutionResult(
+            tool_call_id=tc_id,
+            tool_name="swipe",
+            status="success",
+            text_summary="Reached the BOTTOM edge.",
+        )
+
+    runner.executor.execute = fake_execute
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", '[1] "A" 0,0,10,10'))
+    monkeypatch.setattr(
+        runner_mod,
+        "observe",
+        AsyncMock(return_value=(SimpleNamespace(ok=True, screenshot_path=state.latest_screenshot), None)),
+    )
+
+    captured_wait_kwargs: dict = {}
+
+    async def fake_wait(**kwargs):
+        captured_wait_kwargs.update(kwargs)
+        return (
+            {
+                "choice_id": "c-probe",
+                "type": "options",
+                "option_ids": ["1"],
+                "labels": ["Đá vừa"],
+                "group_selections": [
+                    {"id": "g1", "title": "Mức Đá", "rule": "Pick 1", "option_ids": ["1"], "labels": ["Đá vừa"]},
+                    {"id": "g2", "title": "Topping", "rule": "Optional, max 16", "option_ids": [], "labels": []},
+                ],
+            },
+            0.2,
+        )
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+
+    msgs: list = []
+    call = {
+        "id": "tc-form",
+        "name": "ask_user_choice",
+        "args": {
+            "kind": "form_options",
+            "question": "Chọn tuỳ chọn",
+            "options": [
+                {"label": "Đá vừa", "group": "Mức Đá", "group_rule": "Pick 1"},
+                {"label": "Đá ít", "group": "Mức Đá", "group_rule": "Pick 1"},
+            ],
+        },
+    }
+    await runner._process_tool_calls(
+        [call], state, msgs, "t", {}, b"PRE", "xml", 0, _TurnRecord()
+    )
+    assert runner._turn_ended_by_user_choice is True
+    assert swipe_calls == 2  # swiped once for Topping, stopped cleanly at BOTTOM edge
+    assert [g["title"] for g in captured_wait_kwargs["groups"]] == ["Mức Đá", "Topping"]
+    assert [o["label"] for o in captured_wait_kwargs["options"]] == [
+        "Đá vừa",
+        "Đá ít",
+        "Bánh flan",
+        "Trân châu trắng 3Q",
+    ]
+    tool_content = msgs[0].content
+    assert "Mức Đá -> 'Đá vừa'" in tool_content
+    assert "Topping -> (none chosen: leave unselected)" in tool_content
+    assert "checked=false in XML" in tool_content

@@ -25,8 +25,21 @@ export interface PendingChoiceOption {
   id: string;
   label: string;
   detail?: string;
+  group?: string;
+  group_rule?: string;
+  group_multi_select?: boolean;
+  group_max_select?: number | null;
   index?: number;
   kind?: 'auto' | 'custom' | 'manual';
+}
+
+export interface PendingChoiceGroup {
+  id: string;
+  title: string;
+  rule?: string;
+  multi_select?: boolean;
+  max_select?: number | null;
+  option_ids: string[];
 }
 
 export interface PendingChoice {
@@ -34,9 +47,10 @@ export interface PendingChoice {
   session_id?: string | null;
   kind: 'pick_item' | 'stuck' | 'form_options' | 'confirm_rules' | 'confirm_tap';
   question: string;
-  /** form_options: true for a checkbox group (several picks allowed). */
+  /** form_options: true for a checkbox group or multi-group form. */
   multi_select?: boolean;
   max_select?: number | null;
+  groups?: PendingChoiceGroup[];
   options: PendingChoiceOption[];
   reason?: string;
   screenshot_path?: string | null;
@@ -54,6 +68,14 @@ export interface UserChoiceAnswer {
   labels?: string[];
   detail?: string;
   details?: string[];
+  group_selections?: Array<{
+    id?: string;
+    title?: string;
+    rule?: string;
+    option_ids: string[];
+    labels?: string[];
+    details?: string[];
+  }>;
   text?: string;
   source?: string;
 }
@@ -65,6 +87,7 @@ export interface UserChoiceHistoryItem {
   question: string;
   reason?: string;
   options: PendingChoiceOption[];
+  groups?: PendingChoiceGroup[];
   multi_select?: boolean;
   max_select?: number | null;
   screenshot_path?: string | null;

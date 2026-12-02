@@ -388,7 +388,10 @@ def _read_session_pending_choice(session_id: str | None) -> dict[str, Any] | Non
 @router.post("/api/tasks/choice")
 async def submit_task_choice(request: SubmitChoiceRequest):
     """Submit the user's answer to a pending ``ask_user_choice`` prompt."""
-    from artemis.agents.flash.user_choice import write_choice_answer
+    from artemis.agents.flash.user_choice import (
+        validate_choice_selection,
+        write_choice_answer,
+    )
 
     target_sid = _resolve_target_session_id(request.session_id)
     if not target_sid:
@@ -409,35 +412,22 @@ async def submit_task_choice(request: SubmitChoiceRequest):
         "type": request.type,
     }
     if request.type == "custom":
-        clean_text = (request.text or "").strip()
-        if not clean_text:
-            raise HTTPException(status_code=400, detail="Nội dung yêu cầu khác không được để trống.")
-        answer_payload["text"] = clean_text
+        answer_payload["text"] = request.text or ""
     elif request.type == "option":
-        opt_id = (request.option_id or "").strip()
-        valid_ids = {
-            str(o.get("id"))
-            for o in (pending.get("options") or [])
-            if isinstance(o, dict) and "kind" not in o
-        }
-        if not opt_id or opt_id not in valid_ids:
-            raise HTTPException(status_code=400, detail="option_id không hợp lệ.")
-        answer_payload["option_id"] = opt_id
+        answer_payload["option_id"] = request.option_id or ""
     elif request.type == "options":
-        if not pending.get("multi_select"):
-            raise HTTPException(status_code=400, detail="Câu hỏi này chỉ cho chọn một lựa chọn.")
-        valid_ids = {
-            str(o.get("id"))
-            for o in (pending.get("options") or [])
-            if isinstance(o, dict) and "kind" not in o
-        }
-        ids = list(dict.fromkeys(str(i).strip() for i in (request.option_ids or []) if str(i).strip()))
-        if not ids or any(i not in valid_ids for i in ids):
-            raise HTTPException(status_code=400, detail="option_ids không hợp lệ.")
-        max_sel = pending.get("max_select")
-        if isinstance(max_sel, int) and len(ids) > max_sel:
-            raise HTTPException(status_code=400, detail=f"Chỉ được chọn tối đa {max_sel} lựa chọn.")
-        answer_payload["option_ids"] = ids
+        answer_payload["option_ids"] = list(request.option_ids or [])
+
+    normalized, err_msg = validate_choice_selection(answer_payload, pending)
+    if normalized is None:
+        raise HTTPException(status_code=400, detail=err_msg or "Dữ liệu lựa chọn không hợp lệ.")
+
+    if request.type == "custom":
+        answer_payload["text"] = normalized["text"]
+    elif request.type == "option":
+        answer_payload["option_id"] = normalized["option_id"]
+    elif request.type == "options":
+        answer_payload["option_ids"] = normalized["option_ids"]
 
     write_choice_answer(trace_dir, answer_payload)
     return {

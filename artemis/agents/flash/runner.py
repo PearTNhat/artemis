@@ -77,10 +77,14 @@ from artemis.agents.flash.workflow_hook import FlashWorkflowHook, WORKFLOW_AUTOP
 from artemis.agents.flash.workflow_hook import resolve_mode as resolve_workflow_mode
 from artemis.agents.flash.user_choice import (
     ASK_USER_CHOICE_TOOL,
+    build_option_groups,
     choice_signature,
     comparable_items_notice,
+    extract_form_groups,
     find_comparable_items,
     find_selectable_group,
+    merge_form_options_across_screens,
+    normalize_choice_label,
     selectable_group_notice,
     user_answer_summary,
     read_user_choice_mode,
@@ -95,6 +99,7 @@ from artemis.agents.flash.user_rules import (
     CONFIRM_TAP_KIND,
     RULE_CHECK_ACTIONS,
     RULE_CHECK_PARAM,
+    parse_completion_checks,
     parse_rule_check,
     verify_completion_checks,
     CONFIRM_OPTION_LABEL,
@@ -410,7 +415,7 @@ class FlashRunner:
             self._default_ask_on_choice = bool(getattr(uc_cfg, "ask_on_choice", True))
             self._default_ask_when_stuck = bool(getattr(uc_cfg, "ask_when_stuck", True))
             self._user_choice_max_options = int(getattr(uc_cfg, "max_options", 8))
-            self._user_choice_max_form_options = int(getattr(uc_cfg, "max_form_options", 20))
+            self._user_choice_max_form_options = int(getattr(uc_cfg, "max_form_options", 60))
             self._stuck_after_no_progress_turns = int(
                 getattr(uc_cfg, "stuck_after_no_progress_turns", 2)
             )
@@ -437,7 +442,7 @@ class FlashRunner:
             self._default_ask_on_choice = True
             self._default_ask_when_stuck = True
             self._user_choice_max_options = 8
-            self._user_choice_max_form_options = 20
+            self._user_choice_max_form_options = 60
             self._stuck_after_no_progress_turns = 2
             self.user_rules_enabled = True
             self.confirm_user_rules = True
@@ -525,6 +530,10 @@ class FlashRunner:
         # the goal's choice is still open until a later question is answered.
         self._open_choice_kind: str | None = None
         self._open_choice_rejections: int = 0
+        self._forbidden_tap_blocked: bool = False
+        self._completion_mismatch_seen: bool = False
+        self._completion_verified: bool | None = None
+        self._completion_unverified_checks: list[str] = []
 
     @property
     def turn_limit(self) -> int | None:
@@ -1129,12 +1138,22 @@ class FlashRunner:
         native_text: str | None = None,
     ) -> dict:
         """Records the final step, acknowledges the tool call, and flushes."""
-        final_report = args
+        final_report = dict(args)
+        comp_verified = getattr(self, "_completion_verified", None)
+        unverified = list(getattr(self, "_completion_unverified_checks", None) or ())
+        if comp_verified is not None:
+            final_report["verified"] = bool(comp_verified)
+            if unverified:
+                final_report["unverified_checks"] = unverified
         if self.ctx.data_engine:
             try:
                 if self.ctx.data_engine.current_step_id is None:
                     self.ctx.data_engine.allocate_step_id()
                 extra_metadata: dict = {"token_usage": step_token_usage}
+                if comp_verified is not None:
+                    extra_metadata["verified"] = bool(comp_verified)
+                    if unverified:
+                        extra_metadata["unverified_checks"] = unverified
                 timing = self._consume_turn_timing()
                 if timing:
                     extra_metadata["timing"] = timing
@@ -1317,6 +1336,16 @@ class FlashRunner:
         if norm_start and norm_end:
             action_dict["normalized_start_coordinates"] = norm_start
             action_dict["normalized_end_coordinates"] = norm_end
+        resolved_seq = metadata.get("target_sequence")
+        if name == "click_sequence" and isinstance(resolved_seq, list) and resolved_seq:
+            norm_seq = [
+                [int(p[0]), int(p[1])]
+                for p in resolved_seq
+                if isinstance(p, (list, tuple)) and len(p) >= 2
+            ]
+            if norm_seq:
+                action_dict["coordinates"] = norm_seq
+                action_dict["normalized_sequence"] = norm_seq
         action_dict.update(metadata.get("target_semantics") or {})
         return action_dict
 
@@ -1549,6 +1578,10 @@ class FlashRunner:
                 meta = getattr(exec_result, "metadata", None) or {}
                 if _action_had_no_effect(summary_text, meta):
                     turn.had_no_effect = True
+                if meta.get("commitment_blocked") or (
+                    "commitment_blocked" not in meta and "commitment block:" in summary_text.lower()
+                ):
+                    self._forbidden_tap_blocked = True
                 if "ineffective_tap" in meta:
                     if meta.get("ineffective_tap"):
                         turn.had_ineffective_tap = True
@@ -2846,6 +2879,19 @@ class FlashRunner:
 
         return get_traces_dir() / "flash_user_choice"
 
+    @staticmethod
+    def _elements_share_row(el_a: dict, el_b: dict) -> bool:
+        """True when two elements overlap vertically enough to belong to the same UI row."""
+        b1 = el_a.get("bounds")
+        b2 = el_b.get("bounds")
+        if not (isinstance(b1, (list, tuple)) and len(b1) == 4 and isinstance(b2, (list, tuple)) and len(b2) == 4):
+            return False
+        h1, h2 = b1[3] - b1[1], b2[3] - b2[1]
+        if h1 <= 0 or h2 <= 0:
+            return False
+        overlap = min(b1[3], b2[3]) - max(b1[1], b2[1])
+        return overlap > 0 and overlap >= 0.4 * min(h1, h2)
+
     def _mis_aimed_tap(
         self,
         name: str,
@@ -2903,15 +2949,17 @@ class FlashRunner:
             _fold(" ".join(str(target_el.get(k) or "").split()))
             for k in ("text", "content_desc", "hint", "nearby_label", "resource_id")
         ]
+        aimed_nospace = re.sub(r"\s+", "", aimed)
         name_words = set()
         for nm in names:
             if len(nm) >= 2 and nm in aimed:
                 return None
+            nm_nospace = re.sub(r"\s+", "", nm)
+            if len(nm_nospace) >= 4 and (nm_nospace in aimed_nospace or aimed_nospace in nm_nospace):
+                return None
             name_words |= set(re.findall(r"[^\W_]{3,}", nm))
         if name_words & set(re.findall(r"[^\W_]{3,}", aimed)):
             return None
-        if len(own) < 2:
-            return self._unseen_target_tap(desc, target, target_el, listed, state, aimed, own, _label)
         best: tuple[int, dict] | None = None
         for el in listed:
             if not isinstance(el, dict) or el is target_el or el.get("is_keyboard"):
@@ -2923,7 +2971,11 @@ class FlashRunner:
                 if best is None or len(lab) > best[0]:
                     best = (len(lab), el)
         if best is None:
-            return self._unseen_target_tap(desc, target, target_el, listed, state, aimed, own, _label)
+            return self._unseen_target_tap(
+                desc, target, target_el, listed, state, aimed, own, _label, action_name=name
+            )
+        if not own and self._elements_share_row(target_el, best[1]):
+            return None  # adjacent label on the same row names this unlabeled radio/checkbox
         refused = getattr(self, "_mis_aim_refused", None)
         if not isinstance(refused, set):
             refused = self._mis_aim_refused = set()
@@ -2932,9 +2984,10 @@ class FlashRunner:
             return None  # said twice: the model insists, never trap it
         refused.add(key)
         other = best[1]
+        what = f"'{_label(target_el)}'" if own else "an unlabeled control"
         return (
             f"Tap not sent: you described the target as '{desc}', but [{target}] is "
-            f"'{_label(target_el)}'. '{_label(other)}' is [{other.get('index')}]. "
+            f"{what}. '{_label(other)}' is [{other.get('index')}]. "
             "Send the index of the element you mean."
         )
 
@@ -2948,6 +3001,7 @@ class FlashRunner:
         aimed: str,
         own: str,
         label_fn: Any,
+        action_name: str = "",
     ) -> str | None:
         """L-084: the description names something this screen does not show.
 
@@ -2971,6 +3025,19 @@ class FlashRunner:
         screen_text = " ".join(
             _fold(label_fn(el)) for el in listed if isinstance(el, dict) and not el.get("is_keyboard")
         )
+        # While the keyboard is open, input_text targets the active field: skip
+        # unseen-word checks when the target is already focused or when the UI tree
+        # exposed no editable form fields (e.g. a search box read only via OCR), so
+        # multi-field forms with XML input nodes ("Phone" vs "Company") stay protected.
+        if action_name == "input_text" and keyboard_open:
+            has_xml_input = any(
+                isinstance(el, dict)
+                and not el.get("is_keyboard")
+                and (bool(el.get("editable")) or "edittext" in str(el.get("class") or "").lower())
+                for el in listed
+            )
+            if bool(target_el.get("focused")) or not has_xml_input:
+                return None
         unseen = sorted(w for w in words if w not in screen_text)
         if not unseen:
             return None
@@ -3032,6 +3099,7 @@ class FlashRunner:
         if verdict == "yes" and known is not True:
             self._rule_tap_refusals[key] = self._rule_tap_refusals.get(key, 0) + 1
             if self._rule_tap_refusals[key] == 1 or known is False:
+                self._forbidden_tap_blocked = True
                 return (
                     f"Tap not sent: you declared that this tap ('{effect}') breaks the USER RULES. "
                     "Do not tap it. If the task cannot go further without it, stop here with "
@@ -3042,8 +3110,10 @@ class FlashRunner:
         if known is True:
             return None
         if known is False:
+            self._forbidden_tap_blocked = True
             return f"Tap not sent: the user already refused '{effect}'. Do not tap it; continue another way or report."
         if not getattr(self, "user_choice_enabled", False):
+            self._forbidden_tap_blocked = True
             return (
                 f"Tap not sent: you are unsure whether '{effect}' breaks the USER RULES and the "
                 "user cannot be asked. Do not tap it; report what is left for the user."
@@ -3078,6 +3148,7 @@ class FlashRunner:
             self._note_user_instruction(text, ledger_.elapsed_label() if ledger_ is not None else "")
             return f'Tap not sent. The user answered: "{text}". Do what the user said.'
         self._rule_tap_answers[key] = False
+        self._forbidden_tap_blocked = True
         return (
             f"Tap not sent: the user refused '{effect}'. Do not tap it; continue another way "
             "or stop with report_task_status."
@@ -3124,6 +3195,8 @@ class FlashRunner:
         Returns an error string to reject completion on first mismatch / ungrounded
         claims; when the model persists with a mismatch on a follow-up report,
         rewrites ``args`` in-place to ``status='failed'`` and returns None.
+        When repeated ``ungrounded`` reports occur without any ``match='no'`` or
+        blocked forbidden tap, allows completion marked ``verified=False``.
         """
         if not self._completion_checks_armed():
             return None
@@ -3133,8 +3206,12 @@ class FlashRunner:
             return None
         ctx = getattr(self, "ctx", None)
         raw_obs = getattr(ctx, "last_raw_observation", None) if ctx is not None else None
+        checks_raw = args.get("checks")
+        parsed_any = parse_completion_checks(checks_raw)
+        if parsed_any and any(c["match"] == "no" for c in parsed_any):
+            self._completion_mismatch_seen = True
         verdict = verify_completion_checks(
-            args.get("checks"),
+            checks_raw,
             must_do,
             xml_list=xml_list,
             state=state,
@@ -3143,9 +3220,12 @@ class FlashRunner:
             executor=getattr(self, "executor", None),
         )
         if verdict is None:
+            self._completion_verified = True
+            self._completion_unverified_checks = []
             return None
         kind, detail = verdict
         if kind == "mismatch":
+            self._completion_mismatch_seen = True
             attempts = int(getattr(self, "_completion_mismatch_attempts", 0) or 0) + 1
             self._completion_mismatch_attempts = attempts
             if attempts == 1:
@@ -3153,6 +3233,7 @@ class FlashRunner:
                     f"Completion not accepted yet (L-088): {detail}. Fix the mismatched value "
                     "or unit on the device before reporting completed."
                 )
+            self._completion_verified = False
             args["status"] = "failed"
             orig_exp = str(args.get("explanation") or "").strip()
             fail_line = f"Completion failed verification ({detail})."
@@ -3161,6 +3242,29 @@ class FlashRunner:
         refusals = int(getattr(self, "_completion_check_refusals", 0) or 0) + 1
         self._completion_check_refusals = refusals
         if refusals >= 3:
+            parsed = parsed_any
+            has_mismatch = bool(
+                (parsed and any(c["match"] == "no" for c in parsed))
+                or getattr(self, "_completion_mismatch_seen", False)
+            )
+            forbidden_blocked = bool(getattr(self, "_forbidden_tap_blocked", False))
+            if kind == "ungrounded" and not has_mismatch and not forbidden_blocked:
+                unverified = [
+                    str(c.get("on_screen") or "").strip()
+                    for c in (parsed or ())
+                    if str(c.get("on_screen") or "").strip()
+                    and str(c.get("on_screen") or "").strip().casefold() != "not_on_screen"
+                ]
+                self._completion_verified = False
+                self._completion_unverified_checks = unverified
+                unverified_label = ", ".join(unverified) if unverified else detail
+                orig_exp = str(args.get("explanation") or "").strip()
+                note_line = f"Chưa xác minh được: {unverified_label}"
+                args["explanation"] = (
+                    f"{orig_exp}\n\n{note_line}".strip() if orig_exp else note_line
+                )
+                return None
+            self._completion_verified = False
             args["status"] = "failed"
             orig_exp = str(args.get("explanation") or "").strip()
             fail_line = f"Completion check failed after repeated unverified reports ({detail})."
@@ -3351,7 +3455,43 @@ class FlashRunner:
         answer: dict[str, Any],
     ) -> tuple[str, str, str]:
         """Return ``(tool_msg_text, injected_instruction_summary, short_summary)``."""
+        visual_tick_note = (
+            " Inspect the screenshot visually to verify whether any option already has a "
+            "checkmark or filled dot before tapping it (many custom controls report checked=false "
+            "in XML even when selected), so you never untick an option that is already selected."
+        )
         ans_type = answer.get("type")
+        group_selections = answer.get("group_selections")
+        if (
+            kind == "form_options"
+            and isinstance(group_selections, list)
+            and ans_type in ("option", "options")
+            and any(isinstance(g, dict) for g in group_selections)
+        ):
+            per_group_parts: list[str] = []
+            for g in group_selections:
+                if not isinstance(g, dict):
+                    continue
+                title = str(g.get("title") or g.get("id") or "Group").strip()
+                g_labels = [str(x) for x in (g.get("labels") or []) if str(x).strip()]
+                if g_labels:
+                    per_group_parts.append(
+                        f"{title} -> {', '.join(repr(lbl) for lbl in g_labels)}"
+                    )
+                else:
+                    per_group_parts.append(f"{title} -> (none chosen: leave unselected)")
+            summary_line = "; ".join(per_group_parts)
+            tool_msg = (
+                f"User selections by group: {summary_line}. Apply each group's exact choice on "
+                "the current screen (indices from before the question are stale: match each option "
+                "under its group header and scroll inside the form if needed). For groups marked "
+                "'none chosen', leave them untouched unless required."
+                + visual_tick_note
+            )
+            short = user_answer_summary(answer)
+            injected = f'Asked user ({kind}): "{question}" -> {short}'
+            return tool_msg, injected, short
+
         if ans_type == "option":
             opt_id = str(answer.get("option_id") or "")
             label = str(answer.get("label") or "")
@@ -3374,6 +3514,7 @@ class FlashRunner:
                     "option on the current screen (indices from before the question are stale: "
                     "re-locate it by its label, scroll inside the form if needed), then check that "
                     "it now shows as selected/checked and that no other option of a radio group is."
+                    + visual_tick_note
                 )
             else:
                 tool_msg = f"User chose: '{label}'. Do that next on the current screen."
@@ -3396,6 +3537,7 @@ class FlashRunner:
                 "before the question are stale: re-locate each option by its label and scroll inside "
                 "the form if needed. Tick them one per action or in one burst using target_text, then "
                 "verify the checked states on the next observation."
+                + visual_tick_note
             )
             injected = (
                 f'Asked user ({kind}): "{question}" -> User picked options {", ".join(ids)}: {chosen}'
@@ -3525,6 +3667,190 @@ class FlashRunner:
             logger.warning(f"Error recording ask_user_choice step in FlashRunner: {exc}")
             return None
 
+    async def _collect_form_groups_across_scrolls(
+        self,
+        state: State,
+        norm_args: dict[str, Any],
+        tc_id: str,
+        *,
+        max_swipes: int = 4,
+    ) -> None:
+        """Swipe down a scrollable option sheet up to ``max_swipes`` times to collect all groups.
+
+        Runs at zero extra LLM cost before showing the choice card; merges newly
+        revealed below-the-fold groups and options into ``norm_args`` and leaves
+        ``state.indexed_elements`` pointing at the live post-scroll screen.
+        """
+        self._form_probe_note = None
+        if norm_args.get("kind") != "form_options":
+            return
+        if getattr(state, "screen_scrollable", None) is not True:
+            return
+        executor = getattr(self, "executor", None)
+        if executor is None or not hasattr(executor, "execute"):
+            return
+
+        device = getattr(self.ctx, "device", None)
+        dev_w = getattr(device, "device_width", None)
+        dev_h = getattr(device, "device_height", None)
+
+        accum: list[dict[str, Any]] = []
+        seen_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+
+        def _merge_batch(batch: list[dict[str, Any]]) -> int:
+            added = 0
+            for pos, g in enumerate(batch):
+                title = str(g.get("title") or "").strip()
+                rule = str(g.get("rule") or "").strip()
+                nt = normalize_choice_label(title)
+                nr = normalize_choice_label(rule)
+                key = (nt, nr)
+                target = seen_by_key.get(key) if (nt or nr) else None
+                if target is None and pos == 0 and not nt and not nr and accum:
+                    # The topmost headerless rows after a swipe continue the group
+                    # whose header scrolled off: the last group collected so far.
+                    target = accum[-1]
+                if target is None and not nt and not nr and accum:
+                    cand_labels = {normalize_choice_label(o.get("label", "")) for o in (g.get("options") or [])}
+                    for prev_g in accum:
+                        prev_labels = {normalize_choice_label(o.get("label", "")) for o in (prev_g.get("options") or [])}
+                        if cand_labels & prev_labels:
+                            target = prev_g
+                            break
+                if target is None:
+                    new_entry = {
+                        "title": title,
+                        "rule": rule,
+                        "multi_select": g.get("multi_select"),
+                        "max_select": g.get("max_select"),
+                        "options": [dict(o) for o in (g.get("options") or []) if o.get("label")],
+                    }
+                    accum.append(new_entry)
+                    if nt or nr:
+                        seen_by_key[key] = new_entry
+                    added += len(new_entry["options"])
+                else:
+                    existing_labels = {
+                        normalize_choice_label(o.get("label", "")) for o in target["options"]
+                    }
+                    for o in g.get("options") or []:
+                        lbl = str(o.get("label") or "").strip()
+                        nl = normalize_choice_label(lbl)
+                        if lbl and nl not in existing_labels:
+                            existing_labels.add(nl)
+                            target["options"].append(dict(o))
+                            added += 1
+                    if not target.get("rule") and rule:
+                        target["rule"] = rule
+                    if target.get("multi_select") is None and isinstance(g.get("multi_select"), bool):
+                        target["multi_select"] = g["multi_select"]
+                    if target.get("max_select") is None and isinstance(g.get("max_select"), int):
+                        target["max_select"] = g["max_select"]
+            return added
+
+        _merge_batch(
+            extract_form_groups(
+                getattr(state, "indexed_elements", None), width=dev_w, height=dev_h
+            )
+        )
+
+        def _sig(els: Any) -> tuple[tuple[str, tuple[int, ...] | None], ...]:
+            if not isinstance(els, list):
+                return ()
+            return tuple(
+                (str(e.get("text") or ""), tuple(e.get("bounds") or ()))
+                for e in els
+                if isinstance(e, dict)
+            )
+
+        prev_sig = _sig(getattr(state, "indexed_elements", None))
+        stale_swipes = 0
+        scrolled = 0
+        for step_idx in range(1, max_swipes + 1):
+            try:
+                res = await executor.execute(
+                    "swipe", {"direction": "down"}, f"{tc_id}_form_probe_{step_idx}", state
+                )
+            except DeviceOfflineError:
+                raise
+            except Exception as exc:
+                logger.debug(f"Form probe swipe {step_idx} skipped: {exc}")
+                break
+            self._raise_if_device_offline(exec_result=res)
+            summary = str(getattr(res, "text_summary", "") or "")
+            if getattr(res, "status", "") != "success" or "no visible change" in summary:
+                break
+            curr_els = getattr(state, "indexed_elements", None)
+            curr_sig = _sig(curr_els)
+            if curr_sig == prev_sig:
+                break
+            prev_sig = curr_sig
+            scrolled += 1
+            # Read the revealed screen before stopping at the bottom edge: the last
+            # swipe is the one that shows the final group.
+            added = _merge_batch(extract_form_groups(curr_els, width=dev_w, height=dev_h))
+            if "BOTTOM edge" in summary:
+                break
+            if added == 0:
+                stale_swipes += 1
+                if stale_swipes >= 2:
+                    break
+            else:
+                stale_swipes = 0
+
+        if scrolled:
+            await self._scroll_form_probe_back(state, scrolled, str(tc_id))
+
+        if not accum:
+            return
+        max_form = getattr(self, "_user_choice_max_form_options", 60)
+        merged_opts = merge_form_options_across_screens(
+            norm_args["options"], accum, max_options=max_form
+        )
+        groups = build_option_groups(merged_opts)
+        norm_args["options"] = merged_opts
+        if groups:
+            norm_args["groups"] = groups
+            norm_args["multi_select"] = bool(
+                norm_args.get("multi_select") or len(groups) > 1 or any(g.get("multi_select") for g in groups)
+            )
+            if len(groups) == 1 and groups[0].get("max_select"):
+                norm_args["max_select"] = groups[0]["max_select"]
+            elif len(groups) > 1:
+                norm_args.pop("max_select", None)
+
+    async def _scroll_form_probe_back(self, state: State, scrolled: int, tc_id: str) -> None:
+        """Swipes back up as many times as the form probe swiped down (L-092).
+
+        Not pixel-exact (fling momentum differs), only back near the top of the
+        form so the model applies the first groups without hunting for them; the
+        answer tells the model the system scrolled.
+        """
+        executor = getattr(self, "executor", None)
+        back = 0
+        for step_idx in range(1, scrolled + 1):
+            try:
+                res = await executor.execute(
+                    "swipe", {"direction": "up"}, f"{tc_id}_form_probe_back_{step_idx}", state
+                )
+            except DeviceOfflineError:
+                raise
+            except Exception as exc:
+                logger.debug(f"Form probe swipe-back {step_idx} skipped: {exc}")
+                break
+            self._raise_if_device_offline(exec_result=res)
+            summary = str(getattr(res, "text_summary", "") or "")
+            if getattr(res, "status", "") != "success":
+                break
+            back += 1
+            if "TOP edge" in summary or "no visible change" in summary:
+                break
+        self._form_probe_note = (
+            f" Before asking, the system scrolled this form down {scrolled} time(s) to collect "
+            f"every option group and scrolled back up {back} time(s); the screen may not sit "
+            "exactly where it was, so locate each group by its header on the current screen."
+        )
+
     async def _handle_ask_user_choice(
         self,
         *,
@@ -3597,7 +3923,7 @@ class FlashRunner:
         ok, val_err, norm_args = validate_ask_user_choice_args(
             args,
             max_options=getattr(self, "_user_choice_max_options", 8),
-            max_form_options=getattr(self, "_user_choice_max_form_options", 20),
+            max_form_options=getattr(self, "_user_choice_max_form_options", 60),
         )
         if not ok:
             messages.append(ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=val_err, status="error"))
@@ -3645,6 +3971,7 @@ class FlashRunner:
             raise
         except Exception as shot_err:
             logger.debug(f"Fresh screenshot for the choice card failed: {shot_err}")
+        await self._collect_form_groups_across_scrolls(state, norm_args, str(tc_id))
         answer, waited_s = await wait_for_user_choice(
             trace_dir=trace_dir,
             session_id=str(session_id) if session_id else None,
@@ -3657,6 +3984,7 @@ class FlashRunner:
             poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
             multi_select=bool(norm_args.get("multi_select", False)),
             max_select=norm_args.get("max_select"),
+            groups=norm_args.get("groups"),
         )
 
         timing = getattr(self, "_turn_timing", None)
@@ -3680,6 +4008,10 @@ class FlashRunner:
             options=norm_args["options"],
             answer=answer,
         )
+        probe_note = getattr(self, "_form_probe_note", None)
+        if probe_note:
+            tool_msg = f"{tool_msg}{probe_note}"
+            self._form_probe_note = None
         self._last_answered_choice_summary = short_summary
         self._declined_choice = None
         if answer.get("type") == "custom":
@@ -3889,18 +4221,31 @@ class FlashRunner:
             return
         elements = getattr(state, "indexed_elements", None)
         device = getattr(self.ctx, "device", None)
+        dev_w = getattr(device, "device_width", None)
+        dev_h = getattr(device, "device_height", None)
+        form_groups = extract_form_groups(elements, width=dev_w, height=dev_h)
         multi, group_labels = find_selectable_group(
             elements,
-            width=getattr(device, "device_width", None),
-            height=getattr(device, "device_height", None),
+            width=dev_w,
+            height=dev_h,
         )
+        if not group_labels and form_groups:
+            group_labels = [
+                str(o.get("label") or "")
+                for g in form_groups
+                for o in (g.get("options") or [])
+                if o.get("label")
+            ]
+            multi = len(form_groups) > 1 or any(g.get("multi_select") for g in form_groups)
         if group_labels:
             key = frozenset(lbl.replace(" (selected)", "") for lbl in group_labels)
             seen_groups = getattr(self, "_comparable_groups_hinted", set())
             if not any(len(key & seen) >= 2 for seen in seen_groups):
                 seen_groups.add(key)
                 self._comparable_groups_hinted = seen_groups
-                pending_notices.append(selectable_group_notice(multi, group_labels))
+                pending_notices.append(
+                    selectable_group_notice(multi, group_labels, groups=form_groups)
+                )
             return
         device = getattr(self.ctx, "device", None)
         texts = find_comparable_items(

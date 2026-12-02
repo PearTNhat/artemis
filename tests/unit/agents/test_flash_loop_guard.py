@@ -97,3 +97,49 @@ def test_click_sequences_with_different_points_differ():
     for i in range(6):
         g.note("click_sequence", {"sequence": [[100 * i, 100], [100, 100 * i]]}, scr)
     assert g.stop_reason is None
+
+
+def test_oscillating_between_two_screens_warns_early_and_stops():
+    """Trace cff3f998 pattern: Menu [31] <-> Basket [18] warns at 2 cycles and stops at 3."""
+    g = LoopGuard()
+    menu = _screen("Menu", "Add to Basket")
+    basket = _screen("Basket", "Total 59.000", "Review address")
+    # Cycle 1
+    g.note("click", {"target": 31}, menu, [375, 930])
+    g.note("click", {"target": 18}, basket, [90, 90])
+    assert g.pop_notice() is None and g.stop_reason is None
+    # Cycle 2 -> warns on step 4 about oscillating between two screens
+    g.note("click", {"target": 31}, menu, [375, 930])
+    g.note("click", {"target": 18}, basket, [90, 90])
+    notice = g.pop_notice()
+    assert notice and "back and forth between two screens" in notice
+    assert g.stop_reason is None
+    # Cycle 3 -> stops
+    g.note("click", {"target": 31}, menu, [375, 930])
+    g.note("click", {"target": 18}, basket, [90, 90])
+    assert g.stop_reason and "oscillating" in g.stop_reason
+
+
+def test_oscillating_cff3f998_ticking_clock_screen(monkeypatch):
+    """Exact cff3f998 screen hashes: static menu + basket with ticking 08:08->07:50->07:30."""
+    import artemis.agents.flash.loop_guard as lg
+
+    menu_k = "abc50d445ff3c873"
+    basket_keys = ["16fdd592a1ab68d7", "da2ed60397c01623", "6079b2e7ccbe3f4a"]
+    monkeypatch.setattr(lg, "screen_content_key", lambda raw: raw["key"] if raw else None)
+
+    g = LoopGuard()
+    # Step 12-13: Cycle 1
+    g.note("click", {"target": 31}, {"key": menu_k}, [375, 930])
+    g.note("click", {"target": 18}, {"key": basket_keys[0]}, [90, 90])
+    assert g.pop_notice() is None and g.stop_reason is None
+    # Step 14-15: Cycle 2 (basket hash changed due to 07:50 countdown, menu stayed abc50d445ff3c873) -> warn
+    g.note("click", {"target": 31}, {"key": menu_k}, [375, 930])
+    g.note("click", {"target": 18}, {"key": basket_keys[1]}, [90, 90])
+    notice = g.pop_notice()
+    assert notice and "back and forth between two screens" in notice
+    assert g.stop_reason is None
+    # Step 16-17: Cycle 3 (basket 07:30) -> stop
+    g.note("click", {"target": 31}, {"key": menu_k}, [375, 930])
+    g.note("click", {"target": 18}, {"key": basket_keys[2]}, [90, 90])
+    assert g.stop_reason and "oscillating" in g.stop_reason

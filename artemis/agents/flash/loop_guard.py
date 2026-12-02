@@ -77,8 +77,14 @@ class LoopGuard:
         self.stop_at = stop_at
         self.counts: dict[str, int] = {}
         self.prev = ""
+        self._history: list[tuple[str, str]] = []
+        self._cycle_counts: dict[tuple[str, str, str, str], int] = {}
         self.notice: str | None = None
         self.stop_reason: str | None = None
+
+    @staticmethod
+    def _act_desc(act: str) -> str:
+        return act.replace("|", " ", 1).strip()
 
     def note(self, name: str, args: dict[str, Any], pre_raw: dict[str, Any] | None, resolved_point: Any = None) -> None:
         """Counts one executed model action taken on the screen ``pre_raw``."""
@@ -88,27 +94,77 @@ class LoopGuard:
         if screen is None:
             return
         act = action_key(name, args, resolved_point)
+        # 2-screen A <-> B oscillation check: allow one screen to have a ticking clock/price
+        # by requiring a0 != a1, a2 == a0, a3 == a1, and at least one recurring screen.
+        self._history.append((screen, act))
+        if len(self._history) >= 4:
+            (s0, a0), (s1, a1), (s2, a2), (s3, a3) = self._history[-4:]
+            if a0 != a1 and a2 == a0 and a3 == a1 and (s2 == s0 or s3 == s1):
+                anchors = []
+                if s2 == s0:
+                    anchors.append((s0, a0, "*", a1))
+                if s3 == s1:
+                    anchors.append(("*", a0, s1, a1))
+                cyc_n = max(self._cycle_counts.get(k, 1) + 1 for k in anchors)
+                for k in anchors:
+                    self._cycle_counts[k] = cyc_n
+                d0, d1 = self._act_desc(a0), self._act_desc(a1)
+                if cyc_n >= self.stop_at:
+                    self.stop_reason = (
+                        f"Loop detected: oscillating back and forth between two screens ({d0} <-> {d1})"
+                        f" {cyc_n} times without progress; the run was stopped instead of looping forever."
+                    )
+                    return
+                if cyc_n >= self.warn_at:
+                    self.notice = (
+                        f"[Loop warning] You are going back and forth between two screens ({d0} <-> {d1})"
+                        " without making progress. Stop repeating this cycle and try a different element,"
+                        " coordinates, or strategy. One more cycle stops the run."
+                    )
+                    self.prev = act
+                    return
+
         # The step before is part of the key: a real loop repeats the whole
         # path (same step after the same step); fixing a form and tapping its
         # confirm button again comes after a different step.
         key = f"{screen}|{act}|after:{self.prev}"
+        prev_act = self.prev
         self.prev = act  # the previous step's action only: its screen may hold a ticking clock
         n = self.counts.get(key, 0) + 1
         self.counts[key] = n
         what = f"{name} {action_key(name, args, resolved_point).split('|', 1)[1]}".strip()
+        oscillating = (
+            len(self._history) >= 3
+            and self._history[-3][1] == act
+            and prev_act != act
+            and prev_act != ""
+        )
         if n >= self.stop_at:
-            self.stop_reason = (
-                f"Loop detected: the same action ({what}) was taken {n} times on the same screen content"
-                " without getting anywhere; the run was stopped instead of looping forever."
-            )
+            if oscillating:
+                self.stop_reason = (
+                    f"Loop detected: oscillating back and forth ({what} <-> {self._act_desc(prev_act)})"
+                    f" {n} times without progress; the run was stopped instead of looping forever."
+                )
+            else:
+                self.stop_reason = (
+                    f"Loop detected: the same action ({what}) was taken {n} times on the same screen content"
+                    " without getting anywhere; the run was stopped instead of looping forever."
+                )
         elif n >= self.warn_at:
-            self.notice = (
-                f"[Loop warning] You already did exactly this ({what}) on this same screen earlier in"
-                " this run. Repeating it will not change the outcome: if the task is already done (an"
-                " item you added may be further down a scrolling list), verify and call"
-                " report_task_status; otherwise try something different. One more identical"
-                " repetition stops the run."
-            )
+            if oscillating:
+                self.notice = (
+                    f"[Loop warning] You are going back and forth between two screens"
+                    f" ({what} <-> {self._act_desc(prev_act)}) without making progress."
+                    " Try a different element or coordinate. One more cycle stops the run."
+                )
+            else:
+                self.notice = (
+                    f"[Loop warning] You already did exactly this ({what}) on this same screen earlier in"
+                    " this run. Repeating it will not change the outcome: if the task is already done (an"
+                    " item you added may be further down a scrolling list), verify and call"
+                    " report_task_status; otherwise try something different. One more identical"
+                    " repetition stops the run."
+                )
 
     def pop_notice(self) -> str | None:
         n, self.notice = self.notice, None

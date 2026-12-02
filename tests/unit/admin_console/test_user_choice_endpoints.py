@@ -214,6 +214,52 @@ def test_stop_cleans_up_user_choice_files(tmp_path, monkeypatch):
     assert not (trace_dir / CHOICE_ANSWER_FILENAME).exists()
 
 
+@pytest.mark.asyncio
+async def test_grouped_form_choice_endpoint_validation_and_empty_group_skip(tmp_path, monkeypatch):
+    monkeypatch.setattr(trace_store, "TRACES_DIR", str(tmp_path))
+    monkeypatch.setattr(TaskQueueService, "ensure_worker_running", classmethod(lambda cls: None))
+
+    sid = "sess-grouped-api"
+    trace_dir = tmp_path / sid
+    trace_dir.mkdir(parents=True)
+    pending = build_pending_choice_payload(
+        choice_id="c_grp_api",
+        session_id=sid,
+        kind="form_options",
+        question="Chọn đá và topping",
+        options=[
+            {"id": "1", "label": "Đá vừa", "group": "Mức Đá", "group_rule": "Pick 1"},
+            {"id": "2", "label": "Đá ít", "group": "Mức Đá", "group_rule": "Pick 1"},
+            {"id": "3", "label": "Bánh flan", "detail": "+8.000", "group": "Topping", "group_rule": "Optional, max 2"},
+            {"id": "4", "label": "Trân châu", "detail": "+7.000", "group": "Topping", "group_rule": "Optional, max 2"},
+            {"id": "5", "label": "Thạch dừa", "detail": "+5.000", "group": "Topping", "group_rule": "Optional, max 2"},
+        ],
+    )
+    _atomic_write_json(trace_dir / PENDING_CHOICE_FILENAME, pending)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://localhost") as ac:
+        res_bad_radio = await ac.post(
+            "/api/tasks/choice",
+            json={"session_id": sid, "choice_id": "c_grp_api", "type": "options", "option_ids": ["1", "2"]},
+        )
+        assert res_bad_radio.status_code == 400
+
+        res_bad_cap = await ac.post(
+            "/api/tasks/choice",
+            json={"session_id": sid, "choice_id": "c_grp_api", "type": "options", "option_ids": ["3", "4", "5"]},
+        )
+        assert res_bad_cap.status_code == 400
+
+        res_ok = await ac.post(
+            "/api/tasks/choice",
+            json={"session_id": sid, "choice_id": "c_grp_api", "type": "options", "option_ids": ["1", "3"]},
+        )
+        assert res_ok.status_code == 200
+        saved = json.loads((trace_dir / CHOICE_ANSWER_FILENAME).read_text(encoding="utf-8"))
+        assert saved == {"choice_id": "c_grp_api", "type": "options", "option_ids": ["1", "3"]}
+
+
 async def _async_none():
     return None
 

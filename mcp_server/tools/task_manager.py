@@ -14,6 +14,7 @@
 
 """MCP Tool: mobile_manage_task."""
 
+import contextlib
 import json
 import logging
 import os
@@ -371,7 +372,39 @@ def mobile_manage_task(
         if current_status == "failed":
             response["error"] = status_data.get("error")
         elif current_status == "completed":
-            response["result"] = status_data.get("result")
+            result_val = status_data.get("result")
+            response["result"] = result_val
+            verified_val = None
+            unverified_val = None
+            if isinstance(result_val, dict):
+                if "verified" in result_val and isinstance(result_val.get("verified"), bool):
+                    verified_val = result_val["verified"]
+                if result_val.get("unverified_checks"):
+                    unverified_val = result_val["unverified_checks"]
+            if verified_val is None and os.path.exists(db_path):
+                try:
+                    with contextlib.closing(sqlite3.connect(db_path)) as conn_ver:
+                        conn_ver.row_factory = sqlite3.Row
+                        cur_ver = conn_ver.cursor()
+                        cur_ver.execute(
+                            "SELECT extra_metadata FROM steps WHERE session_id = ? "
+                            "ORDER BY step_number DESC LIMIT 1",
+                            (trace_id,),
+                        )
+                        row_ver = cur_ver.fetchone()
+                        if row_ver and row_ver["extra_metadata"]:
+                            meta_obj = json.loads(row_ver["extra_metadata"])
+                            if isinstance(meta_obj, dict):
+                                if isinstance(meta_obj.get("verified"), bool):
+                                    verified_val = meta_obj["verified"]
+                                if meta_obj.get("unverified_checks") and not unverified_val:
+                                    unverified_val = meta_obj["unverified_checks"]
+                except (sqlite3.Error, ValueError, TypeError):
+                    pass
+            if verified_val is not None:
+                response["verified"] = verified_val
+            if unverified_val:
+                response["unverified_checks"] = unverified_val
 
         # Machine-readable test summary (written by exit settlement): callers
         # get assertion results without parsing report prose.
@@ -610,8 +643,10 @@ def mobile_manage_task(
 
     elif action == "answer_choice":
         from artemis.agents.flash.user_choice import (
+            parse_choice_input,
             read_pending_choice,
             update_status_user_choice,
+            validate_choice_selection,
             write_choice_answer,
         )
 
@@ -635,30 +670,22 @@ def mobile_manage_task(
                 "status": "awaiting_user",
                 "message": (
                     "Missing required argument 'instruction' for action 'answer_choice'. "
-                    "Pass an option number (e.g. '1'), 'auto', 'manual', or custom text."
+                    "Pass an option number (e.g. '1' or '1, 5, 7'), 'auto', 'manual', or custom text."
                 ),
             }
         choice_id = str(pending.get("choice_id") or "")
-        lowered = raw_inst.lower()
-        valid_option_ids = {
-            str(o.get("id"))
-            for o in (pending.get("options") or [])
-            if isinstance(o, dict) and "kind" not in o
+        ans_payload = parse_choice_input(raw_inst, pending) or {
+            "choice_id": choice_id,
+            "type": "custom",
+            "text": raw_inst,
         }
-        if lowered == "auto":
-            ans_payload = {"choice_id": choice_id, "type": "auto"}
-        elif lowered == "manual":
-            ans_payload = {"choice_id": choice_id, "type": "manual"}
-        elif raw_inst in valid_option_ids:
-            ans_payload = {"choice_id": choice_id, "type": "option", "option_id": raw_inst}
-        else:
-            # Several numbers ("1,3") for a checkbox group; anything else is custom text.
-            from artemis.agents.flash.user_choice import parse_choice_input
-
-            ans_payload = parse_choice_input(raw_inst, pending) or {
+        normalized, err_msg = validate_choice_selection(ans_payload, pending)
+        if normalized is None:
+            return {
+                "trace_id": trace_id,
+                "status": "awaiting_user",
                 "choice_id": choice_id,
-                "type": "custom",
-                "text": raw_inst,
+                "message": err_msg or "Invalid selection for the pending user choice.",
             }
 
         ans_payload["source"] = "mcp"

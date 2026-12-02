@@ -220,3 +220,23 @@ def test_merge_labels_unlabeled_controls_and_adds_missing_text():
     assert text.splitlines()[-1].endswith('ocr "Place Order" 380,905,680,935')
     assert stats == {**stats, "labeled": 1, "added": 1}
     assert "*" not in text
+
+
+def test_merge_keeps_all_ocr_lines_past_25_so_bottom_action_survives():
+    from artemis.utils.visualization import merge_ocr_into_list
+
+    labels = [
+        "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel",
+        "India", "Juliet", "Kilo", "Lima", "Mike", "November", "Oscar", "Papa",
+        "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor", "Whiskey",
+        "Xray", "Yankee", "Zebra", "Amber", "Basalt",
+    ]
+    ocr = [
+        _ocr(lbl, 40 if i % 2 == 0 else 540, 200 + (i // 2) * 100, 420 if i % 2 == 0 else 920, 240 + (i // 2) * 100)
+        for i, lbl in enumerate(labels)
+    ]
+    ocr.append(_ocr("Review address", 300, 1840, 700, 1900))
+    text, stats = merge_ocr_into_list("", [], ocr, W, H)
+    assert stats["added"] == 29
+    assert 'ocr "Review address"' in text
+    assert text.splitlines()[-1].startswith('[29] ocr "Review address"')

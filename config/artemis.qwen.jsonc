@@ -36,7 +36,7 @@
     },
     "cost-saving": {
       "provider": "google",
-      "model": "gemini-3.5-flash-lite",
+      "model": "gemini-3.1-flash-lite",
       "fallback": { "provider": "google", "model": "gemini-3.1-flash-lite" }
     },
     "local-ollama": {
@@ -166,7 +166,7 @@
       // replacing images only after strictly objective, high-density summaries are ready.
       "step_summarizer": {
         "enabled": false, // Whether background step summarization is active (Gemini-only)
-        "model": "gemini-3.5-flash-lite", // Lightweight model for fast background inference
+        "model": "gemini-3.1-flash-lite", // Lightweight model for fast background inference
         "prune_history_xml": true // Prune outdated heavy XML trees from historical steps
       },
       // 🙋 AI asks the user (pick among comparable items, or when stuck) instead of guessing.

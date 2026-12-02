@@ -2147,6 +2147,7 @@ export class AgentService {
       question: rec?.question ?? prevPending?.question ?? '',
       reason: rec?.reason ?? prevPending?.reason ?? '',
       options: Array.isArray(rec?.options) ? rec.options : (prevPending?.options || []),
+      groups: Array.isArray(rec?.groups) ? rec.groups : prevPending?.groups,
       multi_select: Boolean(rec?.multi_select ?? prevPending?.multi_select),
       max_select: rec?.max_select ?? prevPending?.max_select ?? null,
       screenshot_path: rec?.screenshot_path ?? prevPending?.screenshot_path ?? null,

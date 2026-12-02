@@ -18,6 +18,7 @@ words; the model does the reading once and the user checks it.
 
 from __future__ import annotations
 
+from difflib import SequenceMatcher
 import json
 import re
 from dataclasses import dataclass, field
@@ -242,8 +243,9 @@ COMPLETION_CHECKS_PARAM: dict[str, Any] = {
         "Required when status='completed' and MUST DO is set: verify every MUST DO item. "
         "Copy the exact text visible on screen or in [Typed so far] into on_screen (use "
         "'not_on_screen' only when the item has no number or quoted text and belongs to an "
-        "earlier step like opening the app). Set match='no' whenever any number, unit, or "
-        "value differs (never assume an app display bug); items stopped before a forbidden "
+        "earlier step like opening the app). Include index from --- Visible UI Elements --- "
+        "when reading on_screen from a listed element. Set match='no' whenever any number, unit, "
+        "or value differs (never assume an app display bug); items stopped before a forbidden "
         "step under STOP WHEN are 'yes' once selected or filled."
     ),
     "items": {
@@ -251,6 +253,10 @@ COMPLETION_CHECKS_PARAM: dict[str, Any] = {
         "properties": {
             "wanted": {"type": "string"},
             "on_screen": {"type": "string"},
+            "index": {
+                "type": "integer",
+                "description": "Optional element index from --- Visible UI Elements --- for on_screen.",
+            },
             "match": {"type": "string", "enum": ["yes", "no"]},
         },
         "required": ["wanted", "on_screen", "match"],
@@ -258,6 +264,13 @@ COMPLETION_CHECKS_PARAM: dict[str, Any] = {
 }
 
 _QUOTED_RE = re.compile(r"""["'“”‘’]([^"'“”‘’]{2,})["'“”‘’]""")
+_OCR_CONFUSABLE_TRANS = str.maketrans({"l": "1", "i": "1", "o": "0", "s": "5"})
+_OCR_DIGIT_LOOKALIKES = frozenset("oilsbzgq")
+_SIG_NUMBER_RE = re.compile(r"\d+(?:[.,:/-]\d+)+|\d{3,}")
+_RAW_NUMBER_RE = re.compile(r"\d+(?:[.,:/-]\d+)+|\d+")
+_XML_LIST_LINE_RE = re.compile(r"^\s*\[(\d+)\]\s*(.*)$")
+_XML_OCR_QUOTED_RE = re.compile(r'(?:^|\s)ocr\s+"([^"]*)"')
+_TRAILING_INDEX_TAG_RE = re.compile(r"\s*\[(\d+)\]\s*$")
 
 
 def _fold_text(text: str) -> str:
@@ -273,7 +286,21 @@ def _compact_alnum(folded: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", folded)
 
 
-def parse_completion_checks(value: Any) -> list[dict[str, str]] | None:
+def _ocr_confusable_norm(folded: str) -> str:
+    return _compact_alnum(folded).translate(_OCR_CONFUSABLE_TRANS)
+
+
+def _parse_optional_index(raw: Any) -> int | None:
+    if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 1:
+        return raw
+    if isinstance(raw, str):
+        s = raw.strip()
+        if s.isdigit() and int(s) >= 1:
+            return int(s)
+    return None
+
+
+def parse_completion_checks(value: Any) -> list[dict[str, Any]] | None:
     """Normalizes the model's ``checks`` list from ``report_task_status``, or None."""
     if isinstance(value, str):
         try:
@@ -282,7 +309,7 @@ def parse_completion_checks(value: Any) -> list[dict[str, str]] | None:
             return None
     if not isinstance(value, list) or not value:
         return None
-    out: list[dict[str, str]] = []
+    out: list[dict[str, Any]] = []
     for item in value:
         if not isinstance(item, dict):
             return None
@@ -292,7 +319,18 @@ def parse_completion_checks(value: Any) -> list[dict[str, str]] | None:
         match = {"true": "yes", "false": "no"}.get(match, match)
         if not wanted or not on_screen or match not in ("yes", "no"):
             return None
-        out.append({"wanted": wanted[:240], "on_screen": on_screen[:240], "match": match})
+        idx = _parse_optional_index(item.get("index"))
+        trail_m = _TRAILING_INDEX_TAG_RE.search(on_screen)
+        if trail_m:
+            stripped_on = on_screen[: trail_m.start()].strip()
+            if stripped_on:
+                on_screen = stripped_on
+                if idx is None:
+                    idx = _parse_optional_index(trail_m.group(1))
+        norm: dict[str, Any] = {"wanted": wanted[:240], "on_screen": on_screen[:240], "match": match}
+        if idx is not None:
+            norm["index"] = idx
+        out.append(norm)
     return out
 
 
@@ -301,15 +339,152 @@ def _requires_visible_evidence(text: str) -> bool:
     return bool(re.search(r"\d", text or "") or _QUOTED_RE.search(text or ""))
 
 
-def _strip_list_chrome(xml_list: str) -> str:
+def _strip_list_chrome(xml_list: str, *, include_ocr: bool = True) -> str:
     """Strips list indices (``[1]``) and normalized bounds (``40,225,959,387``) so
     split adjacent text nodes (``"00h"`` + ``"03m"`` + ``"00s"``) join cleanly."""
     cleaned_lines: list[str] = []
     for line in (xml_list or "").splitlines():
+        if not include_ocr and _XML_OCR_QUOTED_RE.search(line):
+            continue
         s = re.sub(r"^\s*\[\d+\]\s*", "", line)
         s = re.sub(r"\s+\d+,\d+,\d+,\d+(?=\s|$)", "", s)
         cleaned_lines.append(s)
     return " ".join(cleaned_lines)
+
+
+def _element_text_chunks(el: dict[str, Any]) -> list[str]:
+    parts: list[str] = []
+    for key in ("text", "content_desc", "content-desc", "hint", "nearby_label"):
+        val = el.get(key)
+        if val:
+            parts.append(str(val))
+    for flag in ("checked", "selected"):
+        val = el.get(flag)
+        if val in (True, "true", "True"):
+            parts.append(f"{flag}:true")
+    return parts
+
+
+def _parse_xml_list_entries(xml_list: str | None) -> list[dict[str, Any]]:
+    """Extracts ``{index, text, is_ocr}`` entries from formatted UI list lines."""
+    entries: list[dict[str, Any]] = []
+    for line in (xml_list or "").splitlines():
+        m = _XML_LIST_LINE_RE.match(line)
+        if not m:
+            continue
+        idx = int(m.group(1))
+        rest = re.sub(r"\s+\d+,\d+,\d+,\d+(?:\s+.*)?$", "", m.group(2)).strip()
+        ocr_m = _XML_OCR_QUOTED_RE.search(rest)
+        if ocr_m:
+            entries.append({"index": idx, "text": ocr_m.group(1), "is_ocr": True})
+            continue
+        # Strip trailing state tags or leading quotes from compact/full lines.
+        txt = rest
+        q_m = re.match(r'^(?:Text|Hint):\s*\'(.*)\'(?:\s*\|.*)?$', rest)
+        if q_m:
+            txt = q_m.group(1)
+        else:
+            c_m = re.match(r'^(?:hint\s+)?"(.*)"(?:\s+.*)?$', rest)
+            if c_m:
+                txt = c_m.group(1)
+        entries.append({"index": idx, "text": txt, "is_ocr": False})
+    return entries
+
+
+def _build_observation_sources(
+    xml_list: str | None,
+    state: Any = None,
+    raw_obs: Any = None,
+    typed_history: list[dict[str, Any]] | None = None,
+    executor: Any = None,
+) -> dict[str, Any]:
+    """Separates strict XML/typed sources from per-line OCR entries and index mapping."""
+    strict_chunks: list[str] = []
+    strict_clean: list[str] = []
+    combined_chunks: list[str] = []
+    combined_clean: list[str] = []
+    by_index: dict[int, dict[str, Any]] = {}
+    ocr_lines: list[str] = []
+
+    if xml_list:
+        combined_chunks.append(str(xml_list))
+        combined_clean.append(_strip_list_chrome(str(xml_list), include_ocr=True))
+        strict_from_list = _strip_list_chrome(str(xml_list), include_ocr=False)
+        if strict_from_list.strip():
+            strict_chunks.append(strict_from_list)
+            strict_clean.append(strict_from_list)
+
+    indexed = getattr(state, "indexed_elements", None)
+    if isinstance(indexed, list) and indexed:
+        for pos, el in enumerate(indexed, start=1):
+            if not isinstance(el, dict):
+                continue
+            idx = _parse_optional_index(el.get("index")) or pos
+            is_ocr = bool(el.get("is_ocr") or el.get("ocr_virtual") or el.get("ocr_label"))
+            parts = _element_text_chunks(el)
+            joined = " ".join(parts).strip()
+            by_index[idx] = {"index": idx, "text": joined, "is_ocr": is_ocr}
+            combined_chunks.extend(parts)
+            combined_clean.extend(parts)
+            if is_ocr:
+                txt = str(el.get("text") or "").strip()
+                if txt:
+                    ocr_lines.append(txt)
+            else:
+                strict_chunks.extend(parts)
+                strict_clean.extend(parts)
+    else:
+        for entry in _parse_xml_list_entries(xml_list):
+            idx = entry["index"]
+            by_index[idx] = entry
+            if entry["is_ocr"] and entry["text"]:
+                ocr_lines.append(entry["text"])
+
+    if isinstance(raw_obs, dict) and isinstance(raw_obs.get("elements"), list):
+        for el in raw_obs["elements"]:
+            if not isinstance(el, dict):
+                continue
+            is_ocr = bool(el.get("is_ocr") or el.get("ocr_virtual") or el.get("ocr_label"))
+            parts = _element_text_chunks(el)
+            combined_chunks.extend(parts)
+            combined_clean.extend(parts)
+            if is_ocr:
+                txt = str(el.get("text") or "").strip()
+                if txt and txt not in ocr_lines:
+                    ocr_lines.append(txt)
+            else:
+                strict_chunks.extend(parts)
+                strict_clean.extend(parts)
+
+    typed_vals: list[str] = []
+    for entry in typed_history or ():
+        if isinstance(entry, dict):
+            txt = str(entry.get("text") or "").strip()
+            fld = str(entry.get("field") or "").strip()
+            if fld and txt:
+                typed_vals.append(f"{fld} {txt} {fld}")
+            elif txt or fld:
+                typed_vals.append(txt or fld)
+    if executor is not None:
+        for val in getattr(executor, "_typed_values", ()) or ():
+            if val:
+                typed_vals.append(str(val))
+        for val in (getattr(executor, "_typed_mismatch_history", None) or {}).values():
+            if val:
+                typed_vals.append(str(val))
+    strict_chunks.extend(typed_vals)
+    strict_clean.extend(typed_vals)
+    combined_chunks.extend(typed_vals)
+    combined_clean.extend(typed_vals)
+
+    return {
+        "strict_spaced": _fold_text(" ".join(strict_chunks)),
+        "strict_compact": _compact_alnum(_fold_text(" ".join(strict_clean))),
+        "combined_spaced": _fold_text(" ".join(combined_chunks)),
+        "combined_compact": _compact_alnum(_fold_text(" ".join(combined_clean))),
+        "by_index": by_index,
+        "ocr_lines": ocr_lines,
+    }
 
 
 def _build_observation_haystack(
@@ -320,73 +495,114 @@ def _build_observation_haystack(
     executor: Any = None,
 ) -> tuple[str, str]:
     """Collects visible UI text, OCR text, raw elements, and typed-so-far values."""
-    chunks: list[str] = []
-    clean_chunks: list[str] = []
-    if xml_list:
-        chunks.append(str(xml_list))
-        clean_chunks.append(_strip_list_chrome(str(xml_list)))
+    src = _build_observation_sources(
+        xml_list, state=state, raw_obs=raw_obs, typed_history=typed_history, executor=executor
+    )
+    return src["combined_spaced"], src["combined_compact"]
 
-    def _collect_elements(els: Any) -> None:
-        if not isinstance(els, list):
-            return
-        for el in els:
-            if not isinstance(el, dict):
-                continue
-            for key in ("text", "content_desc", "content-desc", "hint", "nearby_label"):
-                val = el.get(key)
-                if val:
-                    sval = str(val)
-                    chunks.append(sval)
-                    clean_chunks.append(sval)
-            for flag in ("checked", "selected"):
-                val = el.get(flag)
-                if val in (True, "true", "True"):
-                    chunks.append(f"{flag}:true")
 
-    _collect_elements(getattr(state, "indexed_elements", None))
-    if isinstance(raw_obs, dict):
-        _collect_elements(raw_obs.get("elements"))
-    for entry in typed_history or ():
-        if isinstance(entry, dict):
-            txt = str(entry.get("text") or "").strip()
-            fld = str(entry.get("field") or "").strip()
-            if fld and txt:
-                joined = f"{fld} {txt} {fld}"
-                chunks.append(joined)
-                clean_chunks.append(joined)
-            elif txt or fld:
-                val = txt or fld
-                chunks.append(val)
-                clean_chunks.append(val)
-    if executor is not None:
-        for val in getattr(executor, "_typed_values", ()) or ():
-            if val:
-                sval = str(val)
-                chunks.append(sval)
-                clean_chunks.append(sval)
-        for val in (getattr(executor, "_typed_mismatch_history", None) or {}).values():
-            if val:
-                sval = str(val)
-                chunks.append(sval)
-                clean_chunks.append(sval)
-
-    spaced = _fold_text(" ".join(chunks))
-    compact_src = _fold_text(" ".join(clean_chunks))
-    return spaced, _compact_alnum(compact_src)
+def _contains_without_splitting_digits(needle: str, haystack: str) -> bool:
+    """Substring match that refuses to match inside a larger digit run (e.g. '1' in '21')."""
+    if not needle or not haystack:
+        return False
+    need_lead_digit = needle[0].isdigit()
+    need_tail_digit = needle[-1].isdigit()
+    start = 0
+    while True:
+        pos = haystack.find(needle, start)
+        if pos == -1:
+            return False
+        end = pos + len(needle)
+        lead_ok = not (need_lead_digit and pos > 0 and haystack[pos - 1].isdigit())
+        tail_ok = not (need_tail_digit and end < len(haystack) and haystack[end].isdigit())
+        if lead_ok and tail_ok:
+            return True
+        start = pos + 1
 
 
 def _text_in_haystack(on_screen: str, spaced: str, compact: str) -> bool:
     folded = _fold_text(on_screen)
     if not folded:
         return False
-    if folded in spaced:
+    if _contains_without_splitting_digits(folded, spaced):
         return True
     comp = _compact_alnum(folded)
-    return len(comp) >= 2 and comp in compact
+    return len(comp) >= 2 and _contains_without_splitting_digits(comp, compact)
+
+
+def _significant_numbers_match(folded_on_screen: str, folded_ocr: str) -> bool:
+    """Requires numbers with >=3 digits or separators (prices, codes, phones) to match exactly."""
+    sig_tokens = _SIG_NUMBER_RE.findall(folded_on_screen)
+    if not sig_tokens:
+        return True
+    raw_ocr_tokens = [re.sub(r"\D", "", t) for t in _RAW_NUMBER_RE.findall(folded_ocr)]
+    raw_ocr_set = {t for t in raw_ocr_tokens if t}
+    for tok in sig_tokens:
+        digits = re.sub(r"\D", "", tok)
+        if digits and digits not in raw_ocr_set:
+            return False
+    return True
+
+
+def _no_mismatched_ocr_digits(comp_on: str, comp_ocr: str) -> bool:
+    """Rejects fuzzy OCR matches where a real digit differs or OCR dropped a digit
+    without enough lookalike letters (``o/i/l/s/b/z/g/q``) in its place.
+    """
+    sm = SequenceMatcher(None, comp_on, comp_ocr)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        on_digits = re.sub(r"\D", "", comp_on[i1:i2])
+        ocr_digits = re.sub(r"\D", "", comp_ocr[j1:j2])
+        if ocr_digits and ocr_digits != on_digits:
+            return False
+        if on_digits and not ocr_digits:
+            if sum(ch in _OCR_DIGIT_LOOKALIKES for ch in comp_ocr[j1:j2]) < len(on_digits):
+                return False
+    return True
+
+
+def _ocr_line_matches(on_screen: str, ocr_text: str, *, min_ratio: float = 0.88) -> bool:
+    """Matches ``on_screen`` against one OCR line using confusables and strict real digits."""
+    folded_on = _fold_text(on_screen)
+    folded_ocr = _fold_text(ocr_text)
+    if not folded_on or not folded_ocr:
+        return False
+    if not _significant_numbers_match(folded_on, folded_ocr):
+        return False
+    if _contains_without_splitting_digits(folded_on, folded_ocr):
+        return True
+    comp_on = _compact_alnum(folded_on)
+    comp_ocr = _compact_alnum(folded_ocr)
+    if len(comp_on) >= 2 and _contains_without_splitting_digits(comp_on, comp_ocr):
+        return True
+    norm_on = _ocr_confusable_norm(folded_on)
+    norm_ocr = _ocr_confusable_norm(folded_ocr)
+    if len(norm_on) < 2 or not norm_ocr:
+        return False
+    if norm_on == norm_ocr and _no_mismatched_ocr_digits(comp_on, comp_ocr):
+        return True
+    if (
+        SequenceMatcher(None, norm_on, norm_ocr).ratio() >= min_ratio
+        and _no_mismatched_ocr_digits(comp_on, comp_ocr)
+    ):
+        return True
+    if min_ratio <= 0.88 and len(norm_ocr) > len(norm_on) and len(norm_on) >= 4:
+        # When an index points directly to a longer OCR line, allow a close window match.
+        w_min = max(2, len(norm_on) - 1)
+        w_max = min(len(norm_ocr), len(norm_on) + 2)
+        for w in range(w_min, w_max + 1):
+            for start in range(len(norm_ocr) - w + 1):
+                if (
+                    SequenceMatcher(None, norm_on, norm_ocr[start : start + w]).ratio() >= min_ratio
+                    and _no_mismatched_ocr_digits(comp_on, comp_ocr[start : start + w])
+                ):
+                    return True
+    return False
 
 
 def _missing_concrete_must_do(
-    must_do: list[str], checks: list[dict[str, str]]
+    must_do: list[str], checks: list[dict[str, Any]]
 ) -> str | None:
     """Ensures every MUST DO item with digits or quoted literals is covered in ``checks``."""
     covered_spaced = _fold_text(" ".join(c["wanted"] for c in checks))
@@ -439,9 +655,10 @@ def verify_completion_checks(
             "Include a check entry with the exact on_screen text from the device and report again.",
         )
 
-    spaced, compact = _build_observation_haystack(
+    src = _build_observation_sources(
         xml_list, state=state, raw_obs=raw_obs, typed_history=typed_history, executor=executor
     )
+    by_index: dict[int, dict[str, Any]] = src["by_index"]
     for entry in parsed:
         wanted = entry["wanted"]
         on_screen = entry["on_screen"]
@@ -454,13 +671,55 @@ def verify_completion_checks(
                     "screen and copy the exact text shown (or complete it if missing).",
                 )
             continue
-        if not _text_in_haystack(on_screen, spaced, compact):
-            return (
-                "ungrounded",
-                f"Completion refused: for '{wanted}', you wrote on_screen='{on_screen}', which is "
-                "not on the current screen or typed history. Copy the exact text visible on screen "
-                "(do not alter digits or units) or scroll to verify it first.",
-            )
+
+        idx = entry.get("index")
+        if idx is not None:
+            target_el = by_index.get(idx)
+            if target_el is None:
+                return (
+                    "ungrounded",
+                    f"Completion refused: for '{wanted}', index={idx} does not exist on the current "
+                    "screen. Copy the exact text visible on screen and put the element number in "
+                    "the index field (not inside on_screen)."
+                )
+            el_text = str(target_el.get("text") or "")
+            if target_el.get("is_ocr"):
+                grounded = _ocr_line_matches(on_screen, el_text, min_ratio=0.88)
+            else:
+                el_folded = _fold_text(el_text)
+                grounded = _text_in_haystack(on_screen, el_folded, _compact_alnum(el_folded))
+                if not grounded and el_folded:
+                    # Allow multi-node split XML text anchored at the cited index.
+                    on_folded = _fold_text(on_screen)
+                    grounded = (
+                        _text_in_haystack(on_screen, src["strict_spaced"], src["strict_compact"])
+                        and (el_folded in on_folded or _compact_alnum(el_folded) in _compact_alnum(on_folded))
+                    )
+            if not grounded:
+                return (
+                    "ungrounded",
+                    f"Completion refused: for '{wanted}', you wrote on_screen='{on_screen}' at "
+                    f"index={idx} ('{el_text}'), which does not match that element. Copy the exact "
+                    "text visible on screen (do not alter digits or units) or pick the right index."
+                )
+            continue
+
+        # No index cited: strict match against XML/typed first, then combined (with number guard) and tighter OCR lines.
+        if _text_in_haystack(on_screen, src["strict_spaced"], src["strict_compact"]):
+            continue
+        if _significant_numbers_match(_fold_text(on_screen), src["combined_spaced"]) and _text_in_haystack(
+            on_screen, src["combined_spaced"], src["combined_compact"]
+        ):
+            continue
+        if any(_ocr_line_matches(on_screen, line, min_ratio=0.92) for line in src["ocr_lines"]):
+            continue
+        return (
+            "ungrounded",
+            f"Completion refused: for '{wanted}', you wrote on_screen='{on_screen}', which is "
+            "not on the current screen or typed history. Copy the exact text visible on screen "
+            "(put the element number in the index field, not inside on_screen; do not alter "
+            "digits or units) or scroll to verify it first.",
+        )
 
     mismatches = [c for c in parsed if c["match"] == "no"]
     if mismatches:

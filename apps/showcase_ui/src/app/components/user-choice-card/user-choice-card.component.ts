@@ -97,39 +97,94 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
               </div>
             } @else {
               <div class="uc-options-list">
-                @if (isMulti()) {
-                  <div class="uc-multi-hint">
-                    Chọn một hoặc nhiều lựa chọn{{ choice.max_select ? ' (tối đa ' + choice.max_select + ')' : '' }}
-                  </div>
-                }
-                @for (opt of itemOptions(); track opt.id) {
-                  <label
-                    class="uc-option-row"
-                    [class.is-selected]="isMulti() ? selectedItems().includes(opt.id) : selectedOption() === opt.id"
-                  >
-                    @if (isMulti()) {
-                      <input
-                        type="checkbox"
-                        [value]="opt.id"
-                        [checked]="selectedItems().includes(opt.id)"
-                        (change)="toggleItem(opt.id)"
-                      />
-                    } @else {
-                      <input
-                        type="radio"
-                        [name]="'uc-opt-' + choice.choice_id"
-                        [value]="opt.id"
-                        [checked]="selectedOption() === opt.id"
-                        (change)="selectOption(opt.id)"
-                      />
-                    }
-                    <div class="uc-opt-text">
-                      <span class="uc-opt-label">{{ opt.id }}. {{ opt.label }}</span>
-                      @if (opt.detail) {
-                        <span class="uc-opt-detail">{{ opt.detail }}</span>
-                      }
+                @if (choiceGroups().length) {
+                  @for (grp of choiceGroups(); track grp.id) {
+                    <div class="uc-group-box">
+                      <div class="uc-group-header">
+                        <span class="uc-group-title">{{ grp.title || grp.id }}</span>
+                        <div class="uc-group-meta">
+                          @if (grp.rule) {
+                            <span class="uc-group-rule">{{ grp.rule }}</span>
+                          }
+                          @if (!grp.multi_select && isGroupActive(grp.id)) {
+                            <button
+                              type="button"
+                              class="uc-group-clear"
+                              (click)="clearGroup(grp.id)"
+                            >
+                              Bỏ chọn
+                            </button>
+                          }
+                        </div>
+                      </div>
+                      <div class="uc-group-options">
+                        @for (opt of grp.options; track opt.id) {
+                          <label
+                            class="uc-option-row"
+                            [class.is-selected]="isGroupItemSelected(grp.id, opt.id)"
+                          >
+                            @if (grp.multi_select) {
+                              <input
+                                type="checkbox"
+                                [value]="opt.id"
+                                [checked]="isGroupItemSelected(grp.id, opt.id)"
+                                (change)="toggleGroupItem(grp.id, opt.id, grp.max_select)"
+                              />
+                            } @else {
+                              <input
+                                type="radio"
+                                [name]="'uc-opt-' + choice.choice_id + '-' + grp.id"
+                                [value]="opt.id"
+                                [checked]="isGroupItemSelected(grp.id, opt.id)"
+                                (change)="selectGroupRadio(grp.id, opt.id)"
+                              />
+                            }
+                            <div class="uc-opt-text">
+                              <span class="uc-opt-label">{{ opt.id }}. {{ opt.label }}</span>
+                              @if (opt.detail) {
+                                <span class="uc-opt-detail">{{ opt.detail }}</span>
+                              }
+                            </div>
+                          </label>
+                        }
+                      </div>
                     </div>
-                  </label>
+                  }
+                } @else {
+                  @if (isMulti()) {
+                    <div class="uc-multi-hint">
+                      Chọn một hoặc nhiều lựa chọn{{ choice.max_select ? ' (tối đa ' + choice.max_select + ')' : '' }}
+                    </div>
+                  }
+                  @for (opt of itemOptions(); track opt.id) {
+                    <label
+                      class="uc-option-row"
+                      [class.is-selected]="isMulti() ? selectedItems().includes(opt.id) : selectedOption() === opt.id"
+                    >
+                      @if (isMulti()) {
+                        <input
+                          type="checkbox"
+                          [value]="opt.id"
+                          [checked]="selectedItems().includes(opt.id)"
+                          (change)="toggleItem(opt.id)"
+                        />
+                      } @else {
+                        <input
+                          type="radio"
+                          [name]="'uc-opt-' + choice.choice_id"
+                          [value]="opt.id"
+                          [checked]="selectedOption() === opt.id"
+                          (change)="selectOption(opt.id)"
+                        />
+                      }
+                      <div class="uc-opt-text">
+                        <span class="uc-opt-label">{{ opt.id }}. {{ opt.label }}</span>
+                        @if (opt.detail) {
+                          <span class="uc-opt-detail">{{ opt.detail }}</span>
+                        }
+                      </div>
+                    </label>
+                  }
                 }
 
                 @if (hasSysOption('auto')) {
@@ -332,6 +387,54 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
         color: #475569;
         margin-bottom: 2px;
       }
+      .uc-group-box {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .uc-group-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .uc-group-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+      }
+      .uc-group-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .uc-group-rule {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #475569;
+        background: #e2e8f0;
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .uc-group-clear {
+        border: none;
+        background: transparent;
+        color: #3b66f5;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0 2px;
+      }
+      .uc-group-options {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
       .uc-option-row input[type='checkbox'],
       .uc-option-row input[type='radio'] {
         margin-top: 3px;
@@ -451,6 +554,7 @@ export class UserChoiceCardComponent {
     if (prevId !== nextId) {
       this.selectedOption.set('');
       this.selectedItems.set([]);
+      this.selectedByGroup.set({});
       this.customText = '';
       this.manualWaitingMode.set(false);
       this.isSending.set(false);
@@ -467,6 +571,8 @@ export class UserChoiceCardComponent {
   public selectedOption = signal<string>('');
   /** Ticked options of a checkbox group (form_options with multi_select). */
   public selectedItems = signal<string[]>([]);
+  /** Per-group selected option ids (keyed by group id). */
+  public selectedByGroup = signal<Record<string, string[]>>({});
   public customText: string = '';
   public manualWaitingMode = signal<boolean>(false);
   public isSending = signal<boolean>(false);
@@ -477,6 +583,115 @@ export class UserChoiceCardComponent {
 
   public isMulti(): boolean {
     return !!this.choiceSignal()?.multi_select;
+  }
+
+  public choiceGroups = computed(() => {
+    const c = this.choiceSignal();
+    const opts = (c?.options || []).filter((o) => !o.kind);
+    const byId = new Map(opts.map((o) => [o.id, o]));
+    if (c?.groups && c.groups.length) {
+      return c.groups.map((g) => ({
+        id: g.id,
+        title: g.title,
+        rule: g.rule || '',
+        multi_select: g.multi_select !== false,
+        max_select: g.max_select ?? null,
+        options: (g.option_ids || [])
+          .map((id) => byId.get(id))
+          .filter((o): o is NonNullable<typeof o> => Boolean(o)),
+      }));
+    }
+    if (!opts.some((o) => o.group)) {
+      return [];
+    }
+    const order: string[] = [];
+    const grouped = new Map<string, { title: string; rule: string; options: typeof opts }>();
+    for (const o of opts) {
+      const title = (o.group || '').trim();
+      if (!grouped.has(title)) {
+        order.push(title);
+        grouped.set(title, { title, rule: (o.group_rule || '').trim(), options: [] });
+      }
+      const entry = grouped.get(title)!;
+      if (!entry.rule && o.group_rule) {
+        entry.rule = o.group_rule.trim();
+      }
+      entry.options.push(o);
+    }
+    return order.map((title, idx) => {
+      const entry = grouped.get(title)!;
+      const first = entry.options[0];
+      const nums = Array.from(entry.rule.matchAll(/\d+/g), (m) => Number(m[0]));
+      let multi = first?.group_multi_select;
+      let maxSel = first?.group_max_select ?? null;
+      if (multi === undefined) {
+        if (nums.length === 1 && nums[0] === 1) {
+          multi = false;
+          maxSel = 1;
+        } else if (nums.some((n) => n > 1)) {
+          multi = true;
+          maxSel = Math.max(...nums);
+        } else {
+          multi = true;
+        }
+      }
+      return {
+        id: `g${idx + 1}`,
+        title: entry.title,
+        rule: entry.rule,
+        multi_select: Boolean(multi),
+        max_select: maxSel,
+        options: entry.options,
+      };
+    });
+  });
+
+  public isGroupActive(groupId: string): boolean {
+    return (this.selectedByGroup()[groupId] || []).length > 0;
+  }
+
+  public isGroupItemSelected(groupId: string, optionId: string): boolean {
+    return (this.selectedByGroup()[groupId] || []).includes(optionId);
+  }
+
+  public selectGroupRadio(groupId: string, optionId: string): void {
+    const next = { ...this.selectedByGroup(), [groupId]: [optionId] };
+    this.selectedByGroup.set(next);
+    this.selectedItems.set([]);
+    this.selectedOption.set('groups');
+    this.errorMsg.set(null);
+  }
+
+  public clearGroup(groupId: string): void {
+    const copy = { ...this.selectedByGroup() };
+    delete copy[groupId];
+    this.selectedByGroup.set(copy);
+    const hasAny = Object.values(copy).some((arr) => arr.length > 0);
+    if (!hasAny && this.selectedOption() === 'groups') {
+      this.selectedOption.set('');
+    }
+    this.errorMsg.set(null);
+  }
+
+  public toggleGroupItem(groupId: string, optionId: string, maxSelect?: number | null): void {
+    const map = this.selectedByGroup();
+    const cur = map[groupId] || [];
+    const nextGroup = cur.includes(optionId)
+      ? cur.filter((x) => x !== optionId)
+      : [...cur, optionId];
+    if (maxSelect && nextGroup.length > maxSelect) {
+      this.errorMsg.set(`Chỉ được chọn tối đa ${maxSelect} lựa chọn.`);
+      return;
+    }
+    const nextMap = { ...map, [groupId]: nextGroup };
+    if (!nextGroup.length) {
+      delete nextMap[groupId];
+    }
+    this.selectedByGroup.set(nextMap);
+    this.selectedItems.set([]);
+    const hasAny = Object.values(nextMap).some((arr) => arr.length > 0);
+    this.selectedOption.set(hasAny ? 'groups' : '');
+    this.errorMsg.set(null);
   }
 
   public toggleItem(id: string): void {
@@ -549,12 +764,15 @@ export class UserChoiceCardComponent {
     this.selectedOption.set(id);
     if (['auto', 'custom', 'manual'].includes(id)) {
       this.selectedItems.set([]);
+      this.selectedByGroup.set({});
     }
     this.errorMsg.set(null);
   }
 
   public enterManualMode(): void {
     this.selectedOption.set('manual');
+    this.selectedItems.set([]);
+    this.selectedByGroup.set({});
     this.manualWaitingMode.set(true);
     this.errorMsg.set(null);
   }
@@ -564,6 +782,9 @@ export class UserChoiceCardComponent {
     if (!sel) return false;
     if (sel === 'custom') {
       return this.customText.trim().length > 0;
+    }
+    if (sel === 'groups') {
+      return Object.values(this.selectedByGroup()).some((arr) => arr.length > 0);
     }
     return true;
   }
@@ -594,6 +815,25 @@ export class UserChoiceCardComponent {
       payload.type = 'custom';
       payload.text = txt;
       summary = txt;
+    } else if (sel === 'groups') {
+      const groups = this.choiceGroups();
+      const map = this.selectedByGroup();
+      const ids: string[] = [];
+      const summaryParts: string[] = [];
+      for (const grp of groups) {
+        const pickedIds = map[grp.id] || [];
+        if (!pickedIds.length) continue;
+        const pickedOpts = grp.options.filter((o) => pickedIds.includes(o.id));
+        for (const o of pickedOpts) {
+          if (!ids.includes(o.id)) ids.push(o.id);
+        }
+        const optText = pickedOpts.map((o) => `${o.id}. ${o.label}`).join(', ');
+        summaryParts.push(grp.title ? `${grp.title} -> ${optText}` : optText);
+      }
+      if (!ids.length) return;
+      payload.type = 'options';
+      payload.option_ids = ids;
+      summary = summaryParts.join('; ');
     } else if (sel === 'items') {
       const ids = this.selectedItems();
       if (!ids.length) return;

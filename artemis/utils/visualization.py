@@ -755,7 +755,6 @@ _OCR_MERGE_MAX_OWNER_AREA = 0.25
 #: screen height of it is the same text read twice (bounds of node and pixels differ).
 _OCR_MERGE_NEAR_FRACTION = 0.03
 _MAX_OCR_LABEL_CHARS = 60
-_MAX_OCR_MERGE_LINES = 25
 
 
 def _same_wording(a: str, b: str) -> bool:
@@ -860,8 +859,6 @@ def merge_ocr_into_list(
         # 4. Text no element covers (a pinned button without a node, canvas text).
         if any(overlaps(box, el["bounds"], m) for el in icons):
             stats["duplicate"] += 1  # partly on a control whose label it is not: skip, never guess
-            continue
-        if stats["added"] >= _MAX_OCR_MERGE_LINES:
             continue
         ccx, ccy = get_center_coordinates(left, top, right, bottom)
         quoted = '"' + text.replace('"', "'") + '"'

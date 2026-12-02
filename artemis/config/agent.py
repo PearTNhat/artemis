@@ -899,12 +899,12 @@ class FlashUserChoiceConfig(BaseModel):
         description="Maximum options allowed in one ask_user_choice call.",
     )
     max_form_options: int = Field(
-        default=20,
+        default=60,
         ge=2,
-        le=40,
+        le=100,
         description=(
-            "Maximum options in one kind='form_options' question (a radio / checkbox"
-            " group is shown in full)."
+            "Maximum options in one kind='form_options' question (covers multi-group"
+            " customization forms across scrolls)."
         ),
     )
     extract_rules: bool = Field(

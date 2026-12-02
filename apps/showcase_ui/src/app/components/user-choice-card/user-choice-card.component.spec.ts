@@ -93,4 +93,71 @@ describe('UserChoiceCardComponent', () => {
       '/api/tasks/sess-1/choice/screenshot?c=c_form'
     );
   });
+
+  it('renders grouped form_options with verbatim rules, enforces radio/max caps, and allows leaving a group unselected', () => {
+    const agentSpy = {
+      answerChoice: jasmine.createSpy('answerChoice').and.returnValue(of({ ok: true }))
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [{ provide: AgentService, useValue: agentSpy }]
+    });
+
+    const fixture = TestBed.createComponent(HostComponent);
+    const host = fixture.componentInstance;
+
+    host.choice.set({
+      choice_id: 'c_grouped',
+      session_id: 'sess-2',
+      kind: 'form_options',
+      question: 'Chọn mức đá và topping',
+      multi_select: true,
+      groups: [
+        { id: 'g1', title: 'Mức Đá', rule: 'Pick 1', multi_select: false, max_select: 1, option_ids: ['1', '2'] },
+        { id: 'g2', title: 'Topping', rule: 'Optional, max 2', multi_select: true, max_select: 2, option_ids: ['3', '4', '5'] }
+      ],
+      options: [
+        { id: '1', label: 'Đá vừa', group: 'Mức Đá', group_rule: 'Pick 1' },
+        { id: '2', label: 'Đá ít', group: 'Mức Đá', group_rule: 'Pick 1' },
+        { id: '3', label: 'Bánh flan', detail: '+8.000', group: 'Topping', group_rule: 'Optional, max 2' },
+        { id: '4', label: 'Trân châu 3Q', detail: '+7.000', group: 'Topping', group_rule: 'Optional, max 2' },
+        { id: '5', label: 'Thạch dừa', detail: '+5.000', group: 'Topping', group_rule: 'Optional, max 2' },
+        { id: 'auto', label: 'Để AI tự chọn', kind: 'auto' },
+        { id: 'custom', label: 'Yêu cầu khác…', kind: 'custom' }
+      ]
+    });
+    fixture.detectChanges();
+
+    const titles = Array.from(fixture.nativeElement.querySelectorAll('.uc-group-title')).map((el: any) =>
+      el.textContent.trim()
+    );
+    const rules = Array.from(fixture.nativeElement.querySelectorAll('.uc-group-rule')).map((el: any) =>
+      el.textContent.trim()
+    );
+    expect(titles).toEqual(['Mức Đá', 'Topping']);
+    expect(rules).toEqual(['Pick 1', 'Optional, max 2']);
+
+    const submitBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.uc-btn-primary');
+    expect(submitBtn.disabled).toBeTrue(); // Nothing pre-selected
+
+    // Select radio option '1' in Mức Đá and leave Topping completely blank -> valid submit
+    const card = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
+    card.selectGroupRadio('g1', '1');
+    fixture.detectChanges();
+    expect(submitBtn.disabled).toBeFalse();
+
+    // Try picking 3 toppings when max_select=2 -> blocked on 3rd
+    card.toggleGroupItem('g2', '3', 2);
+    card.toggleGroupItem('g2', '4', 2);
+    card.toggleGroupItem('g2', '5', 2);
+    fixture.detectChanges();
+    expect(card.errorMsg()).toContain('tối đa 2');
+
+    card.submit();
+    expect(agentSpy.answerChoice).toHaveBeenCalledWith(
+      { session_id: 'sess-2', choice_id: 'c_grouped', type: 'options', option_ids: ['1', '3', '4'] },
+      'Mức Đá -> 1. Đá vừa; Topping -> 3. Bánh flan, 4. Trân châu 3Q'
+    );
+  });
 });

@@ -168,6 +168,10 @@ class _RepeatedTapError(_ArgError):
     """Repeated/ineffective tap rejection from the executor's local tap guards."""
 
 
+class _CommitmentBlockError(_ArgError):
+    """Tap refusal from ``_guard_commitment_block`` (run with commitment taps blocked)."""
+
+
 def _disabled_element_at(
     elements: list[dict[str, Any]] | None,
     point: Any,
@@ -891,11 +895,13 @@ class McpActionExecutor:
         xml_list: str | None = None
         target_semantics: dict[str, Any] = {}
         target_coordinates: list[int] | None = None
+        target_sequence: list[list[int]] | None = None
         action_s: float | None = None
         observe_s: float | None = None
         observe_detail: list[dict[str, Any]] = []
         device_offline = False
         ineffective_tap = False
+        commitment_blocked = False
         recovered_screen_changed = False
         recovered_pre_observation: dict[str, Any] | None = None
         typed_value_mismatch: dict[str, str] | None = None
@@ -964,6 +970,12 @@ class McpActionExecutor:
                     raw_name, args, state, index_elements=index_elements
                 )
                 target_coordinates = wire_args.get("target") if raw_name in _POINT_TARGET_ACTIONS else None
+                if raw_name == "click_sequence" and isinstance(wire_args.get("sequence"), list):
+                    target_sequence = [
+                        [int(p[0]), int(p[1])]
+                        for p in wire_args["sequence"]
+                        if isinstance(p, (list, tuple)) and len(p) >= 2
+                    ] or None
                 self._check_workflow_end_guard(
                     raw_name, wire_args, target_semantics, target_coordinates
                 )
@@ -1392,6 +1404,10 @@ class McpActionExecutor:
                 ineffective_tap = True
                 res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
                 message = str(e)
+            except _CommitmentBlockError as e:
+                commitment_blocked = True
+                res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
+                message = str(e)
             except _ArgError as e:
                 res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
                 message = str(e)
@@ -1446,6 +1462,8 @@ class McpActionExecutor:
                 **({"recovered_screen_changed": True} if recovered_screen_changed else {}),
                 **({"recovered_pre_observation": recovered_pre_observation} if recovered_pre_observation else {}),
                 **({"typed_value_mismatch": typed_value_mismatch} if typed_value_mismatch else {}),
+                **({"commitment_blocked": True} if commitment_blocked else {}),
+                **({"target_sequence": target_sequence} if target_sequence else {}),
             },
         )
 
@@ -2829,7 +2847,7 @@ class McpActionExecutor:
             live = await session.ui_hierarchy(timeout=2.0)
             shot_b64 = await session.screenshot_b64(timeout=5.0)
         except Exception as err:  # pylint: disable=broad-exception-caught
-            raise _ArgError(
+            raise _CommitmentBlockError(
                 f"Commitment block: the live screen could not be read ({err}); tap refused."
             ) from err
         import base64
@@ -2843,13 +2861,13 @@ class McpActionExecutor:
                 continue
             for source, label in (("listed", self._label_at(seen, point)), ("live", self._label_at(live, point))):
                 if label and is_commitment_text(label):
-                    raise _ArgError(
+                    raise _CommitmentBlockError(
                         f"Commitment block: the control at {list(point)} is '{label}' ({source} element)."
                         " Commitment actions (placing an order, booking, paying) are disabled for this run;"
                         " stop here and report the task status instead."
                     )
             if not shot:
-                raise _ArgError("Commitment block: no screenshot to check the tap point; tap refused.")
+                raise _CommitmentBlockError("Commitment block: no screenshot to check the tap point; tap refused.")
             px, py = point[0] * width / 1000.0, point[1] * height / 1000.0
             band = (max(0, int(py - height * 0.06)), min(height, int(py + height * 0.06)))
             mx, my = width * 0.03, height * 0.015
@@ -2860,13 +2878,13 @@ class McpActionExecutor:
                 spot = [(int(px - mx), int(py - my), int(px + mx), int(py + my))]
                 lines = await asyncio.to_thread(read_unread, shot, lines, cfg, spot)
             except Exception as err:  # pylint: disable=broad-exception-caught
-                raise _ArgError(f"Commitment block: OCR check failed ({err}); tap refused.") from err
+                raise _CommitmentBlockError(f"Commitment block: OCR check failed ({err}); tap refused.") from err
             for res in _merge_ocr_words(lines):
                 box = _ocr_box(res)
                 text = str(res.get("text") or "")
                 if box and box[0] - mx <= px <= box[2] + mx and box[1] - my <= py <= box[3] + my:
                     if is_commitment_text(text):
-                        raise _ArgError(
+                        raise _CommitmentBlockError(
                             f"Commitment block: the screen shows '{text}' at {list(point)}."
                             " Commitment actions (placing an order, booking, paying) are disabled for this run;"
                             " stop here and report the task status instead."

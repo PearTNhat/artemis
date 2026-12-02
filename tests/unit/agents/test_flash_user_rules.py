@@ -508,3 +508,408 @@ def test_runner_completion_checks_two_strike_mismatch_fails_instead_of_completin
     assert second is None
     assert args_2["status"] == "failed"
     assert "00h 00m 03s" in args_2["explanation"]
+
+
+_TRACE_82C523B8_TURN17_XML = """\
+[1] "Trà sữa Sunday Basic - Nguyễn Duy Trinh" 162,75,582,109
+[2] "Group Order" 693,80,918,104
+[3] "Today's Offer" 71,137,293,160
+[4] "Vegetarian" 629,137,807,160
+[5] "COMBO 5 LY 135K, 135.000" 30,176,970,193
+[6] "For You" 40,221,210,264
+[8] "1" 391,428,406,449
+[9] "27.000" 40,510,158,533
+[24] ocr "Trà Sữa Truyền Thống L" 39,481,438,501
+[32] ocr "27.0000" 735,920,881,940
+[33] ocr "Basketolltem" 121,922,381,938"""
+
+
+def _trace_turn17_elements():
+    return [
+        {"index": 1, "text": "Trà sữa Sunday Basic - Nguyễn Duy Trinh", "is_ocr": False},
+        {"index": 2, "text": "Group Order", "is_ocr": False},
+        {"index": 8, "text": "1", "is_ocr": False},
+        {"index": 9, "text": "27.000", "is_ocr": False},
+        {"index": 24, "text": "Trà Sữa Truyền Thống L", "is_ocr": True},
+        {"index": 32, "text": "27.0000", "is_ocr": True},
+        {"index": 33, "text": "Basketolltem", "is_ocr": True},
+    ]
+
+
+def test_trace_82c523b8_ocr_basket_confusable_and_index_pinning():
+    from artemis.agents.flash.user_rules import verify_completion_checks
+
+    must_do = ["Ứng dụng Grab", "Món trà sữa"]
+    state = SimpleNamespace(indexed_elements=_trace_turn17_elements())
+
+    # 1. With index=33 pointing to ocr "Basketolltem", "Basket • 1 Item" passes.
+    assert (
+        verify_completion_checks(
+            [
+                {"wanted": "Ứng dụng Grab", "on_screen": "not_on_screen", "match": "yes"},
+                {
+                    "wanted": "Món trà sữa đã được thêm vào giỏ hàng",
+                    "on_screen": "Basket • 1 Item",
+                    "index": 33,
+                    "match": "yes",
+                },
+            ],
+            must_do,
+            xml_list=_TRACE_82C523B8_TURN17_XML,
+            state=state,
+        )
+        is None
+    )
+
+    # 2. Without index, tighter OCR line fallback still matches "Basket • 1 Item" against "Basketolltem".
+    assert (
+        verify_completion_checks(
+            [{"wanted": "Món trà sữa", "on_screen": "Basket • 1 Item", "match": "yes"}],
+            ["Món trà sữa"],
+            xml_list=_TRACE_82C523B8_TURN17_XML,
+            state=state,
+        )
+        is None
+    )
+
+    # 3. Long/formatted number guard: OCR "27.0000" at index=32 must NOT match "27.000".
+    bad_price = verify_completion_checks(
+        [{"wanted": "Giá 27.000", "on_screen": "27.000", "index": 32, "match": "yes"}],
+        ["Giá 27.000"],
+        xml_list='[32] ocr "27.0000" 735,920,881,940',
+        state=SimpleNamespace(indexed_elements=[{"index": 32, "text": "27.0000", "is_ocr": True}]),
+    )
+    assert bad_price is not None and bad_price[0] == "ungrounded"
+
+    # 4. Wrong index or XML node mismatch is still rejected.
+    wrong_idx = verify_completion_checks(
+        [{"wanted": "Món trà sữa", "on_screen": "Basket • 1 Item", "index": 1, "match": "yes"}],
+        ["Món trà sữa"],
+        xml_list=_TRACE_82C523B8_TURN17_XML,
+        state=state,
+    )
+    assert wrong_idx is not None and wrong_idx[0] == "ungrounded"
+
+    missing_idx = verify_completion_checks(
+        [{"wanted": "Món trà sữa", "on_screen": "Basket • 1 Item", "index": 999, "match": "yes"}],
+        ["Món trà sữa"],
+        xml_list=_TRACE_82C523B8_TURN17_XML,
+        state=state,
+    )
+    assert missing_idx is not None and missing_idx[0] == "ungrounded"
+
+
+@pytest.mark.asyncio
+async def test_ungrounded_allows_unverified_completion_only_when_safe(tmp_path):
+    runner = _armed_runner(tmp_path)
+    runner.user_rules = UserRules(must_do=["Món trà sữa"], must_not=["Không đặt hàng"])
+    runner.ctx = SimpleNamespace(
+        data_engine=SimpleNamespace(
+            base_dir=tmp_path,
+            current_session_id="s1",
+            current_step_id=17,
+            record_step=MagicMock(),
+        )
+    )
+    runner.summarizer = None
+    runner._consume_turn_timing = MagicMock(return_value=None)
+    runner._flush_history_jobs = lambda: __import__("asyncio").sleep(0)
+
+    state = SimpleNamespace(indexed_elements=[{"index": 1, "text": "Menu", "is_ocr": False}])
+    xml = '[1] "Menu" 0,0,100,100'
+    for attempt in range(2):
+        res = runner._check_completion_verification(
+            {
+                "status": "completed",
+                "explanation": "Đã thêm vào giỏ.",
+                "checks": [{"wanted": "Món trà sữa", "on_screen": "Completely Hidden Text", "match": "yes"}],
+            },
+            state,
+            xml,
+        )
+        assert res is not None and "Completion refused" in res
+
+    args_3 = {
+        "status": "completed",
+        "explanation": "Đã thêm vào giỏ.",
+        "checks": [{"wanted": "Món trà sữa", "on_screen": "Completely Hidden Text", "match": "yes"}],
+    }
+    res_3 = runner._check_completion_verification(args_3, state, xml)
+    assert res_3 is None
+    assert args_3["status"] == "completed"
+    assert "Chưa xác minh được:" in args_3["explanation"]
+    assert "Completely Hidden Text" in args_3["explanation"]
+
+    await runner._finalize_task_report("report_task_status", args_3, "tc1", "", {}, b"img", xml, [])
+    call_kw = runner.ctx.data_engine.record_step.call_args.kwargs
+    assert call_kw["extra_metadata"]["verified"] is False
+    assert call_kw["extra_metadata"]["unverified_checks"] == ["Completely Hidden Text"]
+
+
+@pytest.mark.asyncio
+async def test_ungrounded_fails_if_forbidden_tap_was_blocked_or_mismatch_present(tmp_path):
+    # 1. Blocked forbidden tap prevents unverified completed fallback.
+    runner1 = _armed_runner(tmp_path)
+    runner1.user_rules = UserRules(must_do=["Món trà sữa"], must_not=["Không đặt hàng"])
+    await runner1._rule_check_tap(
+        "click", {"target": 5, "target_description": "Order"}, {"effect": "places order", "violates": "yes"}, None
+    )
+    state = SimpleNamespace(indexed_elements=[{"index": 1, "text": "Menu", "is_ocr": False}])
+    for _ in range(2):
+        runner1._check_completion_verification(
+            {
+                "status": "completed",
+                "explanation": "Done",
+                "checks": [{"wanted": "Món trà sữa", "on_screen": "Missing", "match": "yes"}],
+            },
+            state,
+            '[1] "Menu" 0,0,100,100',
+        )
+    args_blocked = {
+        "status": "completed",
+        "explanation": "Done",
+        "checks": [{"wanted": "Món trà sữa", "on_screen": "Missing", "match": "yes"}],
+    }
+    assert runner1._check_completion_verification(args_blocked, state, '[1] "Menu" 0,0,100,100') is None
+    assert args_blocked["status"] == "failed"
+
+    # 2. A concurrent match='no' also forces failed instead of unverified completed.
+    runner2 = _armed_runner(tmp_path)
+    runner2.user_rules = UserRules(must_do=["Món trà sữa", "Size L"], must_not=[])
+    for _ in range(2):
+        runner2._check_completion_verification(
+            {
+                "status": "completed",
+                "explanation": "Done",
+                "checks": [
+                    {"wanted": "Món trà sữa", "on_screen": "Missing", "match": "yes"},
+                    {"wanted": "Size L", "on_screen": "Menu", "match": "no"},
+                ],
+            },
+            state,
+            '[1] "Menu" 0,0,100,100',
+        )
+    args_mismatch = {
+        "status": "completed",
+        "explanation": "Done",
+        "checks": [
+            {"wanted": "Món trà sữa", "on_screen": "Missing", "match": "yes"},
+            {"wanted": "Size L", "on_screen": "Menu", "match": "no"},
+        ],
+    }
+    assert runner2._check_completion_verification(args_mismatch, state, '[1] "Menu" 0,0,100,100') is None
+    assert args_mismatch["status"] == "failed"
+
+
+def test_ocr_index_pinning_rejects_differing_real_digits_and_allows_letters():
+    from artemis.agents.flash.user_rules import _ocr_line_matches, verify_completion_checks
+
+    # Real OCR letter confusables still pass ("o", "l" for "• 1").
+    assert _ocr_line_matches("Basket • 1 Item", "Basketolltem", min_ratio=0.88) is True
+    assert _ocr_line_matches("Basket • 1 Item", "Basket o ltem", min_ratio=0.88) is True
+
+    # Differing real digits ("2", "3", "11", or "Size 1" vs "Size L") must be rejected even with index.
+    assert _ocr_line_matches("Basket • 1 Item", "Basket • 2 Items", min_ratio=0.88) is False
+    assert _ocr_line_matches("Basket • 1 Item", "Basket • 3 Items 81.000đ", min_ratio=0.88) is False
+    assert _ocr_line_matches("Basket • 1 Item", "Basket • 11 Items", min_ratio=0.88) is False
+    assert _ocr_line_matches("Size L", "Size 1", min_ratio=0.88) is False
+
+    # Dropped digits when OCR has neither a digit nor enough lookalike letters must be rejected;
+    # genuine lookalikes ('S', 'l', 'o') still pass.
+    assert _ocr_line_matches("5 Items", "S Items", min_ratio=0.88) is True
+    assert _ocr_line_matches("12", "l2", min_ratio=0.88) is True
+    assert _ocr_line_matches("50", "5o", min_ratio=0.88) is True
+    assert _ocr_line_matches("x1", "xl", min_ratio=0.88) is True
+    assert _ocr_line_matches("Basket • 2 Items", "Basket • Items", min_ratio=0.88) is False
+    assert _ocr_line_matches("Basket • 1 Item", "Basket Item", min_ratio=0.88) is False
+
+    for on_txt, ocr_line in (
+        ("Basket • 1 Item", "Basket • 2 Items"),
+        ("Basket • 1 Item", "Basket • 3 Items 81.000đ"),
+        ("Basket • 2 Items", "Basket • Items"),
+        ("Basket • 1 Item", "Basket Item"),
+    ):
+        verdict = verify_completion_checks(
+            [{"wanted": "1 ly trà sữa", "on_screen": on_txt, "index": 33, "match": "yes"}],
+            ["1 ly trà sữa"],
+            xml_list=f'[33] ocr "{ocr_line}" 121,922,381,938',
+            state=SimpleNamespace(indexed_elements=[{"index": 33, "text": ocr_line, "is_ocr": True}]),
+        )
+        assert verdict is not None and verdict[0] == "ungrounded"
+
+
+@pytest.mark.asyncio
+async def test_completion_mismatch_seen_earlier_blocks_unverified_fallback(tmp_path):
+    runner = _armed_runner(tmp_path)
+    runner.user_rules = UserRules(must_do=["3 phút"], must_not=[])
+    state = SimpleNamespace(indexed_elements=[{"index": 1, "text": "00h 00m 03s", "is_ocr": False}])
+    xml = '[1] "00h 00m 03s" 0,0,100,100'
+
+    # Attempt 1: model admits mismatch ('no') and is rejected (attempt=1).
+    first = runner._check_completion_verification(
+        {
+            "status": "completed",
+            "explanation": "Done",
+            "checks": [{"wanted": "3 phút", "on_screen": "00h 00m 03s", "match": "no"}],
+        },
+        state,
+        xml,
+    )
+    assert first is not None and "L-088" in first
+
+    # Subsequent attempts: model changes match to 'yes' on ungrounded OCR text -> cannot fall back to unverified completed.
+    for _ in range(2):
+        runner._check_completion_verification(
+            {
+                "status": "completed",
+                "explanation": "Done",
+                "checks": [{"wanted": "3 phút", "on_screen": "Hidden 3 phút", "match": "yes"}],
+            },
+            state,
+            xml,
+        )
+    final_args = {
+        "status": "completed",
+        "explanation": "Done",
+        "checks": [{"wanted": "3 phút", "on_screen": "Hidden 3 phút", "match": "yes"}],
+    }
+    assert runner._check_completion_verification(final_args, state, xml) is None
+    assert final_args["status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_click_sequence_records_normalized_sequence_and_verified_result(tmp_path):
+    from artemis.mcp.action_executor import _CommitmentBlockError
+    from artemis.runtime import trace_store
+    from mcp_server.tools import task_manager
+
+    runner = _armed_runner(tmp_path)
+    runner._completion_verified = True
+    runner.ctx = SimpleNamespace(
+        data_engine=SimpleNamespace(
+            base_dir=tmp_path,
+            current_session_id="s-seq",
+            current_step_id=1,
+            record_step=MagicMock(),
+        )
+    )
+    runner.summarizer = None
+    runner._consume_turn_timing = MagicMock(return_value=None)
+    runner._flush_history_jobs = lambda: __import__("asyncio").sleep(0)
+
+    # _CommitmentBlockError exists as an _ArgError subclass and sets _forbidden_tap_blocked via metadata.
+    assert issubclass(_CommitmentBlockError, ValueError)
+    runner._forbidden_tap_blocked = False
+    cb_result = SimpleNamespace(
+        status="error",
+        text_summary="Blocked by guard",
+        metadata={"commitment_blocked": True},
+        screenshot_bytes=None,
+        ui_elements_text=None,
+        raw_result=None,
+    )
+    runner.executor = SimpleNamespace(
+        action_tool_names=frozenset({"click", "click_sequence"}),
+        execute=MagicMock(
+            return_value=__import__("asyncio").sleep(0, result=cb_result)
+        ),
+    )
+    await runner._execute_and_record_action(
+        "click",
+        {"target": 5},
+        "tc-cb",
+        SimpleNamespace(indexed_elements=None, last_raw_observation=None),
+        [],
+        "",
+        {},
+        None,
+        None,
+        0,
+        MagicMock(
+            step_keys=[], actions=[], interaction_tools=[], device_actions_called=False,
+            backtrack_called=False, had_no_effect=False, had_ineffective_tap=False,
+        ),
+        skip_observe=True,
+    )
+    assert runner._forbidden_tap_blocked is True
+
+    exec_result = SimpleNamespace(
+        metadata={
+            "target_coordinates": None,
+            "target_sequence": [[500, 908], [500, 655]],
+            "target_semantics": {"target_descriptions": ["digit 0", "digit 2"]},
+        }
+    )
+    record = runner._build_action_record(
+        "click_sequence",
+        {"targets": [17, 8], "target_descriptions": ["digit 0", "digit 2"]},
+        exec_result,
+    )
+    assert record["coordinates"] == [[500, 908], [500, 655]]
+    assert record["normalized_sequence"] == [[500, 908], [500, 655]]
+
+    # Final report exposes top-level verified flag and mobile_manage_task reads it cleanly.
+    final_report = await runner._finalize_task_report(
+        "report_task_status",
+        {"status": "completed", "explanation": "Ok"},
+        "tc1",
+        "",
+        {},
+        b"img",
+        '[1] "00h 02m 00s" 0,0,100,100',
+        [],
+    )
+    assert final_report["verified"] is True
+
+    # Verify mobile_manage_task surfaces result.verified for completed tasks.
+    orig_read = trace_store.read_status
+    try:
+        trace_store.read_status = lambda _tid: {
+            "trace_id": "t-ver",
+            "status": "completed",
+            "model": "Flash",
+            "result": {"status": "completed", "verified": False, "unverified_checks": ["Basket"]},
+        }
+        status_resp = task_manager.mobile_manage_task(action="status", trace_id="t-ver")
+        assert status_resp["verified"] is False
+        assert status_resp["unverified_checks"] == ["Basket"]
+    finally:
+        trace_store.read_status = orig_read
+
+
+def test_parse_completion_checks_extracts_trailing_index_tag_from_9420ce72():
+    from artemis.agents.flash.user_rules import parse_completion_checks, verify_completion_checks
+
+    parsed = parse_completion_checks(
+        [
+            {"wanted": "Trà Sữa HongKong Baley", "on_screen": "Trà Sữa HongKong Baley - Nguyễn Thị [28]", "match": "yes"},
+            {"wanted": "Place Order", "on_screen": "Place Order [30]", "match": "yes"},
+            {"wanted": "Giữ index riêng", "on_screen": "Menu [5]", "index": 12, "match": "yes"},
+        ]
+    )
+    assert parsed == [
+        {"wanted": "Trà Sữa HongKong Baley", "on_screen": "Trà Sữa HongKong Baley - Nguyễn Thị", "match": "yes", "index": 28},
+        {"wanted": "Place Order", "on_screen": "Place Order", "match": "yes", "index": 30},
+        {"wanted": "Giữ index riêng", "on_screen": "Menu", "match": "yes", "index": 12},
+    ]
+
+    # Turn 29 of 9420ce72 passes directly once trailing [28] and [30] are extracted.
+    xml = '[28] ocr "Trà Sữa HongKong Baley - Nguyễn Thị" 160,73,950,95\n[30] ocr "Place Order" 382,910,617,931'
+    state = SimpleNamespace(
+        indexed_elements=[
+            {"index": 28, "text": "Trà Sữa HongKong Baley - Nguyễn Thị", "is_ocr": True},
+            {"index": 30, "text": "Place Order", "is_ocr": True},
+        ]
+    )
+    assert (
+        verify_completion_checks(
+            [
+                {"wanted": "Trà Sữa HongKong Baley - Nguyễn Thị Định", "on_screen": "Trà Sữa HongKong Baley - Nguyễn Thị [28]", "match": "yes"},
+                {"wanted": "Place Order", "on_screen": "Place Order [30]", "match": "yes"},
+            ],
+            ["Ứng dụng Grab", "Place Order"],
+            xml_list=xml,
+            state=state,
+        )
+        is None
+    )

@@ -32,8 +32,11 @@ def test_matching_description_unlabeled_target_and_unknown_name_pass():
     r = _runner()
     _LIST_NO_KB = [el for el in _LIST if not el.get("is_keyboard")]
     assert r._mis_aimed_tap("click", {"target": 3, "target_description": "Food tab"}, _LIST_NO_KB, None) is None
-    # Unlabeled control: its purpose cannot be checked from the list.
-    assert r._mis_aimed_tap("click", {"target": 8, "target_description": "Food icon"}, _LIST_NO_KB, None) is None
+    # Unknown icon purpose (not matching another listed label) is left alone.
+    assert r._mis_aimed_tap("click", {"target": 8, "target_description": "Camera icon"}, _LIST_NO_KB, None) is None
+    # Unlabeled control whose description names ANOTHER listed element ("Food" [3]) IS refused once.
+    food_note = r._mis_aimed_tap("click", {"target": 8, "target_description": "Food icon"}, _LIST_NO_KB, None)
+    assert food_note and "'Food' is [3]" in food_note
     # Names nothing in the list (app language may differ): not judged.
     assert r._mis_aimed_tap("click", {"target": 10, "target_description": "Phone input field"}, _LIST_NO_KB, None) is None
     # Keyboard keys never count as the intended element.
@@ -142,3 +145,99 @@ def test_loop_guard_keys_click_sequence_targets():
     a = action_key("click_sequence", {"targets": [9, 17, 17]})
     b = action_key("click_sequence", {"targets": [17]})
     assert a != b and "t:9,17,17" in a
+
+
+def test_search_bar_placeholder_not_refused_as_unseen_target():
+    """Trace cff3f998 turns 3 & 5: structural input_text check without word regex."""
+    r, st = _form_runner(scrollable=True)
+    # Turn 3: clickable non-editable header card with keyboard closed -> refused once so AI opens input.
+    home_list = [
+        {"index": 5, "text": "What shall we deliver?", "bounds": [162, 149, 588, 176]},
+        {"index": 8, "text": "Delivery", "bounds": [197, 362, 337, 399]},
+    ]
+    note_t3 = r._mis_aimed_tap(
+        "input_text",
+        {"target": 5, "text": "trà sữa", "target_description": "search bar for food items"},
+        home_list,
+        st,
+    )
+    assert note_t3 is not None
+    # Turn 5: open keyboard + OCR header (no EditText node in XML) -> passes cleanly without refusal.
+    search_list = [
+        {"index": 4, "text": "trà sữa", "bounds": [121, 269, 237, 292]},
+        {"index": 19, "text": "Tìm kiếm", "is_keyboard": True},
+        {"index": 20, "text": "Would you like to eat something?", "is_ocr": True, "bounds": [253, 81, 807, 103]},
+    ]
+    assert (
+        r._mis_aimed_tap(
+            "input_text",
+            {"target": 20, "text": "trà sữa", "target_description": "search bar for food items"},
+            search_list,
+            st,
+        )
+        is None
+    )
+    # Focused XML input field while keyboard is open also passes cleanly.
+    focused_list = [
+        {"index": 20, "text": "Would you like to eat something?", "editable": True, "focused": True},
+        {"index": 19, "text": "Tìm kiếm", "is_keyboard": True},
+    ]
+    assert (
+        r._mis_aimed_tap(
+            "input_text",
+            {"target": 20, "text": "trà sữa", "target_description": "search bar for food items"},
+            focused_list,
+            st,
+        )
+        is None
+    )
+    # Safety: if a dedicated Search element IS elsewhere on screen and target isn't editable, still caught.
+    ambiguous = [
+        {"index": 2, "text": "Search", "bounds": [800, 80, 950, 120]},
+        {"index": 8, "text": "Delivery", "bounds": [197, 362, 337, 399]},
+    ]
+    note = r._mis_aimed_tap(
+        "click",
+        {"target": 8, "target_description": "search bar for food"},
+        ambiguous,
+        st,
+    )
+    assert note is not None and "'Search' is [2]" in note
+
+
+def test_unlabeled_small_button_checks_named_element_first_and_allows_real_icons():
+    """Trace cff3f998 turn 13: [18] small unlabeled button cannot steal 'Review address' when [45] is listed."""
+    r, st = _form_runner(scrollable=True)
+    basket_list = [
+        {"index": 18, "text": "", "is_icon": True, "bounds": [40, 68, 142, 115]},
+        {"index": 45, "text": "Review address", "is_ocr": True, "bounds": [300, 910, 700, 960]},
+    ]
+    # Calling [18] "Review address button" is caught by `best` and redirected to [45].
+    note = r._mis_aimed_tap("click", {"target": 18, "target_description": "Review address button"}, basket_list, st)
+    assert note is not None and "unlabeled control" in note and "'Review address' is [45]" in note
+    # Calling [18] "back arrow" has no competing named element -> small-icon exemption still passes.
+    assert r._mis_aimed_tap("click", {"target": 18, "target_description": "back arrow"}, basket_list, st) is None
+
+
+def test_trace_9420ce72_same_row_radio_passes_off_row_radio_blocked_and_spaceless_ocr_passes():
+    """Trace 9420ce72 turns 13, 17, 23: same-row radio & spaceless OCR pass; wrong-row radio stays blocked."""
+    r, st = _form_runner(scrollable=True)
+    # Turn 13: [23] unlabeled radio shares vertical row with [9] "Đá vừa" -> allowed.
+    t13_list = [
+        {"index": 9, "text": "Đá vừa", "bounds": [172, 569, 306, 597]},
+        {"index": 23, "text": "", "is_icon": True, "bounds": [30, 555, 152, 606]},
+    ]
+    assert r._mis_aimed_tap("click", {"target": 23, "target_description": "Đá vừa radio button"}, t13_list, st) is None
+
+    # Turn 23: [14] radio is on "Meet at lobby" row (707..764), NOT "Hand it to me" [8] (647..674) -> blocked once.
+    t23_list = [
+        {"index": 8, "text": "Hand it to me", "bounds": [233, 647, 496, 674]},
+        {"index": 9, "text": "Meet at lobby", "bounds": [81, 722, 807, 749]},
+        {"index": 14, "text": "", "is_icon": True, "bounds": [807, 707, 928, 764]},
+    ]
+    note_t23 = r._mis_aimed_tap("click", {"target": 14, "target_description": "Radio button for Hand it to me"}, t23_list, st)
+    assert note_t23 is not None and "'Hand it to me' is [8]" in note_t23
+
+    # Turn 17: [28] ocr "Reviewaddress" matches "Review address button" ignoring spaces.
+    t17_list = [{"index": 28, "text": "Reviewaddress", "is_ocr": True, "bounds": [343, 912, 656, 931]}]
+    assert r._mis_aimed_tap("click", {"target": 28, "target_description": "Review address button"}, t17_list, st) is None

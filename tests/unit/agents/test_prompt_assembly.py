@@ -185,7 +185,7 @@ def test_flash_without_manage_app_drops_app_launching():
     assert "**App Launching**" not in out
     assert not _tool_refs(out, "manage_app")
     # The neighbouring numbered rule survives.
-    assert "**Do not determine element coordinates based on guesswork.**" in out
+    assert "**Never borrow another element's index.**" in out
 
 
 def test_flash_without_wait_for_delay_drops_timed_waiting():
