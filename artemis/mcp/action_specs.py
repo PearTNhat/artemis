@@ -322,9 +322,12 @@ _SPECS: tuple[ActionSpec, ...] = (
         name="click_sequence",
         declaration=DeclarationDialect(
             description=(
-                "[ACTION] Executes a sequence of taps one by one in order on the"
-                " specified targets (e.g. [[500, 280], [885, 362]]). The screen will be returned ONLY after all clicks"
-                " in the sequence have completed."
+                "[ACTION] Executes a sequence of taps one by one in order. For elements in"
+                " the current list pass their indices in 'targets' (e.g. targets=[9, 17, 17]"
+                " to tap keys 3, 0, 0): each tap lands on the element's center. Use"
+                " 'sequence' coordinates only for points that are not listed (e.g. a control"
+                " that appears after the first tap). The screen will be returned ONLY after"
+                " all clicks in the sequence have completed."
             ),
             parameters={
                 "type": "object",
@@ -340,6 +343,14 @@ _SPECS: tuple[ActionSpec, ...] = (
                         },
                         "description": (
                             "List of targets to tap in sequence, e.g. [[500, 280], [885, 362]]."
+                        ),
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {"type": "integer"},
+                        "description": (
+                            "Element indices from the current list, tapped in order"
+                            " (preferred over coordinates for listed elements)."
                         ),
                     },
                     "target_descriptions": {
@@ -358,7 +369,7 @@ _SPECS: tuple[ActionSpec, ...] = (
                         ),
                     },
                 },
-                "required": ["sequence", "target_descriptions"],
+                "required": ["target_descriptions"],
             },
         ),
         wire=WireDialect(

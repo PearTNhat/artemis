@@ -957,3 +957,12 @@ Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiế
   từ `text`, mà với ô đã điền thì `text` là GIÁ TRỊ. Sửa: so mô tả với mọi tên của phần tử (`text`, `content_desc`, `hint`, `nearby_label`,
   `resource_id`, tách từ theo cả dấu `_`); trùng một tên hoặc một từ là cho qua. Test: `test_filled_input_is_named_by_its_hint_not_its_value`,
   `test_resource_id_words_count_as_a_name`. Bài học cho benchmark: trước mỗi lần chạy phải bỏ form nháp (BACK → Discard), `force-stop` không xoá.
+
+### [L-088] Model báo `completed` dù sai giá trị/đơn vị trên màn hình ("3 phút" thành `00h 00m 03s`) — ĐÃ SỬA (02/12)
+- Triệu chứng (`a3443a4e`, máy ảo, Qwen 8B, bài Đồng hồ 3 phút): vào đúng tab `Timers`, mở bàn phím hẹn giờ, chỉ bấm số `3` → màn hình hiện `00h 00m 03s` (3 giây, vì nạp số từ phải sang trái). Ở Turn 8, Qwen tự đọc đúng là `"3 seconds (00h 00m 03s)"` nhưng lại tự ngụy biện *"setting the timer to 3 minutes (which is 3 seconds on the screen, likely a display issue)"* và gọi `report_task_status(completed)`.
+- Nguyên nhân gốc: kiểm tra hoàn tất L-058 chỉ trích số `≥ 3` chữ số nên bỏ qua `"3 phút"`, còn prompt nhắc chung ở System Prompt bị model 8B lờ đi ở cuối bài.
+- Cách sửa (`artemis/agents/flash/user_rules.py`, `runner.py`, `flash_runner.md`):
+  - Khi `USER RULES` có `MUST DO`, schema `report_task_status` có thêm tham số `checks: [{wanted, on_screen, match: "yes"|"no"}]` (`COMPLETION_CHECKS_PARAM`).
+  - `verify_completion_checks`: (1) bắt buộc bao phủ mọi mục `MUST DO` chứa số hoặc chữ trong ngoặc kép (cấm trốn bằng `not_on_screen`); (2) đối chiếu `on_screen` có thật trên màn hình hiện tại (XML đã bỏ index/bounds + OCR + `[Typed so far]` trong `_build_observation_haystack`, nên không chặn oan các ô bị `_probe_unseen_content` cuộn khuất hoặc chuỗi tách node như `"00h"`+`"03m"`+`"00s"`); (3) prompt + schema cấm tự coi sai số/đơn vị là lỗi hiển thị app.
+  - `_check_completion_verification` (`runner.py`): thấy `match == "no"` lần 1 → từ chối `completed` để sửa trên thiết bị; lặp lại lần 2 vẫn `match == "no"` (hoặc sai grounding ≥ 3 lần) → chuyển thẳng thành `status="failed"` kèm dòng không khớp, không cho qua `completed`.
+- Test: `test_completion_checks_schema_armed_only_with_must_do`, `test_verify_completion_checks_grounding_and_not_on_screen_guards`, `test_runner_completion_checks_two_strike_mismatch_fails_instead_of_completing` (`tests/unit/agents/test_flash_user_rules.py`). Còn mở: chạy kiểm chứng thực tế lại bài Đồng hồ 3 phút với Qwen 8B trên `emulator-5554`.

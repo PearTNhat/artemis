@@ -90,11 +90,13 @@ from artemis.agents.flash.user_choice import (
 )
 from artemis.agents.operator.prompts import REASONING_REMINDER, UserGuidance, render_user_guidance
 from artemis.agents.flash.user_rules import (
+    COMPLETION_CHECKS_PARAM,
     CONFIRM_KIND,
     CONFIRM_TAP_KIND,
     RULE_CHECK_ACTIONS,
     RULE_CHECK_PARAM,
     parse_rule_check,
+    verify_completion_checks,
     CONFIRM_OPTION_LABEL,
     UserRules,
     build_extract_prompt,
@@ -239,9 +241,10 @@ _MALFORMED_REPLY_NOTICE = (
 )
 #: Per-turn notice while a soft keyboard is open (L-084).
 _KEYBOARD_OPEN_NOTICE = (
-    "[Keyboard open: it hides the lower part of the screen. A target that is not in the "
-    "list may be under it: close the keyboard (its Done/next key or press_key BACK) and "
-    "scroll. Never tap another element in its place.]"
+    "[Keyboard open: it hides the lower part of the screen. For the next step, use the "
+    "app's own listed control if there is one. A target that is not in the list may be "
+    "under the keyboard: close it with press_key BACK, then scroll. Never tap another "
+    "element in its place.]"
 )
 _SCROLL_STREAK_NOTICE_AT = 3
 
@@ -576,7 +579,26 @@ class FlashRunner:
             tools = filter_declarations(tools, actuator, "flash")
         if self._rule_check_armed():
             tools = [self._with_rule_check(t) if t.name in RULE_CHECK_ACTIONS else t for t in tools]
+        if self._completion_checks_armed():
+            tools = [
+                self._with_completion_checks(t) if t.name == "report_task_status" else t
+                for t in tools
+            ]
         return tools
+
+    def _completion_checks_armed(self) -> bool:
+        """Completed reports must verify MUST DO values & units on screen (L-088)."""
+        rules = getattr(self, "user_rules", None)
+        return bool(rules is not None and getattr(rules, "must_do", None))
+
+    @staticmethod
+    def _with_completion_checks(decl: ToolDeclaration) -> ToolDeclaration:
+        fn = decl.get("function", {})
+        params = json.loads(json.dumps(fn.get("parameters") or {"type": "object", "properties": {}}))
+        params.setdefault("properties", {})["checks"] = json.loads(
+            json.dumps(COMPLETION_CHECKS_PARAM)
+        )
+        return ToolDeclaration(fn.get("name", ""), fn.get("description", ""), params)
 
     def _rule_check_armed(self) -> bool:
         """Taps must declare their effect against the user's rules (L-083)."""
@@ -681,6 +703,7 @@ class FlashRunner:
             compact_list=getattr(self, "compact_list", False),
             has_user_rules=bool(render_rules_block(getattr(self, "user_rules", None))),
             has_rule_check=self._rule_check_armed(),
+            has_completion_checks=self._completion_checks_armed(),
             history_mode=getattr(self, "history_mode", "scrub"),
             situational_hints_in_tail=bool(
                 getattr(getattr(self, "history_cfg", None), "situational_hints_in_tail", False)
@@ -2118,6 +2141,28 @@ class FlashRunner:
                         )
                     return None, pre_screenshot_bytes, xml_list, action_sequence
 
+                check_outcome = self._check_completion_verification(args, state, xml_list)
+                if check_outcome is not None:
+                    err_msg = check_outcome
+                    messages.append(
+                        ToolMessage(
+                            tool_call_id=tc_id,
+                            name="report_task_status",
+                            content=err_msg,
+                            status="error",
+                        )
+                    )
+                    for rem_tc in tool_calls[idx + 1:]:
+                        messages.append(
+                            ToolMessage(
+                                tool_call_id=rem_tc.get("id") or str(uuid.uuid4()),
+                                name=rem_tc.get("name", "").split(":")[-1],
+                                content="Action skipped: verify and fix the mismatched MUST DO items first.",
+                                status="error",
+                            )
+                        )
+                    return None, pre_screenshot_bytes, xml_list, action_sequence
+
             if name == "report_task_status":
                 probed = await self._probe_unseen_content(
                     args,
@@ -3071,6 +3116,58 @@ class FlashRunner:
             self.user_rules = UserRules()
         self.user_rules.add_note(text, offset_label)
 
+    def _check_completion_verification(
+        self, args: dict, state: State | None, xml_list: str | None
+    ) -> str | None:
+        """Verifies ``report_task_status(checks=...)`` against MUST DO (L-088).
+
+        Returns an error string to reject completion on first mismatch / ungrounded
+        claims; when the model persists with a mismatch on a follow-up report,
+        rewrites ``args`` in-place to ``status='failed'`` and returns None.
+        """
+        if not self._completion_checks_armed():
+            return None
+        rules = getattr(self, "user_rules", None)
+        must_do = list(getattr(rules, "must_do", None) or ())
+        if not must_do:
+            return None
+        ctx = getattr(self, "ctx", None)
+        raw_obs = getattr(ctx, "last_raw_observation", None) if ctx is not None else None
+        verdict = verify_completion_checks(
+            args.get("checks"),
+            must_do,
+            xml_list=xml_list,
+            state=state,
+            raw_obs=raw_obs,
+            typed_history=getattr(self, "_typed_field_history", None),
+            executor=getattr(self, "executor", None),
+        )
+        if verdict is None:
+            return None
+        kind, detail = verdict
+        if kind == "mismatch":
+            attempts = int(getattr(self, "_completion_mismatch_attempts", 0) or 0) + 1
+            self._completion_mismatch_attempts = attempts
+            if attempts == 1:
+                return (
+                    f"Completion not accepted yet (L-088): {detail}. Fix the mismatched value "
+                    "or unit on the device before reporting completed."
+                )
+            args["status"] = "failed"
+            orig_exp = str(args.get("explanation") or "").strip()
+            fail_line = f"Completion failed verification ({detail})."
+            args["explanation"] = f"{fail_line}\n\n{orig_exp}".strip() if orig_exp else fail_line
+            return None
+        refusals = int(getattr(self, "_completion_check_refusals", 0) or 0) + 1
+        self._completion_check_refusals = refusals
+        if refusals >= 3:
+            args["status"] = "failed"
+            orig_exp = str(args.get("explanation") or "").strip()
+            fail_line = f"Completion check failed after repeated unverified reports ({detail})."
+            args["explanation"] = f"{fail_line}\n\n{orig_exp}".strip() if orig_exp else fail_line
+            return None
+        return detail
+
     async def _extract_user_rules(self, llm: Any, corrections: list[str]) -> UserRules | None:
         prompt = build_extract_prompt(self.goal, corrections)
         try:
@@ -3154,6 +3251,7 @@ class FlashRunner:
                     (Path(base) / "user_rules.json").write_text(
                         json.dumps(
                             {
+                                "plan": rules.plan,
                                 "must_do": rules.must_do,
                                 "must_not": rules.must_not,
                                 "stop_when": rules.stop_when,

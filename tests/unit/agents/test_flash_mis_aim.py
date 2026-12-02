@@ -132,3 +132,13 @@ def test_resource_id_words_count_as_a_name():
     form = [{"index": 2, "text": "", "resource_id": "com.app:id/phone_input", "editable": True, "bounds": [96, 300, 624, 380]},
             {"index": 30, "text": "q", "is_keyboard": True}]
     assert r._mis_aimed_tap("input_text", {"target": 2, "target_description": "phone field"}, form, st) is None
+
+
+def test_loop_guard_keys_click_sequence_targets():
+    """Reviewer 2026-12-02: targets=[...] were not part of the key, so two
+    different index sequences on one screen counted as the same action."""
+    from artemis.agents.flash.loop_guard import action_key
+
+    a = action_key("click_sequence", {"targets": [9, 17, 17]})
+    b = action_key("click_sequence", {"targets": [17]})
+    assert a != b and "t:9,17,17" in a

@@ -178,10 +178,11 @@ def test_point_targets_accept_an_index_or_coordinates_in_both_profiles():
             {"type": "array", "items": {"type": "integer"}},
         ], name
         assert "target_description" not in tool_declaration(name).parameters["required"], name
-    assert tool_declaration("click_sequence").parameters["required"] == [
-        "sequence",
-        "target_descriptions",
-    ]
+    # Run 463a9045: listed elements go by index ('targets'); 'sequence' keeps
+    # coordinates for unlisted points, so neither is required on its own.
+    seq = tool_declaration("click_sequence").parameters
+    assert seq["required"] == ["target_descriptions"]
+    assert seq["properties"]["targets"]["items"] == {"type": "integer"}
 
 
 def test_shared_descriptions_are_identical_between_profiles():

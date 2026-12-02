@@ -368,3 +368,143 @@ def test_no_commitment_without_must_not_gets_a_visible_rule():
     rules = parse_rules(raw)
     assert rules is not None and rules.must_not and rules.stop_when == ["xong"]
     assert "KHÔNG ĐƯỢC LÀM" in render_rules_for_user(rules)
+
+
+def test_plan_is_parsed_shown_on_card_and_pinned():
+    raw = json.dumps(
+        {
+            "plan": ["mở app", "vào mục giao đồ ăn (không phải đặt xe)", "tìm 'trà sữa'"],
+            "must_do": ["chọn 1 ly trà sữa"],
+            "must_not": ["bấm bước chốt cuối"],
+            "stop_when": ["màn có nút đặt"],
+            "no_commitment": True,
+        },
+        ensure_ascii=False,
+    )
+    rules = parse_rules(raw)
+    assert rules.plan[1].startswith("vào mục giao đồ ăn")
+    card = render_rules_for_user(rules)
+    assert "KẾ HOẠCH:" in card and "2. vào mục giao đồ ăn" in card
+    rules.confirmed = True
+    block = render_rules_block(rules)
+    assert "PLAN" in block and "do not switch to a different service" in block
+    assert "skip steps" in block
+    rules.confirmed = False
+    soft = render_rules_block(rules)
+    assert "suggested route" in soft and "do not switch" not in soft
+    assert "2. vào mục giao đồ ăn" in block
+
+
+def test_plan_only_rules_are_not_empty():
+    assert not UserRules(plan=["a"]).is_empty()
+
+
+def test_extract_prompt_asks_for_a_section_aware_plan():
+    prompt = build_extract_prompt("x")
+    assert '"plan"' in prompt and "section" in prompt and "PURPOSE" in prompt
+
+
+def test_completion_checks_schema_armed_only_with_must_do(tmp_path):
+    from artemis.agents.flash.user_rules import verify_completion_checks
+
+    runner = _armed_runner(tmp_path)
+    runner.user_rules = UserRules(must_do=["nhập 3 phút"], must_not=[])
+    runner.executor.forbid_commitment = False
+    tools = {t.name: t for t in runner._get_tools()}
+    assert "checks" in tools["report_task_status"]["function"]["parameters"]["properties"]
+
+    runner.user_rules = UserRules(must_do=[], must_not=["bấm Bắt đầu"])
+    tools_no_must = {t.name: t for t in runner._get_tools()}
+    assert "checks" not in tools_no_must["report_task_status"]["function"]["parameters"]["properties"]
+
+    # Sanity import usage
+    assert verify_completion_checks is not None
+
+
+def test_verify_completion_checks_grounding_and_not_on_screen_guards():
+    from artemis.agents.flash.user_rules import verify_completion_checks
+
+    must_do = ["mở app Đồng hồ", "nhập 3 phút"]
+    xml_wrong_time = '[1] "00h 00m 03s" 40,225,959,387\n[6] "Start" 40,500,959,612'
+
+    # 1. Hallucinated on_screen ("00h 03m 00s") rejected against real screen ("00h 00m 03s")
+    res = verify_completion_checks(
+        [
+            {"wanted": "mở app Đồng hồ", "on_screen": "not_on_screen", "match": "yes"},
+            {"wanted": "nhập 3 phút", "on_screen": "00h 03m 00s", "match": "yes"},
+        ],
+        must_do,
+        xml_list=xml_wrong_time,
+    )
+    assert res is not None and res[0] == "ungrounded"
+
+    # 2. Concrete item (has digit '3') cannot hide behind 'not_on_screen'
+    res_hide = verify_completion_checks(
+        [
+            {"wanted": "mở app Đồng hồ", "on_screen": "not_on_screen", "match": "yes"},
+            {"wanted": "nhập 3 phút", "on_screen": "not_on_screen", "match": "yes"},
+        ],
+        must_do,
+        xml_list=xml_wrong_time,
+    )
+    assert res_hide is not None and res_hide[0] == "ungrounded"
+
+    # 3. Omitting concrete item from checks is rejected
+    res_omit = verify_completion_checks(
+        [{"wanted": "mở app Đồng hồ", "on_screen": "not_on_screen", "match": "yes"}],
+        must_do,
+        xml_list=xml_wrong_time,
+    )
+    assert res_omit is not None and res_omit[0] == "missing_schema"
+
+    # 4. Split XML nodes ("00h", "03m", "00s") and typed-so-far values count as grounded
+    res_split = verify_completion_checks(
+        [
+            {"wanted": "mở app Đồng hồ", "on_screen": "not_on_screen", "match": "yes"},
+            {"wanted": "nhập 3 phút", "on_screen": "00h 03m 00s", "match": "yes"},
+        ],
+        must_do,
+        xml_list='[1] "00h"\n[2] "03m"\n[3] "00s"',
+    )
+    assert res_split is None
+
+    res_typed = verify_completion_checks(
+        [{"wanted": 'nhập tên "Test Qwen"', "on_screen": "Test Qwen", "match": "yes"}],
+        ['nhập tên "Test Qwen"'],
+        xml_list='[1] "Phone"',
+        typed_history=[{"field": "Name", "text": "Test Qwen"}],
+    )
+    assert res_typed is None
+
+
+def test_runner_completion_checks_two_strike_mismatch_fails_instead_of_completing(tmp_path):
+    runner = _armed_runner(tmp_path)
+    runner.user_rules = UserRules(must_do=["mở app Đồng hồ", "nhập 3 phút"], must_not=["bấm Bắt đầu"])
+    state = MagicMock(indexed_elements=[{"index": 1, "text": "00h 00m 03s"}])
+    xml = '[1] "00h 00m 03s" 40,225,959,387'
+
+    args_1 = {
+        "status": "completed",
+        "explanation": "Timer set.",
+        "checks": [
+            {"wanted": "mở app Đồng hồ", "on_screen": "not_on_screen", "match": "yes"},
+            {"wanted": "nhập 3 phút", "on_screen": "00h 00m 03s", "match": "no"},
+        ],
+    }
+    first = runner._check_completion_verification(args_1, state, xml)
+    assert first is not None and "00h 00m 03s" in first
+    assert args_1["status"] == "completed"
+
+    # Second attempt still claiming completed with match='no' converts to failed.
+    args_2 = {
+        "status": "completed",
+        "explanation": "Cannot set further.",
+        "checks": [
+            {"wanted": "mở app Đồng hồ", "on_screen": "not_on_screen", "match": "yes"},
+            {"wanted": "nhập 3 phút", "on_screen": "00h 00m 03s", "match": "no"},
+        ],
+    }
+    second = runner._check_completion_verification(args_2, state, xml)
+    assert second is None
+    assert args_2["status"] == "failed"
+    assert "00h 00m 03s" in args_2["explanation"]

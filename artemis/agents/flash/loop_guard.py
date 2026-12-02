@@ -62,6 +62,11 @@ def action_key(name: str, args: dict[str, Any], resolved_point: Any = None) -> s
     seq = args.get("sequence")
     if isinstance(seq, list):
         pt = ";".join(_pt(p) for p in seq if isinstance(p, (list, tuple)) and len(p) == 2)
+    targets = args.get("targets")
+    if isinstance(targets, list) and targets:
+        # click_sequence by element index: without this every call keyed the
+        # same "click_sequence||" and two different sequences counted as a loop.
+        pt = "t:" + ",".join(str(t) for t in targets)
     extra = str(args.get("text") or args.get("key") or args.get("direction") or args.get("app_name") or "")
     return f"{name}|{pt}|{extra.strip().casefold()}"
 

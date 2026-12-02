@@ -1137,3 +1137,20 @@ async def test_goal_prohibition_blocks_a_book_tap_without_the_env_flag(monkeypat
     )
     assert res.status == "error" and "Commitment block" in res.text_summary
     session.call.assert_not_called()
+
+
+def test_tapping_a_keyboard_key_with_no_effect_points_to_the_apps_control():
+    """Run d84de85b: the IME check-mark key tapped 4 times while the app's own
+    next-step button was listed; the no-change result now says so."""
+    from types import SimpleNamespace
+
+    from artemis.mcp.action_executor import McpActionExecutor
+
+    obs = SimpleNamespace(hierarchy_ok=True, elements=[{"index": 13, "text": "Done", "is_keyboard": True}])
+    msg = McpActionExecutor._unchanged_feedback_suffix(
+        "click", {"target": 13}, obs, {"target_is_keyboard": True}
+    )
+    assert "keyboard key did nothing" in msg and "press_key BACK" in msg
+    assert "no visible change" in msg  # still read as no-effect by action_had_no_effect
+    plain = McpActionExecutor._unchanged_feedback_suffix("click", {"target": 2}, obs, {"target_is_keyboard": False})
+    assert plain == " (no visible change)"

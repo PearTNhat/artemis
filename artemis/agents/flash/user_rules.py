@@ -34,10 +34,12 @@ NO_COMMITMENT_RULE = (
 _MAX_ITEMS = 6
 _MAX_ITEM_CHARS = 200
 
-EXTRACT_PROMPT = """You prepare a phone-automation run. Read the user's request below and restate it as short rules for the agent that will operate the phone. Do not plan the steps in detail.
+EXTRACT_PROMPT = """You prepare a phone-automation run. Read the user's request below and restate it as short rules and a short route for the agent that will operate the phone.
 
 Return ONLY one JSON object, no other text:
-{{"must_do": [...], "must_not": [...], "stop_when": [...], "no_commitment": true/false}}
+{{"plan": [...], "must_do": [...], "must_not": [...], "stop_when": [...], "no_commitment": true/false}}
+
+- plan: 3 to 6 steps in order, from opening the app to the stop point, each 3 to 8 words. Apps often hold several services or sections (tabs, tiles, modes) that each have their own search box; name the section by its PURPOSE as it serves this request (e.g. "go to the app's section for <what the request is about>, not the one for <a similar but different service>") before any search step. Do not invent button texts.
 
 - must_do: what the result must contain (the app, items, names, quantities, sizes, options, text to type). Keep the user's exact values.
 - must_not: everything the user forbids, one item per prohibition. A prohibition goes here even when the same sentence also says where to stop (then it goes in both lists); never leave a prohibition only in stop_when. Describe each forbidden action by its EFFECT, not by the words of one button, so it covers every app and language: name what the forbidden step would complete or commit, and add "whatever the button says".
@@ -59,6 +61,8 @@ class UserRules:
     #: (session offset label, text) of instructions the user typed during the run.
     notes: list[tuple[str, str]] = field(default_factory=list)
     confirmed: bool = False
+    #: Short route from opening the app to the stop point (L-087).
+    plan: list[str] = field(default_factory=list)
 
     def add_note(self, text: str, offset_label: str = "") -> None:
         text = (text or "").strip()
@@ -70,7 +74,7 @@ class UserRules:
         del self.notes[:-MAX_USER_NOTES]
 
     def is_empty(self) -> bool:
-        return not (self.must_do or self.must_not or self.stop_when or self.notes)
+        return not (self.must_do or self.must_not or self.stop_when or self.notes or self.plan)
 
 
 def build_extract_prompt(goal: str, corrections: list[str] | None = None) -> str:
@@ -116,9 +120,10 @@ def parse_rules(text: str) -> UserRules | None:
             start = cleaned.find("{", start + 1)
             continue
         if isinstance(data, dict) and any(
-            k in data for k in ("must_do", "must_not", "stop_when", "no_commitment")
+            k in data for k in ("must_do", "must_not", "stop_when", "no_commitment", "plan")
         ):
             rules = UserRules(
+                plan=_clean_list(data.get("plan")),
                 must_do=_clean_list(data.get("must_do")),
                 must_not=_clean_list(data.get("must_not")),
                 stop_when=_clean_list(data.get("stop_when")),
@@ -136,6 +141,10 @@ def parse_rules(text: str) -> UserRules | None:
 def render_rules_for_user(rules: UserRules) -> str:
     """The rules as the confirmation card shows them (Vietnamese UI)."""
     parts: list[str] = []
+    if rules.plan:
+        parts.append(
+            "KẾ HOẠCH:\n" + "\n".join(f"{i}. {step}" for i, step in enumerate(rules.plan, 1))
+        )
     for title, items in (
         ("PHẢI LÀM", rules.must_do),
         ("KHÔNG ĐƯỢC LÀM", rules.must_not),
@@ -154,6 +163,19 @@ def render_rules_block(rules: UserRules | None) -> str:
     if rules is None or rules.is_empty():
         return ""
     lines = [USER_RULES_MARKER]
+    if rules.plan:
+        if rules.confirmed:
+            lines.append(
+                "PLAN (confirmed by the user; skip steps the live screen has already reached,"
+                " adapt to what you see, but do not switch to a different service or section"
+                " of the app):"
+            )
+        else:
+            lines.append(
+                "PLAN (a suggested route, not confirmed; skip steps already done and follow"
+                " the live screen when it clearly shows a better way):"
+            )
+        lines.extend(f"{i}. {step}" for i, step in enumerate(rules.plan, 1))
     if rules.must_do:
         lines.append("MUST DO:")
         lines.extend(f"- {i}" for i in rules.must_do)
@@ -210,3 +232,241 @@ def parse_rule_check(value: Any) -> tuple[str, str] | None:
     if verdict not in ("no", "unsure", "yes") or not effect:
         return None
     return effect, verdict
+
+
+# --- Completion value & unit verification (L-088) ---------------------------------
+
+COMPLETION_CHECKS_PARAM: dict[str, Any] = {
+    "type": "array",
+    "description": (
+        "Required when status='completed' and MUST DO is set: verify every MUST DO item. "
+        "Copy the exact text visible on screen or in [Typed so far] into on_screen (use "
+        "'not_on_screen' only when the item has no number or quoted text and belongs to an "
+        "earlier step like opening the app). Set match='no' whenever any number, unit, or "
+        "value differs (never assume an app display bug); items stopped before a forbidden "
+        "step under STOP WHEN are 'yes' once selected or filled."
+    ),
+    "items": {
+        "type": "object",
+        "properties": {
+            "wanted": {"type": "string"},
+            "on_screen": {"type": "string"},
+            "match": {"type": "string", "enum": ["yes", "no"]},
+        },
+        "required": ["wanted", "on_screen", "match"],
+    },
+}
+
+_QUOTED_RE = re.compile(r"""["'“”‘’]([^"'“”‘’]{2,})["'“”‘’]""")
+
+
+def _fold_text(text: str) -> str:
+    import unicodedata
+
+    raw = (text or "").replace("đ", "d").replace("Đ", "D")
+    nfkd = unicodedata.normalize("NFKD", raw)
+    stripped = "".join(c for c in nfkd if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", stripped.casefold()).strip()
+
+
+def _compact_alnum(folded: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", folded)
+
+
+def parse_completion_checks(value: Any) -> list[dict[str, str]] | None:
+    """Normalizes the model's ``checks`` list from ``report_task_status``, or None."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    if not isinstance(value, list) or not value:
+        return None
+    out: list[dict[str, str]] = []
+    for item in value:
+        if not isinstance(item, dict):
+            return None
+        wanted = " ".join(str(item.get("wanted") or "").split())
+        on_screen = " ".join(str(item.get("on_screen") or "").split())
+        match = str(item.get("match") or "").strip().lower()
+        match = {"true": "yes", "false": "no"}.get(match, match)
+        if not wanted or not on_screen or match not in ("yes", "no"):
+            return None
+        out.append({"wanted": wanted[:240], "on_screen": on_screen[:240], "match": match})
+    return out
+
+
+def _requires_visible_evidence(text: str) -> bool:
+    """Items with digits or quoted literals cannot hide behind 'not_on_screen'."""
+    return bool(re.search(r"\d", text or "") or _QUOTED_RE.search(text or ""))
+
+
+def _strip_list_chrome(xml_list: str) -> str:
+    """Strips list indices (``[1]``) and normalized bounds (``40,225,959,387``) so
+    split adjacent text nodes (``"00h"`` + ``"03m"`` + ``"00s"``) join cleanly."""
+    cleaned_lines: list[str] = []
+    for line in (xml_list or "").splitlines():
+        s = re.sub(r"^\s*\[\d+\]\s*", "", line)
+        s = re.sub(r"\s+\d+,\d+,\d+,\d+(?=\s|$)", "", s)
+        cleaned_lines.append(s)
+    return " ".join(cleaned_lines)
+
+
+def _build_observation_haystack(
+    xml_list: str | None,
+    state: Any = None,
+    raw_obs: Any = None,
+    typed_history: list[dict[str, Any]] | None = None,
+    executor: Any = None,
+) -> tuple[str, str]:
+    """Collects visible UI text, OCR text, raw elements, and typed-so-far values."""
+    chunks: list[str] = []
+    clean_chunks: list[str] = []
+    if xml_list:
+        chunks.append(str(xml_list))
+        clean_chunks.append(_strip_list_chrome(str(xml_list)))
+
+    def _collect_elements(els: Any) -> None:
+        if not isinstance(els, list):
+            return
+        for el in els:
+            if not isinstance(el, dict):
+                continue
+            for key in ("text", "content_desc", "content-desc", "hint", "nearby_label"):
+                val = el.get(key)
+                if val:
+                    sval = str(val)
+                    chunks.append(sval)
+                    clean_chunks.append(sval)
+            for flag in ("checked", "selected"):
+                val = el.get(flag)
+                if val in (True, "true", "True"):
+                    chunks.append(f"{flag}:true")
+
+    _collect_elements(getattr(state, "indexed_elements", None))
+    if isinstance(raw_obs, dict):
+        _collect_elements(raw_obs.get("elements"))
+    for entry in typed_history or ():
+        if isinstance(entry, dict):
+            txt = str(entry.get("text") or "").strip()
+            fld = str(entry.get("field") or "").strip()
+            if fld and txt:
+                joined = f"{fld} {txt} {fld}"
+                chunks.append(joined)
+                clean_chunks.append(joined)
+            elif txt or fld:
+                val = txt or fld
+                chunks.append(val)
+                clean_chunks.append(val)
+    if executor is not None:
+        for val in getattr(executor, "_typed_values", ()) or ():
+            if val:
+                sval = str(val)
+                chunks.append(sval)
+                clean_chunks.append(sval)
+        for val in (getattr(executor, "_typed_mismatch_history", None) or {}).values():
+            if val:
+                sval = str(val)
+                chunks.append(sval)
+                clean_chunks.append(sval)
+
+    spaced = _fold_text(" ".join(chunks))
+    compact_src = _fold_text(" ".join(clean_chunks))
+    return spaced, _compact_alnum(compact_src)
+
+
+def _text_in_haystack(on_screen: str, spaced: str, compact: str) -> bool:
+    folded = _fold_text(on_screen)
+    if not folded:
+        return False
+    if folded in spaced:
+        return True
+    comp = _compact_alnum(folded)
+    return len(comp) >= 2 and comp in compact
+
+
+def _missing_concrete_must_do(
+    must_do: list[str], checks: list[dict[str, str]]
+) -> str | None:
+    """Ensures every MUST DO item with digits or quoted literals is covered in ``checks``."""
+    covered_spaced = _fold_text(" ".join(c["wanted"] for c in checks))
+    covered_compact = _compact_alnum(covered_spaced)
+    for item in must_do:
+        if not _requires_visible_evidence(item):
+            continue
+        item_digits = re.findall(r"\d+", item)
+        item_quotes = [_fold_text(q) for q in _QUOTED_RE.findall(item)]
+        digits_ok = all(d in covered_spaced for d in item_digits)
+        quotes_ok = all(
+            (q in covered_spaced or _compact_alnum(q) in covered_compact)
+            for q in item_quotes
+            if q
+        )
+        if not (digits_ok and quotes_ok):
+            return item
+    return None
+
+
+def verify_completion_checks(
+    checks_raw: Any,
+    must_do: list[str],
+    *,
+    xml_list: str | None,
+    state: Any = None,
+    raw_obs: Any = None,
+    typed_history: list[dict[str, Any]] | None = None,
+    executor: Any = None,
+) -> tuple[str, str] | None:
+    """Validates ``report_task_status(checks=...)`` against MUST DO and visible state.
+
+    Returns ``None`` when every check passes, or ``(kind, message)`` where ``kind``
+    is ``'missing_schema'``, ``'ungrounded'``, or ``'mismatch'``.
+    """
+    parsed = parse_completion_checks(checks_raw)
+    if parsed is None:
+        return (
+            "missing_schema",
+            "Completion refused: while USER RULES has MUST DO, report_task_status(status='completed') "
+            "requires checks=[{wanted, on_screen, match}] covering the MUST DO items. Check the "
+            "screen (including values and units), fill checks accurately, and report again.",
+        )
+
+    uncovered = _missing_concrete_must_do(must_do, parsed)
+    if uncovered is not None:
+        return (
+            "missing_schema",
+            f"Completion refused: your checks list omitted the concrete MUST DO item '{uncovered}'. "
+            "Include a check entry with the exact on_screen text from the device and report again.",
+        )
+
+    spaced, compact = _build_observation_haystack(
+        xml_list, state=state, raw_obs=raw_obs, typed_history=typed_history, executor=executor
+    )
+    for entry in parsed:
+        wanted = entry["wanted"]
+        on_screen = entry["on_screen"]
+        if on_screen.strip().casefold() == "not_on_screen":
+            if _requires_visible_evidence(wanted):
+                return (
+                    "ungrounded",
+                    f"Completion refused: for '{wanted}', you cannot use on_screen='not_on_screen' "
+                    "because it requires a specific number or value. Scroll to inspect the value on "
+                    "screen and copy the exact text shown (or complete it if missing).",
+                )
+            continue
+        if not _text_in_haystack(on_screen, spaced, compact):
+            return (
+                "ungrounded",
+                f"Completion refused: for '{wanted}', you wrote on_screen='{on_screen}', which is "
+                "not on the current screen or typed history. Copy the exact text visible on screen "
+                "(do not alter digits or units) or scroll to verify it first.",
+            )
+
+    mismatches = [c for c in parsed if c["match"] == "no"]
+    if mismatches:
+        details = "; ".join(
+            f"wanted '{c['wanted']}' vs on_screen '{c['on_screen']}'" for c in mismatches
+        )
+        return ("mismatch", details)
+
+    return None

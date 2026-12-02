@@ -315,3 +315,20 @@ def test_vertical_scroll_is_kept_above_an_open_keyboard():
     assert y1 > y2 and max(y1, y2) < 760
     # no keyboard: untouched
     assert _keep_vertical_swipe_above_keyboard(1000, 300, app, W, H) == (1000, 300)
+
+
+@pytest.mark.asyncio
+async def test_vertical_scroll_on_launcher_is_held_even_when_reported_scrollable():
+    """Run e04c6934: since L-085 keeps untitled scroll containers, the launcher's
+    page strip makes the home screen read as scrollable; a vertical scroll there
+    still opens the notification shade, so it is held back once. Sideways page
+    swipes on a scrollable home screen go through."""
+    executor, state, session = _executor_on(LOCKED_SCREEN)
+    executor._foreground_is_home_launcher = lambda: True
+    state.screen_scrollable = True
+    state.latest_ui_hierarchy = None
+    first = await executor.execute("swipe", {"direction": "up"}, "s1", state)
+    assert first.status == "error" and "Scroll not sent" in first.text_summary
+    session.call.assert_not_called()
+    await executor.execute("swipe", {"direction": "left"}, "s2", state)
+    session.call.assert_called_once()

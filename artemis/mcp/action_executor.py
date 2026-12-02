@@ -394,6 +394,38 @@ def _keep_vertical_swipe_above_keyboard(
     return (high, low) if y1 > y2 else (low, high)
 
 
+def _snap_corner_to_center(
+    point: list[int], elements: list[dict[str, Any]] | None, width: int, height: int
+) -> list[int] | None:
+    """The center of the listed element whose bounds' top-left corner ``point`` copies.
+
+    The compact list prints bounds as ``left,top,right,bottom``; models sometimes
+    tap ``[left, top]`` (the element's very corner, often outside its hit area).
+    Only an exact copy (within 2 units on the 0-1000 grid) is moved.
+    """
+    if not elements or width <= 0 or height <= 0:
+        return None
+    best: tuple[float, list[int]] | None = None
+    for el in elements:
+        if not isinstance(el, dict) or el.get("is_keyboard"):
+            continue
+        b = el.get("bounds")
+        if not (isinstance(b, (list, tuple)) and len(b) == 4):
+            continue
+        left = round(b[0] * 1000 / width)
+        top = round(b[1] * 1000 / height)
+        if abs(point[0] - left) <= 2 and abs(point[1] - top) <= 2:
+            # A container can share its top-left corner with a control inside
+            # it: the smallest element is the one the model was reading.
+            area = float(max(1, (b[2] - b[0]) * (b[3] - b[1])))
+            center = [round((b[0] + b[2]) / 2 * 1000 / width), round((b[1] + b[3]) / 2 * 1000 / height)]
+            if best is None or area < best[0]:
+                best = (area, center)
+    if best is None or best[1] == point:
+        return None
+    return best[1]
+
+
 class McpActionExecutor:
     """Routes agent tool calls through the unified action MCP session."""
 
@@ -547,12 +579,17 @@ class McpActionExecutor:
         notification shade (run 48564f66: 8 wasted turns). The model is told how
         to do what it most likely wanted; the same call repeated goes through.
         """
-        if getattr(state, "screen_scrollable", None) is not False:
-            return
         if args.get("start") or args.get("end") or args.get("target"):
             return
         direction = args.get("direction") or args.get("gesture")
         if not isinstance(direction, str) or not direction.strip():
+            return
+        vertical = direction.strip().lower() in ("up", "down")
+        # A launcher's page strip is a (horizontal) scroll container, so since
+        # L-085 keeps untitled containers the home screen reads as scrollable:
+        # vertical scrolls there are still checked (run e04c6934 opened the
+        # notification shade 4 times). Sideways ones only when nothing scrolls.
+        if not vertical and getattr(state, "screen_scrollable", None) is not False:
             return
         # Only the launcher: an app screen reported "fixed" may still scroll (a
         # Compose form, run b7d37ee7, was held back from reaching its Phone field).
@@ -568,7 +605,7 @@ class McpActionExecutor:
         warned.append(key)
         del warned[:-10]
         raise _ArgError(
-            f"Scroll not sent: this is the home screen, which has no scrollable content, so"
+            f"Scroll not sent: this is the home screen, which does not scroll that way, so"
             f" scrolling {direction.strip().lower()} cannot reveal anything (it would open the"
             " notification shade instead). To open an app use"
             " manage_app(action='launch'); for a gesture named by the finger movement (e.g."
@@ -676,9 +713,24 @@ class McpActionExecutor:
         return raw.removeprefix("KEYCODE_")
 
     @classmethod
-    def _unchanged_feedback_suffix(cls, raw_name: str, args: dict[str, Any] | None, obs: Any) -> str:
+    def _unchanged_feedback_suffix(
+        cls,
+        raw_name: str,
+        args: dict[str, Any] | None,
+        obs: Any,
+        target_semantics: dict[str, Any] | None = None,
+    ) -> str:
         """Returns the unchanged-screen suffix, with a two-way form/search hint when
         a navigation/confirm key has no visible effect while the keyboard is open."""
+        if raw_name in ("click", "long_press") and (target_semantics or {}).get("target_is_keyboard"):
+            # A soft-keyboard key tapped by index did nothing (run d84de85b: the
+            # IME's check-mark key tapped 4 times while the app's own button for
+            # the next step was listed above the keyboard).
+            return (
+                " (no visible change; this keyboard key did nothing here — use the app's own"
+                " listed control for the next step, or close the keyboard with press_key BACK;"
+                " do not tap this key again)"
+            )
         if (
             raw_name == "press_key"
             and cls._normalized_press_key(args) in cls._FORM_NAV_OR_CONFIRM_KEYS
@@ -1208,7 +1260,9 @@ class McpActionExecutor:
                                     + ")"
                                 )
                             else:
-                                message += self._unchanged_feedback_suffix(raw_name, args, obs)
+                                message += self._unchanged_feedback_suffix(
+                                    raw_name, args, obs, target_semantics
+                                )
 
                         self._last_elements_signature = curr_sig
                         if curr_hash:
@@ -2299,7 +2353,7 @@ class McpActionExecutor:
             )
 
         if raw_name == "click_sequence":
-            sequence = self._resolve_sequence(args.get("sequence") or [])
+            sequence = self._resolve_sequence_targets(args, state, index_elements=index_elements)
             recorded = self._require_descriptions(args, len(sequence))
             return (
                 "click_sequence",
@@ -2505,13 +2559,15 @@ class McpActionExecutor:
         if isinstance(target, (list, tuple)) and len(target) == 2:
             recorded = self._require_description(args, label)
             point = [int(target[0]), int(target[1])]
-            # A model-estimated point is moved to the center of the listed
-            # element its description names, when it lands on or near it.
             width, height = self._screen_size()
+            listed = self._index_elements(state, index_elements) if state is not None else index_elements
+            # A model-estimated point is moved to the center of the listed
+            # element its description names, when it lands on or near it;
+            # failing that, a copied bounds corner moves to its element's center.
             snap = snap_to_named_element(
                 point,
                 recorded.get("target_description"),
-                self._index_elements(state, index_elements) if state is not None else index_elements,
+                listed,
                 width,
                 height,
             )
@@ -2526,6 +2582,12 @@ class McpActionExecutor:
                     "target_bounds": snap.element_bounds,
                 }
                 point = snap.point
+            else:
+                corner = _snap_corner_to_center(point, listed, width, height)
+                if corner is not None:
+                    logger.info(f"Snapped {label} {point} -> {corner} (copied a bounds corner)")
+                    recorded = {**recorded, "snapped_from": point}
+                    point = corner
             return point, recorded
         raise _ArgError(
             f"Error during {label}: Invalid target format: {raw!r}. Use an element"
@@ -2588,6 +2650,8 @@ class McpActionExecutor:
             "target_resource_id": element.get("resource_id"),
             "target_class": element.get("class"),
         }
+        if element.get("is_keyboard"):
+            recorded["target_is_keyboard"] = True
         return [_norm_x(center[0]), _norm_y(center[1])], recorded
 
     @staticmethod
@@ -2621,6 +2685,59 @@ class McpActionExecutor:
             )
         return {"target_descriptions": [d.strip() for d in descriptions]}
 
+    def _resolve_sequence_targets(
+        self,
+        args: dict[str, Any],
+        state: Any,
+        *,
+        index_elements: list[dict[str, Any]] | None = None,
+    ) -> list[list[int]]:
+        """Points of a click_sequence: listed indices (``targets``) resolve to element
+        centers; coordinate pairs (``sequence``) are moved to an element's center when
+        they copy its bounds' top-left corner or when their description names it
+        (run 463a9045: keypad corners [658, 615] tapped instead of centers)."""
+        raw_targets = args.get("targets")
+        if isinstance(raw_targets, str):
+            try:
+                raw_targets = json.loads(raw_targets)
+            except ValueError:
+                raw_targets = None
+        if isinstance(raw_targets, (list, tuple)) and raw_targets:
+            points: list[list[int]] = []
+            for position, raw in enumerate(raw_targets, start=1):
+                if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+                    raise _ArgError(
+                        f"Error during click sequence: targets entry {position} ({raw!r}) is not an"
+                        " element index."
+                    )
+                try:
+                    index = int(raw)
+                except ValueError:
+                    raise _ArgError(
+                        f"Error during click sequence: targets entry {position} ({raw!r}) is not an"
+                        " element index."
+                    ) from None
+                point, _ = self._resolve_index(index, "click sequence", state, index_elements=index_elements)
+                points.append([int(point[0]), int(point[1])])
+            return points
+        sequence = self._resolve_sequence(args.get("sequence") or [])
+        elements = self._index_elements(state, index_elements) if state is not None else index_elements
+        if not elements:
+            return sequence
+        width, height = self._screen_size()
+        descriptions = args.get("target_descriptions") or []
+        out: list[list[int]] = []
+        for i, point in enumerate(sequence):
+            desc = descriptions[i] if isinstance(descriptions, list) and i < len(descriptions) else None
+            snap = snap_to_named_element(point, desc, elements, width, height)
+            moved = snap.point if snap is not None else None
+            if moved is None or moved == point:
+                moved = _snap_corner_to_center(point, elements, width, height)
+            if moved is not None and moved != point:
+                logger.info(f"Snapped click sequence point {point} -> {moved}")
+            out.append(moved or point)
+        return out
+
     @staticmethod
     def _resolve_sequence(sequence: Any) -> list[list[int]]:
         """Normalize click_sequence entries to coordinate pairs; reject element indices."""
@@ -2643,9 +2760,9 @@ class McpActionExecutor:
             if isinstance(target, (int, float)) and not isinstance(target, bool):
                 raise _ArgError(
                     f"Error during click sequence: entry {position} ({raw_target!r}) is an"
-                    " element index; click_sequence takes normalized [x, y] coordinate"
-                    " pairs only. Use the element's coordinates from the element list,"
-                    " or ask_explorer to locate it."
+                    " element index; put element indices in 'targets' (e.g. targets=[9, 17])"
+                    " and keep 'sequence' for [x, y] coordinate pairs (use ask_explorer to"
+                    " locate an unlisted target)."
                 )
             if isinstance(target, (list, tuple)) and len(target) == 2:
                 nx, ny = int(target[0]), int(target[1])

@@ -494,3 +494,58 @@ async def test_screen_transition_retry_when_unchanged_after_tap():
     # And state was updated with new_elements from obs2
     assert state.indexed_elements == new_elements
 
+
+
+def _keypad_state():
+    """Keypad as observe() writes it on a 720x1280 screen (run 463a9045): list
+    position == index; [9] is key "3", [17] is key "0"."""
+    keys = {9: ("3", [474, 787, 687, 887]), 17: ("0", [253, 1111, 466, 1211])}
+    elements = []
+    for i in range(1, 18):
+        text, b = keys.get(i, (f"k{i}", [0, 10 * i, 20, 10 * i + 8]))
+        elements.append({"index": i, "text": text, "bounds": b,
+                         "center": [(b[0] + b[2]) // 2, (b[1] + b[3]) // 2]})
+    state = _state()
+    state.indexed_elements = elements
+    state.indexed_points = [el["center"] for el in elements]
+    return state
+
+
+def _close(a, b):
+    return all(abs(x - y) <= 1 for pa, pb in zip(a, b) for x, y in zip(pa, pb)) and len(a) == len(b)
+
+
+def test_click_sequence_targets_resolve_indices_to_element_centers():
+    executor = _make_executor(720, 1280)
+    _, wire, _, _ = executor._translate(
+        "click_sequence",
+        {"targets": [9, 17, 17], "target_descriptions": ["3", "0", "0"]},
+        _keypad_state(),
+    )
+    assert _close(wire["sequence"], [[806, 655], [500, 908], [500, 908]])
+
+
+def test_bounds_corner_copied_as_a_point_is_moved_to_the_center():
+    """The model copied 'left,top' of '3' (658,615) as the tap point."""
+    executor = _make_executor(720, 1280)
+    _, wire, _, _ = executor._translate(
+        "click_sequence",
+        {"sequence": [[658, 615], [352, 868]], "target_descriptions": ["digit 3", "digit 0"]},
+        _keypad_state(),
+    )
+    assert _close(wire["sequence"], [[806, 655], [500, 908]])
+    _, wire1, _, rec = executor._translate(
+        "click", {"target": [658, 615], "target_description": "digit 3"}, _keypad_state()
+    )
+    assert _close([wire1["target"]], [[806, 655]]) and rec.get("snapped_from") == [658, 615]
+
+
+def test_corner_snap_prefers_the_smallest_element_sharing_the_corner():
+    """A container listed before a control at its top-left corner must not win."""
+    from artemis.mcp.action_executor import _snap_corner_to_center
+
+    container = {"index": 1, "text": "Card", "bounds": [72, 230, 648, 600]}
+    button = {"index": 2, "text": "OK", "bounds": [72, 230, 216, 290]}
+    point = [round(72 * 1000 / 720), round(230 * 1000 / 1280)]
+    moved = _snap_corner_to_center(point, [container, button], 720, 1280)
+    assert moved == [round(144 * 1000 / 720), round(260 * 1000 / 1280)]
