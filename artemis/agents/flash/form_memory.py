@@ -1,0 +1,502 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Form-selection memory, reminder, re-ask, and tick-evidence mixin for FlashRunner."""
+
+from typing import Any
+
+from artemis.mcp.screen_effect import action_had_no_effect
+
+
+class FormMemoryMixin:
+    """Tracks answered ``form_options`` groups, tick evidence, and CTA guards."""
+
+    #: CTA refusals for never-seen form picks on an unchanged screen before the
+    #: guard gives up (L-100): keeps a form with unreadable rows from trapping.
+    _FORM_UNSEEN_MAX_REFUSALS = 4
+
+    @staticmethod
+    def _tap_in_bottom_band(args: dict, elements: list[dict], screen_h: int) -> bool:
+        """True when a tap lands in the bottom 15% of the screen (primary CTA band)."""
+        targ = (args or {}).get("target")
+        if isinstance(targ, list) and len(targ) == 1:
+            targ = targ[0]
+        if isinstance(targ, int) and not isinstance(targ, bool):
+            el = next((e for e in elements if isinstance(e, dict) and e.get("index") == targ), None)
+            b = el.get("bounds") if isinstance(el, dict) else None
+            return bool(isinstance(b, (list, tuple)) and len(b) == 4 and b[1] >= screen_h * 0.85)
+        if isinstance(targ, (list, tuple)) and len(targ) >= 2:
+            try:
+                return float(targ[1]) >= 850  # normalized 0-1000
+            except (TypeError, ValueError):
+                return False
+        seq = (args or {}).get("sequence") or []
+        if seq and isinstance(seq[-1], (list, tuple)) and len(seq[-1]) >= 2:
+            try:
+                return float(seq[-1][1]) >= 850
+            except (TypeError, ValueError):
+                return False
+        return False
+
+    def _update_form_selection_evidence(
+        self,
+        pre_elements: list[dict],
+        post_elements: list[dict] | None,
+        name: str,
+        args: dict,
+        exec_result: Any,
+        state: Any,
+    ) -> str | None:
+        """Track whether user-selected form options appear checked after actions."""
+        pending = getattr(self, "_pending_form_selections", None)
+        if not pending or not isinstance(post_elements, list):
+            return None
+        from artemis.mcp.action_executor import _fold
+
+        meta = getattr(exec_result, "metadata", None) or {}
+        no_effect = action_had_no_effect(getattr(exec_result, "text_summary", ""), meta)
+        boxes = [e["bounds"] for e in post_elements if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+        dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
+        sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
+        sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
+
+        tap_action = name in ("click", "click_sequence", "long_press")
+        action_ok = getattr(exec_result, "status", "") == "success"
+
+        def _txt(e: dict) -> str:
+            return _fold(self._strip_price_suffix(str(e.get("text") or e.get("content_desc") or ""))).strip()
+
+        def _box(e: dict) -> tuple[int, int, int, int] | None:
+            b = e.get("bounds") if isinstance(e, dict) else None
+            if isinstance(b, (list, tuple)) and len(b) == 4:
+                return int(b[0]), int(b[1]), int(b[2]), int(b[3])
+            return None
+
+        pre_list = [e for e in (pre_elements or []) if isinstance(e, dict) and not e.get("is_keyboard")]
+        post_list = [e for e in post_elements if isinstance(e, dict) and not e.get("is_keyboard")]
+        pending_folds = {
+            _fold(self._strip_price_suffix(sel.get("label", ""))).strip() for sel in pending
+        } - {""}
+
+        # The form was left (CTA succeeded, BACK, sheet closed): the selections
+        # belong to a screen that no longer exists, so stop guarding them. Only a
+        # successful tap/BACK that REPLACED the screen counts; a scroll that hides
+        # the labels is not leaving the form.
+        if action_ok and (tap_action or name == "press_key"):
+            pre_texts = {_txt(e) for e in pre_list} - {""}
+            post_texts = {_txt(e) for e in post_list} - {""}
+            pre_had = bool(pending_folds & pre_texts)
+            post_has = bool(pending_folds & post_texts)
+            # The CTA is often tapped while the chosen rows are scrolled out of
+            # view, so a tap in the bottom bar band (or BACK) counts as leaving the
+            # form even when no chosen label was visible right before it.
+            left_via_bottom = name == "press_key" or self._tap_in_bottom_band(args, pre_list, sh)
+            if (pre_had or left_via_bottom) and pre_texts:
+                shared = len(pre_texts & post_texts) / max(1, len(pre_texts))
+                # L-100: a CTA tap that makes the app jump to a group still
+                # missing a pick changes most of the screen too; that is the
+                # same form. With the form remembered, its titles / unpicked
+                # options decide (a cart may repeat the picked labels);
+                # otherwise a picked label still on screen means the form.
+                shows = self._screen_shows_form(post_list) if shared < 0.3 else True
+                if shows is False or (shows is None and not post_has):
+                    self._clear_form_memory()
+                    return None
+
+        # Small non-OCR nodes before the action, keyed by position. A node counts
+        # as a NEW tick indicator only when the option label itself did not move
+        # (a scroll shifts every node and must never verify anything).
+        pre_small_sigs = {
+            b
+            for e in pre_list
+            if not e.get("is_ocr")
+            and (b := _box(e)) is not None
+            and (b[2] - b[0]) <= sw * 0.12
+            and (b[3] - b[1]) <= sh * 0.08
+        }
+        pre_label_boxes: dict[str, list[tuple[int, int, int, int]]] = {}
+        for e in pre_list:
+            t = _txt(e)
+            b = _box(e)
+            if t and b is not None and t in pending_folds:
+                pre_label_boxes.setdefault(t, []).append(b)
+        tol = max(6, int(sh * 0.004))
+
+        tap_desc = _fold(str(args.get("target_description") or ""))
+        target_el = None
+        targ = args.get("target")
+        if isinstance(targ, list) and len(targ) == 1:
+            targ = targ[0]
+        if isinstance(targ, int) and not isinstance(targ, bool):
+            target_el = next((e for e in pre_list if e.get("index") == targ), None)
+
+        bottom_note: str | None = None
+        for sel in pending:
+            lbl_fold = _fold(self._strip_price_suffix(sel.get("label", ""))).strip()
+            if not lbl_fold:
+                continue
+            label_els = [e for e in post_list if _txt(e) == lbl_fold]
+            if not label_els:
+                continue
+            sel["seen"] = True
+            for le in label_els:
+                lb = _box(le)
+                if lb is None:
+                    continue
+                # Accessibility state is evidence on any screen.
+                if str(le.get("checked") or "").strip().lower() == "true" or str(le.get("selected") or "").strip().lower() == "true":
+                    sel["verified"] = True
+                row_els = [e for e in post_list if e is not le and self._elements_share_row(le, e)]
+                for rc in row_els:
+                    if str(rc.get("checked") or "").strip().lower() == "true" or str(rc.get("selected") or "").strip().lower() == "true":
+                        sel["verified"] = True
+                label_still = any(
+                    all(abs(a - b) <= tol for a, b in zip(pb, lb)) for pb in pre_label_boxes.get(lbl_fold, [])
+                )
+                if tap_action and action_ok and label_still:
+                    row_top, row_bot = lb[1] - int(sh * 0.015), lb[3] + int(sh * 0.015)
+                    for rc in row_els:
+                        rb = _box(rc)
+                        if (
+                            rb is not None
+                            and not rc.get("is_ocr")
+                            and (rb[2] - rb[0]) <= sw * 0.12
+                            and (rb[3] - rb[1]) <= sh * 0.08
+                            and rb[2] <= lb[0] + sw * 0.05
+                            and rb[1] >= row_top
+                            and rb[3] <= row_bot
+                            and rb not in pre_small_sigs
+                        ):
+                            # A small indicator appeared beside this unmoved label after a tap.
+                            sel["verified"] = True
+                if no_effect and name in ("click", "long_press"):
+                    tapped_this = (lbl_fold in tap_desc) or (target_el is not None and self._elements_share_row(target_el, le))
+                    if tapped_this and lb[3] >= sh * 0.82:
+                        sel["no_effect_near_bottom"] = True
+                        bottom_note = (
+                            f"Note: '{sel['label']}' sits close to the bottom bar where taps can be clipped; "
+                            "scroll gently (direction='down') to lift it clear of the bottom bar before tapping again."
+                        )
+        return bottom_note
+
+    def _check_pending_form_selections_guard(
+        self,
+        name: str,
+        args: dict,
+        state: Any,
+        *,
+        index_elements: list[dict] | None = None,
+        context: str = "cta",
+    ) -> str | None:
+        """Refuse once if user-selected form options were never seen or failed near bottom bar."""
+        pending = getattr(self, "_pending_form_selections", None)
+        if not pending:
+            return None
+        if context == "complete":
+            if str((args or {}).get("status", "")).lower() != "completed":
+                return None
+        elif name not in ("click", "click_sequence"):
+            return None
+
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        if not isinstance(listed, list) or not listed:
+            return None
+        boxes = [e["bounds"] for e in listed if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+        dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
+        sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
+        sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
+
+        if context == "cta":
+            # Only guard when clicking a primary bottom bar CTA (never interfere with normal scrolling/picking).
+            is_bottom_cta = False
+            if name == "click":
+                targ = args.get("target")
+                if isinstance(targ, list) and len(targ) == 1:
+                    targ = targ[0]
+                if isinstance(targ, int) and not isinstance(targ, bool):
+                    tel = next((e for e in listed if isinstance(e, dict) and e.get("index") == targ), None)
+                    tb = tel.get("bounds") if isinstance(tel, dict) else None
+                    if isinstance(tb, (list, tuple)) and len(tb) == 4 and tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
+                        is_bottom_cta = True
+                elif isinstance(targ, (list, tuple)) and len(targ) >= 2 and float(targ[1]) >= 850:
+                    is_bottom_cta = True
+            elif name == "click_sequence":
+                seq = args.get("sequence") or []
+                if seq and isinstance(seq[-1], (list, tuple)) and len(seq[-1]) >= 2 and float(seq[-1][1]) >= 850:
+                    is_bottom_cta = True
+            if not is_bottom_cta:
+                return None
+
+        # Any user pick without evidence of being applied: never seen (below the
+        # fold), seen but not tapped, or tapped without effect. Refused once per
+        # set, so an app that exposes no tick signal at all costs one turn only.
+        missing = [sel for sel in pending if not sel.get("verified")]
+        if not missing:
+            return None
+
+        sig = frozenset(sel["label"] for sel in missing)
+        refused = getattr(self, "_form_selection_refused", None)
+        if not isinstance(refused, set):
+            refused = self._form_selection_refused = set()
+        unseen_now = [sel for sel in missing if not sel.get("seen")]
+        if unseen_now:
+            # L-100 step 2: a pick never seen on screen is refused up to twice; the
+            # third try passes only when the screen changed between refusals (the
+            # model looked for it), so resending the CTA alone cannot skip it. A
+            # hard cap keeps a form whose rows are never readable from trapping.
+            hist = getattr(self, "_form_unseen_refusals", None)
+            if not isinstance(hist, list):
+                hist = self._form_unseen_refusals = []
+            keys = frozenset(self._screen_text_keys(listed))
+            if len(hist) >= 2:
+                moved = any(k != hist[0] for k in [*hist[1:], keys])
+                if moved or len(hist) >= self._FORM_UNSEEN_MAX_REFUSALS:
+                    return None
+            hist.append(keys)
+        elif sig in refused:
+            return None
+        else:
+            # Only the seen-but-unticked refusal is once per set: a refusal for a
+            # never-seen pick must not use up the later "no tick seen" one.
+            refused.add(sig)
+        self._last_guard_event = {
+            "guard": "pending_form_selections",
+            "context": context,
+            "unverified": [sel["label"] for sel in missing],
+            "reasons": [
+                "no_effect_near_bottom"
+                if sel.get("no_effect_near_bottom")
+                else ("seen_not_confirmed" if sel.get("seen") else "not_seen_yet")
+                for sel in missing
+            ],
+        }
+        unconfirmed = [sel["label"] for sel in missing if sel.get("seen")]
+        parts = []
+        if unseen_now:
+            parts.append(
+                "not on screen yet (scroll to them): "
+                + ", ".join(self._form_pick_phrase(sel, listed, with_direction=True) for sel in unseen_now[:4])
+            )
+        if unconfirmed:
+            parts.append(
+                "visible but no tick seen after a tap (tap each one; if it sits under a bottom bar, "
+                "scroll gently first): " + ", ".join(f"'{t}'" for t in unconfirmed[:4])
+            )
+        return (
+            "Action paused: the user's form choices are not all applied yet - "
+            + "; ".join(parts)
+            + ". Check the screenshot: if they already show as selected, repeat this action."
+        )
+
+    # --- L-100: memory of an answered form (groups, order, picks) ---
+
+    def _clear_form_memory(self) -> None:
+        """The form was left: forget its picks, groups and refusal history."""
+        self._pending_form_selections = []
+        self._form_selection_refused = set()
+        self._form_memory = None
+        self._form_unseen_refusals = []
+
+    def _label_fold(self, text: Any) -> str:
+        from artemis.mcp.action_executor import _fold
+
+        return _fold(self._strip_price_suffix(str(text or ""))).strip()
+
+    def _remember_form_answer(self, norm_args: dict[str, Any], answer: dict[str, Any]) -> None:
+        """Keep the answered form's groups in screen order with the user's picks."""
+        chosen_by_title: dict[str, list[str]] = {}
+        for gs in answer.get("group_selections") or []:
+            if isinstance(gs, dict):
+                chosen_by_title[str(gs.get("title") or "")] = [
+                    str(x) for x in (gs.get("labels") or []) if str(x or "").strip()
+                ]
+        groups: list[dict[str, Any]] = []
+        by_title: dict[str, dict[str, Any]] = {}
+        for opt in norm_args.get("options") or []:
+            if not isinstance(opt, dict) or "kind" in opt or not opt.get("label"):
+                continue
+            title = str(opt.get("group") or "").strip()
+            g = by_title.get(title)
+            if g is None:
+                new_g: dict[str, Any] = {"title": title, "options": [], "chosen": []}
+                g = by_title[title] = new_g
+                groups.append(g)
+            g["options"].append(str(opt["label"]))
+        if not groups:
+            self._form_memory = None
+            return
+        if chosen_by_title:
+            for g in groups:
+                g["chosen"] = list(chosen_by_title.get(g["title"], []))
+        else:
+            picked = [str(x) for x in (answer.get("labels") or ([answer.get("label")] if answer.get("label") else []))]
+            for g in groups:
+                g["chosen"] = [lb for lb in picked if lb in g["options"]]
+        self._form_memory = {"groups": groups, "auto_answered": set()}
+        self._form_unseen_refusals = []
+
+    def _visible_text_folds(self, elements: list[dict] | None) -> set[str]:
+        return {
+            t
+            for e in (elements or [])
+            if isinstance(e, dict) and not e.get("is_keyboard")
+            and (t := self._label_fold(e.get("text") or e.get("content_desc")))
+        }
+
+    def _screen_shows_form(self, elements: list[dict] | None) -> bool | None:
+        """Whether the answered form is on screen; ``None`` when no form is remembered.
+
+        On the form: an element whose FULL text is one of its group titles, or at
+        least two of its options the user did NOT pick (a cart or checkout repeats
+        only the picked ones). Exact matches only: substrings would count summary
+        lines that quote an option.
+        """
+        mem = getattr(self, "_form_memory", None)
+        if not isinstance(mem, dict) or not mem.get("groups"):
+            return None
+        texts = self._visible_text_folds(elements)
+        titles = {self._label_fold(g.get("title")) for g in mem["groups"]} - {""}
+        if titles & texts:
+            return True
+        unpicked: set[str] = set()
+        for g in mem["groups"]:
+            chosen = {self._label_fold(c) for c in g.get("chosen") or []}
+            unpicked |= {self._label_fold(o) for o in g.get("options") or []} - chosen
+        unpicked.discard("")
+        return len(unpicked & texts) >= 2
+
+    def _form_group_direction(self, group_title: str, elements: list[dict] | None) -> str | None:
+        """'below' / 'above' when ``group_title`` lies past the groups on screen."""
+        mem = getattr(self, "_form_memory", None)
+        if not isinstance(mem, dict) or not group_title:
+            return None
+        groups = mem.get("groups") or []
+        want = self._label_fold(group_title)
+        pos = next((i for i, g in enumerate(groups) if self._label_fold(g.get("title")) == want), None)
+        if pos is None:
+            return None
+        texts = self._visible_text_folds(elements)
+        visible = [
+            i
+            for i, g in enumerate(groups)
+            if (self._label_fold(g.get("title")) in texts)
+            or ({self._label_fold(o) for o in g.get("options") or []} & texts)
+        ]
+        if not visible or pos in visible:
+            return None
+        if pos > max(visible):
+            return "below"
+        if pos < min(visible):
+            return "above"
+        return None
+
+    def _form_pick_phrase(self, sel: dict, elements: list[dict] | None, *, with_direction: bool) -> str:
+        group = str(sel.get("group") or "").strip()
+        text = f"{group} → '{sel['label']}'" if group else f"'{sel['label']}'"
+        if with_direction:
+            where = self._form_group_direction(group, elements)
+            if where == "below":
+                text += " (below: swipe direction='down')"
+            elif where == "above":
+                text += " (above: swipe direction='up')"
+        return text
+
+    def _form_choice_reminder(self, elements: list[dict] | None) -> str | None:
+        """Per-turn tail line: the user's form picks not confirmed on screen yet."""
+        pending = getattr(self, "_pending_form_selections", None) or []
+        todo = [s for s in pending if isinstance(s, dict) and not s.get("verified")]
+        if not todo:
+            return None
+        shows = self._screen_shows_form(elements)
+        if shows is False:
+            return None
+        if shows is None:
+            texts = self._visible_text_folds(elements)
+            if not any(self._label_fold(s.get("label")) in texts for s in pending):
+                return None
+        # Direction only for picks never seen: a seen row the model did not tick
+        # gets no scroll-back hint (it may already be ticked without a signal).
+        items = "; ".join(
+            self._form_pick_phrase(s, elements, with_direction=not s.get("seen")) for s in todo[:6]
+        )
+        return (
+            f"User's form choices still to apply: {items}. Check the screenshot first: "
+            "leave any that already shows as selected."
+        )
+
+    def _form_reask_decision(
+        self, norm_args: dict[str, Any], elements: list[dict] | None
+    ) -> tuple[str, str]:
+        """How to handle a ``form_options`` question about an already answered form.
+
+        Returns ``("new", "")`` for a question about other groups, ``("card", reason)``
+        to show the card again, or ``("auto", tool_msg)`` to hand the model the
+        user's earlier answer without asking.
+        """
+        mem = getattr(self, "_form_memory", None)
+        if norm_args.get("kind") != "form_options" or not isinstance(mem, dict) or not mem.get("groups"):
+            return "new", ""
+        asked: dict[str, list[str]] = {}
+        for opt in norm_args.get("options") or []:
+            if isinstance(opt, dict) and "kind" not in opt and opt.get("label"):
+                asked.setdefault(str(opt.get("group") or "").strip(), []).append(str(opt["label"]))
+        if not asked:
+            return "new", ""
+        mem_groups = mem["groups"]
+        matched: list[dict[str, Any]] = []
+        for title, labels in asked.items():
+            tf = self._label_fold(title)
+            hit = next((g for g in mem_groups if tf and self._label_fold(g.get("title")) == tf), None)
+            if hit is None:
+                lf = {self._label_fold(x) for x in labels} - {""}
+                need = min(2, len(lf)) or 1
+                counts = [len(lf & {self._label_fold(o) for o in g.get("options") or []}) for g in mem_groups]
+                best_n = max(counts, default=0)
+                # Groups sharing one option set (a topping list per cup) tie: no guess.
+                if best_n >= need and counts.count(best_n) == 1:
+                    hit = mem_groups[counts.index(best_n)]
+            if hit is None:
+                return "new", ""
+            if hit not in matched:
+                matched.append(hit)
+        if any(not g.get("chosen") for g in matched):
+            return "card", "group_left_empty"
+        from artemis.mcp.action_executor import _is_false
+
+        chosen_folds = {self._label_fold(c) for g in matched for c in g.get("chosen") or []}
+        for e in elements or []:
+            if (
+                isinstance(e, dict)
+                and _is_false(e.get("enabled"))
+                and self._label_fold(e.get("text") or e.get("content_desc")) in chosen_folds
+            ):
+                return "card", "chosen_option_disabled"
+        done = mem.get("auto_answered")
+        if not isinstance(done, set):
+            done = mem["auto_answered"] = set()
+        keys = {mem_groups.index(g) for g in matched}
+        if keys & done:
+            return "card", "already_auto_answered"
+        done.update(keys)
+        parts = "; ".join(
+            f"{g.get('title') or 'Options'} -> " + ", ".join(repr(c) for c in g.get("chosen") or [])
+            for g in matched
+        )
+        return "auto", (
+            f"Not asked again: the user already answered these groups: {parts}. Apply those exact "
+            "choices on the current screen (scroll inside the form to reach each group). The app "
+            "may have jumped to a group that still lacks a pick: that is where to tap, not a reason "
+            "to ask again."
+        )
+
