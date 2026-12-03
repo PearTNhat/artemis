@@ -189,7 +189,7 @@ Nếu transcript tắt (`agent.memory.transcript.enabled=false`) → Pro dùng c
 
 Các block per-turn được đánh dấu **ephemeral** → bị xoá khỏi lịch sử khi rời cửa sổ gần đây.
 
-Flash (`FlashRunner._build_tail`, `flash/runner.py:418`) có tail tương tự nhưng gọn hơn: header + `[Scroll: ...]` + ảnh + list UI + notices + guidance + cảnh báo turn cuối.
+Flash (`FlashRunner._build_tail`, `flash/runner.py:748`) có tail tương tự nhưng gọn hơn: header + `[Scroll: ...]` + ảnh + list UI + notices + guidance + cảnh báo turn cuối.
 
 **Khối `--- USER RULES ---` (Flash, L-082).** Trước turn đầu, `FlashRunner._prepare_user_rules` cho model đọc riêng yêu cầu và viết lại thành PHẢI LÀM / KHÔNG ĐƯỢC LÀM / DỪNG KHI / `no_commitment` (`artemis/agents/flash/user_rules.py`); người dùng xác nhận hoặc sửa trên thẻ `kind="confirm_rules"`. Khối này (cộng các lời người dùng ghi trong lúc chạy: trả lời thẻ bằng lời, nhắn giữa chừng) được gắn **sau list UI ở mọi tail**, đánh dấu ephemeral nên không chồng trong lịch sử và không bị nén. `no_commitment` đặt `executor.forbid_commitment` → `McpActionExecutor._commitment_block_armed` (True: bật chặn cam kết; False đã xác nhận: tắt; None: đọc goal theo L-080). System prompt chỉ thêm 1 câu giải thích khối khi có rules (`has_user_rules`). Khi rules có MUST NOT và chặn cứng BẬT, tool bấm mang `rule_check` bắt buộc (L-083, `has_rule_check`); `FlashRunner._rule_check_tap` xử lý trước executor.
 
@@ -198,7 +198,7 @@ Flash (`FlashRunner._build_tail`, `flash/runner.py:418`) có tail tương tự n
 ### 3.3. Tool khai báo cho AI
 
 - **Pro Operator** (`operator.py:859`): device actions theo `OPERATOR_SHELL_ORDER` (`artemis/mcp/action_specs.py:815`) = `click, input_text, swipe, press_key, manage_app, wait_for_delay, long_press` (chỉ những action actuator hỗ trợ) + note tools (`save_note`, `update_note`, ...) + `ask_explorer`, `ask_diagnoser`, `run_adb_command`, `manage_task`, history tools, `analyze_task_output`, (`video_analyzer`).
-- **Flash**: toàn bộ action trong manifest (`artemis/mcp/action_manifest.py:68`, gồm cả `click_sequence`, `wait_for_text`, `wait_for_screen_change`, `wait_until_gone`, ...) + `ask_explorer`, history tools, (`video_analyzer`), `report_task_status` — không có note tools. Danh sách ở `FlashRunner._get_tools` (`flash/runner.py:262`).
+- **Flash**: toàn bộ action trong manifest (`artemis/mcp/action_manifest.py:68`, gồm cả `click_sequence`, `wait_for_text`, `wait_for_screen_change`, `wait_until_gone`, ...) + `ask_explorer`, history tools, (`video_analyzer`), `report_task_status` — không có note tools. Danh sách ở `FlashRunner._get_tools` (`flash/runner.py:539`).
 - Mô tả tool lấy từ 1 nguồn duy nhất: `artemis/mcp/action_specs.py` (manifest) → server MCP và prompt không lệch nhau.
 
 ### 3.4. Hình dạng tham số target mà AI trả về
@@ -230,7 +230,7 @@ Vòng lặp tối đa `OPERATOR_MAX_TOOL_ITERATIONS` lần trong **một turn**:
 
 Kết quả: `state.structured_decisions` = JSON list action đã dịch.
 
-### 4.2. Flash: `FlashRunner.run` — `flash/runner.py:1487`
+### 4.2. Flash: `FlashRunner.run` — `flash/runner.py:3593`
 
 Mỗi turn: commit turn trước vào ledger → đọc injected instruction → `_build_tail` (ảnh bắt buộc ở turn đầu và turn ngay sau khi người dùng trả lời `_force_image`) → `ledger.render([tail])` → `_invoke_model` → `_process_tool_calls` (thực thi ngay từng tool_call, quan sát sau mỗi action, ảnh mới thành tail turn sau). Khi `ask_user_choice` được gọi, runner ghi `pending_choice.json`, cập nhật `awaiting_user=True` (giữ `status="running"`), gửi SSE + thông báo MCP `needs_input` và chờ không giới hạn thời gian `choice_answer.json` trước khi ghi `ToolMessage` + `injected_instruction` và bước vào turn mới (lượt hỏi không tiêu tốn `max_turns` khi trả lời, `turns.jsonl` ghi riêng `user_wait_s`). Không gọi tool 5 turn liên tiếp → dừng `failed`. Kết thúc khi AI gọi `report_task_status`.
 
@@ -308,7 +308,7 @@ Sau Validator → **Summarizer** (tóm tắt ảnh step chạy nền) → **Conv
 - **Ineffective-tap memory** (`_ineffective_taps`): bấm cùng vùng trên cùng signature màn hình mà không đổi gì → chặn lặp.
 - **Morphed-commitment guard** trong burst.
 - Sau action OK → `observe(settle_ms)`; nếu màn hình chưa đổi thì thử lại với 800–1000ms → báo `(no visible change)` hoặc `(no visible change; element error: '...')`.
-- Burst safety (AGENTS.md 2.4): sau bước chờ hoặc `target_text`, các action dùng index/toạ độ cũ bị dừng (`_has_stale_screen_target`, `runner.py:102`).
+- Burst safety (AGENTS.md 2.4): sau bước chờ hoặc `target_text`, các action dùng index/toạ độ cũ bị dừng (`_has_stale_screen_target`, `runner.py:161`).
 - **Hỏi người dùng chọn (`artemis/agents/flash/user_choice.py`):** công tắc `ask_on_choice` / `ask_when_stuck` đọc nóng từ `user_choice_mode.json`; khi `stuck + auto` bật chế độ thử có kiểm soát (`_try_budget = 2 × len(options)`); `_no_progress_turns` đếm cả thao tác quay lại (`back`) bất kể màn hình đổi hay không và nhắc AI gọi `ask_user_choice(kind="stuck")` sau 2 lượt không tiến triển (bỏ qua lượt wait/helper).
 
 ### 7.3. Pro: điều kiện kết thúc — `convergence_gate` (`graph.py:898`)
@@ -353,7 +353,7 @@ Sau Validator → **Summarizer** (tóm tắt ảnh step chạy nền) → **Conv
 | O5 | **Tap qua `adb shell input`** (spawn process mỗi lần) trong khi helper đã có RPC `tap`/`swipe`. | `adb_driver.py:239`, `accessibility_client.py:413` | Ưu tiên RPC helper (đã có kết nối HTTP), fallback adb shell. |
 | O6 | **Flash lưu ảnh đồng bộ** (`get_or_create_image`: sha256 + ghi đĩa) trong `observe()`, Pro thì chạy nền. | `observation.py:135` | Offload `asyncio.to_thread` như Pro. |
 | O7 | **Pro Operator không có `wait_for_text/screen_change/until_gone`** trong `OPERATOR_SHELL_ORDER`, trái với nguyên tắc 2.1 của AGENTS.md → Pro phải dùng `wait_for_delay` cố định. | `action_specs.py:815` | Cân nhắc thêm các tool chờ có điều kiện vào shell Operator (cần cập nhật `_translate_and_validate_tool_inner` + `to_canonical_call`). |
-| ~~O8~~ | ✅ **Flash xong 2026-11-20** (`agent.flash.model_image`, mục 3.2). Còn lại: đo `prompt_tokens` trước/sau trên task thật; scrub ảnh cũ sớm hơn. Pro không làm. | Flash: `FlashRunner._build_tail` (`flash/runner.py:418`) | — |
+| ~~O8~~ | ✅ **Flash xong 2026-11-20** (`agent.flash.model_image`, mục 3.2). Còn lại: đo `prompt_tokens` trước/sau trên task thật; scrub ảnh cũ sớm hơn. Pro không làm. | Flash: `FlashRunner._build_tail` (`flash/runner.py:748`) | — |
 
 > Khi xử lý một mục ở trên: chuyển nó sang Nhật ký (Mục 10), ghi số liệu trước/sau vào `KE_HOACH_TOI_UU_ARTEMIS.md`.
 
@@ -366,15 +366,16 @@ Sau Validator → **Summarizer** (tóm tắt ảnh step chạy nền) → **Conv
 | Điểm vào | `third_party/mobile_use/sdk/agent.py` |
 | Capture | `artemis/clients/accessibility_client.py`, `artemis/clients/screen_client_factory.py`, `artemis/drivers/android/adb_driver.py`, `third_party/mobile_use/controllers/unified_controller.py`, `artemis/runtime/helper_manager.py` |
 | Perception | `artemis/graph/perception.py`, `artemis/mcp/observation.py`, `artemis/utils/ocr_xml_fusion.py`, `artemis/utils/local_ocr.py`, `artemis/utils/visualization.py` (`format_minimal_list_with_elements`) |
-| Prompt | `artemis/agents/operator/prompts.py`, `artemis/agents/operator/operator.json`, `artemis/memory/transcript.py`, `artemis/memory/chunking.py`, `artemis/agents/flash/runner.py` (`_build_tail`), `artemis/agents/flash/history_context.py` (Flash `frozen` history & `ScreenMemoryTracker`), `artemis/agents/flash/flash_runner.md` |
+| Prompt | `artemis/agents/operator/prompts.py`, `artemis/agents/operator/operator.json`, `artemis/memory/transcript.py`, `artemis/memory/chunking.py`, `artemis/agents/flash/runner.py` (`_build_tail`), `artemis/agents/flash/form_memory.py` (`_form_choice_reminder`), `artemis/agents/flash/history_context.py` (Flash `frozen` history & `ScreenMemoryTracker`), `artemis/agents/flash/flash_runner.md` |
+| Vòng lặp Flash | `artemis/agents/flash/runner.py` (`FlashRunner.run`, `_run_reactive_loop`, `_process_tool_calls`, `_execute_and_record_action`) |
 | Chốt vòng lặp (Flash) | `artemis/agents/flash/loop_guard.py` |
 | App workflow (Flash) | `artemis/workflow/{fingerprint,matcher,targets,store,recorder,autopilot,selector,playbook}.py`, `artemis/agents/flash/workflow_hook.py`, `artemis/mcp/observation.py` (`_publish_raw_observation`) |
-| Hỏi người dùng (Flash) | `artemis/agents/flash/user_choice.py`, `artemis/agents/flash/user_rules.py`, `apps/admin_console/routers/tasks.py`, `mcp_server/tools/task_manager.py`, `apps/showcase_ui/src/app/components/{user-choice-card,agent-stream}/*`, `apps/showcase_ui/src/app/utils/stream-aggregator.util.ts` |
+| Hỏi người dùng (Flash) | `artemis/agents/flash/{choice_handler,form_memory,form_probe,user_choice,user_rules}.py`, `apps/admin_console/routers/tasks.py`, `mcp_server/tools/task_manager.py`, `apps/showcase_ui/src/app/components/{user-choice-card,agent-stream}/*`, `apps/showcase_ui/src/app/utils/stream-aggregator.util.ts` |
 | LLM | `artemis/services/llm.py`, `artemis/config/model_routing.py`, `artemis/llm/router.py` (`media_resolution`, `max_tokens`) |
 | Đo đạc | `artemis/utils/turn_log.py` (`turns.jsonl`, tự động bật theo `ARTEMIS_DEBUG_AI_IO`), `artemis/utils/ai_io_logger.py`, `scripts/probe_prefix_cache.py` |
 | Dịch lệnh | `artemis/agents/operator/operator.py`, `artemis/mcp/action_names.py`, `artemis/mcp/action_specs.py`, `artemis/mcp/action_manifest.py`, `artemis/mcp/action_executor.py`, `artemis/utils/coordinates.py` |
 | Thực thi | `artemis/mcp/action_session.py`, `artemis/mcp/action_server.py`, `artemis/mcp/actuators/adb.py`, `artemis/mcp/screen_effect.py` |
-| An toàn | `artemis/agents/validator/*`, guards trong `artemis/mcp/action_executor.py` |
+| An toàn | `artemis/agents/validator/*`, guards trong `artemis/mcp/action_executor.py` và `artemis/agents/flash/{tap_guards,form_memory}.py` |
 | Đồ thị Pro | `artemis/graph/graph.py`, `artemis/graph/checkpoints.py` |
 
 ---
@@ -439,3 +440,4 @@ Sau Validator → **Summarizer** (tóm tắt ảnh step chạy nền) → **Conv
 | 2026-12-03 | Sửa L-099: `find_pinned_bar_cover` nhận thanh ghim đáy là node rỗng vẽ sau cây con của vùng cuộn (hình học + thứ tự pre-order), gắn `under_bar` cho hàng bên dưới; guard từ chối 1 lần tap vào phần tử `under_bar` ngay từ đầu | `artemis/utils/visualization.py` (`find_pinned_bar_cover`, `format_minimal_list_with_elements`, `_unlabeled_controls`), `artemis/agents/flash/runner.py` (`_under_bar_target`, `_clipped_bottom_retap`) | Perception + Guard: AI biết hàng bị tấm đáy che trước khi bấm, không cần OCR |
 | 2026-12-03 | Helper 1.2.1: node `isVisibleToUser()=false` không còn cắt cả nhánh — con hiện vẫn được giữ (node ẩn thành khung trung gian không nhãn/không clickable); sửa mất nút/chữ trong thanh đáy Compose interop | `packages/artemis-accessibility-helper/app/src/main/java/com/artemis/helper/HierarchyDumper.java`, `app/build.gradle.kts`, `helper_manifest.json`, `ArtemisAccessibilityHelper.apk` | Capture: thanh "Add to Basket" có text XML thật thay vì OCR |
 | 2026-12-03 | L-100: bộ nhớ form `_form_memory`; luật rời form theo tiêu đề nhóm / option chưa chọn (`_screen_shows_form`); dòng nhắc per-turn `_form_choice_reminder`; trả lời lại câu `form_options` từ bộ nhớ (`_form_reask_decision`); chặn CTA lựa chọn chưa thấy tới khi màn đổi (trần 4); `_clipped_bottom_retap` kiểm `click_sequence`; gửi lại tap món chưa hỏi mở thẻ `pick_item` hệ thống (`_open_pick_escape_card`) | `agents/flash/runner.py` (`_update_form_selection_evidence` ~3506, `_check_pending_form_selections_guard` ~3647, helpers ~3756–3960, `_open_pick_escape_card` ~4706, tail ~898, `_handle_ask_user_choice` ~5691) | Tầng 3 (Flash): thêm 1 dòng ephemeral trong tail khi form còn lựa chọn chưa áp dụng; một số `ask_user_choice` được trả lời không cần người dùng; guard tap có thể chờ người dùng trả lời thẻ `pick_item` |
+| 2026-12-03 | Tách `agents/flash/runner.py` (6604 → 3998 dòng) thành 4 mixin không đổi logic: `form_probe.py` (`FormProbeMixin`), `form_memory.py` (`FormMemoryMixin`), `tap_guards.py` (`TapGuardsMixin`), `choice_handler.py` (`ChoiceHandlerMixin`); cập nhật mục 9 Bản đồ file | `artemis/agents/flash/{runner,form_probe,form_memory,tap_guards,choice_handler}.py`, `docs/FLOW_DIEU_KHIEN_THIET_BI.md` | Không đổi hành vi runtime; giữ nguyên API `FlashRunner` và hồi quy 1282 passed, 5 skipped |
