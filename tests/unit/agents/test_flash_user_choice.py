@@ -2185,10 +2185,11 @@ def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
         "click", {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}, els, st
     )
     assert refusal is not None and "ask_user_choice(kind='pick_item')" in refusal
-    # Repeating the tap lets it through if the model insists.
-    assert runner._unasked_comparable_item_tap(
+    # L-100: resending no longer slips past; the system asks the user itself.
+    resend = runner._unasked_comparable_item_tap(
         "click", {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}, els, st
-    ) is None
+    )
+    assert resend is not None and runner._pick_escape_request["matched"].startswith("Trà Sữa Kem Trứng Khè M")
 
     # Bottom navigation bar (4 tabs horizontally aligned at bottom) must NOT trigger intermediate stop.
     nav_els = [
@@ -2614,9 +2615,13 @@ def test_pending_form_selections_verify_tick_and_block_unselected_cta_once():
         "click", {"target": 25, "target_description": "Add to Basket"}, SimpleNamespace(indexed_elements=post_els_after_sugar), context="cta"
     )
     assert guard_msg is not None and "Không Đá" in guard_msg and "Thạch Chocolate" in guard_msg
-    # Second attempt lets through so custom canvas UIs are never trapped.
+    # L-100: 'Thạch Chocolate' was never seen, so resending the CTA on the same
+    # screen is refused again; once the screen changed between refusals it passes.
+    st_same = SimpleNamespace(indexed_elements=post_els_after_sugar)
+    assert runner._check_pending_form_selections_guard("click", {"target": 25}, st_same, context="cta") is not None
+    moved = post_els_after_sugar + [_el("Thêm ghi chú", (40, 700, 400, 730), index=40)]
     assert runner._check_pending_form_selections_guard(
-        "click", {"target": 25, "target_description": "Add to Basket"}, SimpleNamespace(indexed_elements=post_els_after_sugar), context="cta"
+        "click", {"target": 25}, SimpleNamespace(indexed_elements=moved), context="cta"
     ) is None
 
 
@@ -2835,3 +2840,237 @@ def test_tap_on_under_bar_row_refused_before_any_miss():
     assert runner._clipped_bottom_retap("click_sequence", seq, els, st) is not None
     # The bar's own button is a real tap.
     assert runner._clipped_bottom_retap("click", {"target": 30}, els, st) is None
+
+
+# --- L-100: form choice memory (app jumps to a group, re-asks, unseen picks, pick escape) ---
+
+
+def _drink_form_runner():
+    runner = _sel_runner()
+    runner._form_memory = {
+        "groups": [
+            {"title": "Size", "options": ["Size M", "Size L"], "chosen": ["Size L"]},
+            {"title": "Đá", "options": ["Ít Đá", "Đá Riêng", "Không Đá"], "chosen": ["Ít Đá"]},
+            {"title": "Toppings", "options": ["Sương Sáo", "Thạch Chocolate", "Trân Châu"], "chosen": ["Trân Châu"]},
+        ],
+        "auto_answered": set(),
+    }
+    runner._pending_form_selections = [
+        {"group": "Size", "label": "Size L", "verified": True, "seen": True, "no_effect_near_bottom": False},
+        {"group": "Đá", "label": "Ít Đá", "verified": False, "seen": False, "no_effect_near_bottom": False},
+        {"group": "Toppings", "label": "Trân Châu", "verified": False, "seen": False, "no_effect_near_bottom": False},
+    ]
+    return runner
+
+
+def _top_of_form():
+    return [
+        _el("Trà Sữa", (40, 100, 400, 130), index=1),
+        _el("Size", (40, 200, 200, 230), index=2),
+        _el("Size M", (172, 260, 300, 290), index=3),
+        _el("Size L", (172, 320, 300, 350), index=4),
+        _el("Add to Basket", (300, 920, 700, 940), index=5),
+    ]
+
+
+def test_cta_jump_to_missing_group_keeps_form_memory_but_cart_clears_it():
+    runner = _drink_form_runner()
+    # Bottom CTA tapped; the app scrolls to the 'Đá' group, which still needs a pick.
+    jumped = [
+        _el("Đá", (40, 150, 200, 180), index=1),
+        _el("Đá Riêng", (172, 260, 320, 290), index=2),
+        _el("Không Đá", (172, 320, 320, 350), index=3),
+        _el("Add to Basket", (300, 920, 700, 940), index=5),
+    ]
+    runner._update_form_selection_evidence(
+        _top_of_form(), jumped, "click", {"target": 5, "target_description": "Add to Basket"}, _ok(), SimpleNamespace()
+    )
+    assert len(runner._pending_form_selections) == 3 and runner._form_memory is not None
+    # A cart repeats only the picked options: that is not the form.
+    cart = [
+        _el("Order summary", (40, 160, 400, 182), index=1),
+        _el("Size L", (60, 300, 300, 330), index=2),
+        _el("Ít Đá", (60, 340, 300, 370), index=3),
+        _el("Total", (60, 819, 154, 845), index=4),
+    ]
+    runner._update_form_selection_evidence(
+        jumped, cart, "click", {"target": 5, "target_description": "Add to Basket"}, _ok(), SimpleNamespace()
+    )
+    assert runner._pending_form_selections == [] and runner._form_memory is None
+
+
+def test_form_reminder_names_unseen_picks_with_direction_only():
+    runner = _drink_form_runner()
+    note = runner._form_choice_reminder(_top_of_form())
+    assert note is not None
+    assert "Đá → 'Ít Đá' (below: swipe direction='down')" in note
+    assert "Toppings → 'Trân Châu' (below" in note
+    assert "Size L" not in note  # verified
+    # A seen-but-unticked pick gets no scroll hint.
+    runner._pending_form_selections[1]["seen"] = True
+    note = runner._form_choice_reminder(_top_of_form())
+    assert "Đá → 'Ít Đá'; Toppings" in note and note.count("swipe") == 1
+    # Not shown on screens that are not the form.
+    assert runner._form_choice_reminder([_el("Order summary", (40, 160, 400, 182))]) is None
+
+
+def _reask_args(*groups):
+    opts = []
+    for title, labels in groups:
+        opts += [{"label": lb, "group": title} for lb in labels]
+    return {"kind": "form_options", "options": opts}
+
+
+def test_form_reask_auto_answer_once_then_card():
+    runner = _drink_form_runner()
+    args = _reask_args(("Đá", ["Ít Đá", "Đá Riêng", "Không Đá"]))
+    decision, msg = runner._form_reask_decision(args, _top_of_form())
+    assert decision == "auto" and "'Ít Đá'" in msg
+    assert runner._form_reask_decision(args, _top_of_form()) == ("card", "already_auto_answered")
+    # Groups never asked before are a new question.
+    assert runner._form_reask_decision(_reask_args(("Ghi chú", ["Ít ngọt", "Nhiều ngọt"])), [])[0] == "new"
+
+
+def test_form_reask_matches_by_options_and_shows_card_for_empty_or_disabled():
+    runner = _drink_form_runner()
+    # Header renamed / missing: matched by option overlap.
+    args = _reask_args(("", ["Sương Sáo", "Trân Châu"]))
+    assert runner._form_reask_decision(args, [])[0] == "auto"
+
+    runner = _drink_form_runner()
+    runner._form_memory["groups"][2]["chosen"] = []
+    assert runner._form_reask_decision(_reask_args(("Toppings", ["Sương Sáo"])), []) == ("card", "group_left_empty")
+
+    runner = _drink_form_runner()
+    disabled = [_el("Ít Đá", (172, 260, 300, 290), index=3, enabled="false")]
+    assert runner._form_reask_decision(_reask_args(("Đá", ["Ít Đá", "Không Đá"])), disabled) == (
+        "card",
+        "chosen_option_disabled",
+    )
+
+
+def test_unseen_pick_blocks_cta_twice_and_releases_only_after_screen_change():
+    runner = _drink_form_runner()
+    st = SimpleNamespace(indexed_elements=_top_of_form())
+    first = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+    assert first is not None and "(below: swipe direction='down')" in first
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
+    # Same screen again: still refused (resending is not looking for it) ...
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
+    # ... until the hard cap, so an unreadable form never traps the run.
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
+
+    runner = _drink_form_runner()
+    for _ in range(2):
+        assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
+    moved = SimpleNamespace(indexed_elements=_top_of_form()[2:])
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, moved, context="cta") is None
+
+
+def test_click_sequence_through_learned_clipped_row_is_refused():
+    runner = _sel_runner()
+    els = _sheet_form()
+    st = SimpleNamespace(indexed_elements=els, screen_scrollable=True)
+    runner._track_clipped_bottom_tap("click", _no_effect([91, 852]), {"target_coordinates": [91, 852]}, els, els, st)
+    msg = runner._clipped_bottom_retap("click_sequence", {"sequence": [[500, 300], [230, 850]]}, els, st)
+    assert msg is not None and "direction='down'" in msg
+
+
+@pytest.mark.asyncio
+async def test_resent_unasked_pick_opens_system_card_and_auto_frees_the_list(monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+
+    runner = _sel_runner()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.ctx = SimpleNamespace(data_engine=None, device=SimpleNamespace(device_width=1000, device_height=1000))
+    runner._user_choice_trace_dir = lambda: "/tmp"
+    runner._diagnostic_log_target = lambda: (None, None)
+    items = ["Trà Sữa Kem Trứng Khè M, 33.000", "Trà Sữa Truyền Thống M, 22.000"]
+    runner._pending_comparable_pick = list(items)
+    els = [_el(items[0], (40, 195, 959, 340), index=5), _el(items[1], (40, 360, 959, 500), index=6)]
+    st = SimpleNamespace(indexed_elements=els, latest_screenshot=None)
+    shown: list = []
+    answers = [{"type": "option", "label": items[1], "labels": [items[1]]}, {"type": "auto"}]
+
+    async def fake_wait(**kwargs):
+        shown.append(kwargs)
+        return answers[len(shown) - 1], 0.0
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    tap = {"target": 5, "target_description": "Trà Sữa Kem Trứng Khè M"}
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    note = await runner._open_pick_escape_card(st)
+    assert shown[0]["kind"] == "pick_item" and [o["label"] for o in shown[0]["options"]] == items
+    assert "Trà Sữa Truyền Thống M" in note
+    # The user's pick passes; the other item asks again; 'auto' frees the list for good.
+    other = {"target": 6, "target_description": "Trà Sữa Truyền Thống M"}
+    assert runner._unasked_comparable_item_tap("click", other, els, st) is None
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    note = await runner._open_pick_escape_card(st)
+    assert "lets you choose" in note
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is None
+
+
+@pytest.mark.asyncio
+async def test_reasked_form_is_answered_from_memory_then_shown(tmp_path, monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import _TurnRecord
+
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(ctx, goal="Order a milk tea")
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", '[1] "A" 0,0,10,10'))
+    shown: list = []
+
+    async def fake_wait(**kwargs):
+        shown.append(kwargs)
+        return None, 0.0
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    mem_runner = _drink_form_runner()
+    runner._form_memory = mem_runner._form_memory
+    runner._pending_form_selections = mem_runner._pending_form_selections
+    args = {"question": "Chọn đá?", **_reask_args(("Đá", ["Ít Đá", "Đá Riêng"]))}
+    msgs: list = []
+    await runner._process_tool_calls(
+        [{"name": "ask_user_choice", "args": args, "id": "tc1"}], State.initial("g"), msgs, "t", {}, b"PRE", "xml", 0, _TurnRecord()
+    )
+    assert msgs[0].status == "success" and "Not asked again" in msgs[0].content and not shown
+    assert len(runner._pending_form_selections) == 3
+    try:
+        await runner._process_tool_calls(
+            [{"name": "ask_user_choice", "args": args, "id": "tc2"}], State.initial("g"), [], "t", {}, b"PRE", "xml", 0, _TurnRecord()
+        )
+    except Exception:
+        pass
+    assert shown and shown[0]["kind"] == "form_options"
+
+
+def test_unseen_refusal_does_not_use_up_the_no_tick_refusal():
+    runner = _drink_form_runner()
+    st = SimpleNamespace(indexed_elements=_top_of_form())
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
+    # Both picks scrolled into view but never tapped: the CTA is still refused once.
+    for sel in runner._pending_form_selections:
+        sel["seen"] = True
+    msg = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+    assert msg is not None and "no tick seen" in msg
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
+
+
+def test_auto_answer_is_once_per_group_and_tied_option_sets_are_not_guessed():
+    runner = _drink_form_runner()
+    assert runner._form_reask_decision(_reask_args(("Đá", ["Ít Đá", "Không Đá"])), [])[0] == "auto"
+    # Another group asked for the first time still gets the stored answer.
+    assert runner._form_reask_decision(_reask_args(("Toppings", ["Trân Châu", "Sương Sáo"])), [])[0] == "auto"
+    assert runner._form_reask_decision(_reask_args(("Đá", ["Ít Đá"])), [])[1] == "already_auto_answered"
+
+    runner = _drink_form_runner()
+    runner._form_memory["groups"].append(
+        {"title": "Toppings ly 2", "options": ["Sương Sáo", "Thạch Chocolate", "Trân Châu"], "chosen": ["Sương Sáo"]}
+    )
+    assert runner._form_reask_decision(_reask_args(("", ["Sương Sáo", "Trân Châu"])), [])[0] == "new"

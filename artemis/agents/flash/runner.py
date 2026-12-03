@@ -535,6 +535,14 @@ class FlashRunner:
         self._offered_pick_options: list[dict[str, Any]] = []
         self._pending_form_selections: list[dict[str, Any]] = []
         self._form_selection_refused: set = set()
+        #: The answered form (L-100): ordered groups with their options and the
+        #: user's picks. Cleared with ``_pending_form_selections``.
+        self._form_memory: dict[str, Any] | None = None
+        #: Screen keys at each CTA refusal for never-seen picks (L-100 step 2).
+        self._form_unseen_refusals: list[frozenset[str]] = []
+        #: Comparable lists whose system pick card the user answered "AI chọn / bỏ qua".
+        self._pick_escape_screens: set[frozenset[str]] = set()
+        self._pick_escape_request: dict[str, Any] | None = None
         self._intermediate_stop_refused: set = set()
         # A pick question the user answered without picking ("show me more"):
         # the goal's choice is still open until a later question is answered.
@@ -887,6 +895,10 @@ class FlashRunner:
             edge_fn = getattr(getattr(self, "executor", None), "scroll_edge_state", None)
             edge = edge_fn() if callable(edge_fn) else None
             per_turn.append((_scroll_streak_notice(streak, edge), True))
+        form_reminder = self._form_choice_reminder(elements)
+        if form_reminder:
+            # L-100 step 3a: per-turn only, never in the system prompt or history.
+            per_turn.append((form_reminder, True))
         if getattr(getattr(self, "history_cfg", None), "situational_hints_in_tail", False):
             for hint in detect_situational_tail_hints(elements, xml_list):
                 per_turn.append((hint, True))
@@ -1502,9 +1514,12 @@ class FlashRunner:
                 if declined_note:
                     declined_guard_name = "declined_option_tap"
             if not declined_note:
+                self._pick_escape_request = None
                 declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "unasked_comparable_item"
+                    if getattr(self, "_pick_escape_request", None):
+                        declined_note = await self._open_pick_escape_card(state)
             if not declined_note:
                 declined_note = self._check_pending_form_selections_guard(
                     name, args, state, index_elements=index_elements, context="cta"
@@ -3243,6 +3258,9 @@ class FlashRunner:
     _CLIPPED_BAND_NORM = 780
     #: Half-height of the row band a recorded no-effect tap blocks (0-1000).
     _CLIPPED_ROW_HALF_NORM = 22
+    #: CTA refusals for never-seen form picks on an unchanged screen before the
+    #: guard gives up (L-100): keeps a form with unreadable rows from trapping.
+    _FORM_UNSEEN_MAX_REFUSALS = 4
 
     @staticmethod
     def _norm_point(pt: Any) -> list[int] | None:
@@ -3342,28 +3360,33 @@ class FlashRunner:
                     "screenshot shows it clearly uncovered."
                 )
         rows = getattr(self, "_clipped_tap_rows", None)
-        if not rows or name == "click_sequence":
+        if not rows:
             return None
-        target = args.get("target")
-        if isinstance(target, list) and len(target) == 1 and isinstance(target[0], int):
-            target = target[0]
-        y_norm: float | None = None
-        if isinstance(target, int) and not isinstance(target, bool):
-            el = next((e for e in (listed or []) if isinstance(e, dict) and e.get("index") == target), None)
-            b = el.get("bounds") if isinstance(el, dict) else None
-            dev = getattr(getattr(self, "ctx", None), "device", None)
-            sh = int(getattr(dev, "device_height", 0) or 0)
-            if isinstance(b, (list, tuple)) and len(b) == 4 and sh > 0:
-                y_norm = (b[1] + b[3]) / 2 * 1000.0 / sh
+        if name == "click_sequence":
+            # L-100: every tap of a sequence, not only single taps (L-098 gap).
+            points = list(args.get("targets") or []) + list(args.get("sequence") or [])
         else:
-            pt = self._norm_point(target)
-            if pt is not None:
-                y_norm = pt[1]
-        if y_norm is None:
+            points = [args.get("target")]
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        sh = int(getattr(dev, "device_height", 0) or 0)
+        y_norms: list[float] = []
+        for target in points:
+            if isinstance(target, list) and len(target) == 1 and isinstance(target[0], int):
+                target = target[0]
+            if isinstance(target, int) and not isinstance(target, bool):
+                el = next((e for e in (listed or []) if isinstance(e, dict) and e.get("index") == target), None)
+                b = el.get("bounds") if isinstance(el, dict) else None
+                if isinstance(b, (list, tuple)) and len(b) == 4 and sh > 0:
+                    y_norms.append((b[1] + b[3]) / 2 * 1000.0 / sh)
+            else:
+                pt = self._norm_point(target)
+                if pt is not None:
+                    y_norms.append(pt[1])
+        if not y_norms:
             return None
         keys = self._screen_text_keys(listed)
         for row in rows:
-            if row["refused"] or abs(y_norm - row["y"]) > self._CLIPPED_ROW_HALF_NORM:
+            if row["refused"] or all(abs(y - row["y"]) > self._CLIPPED_ROW_HALF_NORM for y in y_norms):
                 continue
             ref = row.get("keys") or set()
             union = ref | keys
@@ -3372,7 +3395,7 @@ class FlashRunner:
             row["refused"] = True
             self._last_guard_event = {
                 "guard": "clipped_bottom_retap",
-                "target": args.get("target"),
+                "target": args.get("target") or args.get("targets") or args.get("sequence"),
                 "target_desc": args.get("target_description"),
                 "row_y": row["y"],
             }
@@ -3533,11 +3556,16 @@ class FlashRunner:
             # view, so a tap in the bottom bar band (or BACK) counts as leaving the
             # form even when no chosen label was visible right before it.
             left_via_bottom = name == "press_key" or self._tap_in_bottom_band(args, pre_list, sh)
-            if (pre_had or left_via_bottom) and not post_has and pre_texts:
+            if (pre_had or left_via_bottom) and pre_texts:
                 shared = len(pre_texts & post_texts) / max(1, len(pre_texts))
-                if shared < 0.3:
-                    self._pending_form_selections = []
-                    self._form_selection_refused = set()
+                # L-100: a CTA tap that makes the app jump to a group still
+                # missing a pick changes most of the screen too; that is the
+                # same form. With the form remembered, its titles / unpicked
+                # options decide (a cart may repeat the picked labels);
+                # otherwise a picked label still on screen means the form.
+                shows = self._screen_shows_form(post_list) if shared < 0.3 else True
+                if shows is False or (shows is None and not post_has):
+                    self._clear_form_memory()
                     return None
 
         # Small non-OCR nodes before the action, keyed by position. A node counts
@@ -3675,9 +3703,27 @@ class FlashRunner:
         refused = getattr(self, "_form_selection_refused", None)
         if not isinstance(refused, set):
             refused = self._form_selection_refused = set()
-        if sig in refused:
+        unseen_now = [sel for sel in missing if not sel.get("seen")]
+        if unseen_now:
+            # L-100 step 2: a pick never seen on screen is refused up to twice; the
+            # third try passes only when the screen changed between refusals (the
+            # model looked for it), so resending the CTA alone cannot skip it. A
+            # hard cap keeps a form whose rows are never readable from trapping.
+            hist = getattr(self, "_form_unseen_refusals", None)
+            if not isinstance(hist, list):
+                hist = self._form_unseen_refusals = []
+            keys = frozenset(self._screen_text_keys(listed))
+            if len(hist) >= 2:
+                moved = any(k != hist[0] for k in [*hist[1:], keys])
+                if moved or len(hist) >= self._FORM_UNSEEN_MAX_REFUSALS:
+                    return None
+            hist.append(keys)
+        elif sig in refused:
             return None
-        refused.add(sig)
+        else:
+            # Only the seen-but-unticked refusal is once per set: a refusal for a
+            # never-seen pick must not use up the later "no tick seen" one.
+            refused.add(sig)
         self._last_guard_event = {
             "guard": "pending_form_selections",
             "context": context,
@@ -3689,12 +3735,12 @@ class FlashRunner:
                 for sel in missing
             ],
         }
-        unseen = [sel["label"] for sel in missing if not sel.get("seen")]
         unconfirmed = [sel["label"] for sel in missing if sel.get("seen")]
         parts = []
-        if unseen:
+        if unseen_now:
             parts.append(
-                "not on screen yet (scroll to them): " + ", ".join(f"'{t}'" for t in unseen[:4])
+                "not on screen yet (scroll to them): "
+                + ", ".join(self._form_pick_phrase(sel, listed, with_direction=True) for sel in unseen_now[:4])
             )
         if unconfirmed:
             parts.append(
@@ -3705,6 +3751,207 @@ class FlashRunner:
             "Action paused: the user's form choices are not all applied yet - "
             + "; ".join(parts)
             + ". Check the screenshot: if they already show as selected, repeat this action."
+        )
+
+    # --- L-100: memory of an answered form (groups, order, picks) ---
+
+    def _clear_form_memory(self) -> None:
+        """The form was left: forget its picks, groups and refusal history."""
+        self._pending_form_selections = []
+        self._form_selection_refused = set()
+        self._form_memory = None
+        self._form_unseen_refusals = []
+
+    def _label_fold(self, text: Any) -> str:
+        from artemis.mcp.action_executor import _fold
+
+        return _fold(self._strip_price_suffix(str(text or ""))).strip()
+
+    def _remember_form_answer(self, norm_args: dict[str, Any], answer: dict[str, Any]) -> None:
+        """Keep the answered form's groups in screen order with the user's picks."""
+        chosen_by_title: dict[str, list[str]] = {}
+        for gs in answer.get("group_selections") or []:
+            if isinstance(gs, dict):
+                chosen_by_title[str(gs.get("title") or "")] = [
+                    str(x) for x in (gs.get("labels") or []) if str(x or "").strip()
+                ]
+        groups: list[dict[str, Any]] = []
+        by_title: dict[str, dict[str, Any]] = {}
+        for opt in norm_args.get("options") or []:
+            if not isinstance(opt, dict) or "kind" in opt or not opt.get("label"):
+                continue
+            title = str(opt.get("group") or "").strip()
+            g = by_title.get(title)
+            if g is None:
+                new_g: dict[str, Any] = {"title": title, "options": [], "chosen": []}
+                g = by_title[title] = new_g
+                groups.append(g)
+            g["options"].append(str(opt["label"]))
+        if not groups:
+            self._form_memory = None
+            return
+        if chosen_by_title:
+            for g in groups:
+                g["chosen"] = list(chosen_by_title.get(g["title"], []))
+        else:
+            picked = [str(x) for x in (answer.get("labels") or ([answer.get("label")] if answer.get("label") else []))]
+            for g in groups:
+                g["chosen"] = [lb for lb in picked if lb in g["options"]]
+        self._form_memory = {"groups": groups, "auto_answered": set()}
+        self._form_unseen_refusals = []
+
+    def _visible_text_folds(self, elements: list[dict] | None) -> set[str]:
+        return {
+            t
+            for e in (elements or [])
+            if isinstance(e, dict) and not e.get("is_keyboard")
+            and (t := self._label_fold(e.get("text") or e.get("content_desc")))
+        }
+
+    def _screen_shows_form(self, elements: list[dict] | None) -> bool | None:
+        """Whether the answered form is on screen; ``None`` when no form is remembered.
+
+        On the form: an element whose FULL text is one of its group titles, or at
+        least two of its options the user did NOT pick (a cart or checkout repeats
+        only the picked ones). Exact matches only: substrings would count summary
+        lines that quote an option.
+        """
+        mem = getattr(self, "_form_memory", None)
+        if not isinstance(mem, dict) or not mem.get("groups"):
+            return None
+        texts = self._visible_text_folds(elements)
+        titles = {self._label_fold(g.get("title")) for g in mem["groups"]} - {""}
+        if titles & texts:
+            return True
+        unpicked: set[str] = set()
+        for g in mem["groups"]:
+            chosen = {self._label_fold(c) for c in g.get("chosen") or []}
+            unpicked |= {self._label_fold(o) for o in g.get("options") or []} - chosen
+        unpicked.discard("")
+        return len(unpicked & texts) >= 2
+
+    def _form_group_direction(self, group_title: str, elements: list[dict] | None) -> str | None:
+        """'below' / 'above' when ``group_title`` lies past the groups on screen."""
+        mem = getattr(self, "_form_memory", None)
+        if not isinstance(mem, dict) or not group_title:
+            return None
+        groups = mem.get("groups") or []
+        want = self._label_fold(group_title)
+        pos = next((i for i, g in enumerate(groups) if self._label_fold(g.get("title")) == want), None)
+        if pos is None:
+            return None
+        texts = self._visible_text_folds(elements)
+        visible = [
+            i
+            for i, g in enumerate(groups)
+            if (self._label_fold(g.get("title")) in texts)
+            or ({self._label_fold(o) for o in g.get("options") or []} & texts)
+        ]
+        if not visible or pos in visible:
+            return None
+        if pos > max(visible):
+            return "below"
+        if pos < min(visible):
+            return "above"
+        return None
+
+    def _form_pick_phrase(self, sel: dict, elements: list[dict] | None, *, with_direction: bool) -> str:
+        group = str(sel.get("group") or "").strip()
+        text = f"{group} → '{sel['label']}'" if group else f"'{sel['label']}'"
+        if with_direction:
+            where = self._form_group_direction(group, elements)
+            if where == "below":
+                text += " (below: swipe direction='down')"
+            elif where == "above":
+                text += " (above: swipe direction='up')"
+        return text
+
+    def _form_choice_reminder(self, elements: list[dict] | None) -> str | None:
+        """Per-turn tail line: the user's form picks not confirmed on screen yet."""
+        pending = getattr(self, "_pending_form_selections", None) or []
+        todo = [s for s in pending if isinstance(s, dict) and not s.get("verified")]
+        if not todo:
+            return None
+        shows = self._screen_shows_form(elements)
+        if shows is False:
+            return None
+        if shows is None:
+            texts = self._visible_text_folds(elements)
+            if not any(self._label_fold(s.get("label")) in texts for s in pending):
+                return None
+        # Direction only for picks never seen: a seen row the model did not tick
+        # gets no scroll-back hint (it may already be ticked without a signal).
+        items = "; ".join(
+            self._form_pick_phrase(s, elements, with_direction=not s.get("seen")) for s in todo[:6]
+        )
+        return (
+            f"User's form choices still to apply: {items}. Check the screenshot first: "
+            "leave any that already shows as selected."
+        )
+
+    def _form_reask_decision(
+        self, norm_args: dict[str, Any], elements: list[dict] | None
+    ) -> tuple[str, str]:
+        """How to handle a ``form_options`` question about an already answered form.
+
+        Returns ``("new", "")`` for a question about other groups, ``("card", reason)``
+        to show the card again, or ``("auto", tool_msg)`` to hand the model the
+        user's earlier answer without asking.
+        """
+        mem = getattr(self, "_form_memory", None)
+        if norm_args.get("kind") != "form_options" or not isinstance(mem, dict) or not mem.get("groups"):
+            return "new", ""
+        asked: dict[str, list[str]] = {}
+        for opt in norm_args.get("options") or []:
+            if isinstance(opt, dict) and "kind" not in opt and opt.get("label"):
+                asked.setdefault(str(opt.get("group") or "").strip(), []).append(str(opt["label"]))
+        if not asked:
+            return "new", ""
+        mem_groups = mem["groups"]
+        matched: list[dict[str, Any]] = []
+        for title, labels in asked.items():
+            tf = self._label_fold(title)
+            hit = next((g for g in mem_groups if tf and self._label_fold(g.get("title")) == tf), None)
+            if hit is None:
+                lf = {self._label_fold(x) for x in labels} - {""}
+                need = min(2, len(lf)) or 1
+                counts = [len(lf & {self._label_fold(o) for o in g.get("options") or []}) for g in mem_groups]
+                best_n = max(counts, default=0)
+                # Groups sharing one option set (a topping list per cup) tie: no guess.
+                if best_n >= need and counts.count(best_n) == 1:
+                    hit = mem_groups[counts.index(best_n)]
+            if hit is None:
+                return "new", ""
+            if hit not in matched:
+                matched.append(hit)
+        if any(not g.get("chosen") for g in matched):
+            return "card", "group_left_empty"
+        from artemis.mcp.action_executor import _is_false
+
+        chosen_folds = {self._label_fold(c) for g in matched for c in g.get("chosen") or []}
+        for e in elements or []:
+            if (
+                isinstance(e, dict)
+                and _is_false(e.get("enabled"))
+                and self._label_fold(e.get("text") or e.get("content_desc")) in chosen_folds
+            ):
+                return "card", "chosen_option_disabled"
+        done = mem.get("auto_answered")
+        if not isinstance(done, set):
+            done = mem["auto_answered"] = set()
+        keys = {mem_groups.index(g) for g in matched}
+        if keys & done:
+            return "card", "already_auto_answered"
+        done.update(keys)
+        parts = "; ".join(
+            f"{g.get('title') or 'Options'} -> " + ", ".join(repr(c) for c in g.get("chosen") or [])
+            for g in matched
+        )
+        return "auto", (
+            f"Not asked again: the user already answered these groups: {parts}. Apply those exact "
+            "choices on the current screen (scroll inside the form to reach each group). The app "
+            "may have jumped to a group that still lacks a pick: that is where to tap, not a reason "
+            "to ask again."
         )
 
     def _mis_aimed_tap(
@@ -4423,12 +4670,26 @@ class FlashRunner:
             if m_clean in chosen_items or (m_head and m_head in chosen_items):
                 return None  # User already chose this item via pick_item (b95ea0d0 Step 17)
 
+        list_key = frozenset(_fold(it).strip() for it in items)
+        if list_key in (getattr(self, "_pick_escape_screens", None) or set()):
+            return None  # the user let the AI choose / skip on this list (L-100)
+
         refused = getattr(self, "_comparable_pick_refused", None)
         if not isinstance(refused, set):
             refused = self._comparable_pick_refused = set()
         sig = (frozenset(items), _fold(matched_item))
         if sig in refused:
-            return None
+            # L-100 step 1: resending the refused tap used to slip past the
+            # question; now the system shows the user the list itself.
+            self._pick_escape_request = {"items": list(items), "matched": matched_item, "list_key": list_key}
+            self._last_guard_event = {
+                "guard": "unasked_comparable_item",
+                "reason": "resend_opens_pick_card",
+                "target": target,
+                "matched_item": matched_item,
+                "candidate_count": len(items),
+            }
+            return "Tap not sent: the user is choosing from these items."
         refused.add(sig)
         self._last_guard_event = {
             "guard": "unasked_comparable_item",
@@ -4445,6 +4706,85 @@ class FlashRunner:
             "Call ask_user_choice(kind='pick_item') so the user can choose, unless these are an unrelated "
             "feed on the way or the goal already names this exact item/selection rule (in which case send the tap again)."
         )
+
+    async def _open_pick_escape_card(self, state: Any) -> str:
+        """Show the user the comparable items the model tried to tap unasked (L-100 step 1).
+
+        Returns the tool note for the refused tap. "Để AI tự chọn" (``auto``), or a
+        typed instruction that names none of the items, frees this list for good.
+        """
+        req = getattr(self, "_pick_escape_request", None) or {}
+        self._pick_escape_request = None
+        items = [str(it) for it in req.get("items") or [] if str(it).strip()]
+        list_key = req.get("list_key") or frozenset()
+        if not items:
+            return "Tap not sent: ask the user first with ask_user_choice(kind='pick_item')."
+        cap = max(8, getattr(self, "_user_choice_max_options", 8) * 2)
+        options = [{"id": str(i + 1), "label": it} for i, it in enumerate(items[:cap])]
+        matched = str(req.get("matched") or "")
+        engine = getattr(self.ctx, "data_engine", None)
+        session_id = getattr(engine, "current_session_id", None) if engine is not None else None
+        answer, waited_s = await wait_for_user_choice(
+            trace_dir=self._user_choice_trace_dir(),
+            session_id=str(session_id) if session_id else None,
+            kind="pick_item",
+            question="Chọn mục nào trong danh sách này?",
+            options=options,
+            reason=f"AI định bấm '{matched[:60]}' mà chưa hỏi bạn.",
+            screenshot_path=getattr(state, "latest_screenshot", None),
+            data_engine=engine,
+            poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
+        )
+        timing = getattr(self, "_turn_timing", None)
+        if isinstance(timing, dict):
+            timing["user_wait_s"] = round(float(timing.get("user_wait_s") or 0.0) + waited_s, 3)
+        if getattr(self, "_wf", None) is not None:
+            self._wf.note_user_choice()
+        self._force_image = True
+
+        ans_type = answer.get("type")
+        labels: list[str] = []
+        if ans_type in ("option", "options"):
+            labels = [str(x) for x in (answer.get("labels") or ([answer.get("label")] if answer.get("label") else [])) if x]
+        elif ans_type == "custom":
+            hit = self._match_custom_pick(self._label_fold(answer.get("text")), options)
+            if hit:
+                labels = [hit]
+        if labels:
+            chosen = getattr(self, "_chosen_pick_items", None)
+            if not isinstance(chosen, set):
+                chosen = self._chosen_pick_items = set()
+            chosen.update(self._label_fold(lb) for lb in labels)
+            note = (
+                "Tap not sent: the user was shown these items and chose "
+                + ", ".join(f"'{lb}'" for lb in labels)
+                + ". Tap that item on the current screen (re-locate it by its name)."
+            )
+        else:
+            escaped = getattr(self, "_pick_escape_screens", None)
+            if not isinstance(escaped, set):
+                escaped = self._pick_escape_screens = set()
+            escaped.add(list_key)
+            if ans_type == "custom":
+                text = str(answer.get("text") or "").strip()
+                ledger_ = getattr(self.ctx, "transcript_ledger", None)
+                self._note_user_instruction(text, ledger_.elapsed_label() if ledger_ is not None else "")
+                note = f"Tap not sent: the user answered instead: '{text}'. Follow that."
+            elif ans_type == "manual":
+                note = "Tap not sent: the user is operating the phone; look at the new screen before acting."
+            else:
+                note = (
+                    "Tap not sent: the user lets you choose here. Pick what best fits the goal, state "
+                    "the deciding criterion in your thought, then tap it."
+                )
+        sdir, sid = self._diagnostic_log_target()
+        log_diagnostic_event(
+            "Pick escape card",
+            [f"matched={matched!r}", f"answer={ans_type}", f"labels={labels!r}", f"n_items={len(items)}"],
+            session_dir=sdir,
+            session_id=sid,
+        )
+        return note
 
     def _format_user_choice_outcome(
         self,
@@ -5348,9 +5688,30 @@ class FlashRunner:
             turn.actions.append(("ask_user_choice", "error", val_err))
             return False, pre_screenshot_bytes, xml_list
 
+        # L-100 step 3b: the same form asked again (often after the app jumped to
+        # a group when its bottom button was tapped) gets the user's earlier
+        # answer once; the card shows again when a group was left empty, a pick
+        # became unavailable, or the earlier answer was already handed back.
+        reask, reask_info = self._form_reask_decision(
+            norm_args, getattr(state, "indexed_elements", None)
+        )
+        if reask != "new":
+            sdir, sid = self._diagnostic_log_target()
+            log_diagnostic_event(
+                f"Form re-ask ({tc_id})",
+                [f"decision={reask}", f"info={reask_info[:160]!r}"],
+                session_dir=sdir,
+                session_id=sid,
+            )
+        if reask == "auto":
+            messages.append(ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=reask_info, status="success"))
+            turn.actions.append(("ask_user_choice", "success", reask_info))
+            return False, pre_screenshot_bytes, xml_list
+
         sig = choice_signature(norm_args["kind"], norm_args["options"])
         if (
-            getattr(self, "_last_answered_choice_key", None) == sig
+            reask != "card"
+            and getattr(self, "_last_answered_choice_key", None) == sig
             and not getattr(self, "_acted_since_last_choice", True)
         ):
             rejects = int(getattr(self, "_repeat_choice_rejects", 0)) + 1
@@ -5507,6 +5868,7 @@ class FlashRunner:
                         tracked.append({"group": "", "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
             self._pending_form_selections = tracked
             self._form_selection_refused = set()
+            self._remember_form_answer(norm_args, answer)
 
         self._last_answered_choice_summary = short_summary
         self._declined_choice = None
