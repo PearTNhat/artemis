@@ -302,3 +302,54 @@ def test_mis_aimed_tap_never_redirects_to_input_field_and_allows_card_add_button
         "click", {"target": 28, "target_description": "plus button for Trà Sữa Kem Trứng Khè M"}, search_screen, st
     )
     assert note is not None and "[12]" in note and "[3]" not in note
+
+
+# L-102: run 41350249 turn 9 — the box of the "Pudding Trứng Sữa" row was tapped as
+# "Trân Châu Phô Mai", whose words all appear in other labels on screen.
+_TOPPINGS = [
+    {"index": 9, "text": "Sợi Pha Lê", "bounds": [220, 878, 479, 956]},
+    {"index": 10, "text": "+7.000", "bounds": [1033, 881, 1202, 953]},
+    {"index": 13, "text": "Trân Châu Trắng", "bounds": [220, 1164, 627, 1242]},
+    {"index": 15, "text": "Pudding Trứng Sữa", "bounds": [220, 1308, 690, 1386]},
+    {"index": 16, "text": "+7.000", "bounds": [1033, 1308, 1202, 1383]},
+    {"index": 33, "text": "Phô Mai Tươi", "bounds": [220, 2594, 538, 2672]},
+    {"index": 41, "text": "", "bounds": [39, 840, 195, 981]},
+    {"index": 44, "text": "", "bounds": [39, 1269, 195, 1411]},
+]
+
+
+def _topping_runner(scrollable=True):
+    r = FlashRunner.__new__(FlashRunner)
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    return r, SimpleNamespace(screen_scrollable=scrollable)
+
+
+def test_unlabeled_box_whose_row_names_another_option_is_refused_once():
+    r, st = _topping_runner()
+    args = {"target": 44, "target_description": "Trân Châu Phô Mai"}
+    note = r._mis_aimed_tap("click", args, _TOPPINGS, st)
+    assert note and "row 'Pudding Trứng Sữa'" in note and "scroll" in note
+    assert r._mis_aimed_tap("click", args, _TOPPINGS, st) is None  # insisted
+
+
+def test_unlabeled_box_matching_its_row_label_passes():
+    r, st = _topping_runner()
+    assert r._mis_aimed_tap("click", {"target": 41, "target_description": "Sợi Pha Lê checkbox"}, _TOPPINGS, st) is None
+    assert r._mis_aimed_tap("click", {"target": 44, "target_description": "Pudding"}, _TOPPINGS, st) is None
+
+
+def test_generic_description_is_not_judged_by_row():
+    r, st = _topping_runner(scrollable=False)
+    assert r._mis_aimed_tap("click", {"target": 44, "target_description": "checkbox"}, _TOPPINGS, st) is None
+
+
+def test_control_described_by_purpose_is_not_judged_by_row():
+    r, st = _topping_runner()
+    assert r._mis_aimed_tap("click", {"target": 44, "target_description": "Add button"}, _TOPPINGS, st) is None
+
+
+def test_user_pick_missing_from_screen_is_refused_on_another_row():
+    r, st = _topping_runner()
+    r._pending_form_selections = [{"label": "Cheese Ball", "group": "Chọn topping"}]
+    note = r._mis_aimed_tap("click", {"target": 44, "target_description": "Cheese Ball"}, _TOPPINGS, st)
+    assert note and "row 'Pudding Trứng Sữa'" in note

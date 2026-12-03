@@ -601,3 +601,23 @@ async def test_click_sequence_interleaving_shares_ineffective_tap_memory():
         state,
     )
     assert r4.status == "error" and "Repeated tap rejected" in r4.text_summary
+
+
+def test_swipe_that_only_lets_a_countdown_tick_is_not_a_scroll():
+    """L-101 (run 80dbe8d5 turn 9): '14:32' -> '14:21' on a sheet was read as 'Scrolled up'."""
+    from artemis.mcp.action_executor import McpActionExecutor
+
+    def el(text, b, **kw):
+        return {"text": text, "bounds": list(b), **kw}
+
+    pre = [el("Order now", (40, 500, 600, 540)), el("32", (620, 330, 700, 400)), el("Longrat", (10, 900, 90, 930), is_ocr=True)]
+    tick = [el("Order now", (40, 500, 600, 540)), el("21", (622, 330, 698, 400)), el("Trasts", (10, 900, 90, 930), is_ocr=True)]
+    assert McpActionExecutor._only_digits_ticked(pre, tick) is True
+    # Rows moved: a real scroll.
+    moved = [el("Order now", (40, 300, 600, 340)), el("21", (620, 130, 700, 200))]
+    assert McpActionExecutor._only_digits_ticked(pre, moved) is False
+    # A word changed: not just a ticking number.
+    other = [el("Order later", (40, 500, 600, 540)), el("32", (620, 330, 700, 400))]
+    assert McpActionExecutor._only_digits_ticked(pre, other) is False
+    # Nothing changed at all is decided by the normal check.
+    assert McpActionExecutor._only_digits_ticked(pre, pre) is False

@@ -172,6 +172,135 @@ class TapGuardsMixin:
             )
         return None
 
+    #: How far (0-1000 of the height) one automatic lift may scroll a covered row.
+    _ROW_LIFT_SPAN_NORM = 250
+
+    def _tap_target_element(self, name: str, args: dict, listed: list[dict] | None) -> dict | None:
+        """The listed element a single tap aims at (by index or by point)."""
+        if name not in ("click", "long_press") or not isinstance(listed, list):
+            return None
+        t = args.get("target")
+        if isinstance(t, list) and len(t) == 1:
+            t = t[0]
+        if isinstance(t, int) and not isinstance(t, bool):
+            return next((e for e in listed if isinstance(e, dict) and e.get("index") == t), None)
+        pt = self._norm_point(t)
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        sw = int(getattr(dev, "device_width", 0) or 0)
+        sh = int(getattr(dev, "device_height", 0) or 0)
+        if pt is None or sw <= 0 or sh <= 0:
+            return None
+        px, py = pt[0] * sw / 1000.0, pt[1] * sh / 1000.0
+        hits = [
+            e for e in listed
+            if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4
+            and e["bounds"][0] <= px <= e["bounds"][2] and e["bounds"][1] <= py <= e["bounds"][3]
+        ]
+        return min(hits, key=lambda e: (e["bounds"][2] - e["bounds"][0]) * (e["bounds"][3] - e["bounds"][1])) if hits else None
+
+    async def _lift_covered_row(
+        self, name: str, args: dict, index_elements: list[dict] | None, state: Any, tc_id: str
+    ) -> str | None:
+        """L-101: after refusing a tap on a covered row, scroll it above the bar ourselves.
+
+        The model was told to swipe direction='down' and swiped 'up' ("scroll up to
+        reveal"), burying the row deeper (run 80dbe8d5). The system knows the right
+        direction, so it lifts the row and hands back the row's NEW indices. Returns
+        the note for the refused tap, or None to keep the guard's own note.
+        """
+        if getattr(state, "screen_scrollable", None) is not True:
+            return None
+        executor = getattr(self, "executor", None)
+        if executor is None or not hasattr(executor, "execute"):
+            return None
+        from artemis.clients.screen_client_factory import DeviceOfflineError
+
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        target = self._tap_target_element(name, args, listed)
+        label_el = None
+        if isinstance(target, dict):
+            if str(target.get("text") or "").strip() and not target.get("ocr_label"):
+                label_el = target
+            else:
+                tb = target.get("bounds")
+                same_row = [
+                    e for e in listed or []
+                    if isinstance(e, dict) and e is not target and str(e.get("text") or "").strip()
+                    and not e.get("is_ocr") and self._elements_share_row(target, e)
+                ]
+                if same_row and isinstance(tb, (list, tuple)) and len(tb) == 4:
+                    label_el = min(same_row, key=lambda e: abs(e["bounds"][0] - tb[2]))
+        label = str(label_el.get("text") or "").strip() if isinstance(label_el, dict) else ""
+
+        ctx = getattr(self, "ctx", None)
+        try:
+            if ctx is not None:
+                ctx._form_probe_swipe_override = {"max_span_norm": self._ROW_LIFT_SPAN_NORM, "duration": 550}
+            try:
+                res = await executor.execute("swipe", {"direction": "down"}, f"{tc_id}_row_lift", state)
+            finally:
+                if ctx is not None:
+                    ctx._form_probe_swipe_override = None
+        except DeviceOfflineError:
+            raise
+        except Exception as exc:
+            logger.debug(f"Row lift skipped: {exc}")
+            return None
+        raise_offline = getattr(self, "_raise_if_device_offline", None)
+        if callable(raise_offline):
+            raise_offline(exec_result=res)
+        summary = str(getattr(res, "text_summary", "") or "")
+        rows = getattr(self, "_clipped_tap_rows", None)
+        if isinstance(rows, list):
+            rows.clear()  # the page moved: rows learned on the old layout are stale
+        sdir, sid = self._diagnostic_log_target()
+        log_diagnostic_event(
+            "Row lift above bottom bar",
+            [f"label={label!r}", f"status={getattr(res, 'status', '')}", f"msg={summary[:120]!r}"],
+            session_dir=sdir,
+            session_id=sid,
+        )
+        res_meta = getattr(res, "metadata", None) or {}
+        if (
+            getattr(res, "status", "") != "success"
+            or action_had_no_effect(summary, res_meta)
+            or "did not move when swiped" in summary
+            or res_meta.get("screen_unchanged") is True
+        ):
+            return (
+                "Tap not sent: the row sits under the bar pinned to the bottom of the screen. The "
+                "system tried to scroll it up, but the page did not move (it may be the end of the "
+                "list). Check the screenshot before tapping it again."
+            )
+        new_list = getattr(state, "indexed_elements", None) or []
+        new_label = None
+        if label:
+            cands = [e for e in new_list if isinstance(e, dict) and str(e.get("text") or "").strip() == label]
+            old_y = label_el["bounds"][1] if isinstance(label_el, dict) and label_el.get("bounds") else None
+            if cands:
+                new_label = min(cands, key=lambda e: abs(e["bounds"][1] - old_y) if old_y is not None else 0)
+        where = "Tap not sent: it was under the bar pinned to the bottom, so the system scrolled the page up a little."
+        if new_label is None:
+            return f"{where} Indices changed: find the row on the new screen and tap it by its NEW index."
+        parts = [f"'{label}' is now [{new_label.get('index')}]"]
+        if isinstance(target, dict) and target is not label_el:
+            ob = target.get("bounds")
+            ctrl = [
+                e for e in new_list
+                if isinstance(e, dict) and e is not new_label and self._elements_share_row(new_label, e)
+                and isinstance(ob, (list, tuple)) and len(ob) == 4
+                and abs((e["bounds"][0] + e["bounds"][2]) - (ob[0] + ob[2])) <= 120
+            ]
+            if ctrl:
+                parts.append(f"the control you aimed at is now [{ctrl[0].get('index')}]")
+        still = bool(new_label.get("under_bar"))
+        tail = (
+            " It is still under the bar: the page may have reached its end."
+            if still
+            else " Tap it by the NEW index."
+        )
+        return f"{where} " + "; ".join(parts) + "." + tail
+
     def _under_bar_target(self, name: str, args: dict, listed: list[dict] | None) -> dict | None:
         """The listed element marked ``under_bar`` that this tap would hit, if any."""
         if not isinstance(listed, list):
@@ -291,6 +420,9 @@ class TapGuardsMixin:
                     if best is None or len(cand_lab) > best[0]:
                         best = (len(cand_lab), el)
         if best is None:
+            row_note = None if own else self._row_label_mismatch(desc, target, target_el, listed, state, aimed, _label)
+            if row_note:
+                return row_note
             return self._unseen_target_tap(
                 desc, target, target_el, listed, state, aimed, own, _label, action_name=name
             )
@@ -367,6 +499,174 @@ class TapGuardsMixin:
         return (
             f"Tap not sent: you described the target as '{desc}', but [{target}] is "
             f"{what}. '{_label(other)}' is [{other.get('index')}]. {extra_hint}"
+        )
+
+    def _wrong_group_pick_tap(
+        self,
+        name: str,
+        args: dict,
+        index_elements: list[dict] | None,
+        state: Any,
+    ) -> str | None:
+        """L-103: a user pick tapped in a group where the user did not pick it.
+
+        Options repeat across groups (one topping list per cup). When the tapped
+        row's label is a pick of another group, and the nearest group title
+        visible above the row is a remembered group where the user did not
+        choose that label, the tap is refused once (run 62a3f568 turn 13:
+        'Trân Châu Trắng', picked for cup 2, was ticked in cup 1's list).
+        """
+        if name not in ("click", "click_sequence", "long_press"):
+            return None
+        mem = getattr(self, "_form_memory", None)
+        pending = getattr(self, "_pending_form_selections", None) or []
+        if not isinstance(mem, dict) or not mem.get("groups") or not pending:
+            return None
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        if not isinstance(listed, list):
+            return None
+        targets: list[int] = []
+        t = args.get("target")
+        if isinstance(t, list) and len(t) == 1:
+            t = t[0]
+        if isinstance(t, int) and not isinstance(t, bool):
+            targets.append(t)
+        targets += [x for x in (args.get("targets") or []) if isinstance(x, int) and not isinstance(x, bool)]
+        chosen_in = {
+            self._label_fold(g.get("title")): {self._label_fold(c) for c in g.get("chosen") or []}
+            for g in mem["groups"]
+        }
+        pick_groups: dict[str, list[str]] = {}
+        for sel in pending:
+            if isinstance(sel, dict) and sel.get("group"):
+                pick_groups.setdefault(self._label_fold(sel.get("label")), []).append(str(sel["group"]))
+        for idx in targets:
+            el = next((e for e in listed if isinstance(e, dict) and e.get("index") == idx), None)
+            if el is None:
+                continue
+            row_el = el if self._label_fold(el.get("text") or el.get("content_desc")) else None
+            if row_el is None:
+                row_el = next(
+                    (
+                        e
+                        for e in listed
+                        if isinstance(e, dict)
+                        and e is not el
+                        and self._label_fold(e.get("text") or e.get("content_desc")) in pick_groups
+                        and self._elements_share_row(el, e)
+                    ),
+                    None,
+                )
+            if row_el is None:
+                continue
+            lab = self._label_fold(row_el.get("text") or row_el.get("content_desc"))
+            if lab not in pick_groups:
+                continue
+            owner = self._owning_form_group(row_el, listed)
+            if owner is None or owner not in chosen_in or lab in chosen_in[owner]:
+                continue
+            refused = getattr(self, "_wrong_group_refused", None)
+            if not isinstance(refused, set):
+                refused = self._wrong_group_refused = set()
+            key = (idx, lab, owner)
+            if key in refused:
+                return None
+            refused.add(key)
+            owner_title = next(
+                (str(g.get("title")) for g in mem["groups"] if self._label_fold(g.get("title")) == owner), owner
+            )
+            wanted = ", ".join(f"'{g}'" for g in pick_groups[lab])
+            self._last_guard_event = {
+                "guard": "wrong_group_pick_tap",
+                "target": idx,
+                "label": row_el.get("text"),
+                "row_group": owner_title,
+                "picked_for": pick_groups[lab],
+            }
+            return (
+                f"Tap not sent: [{idx}] '{row_el.get('text') or row_el.get('content_desc')}' is in the group "
+                f"'{owner_title}', but the user picked it only for {wanted}. The same name appears in several "
+                "groups: tap it under the group the user picked it for (scroll to that group's title first). "
+                "If this really is the right group, send the same action again."
+            )
+        return None
+
+    def _row_label_mismatch(
+        self,
+        desc: str,
+        target: int,
+        target_el: dict,
+        listed: list,
+        state: Any,
+        aimed: str,
+        label_fn: Any,
+    ) -> str | None:
+        """L-102: an unlabeled control is named by the label on its own row.
+
+        A checkbox/radio has no text; its row label says what it selects. When
+        the description shares no word with that label, the model is using this
+        control in place of an option it does not see (run 41350249 turn 9:
+        "Trân Châu Phô Mai" sent to the box of the "Pudding Trứng Sữa" row; the
+        words of the wanted name were all on screen in other labels, so the
+        word-level unseen check passed). Refused once; the same call goes through.
+        """
+        from artemis.mcp.action_executor import _fold
+
+        aimed_words = set(re.findall(r"[^\W\d_]{3,}", aimed))
+        if not aimed_words:
+            return None
+        row_labels = []
+        for el in listed:
+            if not isinstance(el, dict) or el is target_el or el.get("is_keyboard") or self._is_input_el(el):
+                continue
+            lab = label_fn(el)
+            if not re.search(r"[^\W\d_]{2,}", lab):
+                continue  # a price or count names nothing
+            if self._elements_share_row(target_el, el):
+                row_labels.append(lab)
+        if not row_labels:
+            return None
+        row_words = set()
+        for lab in row_labels:
+            row_words |= set(re.findall(r"[^\W\d_]{3,}", _fold(lab)))
+        if aimed_words & row_words:
+            return None
+        # Only a description that names an option is judged: it shares a word
+        # with another label on screen, or it is one of the user's form picks.
+        # A control described by its purpose ("Add button", "plus icon") names
+        # no option and is left alone.
+        other_words = set()
+        for el in listed:
+            if isinstance(el, dict) and el is not target_el and not el.get("is_keyboard"):
+                other_words |= set(re.findall(r"[^\W\d_]{3,}", _fold(label_fn(el))))
+        picks = [
+            _fold(str(sel.get("label") or ""))
+            for sel in (getattr(self, "_pending_form_selections", None) or [])
+            if isinstance(sel, dict)
+        ]
+        names_pick = any(p and len(p) >= 3 and (p in aimed or aimed in p) for p in picks)
+        if not names_pick and len(aimed_words & other_words) < 2:
+            return None
+        refused = getattr(self, "_mis_aim_refused", None)
+        if not isinstance(refused, set):
+            refused = self._mis_aim_refused = set()
+        key = (target, aimed)
+        if key in refused:
+            return None
+        refused.add(key)
+        row = row_labels[0]
+        self._last_guard_event = {
+            "guard": "mis_aimed_tap",
+            "reason": "row_label_differs",
+            "target": target,
+            "target_desc": desc,
+            "row_label": row,
+        }
+        return (
+            f"Tap not sent: you described the target as '{desc}', but [{target}] is the control "
+            f"of the row '{row}'. Tap the control on the row that shows the name you mean; "
+            "if no row shows it, it is not on screen yet: scroll to find it first. "
+            "If this row really is what you mean, send the same action again."
         )
 
     def _unseen_target_tap(
@@ -687,15 +987,25 @@ class TapGuardsMixin:
             escaped = getattr(self, "_pick_escape_screens", None)
             if not isinstance(escaped, set):
                 escaped = self._pick_escape_screens = set()
-            escaped.add(list_key)
             if ans_type == "custom":
+                # L-103: a typed answer naming none of the items is an instruction
+                # ("show me more options"), not a release: this list stays guarded,
+                # so tapping one of its items brings the card back (run 62a3f568
+                # turn 7 tapped the store right after "cho tôi thêm lựa chọn nữa").
                 text = str(answer.get("text") or "").strip()
                 ledger_ = getattr(self.ctx, "transcript_ledger", None)
                 self._note_user_instruction(text, ledger_.elapsed_label() if ledger_ is not None else "")
-                note = f"Tap not sent: the user answered instead: '{text}'. Follow that."
+                note = (
+                    f"Tap not sent: the user did not pick any of these items; they said: '{text}'. "
+                    "Do what they asked (for example scroll or search for more items, then ask again "
+                    "with ask_user_choice(kind='pick_item') listing the items now on screen). "
+                    "Tapping one of these items without asking brings the question back."
+                )
             elif ans_type == "manual":
+                escaped.add(list_key)
                 note = "Tap not sent: the user is operating the phone; look at the new screen before acting."
             else:
+                escaped.add(list_key)
                 note = (
                     "Tap not sent: the user lets you choose here. Pick what best fits the goal, state "
                     "the deciding criterion in your thought, then tap it."

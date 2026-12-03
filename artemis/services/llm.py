@@ -407,7 +407,7 @@ async def _wait_for_breaker(key: str) -> None:
 
 
 def _ensure_active_google_key(provider: str | None, model_wrapper: Any) -> None:
-    """Block calls when all Gemini keys are session-locked, or swap away from a locked key."""
+    """Block calls when all Gemini keys are session-locked, or swap to an active key."""
     if not is_google_provider(provider) or model_wrapper is None:
         return
     from artemis.llm.google.key_pool import get_key_pool
@@ -421,18 +421,26 @@ def _ensure_active_google_key(provider: str | None, model_wrapper: Any) -> None:
     current_k = (
         gm.google_api_key.get_secret_value() if gm and gm.google_api_key else None
     )
-    if not pool.all_keys_permanently_blocked() and not (
-        current_k and pool.is_permanently_blocked(current_k)
-    ):
+    need_swap = (
+        pool.all_keys_permanently_blocked()
+        or bool(current_k and pool.is_permanently_blocked(current_k))
+        or (
+            pool.usable_key_count() > 1
+            and (current_k is None or pool.is_temporarily_disabled(current_k))
+        )
+    )
+    if not need_swap:
         return
 
     next_k = pool.get_active_key()
     if next_k and next_k != current_k and gm is not None:
         pool.update_model_key(target_model, next_k)
         llm_logger.info(
-            "🔄 [Session Key Check] Switched away from locked Gemini key to %s.",
+            "🔄 [Session Key Check] Switched Gemini key to %s.",
             pool.mask_key(next_k),
         )
+        return
+    if next_k and not pool.all_keys_permanently_blocked():
         return
 
     msg = "All configured Gemini API key(s) are locked for this session (daily quota or auth error)."
@@ -452,26 +460,38 @@ def _ensure_active_google_key(provider: str | None, model_wrapper: Any) -> None:
     )
 
 
+_NON_KEY_FAILURE_CATEGORIES = frozenset(
+    {
+        FailureCategory.CANCELLED,
+        FailureCategory.BAD_REQUEST,
+        FailureCategory.MALFORMED_OUTPUT,
+    }
+)
+
+
 def _try_rotate_google_key(
     provider: str | None,
     model_wrapper: Any,
     error: Exception,
     failure: Failure,
 ) -> bool:
-    """Lock/rotate a Google API key on rate limit, daily quota, or auth failure.
+    """Lock/rotate a Google API key on key/provider/network failures.
 
+    Rotates across all usable keys on rate limits, auth/permission errors,
+    5xx/unavailable, timeouts, and connection errors. Non-key errors
+    (cancelled, 4xx bad request, malformed model output) are never rotated.
     Returns True when another active key was hot-swapped onto ``model_wrapper``
-    and the caller should retry immediately. Even with a single key, daily quota
-    and auth failures lock that key in the pool for the rest of the session.
+    and the caller should retry immediately.
     """
     if not is_google_provider(provider) or model_wrapper is None:
+        return False
+    if failure.category in _NON_KEY_FAILURE_CATEGORIES:
         return False
 
     from artemis.llm.google.key_pool import get_key_pool
 
     pool = get_key_pool()
     err_str = str(error).lower()
-    is_rate_limit = failure.category == FailureCategory.RATE_LIMIT
     is_daily_limit = is_daily_quota_message(err_str)
     is_auth_or_perm = (
         failure.category == FailureCategory.AUTHENTICATION
@@ -479,12 +499,11 @@ def _try_rotate_google_key(
         or "api key not valid" in err_str
         or "permission_denied" in err_str
     )
-    if not (is_rate_limit or is_auth_or_perm or is_daily_limit):
-        return False
+    permanent = is_auth_or_perm or is_daily_limit
 
-    # With a single key, only lock permanent failures (daily quota / auth);
-    # temporary RPM limits simply fall through to the retry/backoff policy.
-    if not pool.has_multiple_keys() and not (is_daily_limit or is_auth_or_perm):
+    # With only one usable key left, only lock permanent failures (daily quota / auth);
+    # transient limits/outages fall through to normal retry/backoff on that key.
+    if not permanent and pool.usable_key_count() <= 1:
         return False
 
     target_model = getattr(model_wrapper, "base_model", model_wrapper)
@@ -556,7 +575,6 @@ async def _run_with_recovery[T](
                         raise
 
                     if _try_rotate_google_key(provider, model_wrapper, e, failure):
-                        attempts.pop(failure.category, None)
                         continue
 
                     if endpoint_key:

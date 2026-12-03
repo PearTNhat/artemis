@@ -140,13 +140,27 @@ class FormMemoryMixin:
             targ = targ[0]
         if isinstance(targ, int) and not isinstance(targ, bool):
             target_el = next((e for e in pre_list if e.get("index") == targ), None)
+        target_ids = [targ] if isinstance(targ, int) and not isinstance(targ, bool) else []
+        target_ids += [t for t in (args.get("targets") or []) if isinstance(t, int) and not isinstance(t, bool)]
+        target_els = [e for e in pre_list if e.get("index") in target_ids]
+        for d in args.get("target_descriptions") or []:
+            tap_desc += " " + _fold(str(d or ""))
 
         bottom_note: str | None = None
         for sel in pending:
             lbl_fold = _fold(self._strip_price_suffix(sel.get("label", ""))).strip()
             if not lbl_fold:
                 continue
-            label_els = [e for e in post_list if _txt(e) == lbl_fold]
+            want_group = self._label_fold(sel.get("group"))
+            # L-103: the same option name may sit in several groups (a topping
+            # list per cup); a row under another group's visible title is not
+            # this pick.
+            label_els = [
+                e
+                for e in post_list
+                if _txt(e) == lbl_fold
+                and (not want_group or self._owning_form_group(e, post_list) in (None, want_group))
+            ]
             if not label_els:
                 continue
             sel["seen"] = True
@@ -164,6 +178,12 @@ class FormMemoryMixin:
                 label_still = any(
                     all(abs(a - b) <= tol for a, b in zip(pb, lb)) for pb in pre_label_boxes.get(lbl_fold, [])
                 )
+                if tap_action and action_ok and label_still and (
+                    any(self._elements_share_row(t, le) or t is le for t in target_els)
+                    if target_els
+                    else lbl_fold in tap_desc
+                ):
+                    sel["tapped"] = True
                 if tap_action and action_ok and label_still:
                     row_top, row_bot = lb[1] - int(sh * 0.015), lb[3] + int(sh * 0.015)
                     for rc in row_els:
@@ -249,7 +269,11 @@ class FormMemoryMixin:
         refused = getattr(self, "_form_selection_refused", None)
         if not isinstance(refused, set):
             refused = self._form_selection_refused = set()
+        # L-103: a pick passed on screen but never tapped is as unapplied as one
+        # never seen: one resend of the CTA must not skip it (run 62a3f568).
         unseen_now = [sel for sel in missing if not sel.get("seen")]
+        untapped = [sel for sel in missing if sel.get("seen") and not sel.get("tapped")]
+        unseen_now = unseen_now + untapped
         if unseen_now:
             # L-100 step 2: a pick never seen on screen is refused up to twice; the
             # third try passes only when the screen changed between refusals (the
@@ -281,17 +305,23 @@ class FormMemoryMixin:
                 for sel in missing
             ],
         }
-        unconfirmed = [sel["label"] for sel in missing if sel.get("seen")]
+        never_seen = [sel for sel in missing if not sel.get("seen")]
+        unconfirmed = [sel["label"] for sel in missing if sel.get("seen") and sel.get("tapped")]
         parts = []
-        if unseen_now:
+        if never_seen:
             parts.append(
                 "not on screen yet (scroll to them): "
-                + ", ".join(self._form_pick_phrase(sel, listed, with_direction=True) for sel in unseen_now[:4])
+                + ", ".join(self._form_pick_phrase(sel, listed, with_direction=True) for sel in never_seen[:8])
+            )
+        if untapped:
+            parts.append(
+                "passed on screen but never tapped (go back to them and tap each one): "
+                + ", ".join(self._form_pick_phrase(sel, listed, with_direction=True) for sel in untapped[:8])
             )
         if unconfirmed:
             parts.append(
-                "visible but no tick seen after a tap (tap each one; if it sits under a bottom bar, "
-                "scroll gently first): " + ", ".join(f"'{t}'" for t in unconfirmed[:4])
+                "tapped but no tick seen (if it sits under a bottom bar, scroll gently first and tap again): "
+                + ", ".join(f"'{t}'" for t in unconfirmed[:8])
             )
         return (
             "Action paused: the user's form choices are not all applied yet - "
@@ -375,6 +405,42 @@ class FormMemoryMixin:
             unpicked |= {self._label_fold(o) for o in g.get("options") or []} - chosen
         unpicked.discard("")
         return len(unpicked & texts) >= 2
+
+    def _owning_form_group(self, el: dict, elements: list[dict]) -> str | None:
+        """Folded title of the remembered form group that ``el`` belongs to.
+
+        The nearest group title visible above ``el``. With none above (that
+        title scrolled off the top), the group listed just before the nearest
+        title visible below it. ``None`` when neither decides.
+        """
+        mem = getattr(self, "_form_memory", None)
+        if not isinstance(mem, dict):
+            return None
+        order = [self._label_fold(g.get("title")) for g in mem.get("groups") or []]
+        titles = set(order) - {""}
+        eb = el.get("bounds") if isinstance(el, dict) else None
+        if not titles or not (isinstance(eb, (list, tuple)) and len(eb) == 4):
+            return None
+        above: tuple[int, str] | None = None
+        below: tuple[int, str] | None = None
+        for e in elements:
+            if not isinstance(e, dict) or e is el:
+                continue
+            t = self._label_fold(e.get("text") or e.get("content_desc"))
+            b = e.get("bounds")
+            if t not in titles or not (isinstance(b, (list, tuple)) and len(b) == 4):
+                continue
+            if b[1] <= eb[1]:
+                if above is None or b[1] > above[0]:
+                    above = (b[1], t)
+            elif below is None or b[1] < below[0]:
+                below = (b[1], t)
+        if above:
+            return above[1]
+        if below:
+            pos = order.index(below[1])
+            return order[pos - 1] or None if pos > 0 else None
+        return None
 
     def _form_group_direction(self, group_title: str, elements: list[dict] | None) -> str | None:
         """'below' / 'above' when ``group_title`` lies past the groups on screen."""

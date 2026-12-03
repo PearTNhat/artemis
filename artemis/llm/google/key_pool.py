@@ -137,6 +137,46 @@ class GeminiKeyPool:
         with self._lock:
             return len(self._keys) > 1
 
+    def _purge_expired_cooldowns_locked(self, now: float | None = None) -> None:
+        current = time.time() if now is None else now
+        recovered = []
+        for k, disabled_at in list(self._disabled_keys.items()):
+            if current - disabled_at >= self.COOLDOWN_SECONDS:
+                recovered.append(k)
+                del self._disabled_keys[k]
+        if recovered:
+            logger.info(
+                "🟢 [Gemini Key Pool] Hạn mức %.0fs đã phục hồi cho %d key(s).",
+                self.COOLDOWN_SECONDS,
+                len(recovered),
+            )
+
+    def is_temporarily_disabled(self, key: str | None) -> bool:
+        """True if ``key`` is currently in temporary cooldown."""
+        if not key:
+            return False
+        self._ensure_initialized()
+        with self._lock:
+            self._purge_expired_cooldowns_locked()
+            return key in self._disabled_keys
+
+    def usable_key_count(self) -> int:
+        """Number of configured keys not permanently locked for this session."""
+        self._ensure_initialized()
+        with self._lock:
+            return sum(1 for k in self._keys if k not in self._permanent_bad_keys)
+
+    def active_key_count(self) -> int:
+        """Number of configured keys neither permanently locked nor cooling down."""
+        self._ensure_initialized()
+        with self._lock:
+            self._purge_expired_cooldowns_locked()
+            return sum(
+                1
+                for k in self._keys
+                if k not in self._permanent_bad_keys and k not in self._disabled_keys
+            )
+
     def is_permanently_blocked(self, key: str | None) -> bool:
         """True if ``key`` was locked for this session (daily quota / auth failure)."""
         if not key:
@@ -163,31 +203,21 @@ class GeminiKeyPool:
         """Returns the currently selected active key, clearing expired cooldowns."""
         self._ensure_initialized()
         with self._lock:
-            now = time.time()
-            # Restore keys whose cooldown has expired
-            recovered = []
-            for k, disabled_at in list(self._disabled_keys.items()):
-                if now - disabled_at >= self.COOLDOWN_SECONDS:
-                    recovered.append(k)
-                    del self._disabled_keys[k]
-            if recovered:
-                logger.info(
-                    "🟢 [Gemini Key Pool] Hạn mức 60s đã phục hồi cho %d key(s).",
-                    len(recovered),
-                )
+            self._purge_expired_cooldowns_locked()
 
             active = [
                 k for k in self._keys
                 if k not in self._permanent_bad_keys and k not in self._disabled_keys
             ]
             if not active:
-                # If ALL keys were temporarily limited, clear cooldown to allow retry
+                # If ALL keys were temporarily limited, clear cooldown to start a new rotation round
                 if self._disabled_keys:
                     logger.warning(
-                        "⚠️ [Gemini Key Pool] Toàn bộ %d Gemini keys đều bị limit, reset tạm khóa.",
+                        "⚠️ [Gemini Key Pool] Toàn bộ %d Gemini keys đều bị limit, reset tạm khóa để xoay vòng mới.",
                         len(self._keys),
                     )
                     self._disabled_keys.clear()
+                    self._current_index += 1
                     active = [k for k in self._keys if k not in self._permanent_bad_keys]
                 if not active:
                     return None
@@ -215,6 +245,7 @@ class GeminiKeyPool:
 
         with self._lock:
             now = time.time()
+            self._purge_expired_cooldowns_locked(now)
             target_key = current_key
             if not target_key:
                 active = [

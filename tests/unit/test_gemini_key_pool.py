@@ -190,3 +190,158 @@ async def test_model_factory_does_not_bypass_locked_pool_with_settings_key(monke
                 model_wrapper=wrapper,
             )
         assert not called
+
+
+@pytest.mark.asyncio
+async def test_rotates_all_six_keys_on_503_and_timeout_without_pausing(monkeypatch, tmp_path):
+    from unittest.mock import patch
+    from artemis.services import llm as llm_service
+
+    monkeypatch.setattr(llm_service, "PAUSE_FILE", tmp_path / ".artemis_paused")
+    llm_service._ENDPOINT_BREAKER._states.clear()
+
+    keys = [f"key_{i}" for i in range(1, 7)]
+    pool = GeminiKeyPool()
+    pool._keys = list(keys)
+    pool._current_index = 0
+    pool._initialized = True
+    pool._disabled_keys.clear()
+    pool._permanent_bad_keys.clear()
+
+    model = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", api_key="key_1")
+    wrapper = RobustChatModelWrapper(model)
+
+    tried: list[str] = []
+
+    async def call_fn():
+        cur_k = pool.find_google_model(wrapper).google_api_key.get_secret_value()
+        tried.append(cur_k)
+        if len(tried) <= 3:
+            raise RuntimeError("503 Service Unavailable: high demand")
+        if len(tried) <= 5:
+            raise TimeoutError("request timed out")
+        return "ok_on_sixth_key"
+
+    with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
+        result = await _run_with_recovery(
+            call_fn,
+            provider="google",
+            endpoint_key="google:gemini-3.1-flash-lite",
+            model_wrapper=wrapper,
+        )
+
+    assert result == "ok_on_sixth_key"
+    assert len(tried) == 6
+    assert set(tried) == set(keys)
+    assert not llm_service.PAUSE_FILE.exists()
+
+
+@pytest.mark.asyncio
+async def test_rotates_continuously_across_rounds_until_recovery_or_exhaustion(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from artemis.llm.reliability import LLMExhaustedError
+    from artemis.services import llm as llm_service
+
+    monkeypatch.setattr(llm_service, "PAUSE_FILE", tmp_path / ".artemis_paused")
+    monkeypatch.setattr(llm_service.settings, "LLM_PAUSE_TIMEOUT_SECONDS", 0.1, raising=False)
+    monkeypatch.setattr(
+        llm_service,
+        "retry_policy_for",
+        lambda _cat: SimpleNamespace(max_attempts=2, delay_for=lambda _a: 0.0),
+    )
+    llm_service._ENDPOINT_BREAKER._states.clear()
+
+    keys = [f"key_{i}" for i in range(1, 7)]
+    pool = GeminiKeyPool()
+    pool._keys = list(keys)
+    pool._current_index = 0
+    pool._initialized = True
+    pool._disabled_keys.clear()
+    pool._permanent_bad_keys.clear()
+
+    model = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", api_key="key_1")
+    wrapper = RobustChatModelWrapper(model)
+
+    # 1. All 6 keys fail in Round 1 -> backs off -> rotates again in Round 2 and succeeds on 8th call
+    tried_recover: list[str] = []
+
+    async def recover_in_round_2():
+        cur_k = pool.find_google_model(wrapper).google_api_key.get_secret_value()
+        tried_recover.append(cur_k)
+        if len(tried_recover) < 8:
+            raise RuntimeError("503 Service Unavailable")
+        return "recovered_round_2"
+
+    with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
+        res = await _run_with_recovery(
+            recover_in_round_2,
+            provider="google",
+            endpoint_key="google:gemini-3.1-flash-lite",
+            model_wrapper=wrapper,
+        )
+    assert res == "recovered_round_2"
+    assert len(tried_recover) == 8
+    assert set(tried_recover[:6]) == set(keys)
+
+    # 2. All 6 keys fail across every round -> stops cleanly with LLMExhaustedError
+    pool._disabled_keys.clear()
+    pool._permanent_bad_keys.clear()
+    llm_service._ENDPOINT_BREAKER._states.clear()
+    tried_fail: list[str] = []
+
+    async def always_503():
+        cur_k = pool.find_google_model(wrapper).google_api_key.get_secret_value()
+        tried_fail.append(cur_k)
+        raise RuntimeError("503 Service Unavailable")
+
+    with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
+        with pytest.raises(LLMExhaustedError):
+            await _run_with_recovery(
+                always_503,
+                provider="google",
+                endpoint_key="google:gemini-3.1-flash-lite",
+                model_wrapper=wrapper,
+            )
+    # 2 rounds * 6 keys = 12 attempts across all 6 keys before giving up
+    assert len(tried_fail) == 12
+    assert set(tried_fail) == set(keys)
+
+
+@pytest.mark.asyncio
+async def test_bad_request_does_not_rotate_keys(monkeypatch, tmp_path):
+    from unittest.mock import patch
+    from artemis.llm.reliability import LLMPermanentError
+    from artemis.services import llm as llm_service
+
+    monkeypatch.setattr(llm_service, "PAUSE_FILE", tmp_path / ".artemis_paused")
+    pool = GeminiKeyPool()
+    pool._keys = ["key_1", "key_2", "key_3"]
+    pool._current_index = 0
+    pool._initialized = True
+    pool._disabled_keys.clear()
+    pool._permanent_bad_keys.clear()
+
+    model = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", api_key="key_1")
+    wrapper = RobustChatModelWrapper(model)
+
+    class Coded400(Exception):
+        code = 400
+
+    calls = 0
+
+    async def bad_req():
+        nonlocal calls
+        calls += 1
+        raise Coded400("invalid schema")
+
+    with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
+        with pytest.raises(LLMPermanentError):
+            await _run_with_recovery(
+                bad_req,
+                provider="google",
+                endpoint_key="google:gemini-3.1-flash-lite",
+                model_wrapper=wrapper,
+            )
+    assert calls == 1
+    assert not pool._disabled_keys and not pool._permanent_bad_keys

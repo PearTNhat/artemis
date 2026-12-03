@@ -1478,6 +1478,13 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
                 declined_note = self._clipped_bottom_retap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "clipped_bottom_retap"
+                    lifted = await self._lift_covered_row(name, args, index_elements, state, str(tc_id))
+                    if lifted:
+                        declined_note = lifted
+            if not declined_note:
+                declined_note = self._wrong_group_pick_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "wrong_group_pick_tap"
             if not declined_note:
                 declined_note = self._declined_option_tap(name, args, index_elements, state)
                 if declined_note:

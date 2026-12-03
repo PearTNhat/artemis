@@ -117,3 +117,34 @@ Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng 
   }
   ```
 - Nếu chạy kèm local Qwen (`qwen3-vl:8b-32k`), phần Google / fallback vẫn ưu tiên `gemini-3.1-flash-lite` để tránh nghẽn quota.
+
+---
+
+## 5. Tổ chức file: không dồn code vào một file lớn
+
+AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong file nghìn dòng sẽ buộc phải grep và đọc nhiều đoạn, tốn token và dễ sót chỗ. Khi viết code mới:
+
+- **Mỗi tính năng một module.** Một tính năng mới của Flash (guard mới, bộ nhớ mới, loại câu hỏi mới) được viết thành module riêng trong `artemis/agents/flash/`, không viết thêm vào `runner.py`.
+- **Cần `self` thì dùng mixin.** Nếu code cần trạng thái của `FlashRunner`, viết thành mixin (mẫu: `form_memory.py` → `FormMemoryMixin`, `form_probe.py` → `FormProbeMixin`) rồi thêm vào `class FlashRunner(...)`. Lời gọi `self._xxx` giữ nguyên, test cũ chạy được ngay.
+- **Hàm thuần đặt ngoài class.** Logic không cần `self` (so khớp nhãn, tính hình học, lọc phần tử) là hàm module-level, để test gọi thẳng mà không phải dựng runner bằng `object.__new__`.
+- **`runner.py` chỉ giữ:** vòng lặp turn, dựng observation/tail, điều phối thực thi tool và gọi các guard. Không thêm logic nghiệp vụ mới vào đây.
+- **Ngưỡng:** file > ~1500 dòng thì không thêm tính năng mới vào, mà tách ra. Hàm > ~150 dòng thì chia thành hàm con.
+- **Tách code cũ:** commit riêng, chỉ di chuyển code, không đổi logic (`refactor(flash): extract ... into ...`), mỗi module một commit, chạy hồi quy ở mục 3 sau từng bước. Không trộn refactor với sửa lỗi trong cùng commit.
+- **Sau khi tách:** cập nhật mục 9 "Bản đồ file" và các tham chiếu `file:line` trong [`docs/FLOW_DIEU_KHIEN_THIET_BI.md`](docs/FLOW_DIEU_KHIEN_THIET_BI.md).
+
+**Bản đồ module Flash hiện có:**
+
+| File | Nội dung |
+|---|---|
+| `flash/runner.py` | `FlashRunner`: vòng lặp turn, dựng tail, thực thi/burst, gọi guard |
+| `flash/form_memory.py` | `FormMemoryMixin`: bộ nhớ form đã trả lời, bằng chứng tick, guard CTA, nhắc per-turn, hỏi lại (L-097, L-100) |
+| `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
+| `flash/choice_handler.py` | `ChoiceHandlerMixin`: xử lý `ask_user_choice`, định dạng câu trả lời, ghi bước user choice |
+| `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ |
+| `flash/user_choice.py` | Kiểm tra/chuẩn hoá `ask_user_choice`, thẻ chờ người dùng, trích nhóm form, tìm danh sách món |
+| `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
+| `flash/loop_guard.py` | Chốt chặn vòng lặp |
+| `flash/workflow_hook.py` | Nối app workflow vào Flash |
+| `flash/history_context.py`, `context_compressor.py`, `summarizer.py` | Lịch sử, nén context, tóm tắt bước |
+
+Các file lớn khác cũng theo quy tắc này: `mcp/action_executor.py` (~3600 dòng), `utils/visualization.py` (~2200 dòng).

@@ -352,3 +352,55 @@ def test_bar_inside_list_subtree_or_full_page_is_not_a_cover():
     nav = _sheet_screen()[:1] + [_n((0, 1364, 1280, 2500), cls="androidx.recyclerview.widget.RecyclerView", scrollable="true")]
     nav += [_n((172, 2300, 760, 2400), "Row"), _n((0, 2500, 1280, 2720), cls="android.view.View")]
     assert find_pinned_bar_cover(nav[1:], 1280, 2772)[0] == set()
+
+
+# --- L-101: run 80dbe8d5 step 17 (helper v1.2.1). The bar has no full-width node:
+# only its message text and its button are listed, inside the list's bounds,
+# after the list rows. Its drawn edge (2342 px) is 65 px above the message text.
+
+COMBO = Path(__file__).resolve().parents[2] / "fixtures" / "flash_form_screens" / "grab_combo_bar_children_only.json"
+
+
+def _combo_elements():
+    data = json.loads(COMBO.read_text(encoding="utf-8"))
+    _text, elements, _ = format_minimal_list_with_elements(data["ui_tree"], W, H, compact=True)
+    return _text, elements
+
+
+def test_bar_listed_only_as_its_content_still_covers_rows():
+    text, elements = _combo_elements()
+    by_text = {e.get("text"): e for e in elements if e.get("text")}
+    # The row the run tapped 3 times: label and radio sit on the bar's edge.
+    assert by_text["Oreo Mint (Đá Đập) The Mát M"].get("under_bar") is True
+    assert by_text["Oreo Mint (Đá Đập) The Mát L"].get("under_bar") is True
+    radio = next(e for e in elements if not e.get("text") and e.get("bounds") == [39, 2272, 195, 2415])
+    assert radio.get("under_bar") is True
+    # Rows above the bar stay tappable; the bar's own content is not "under" itself.
+    assert not by_text["Choco Mint The-Mát L"].get("under_bar")
+    assert not by_text["Add to Basket - 95.000"].get("under_bar")
+    assert not by_text["You'll save 10.000₫ after the discount."].get("under_bar")
+    assert "under bottom bar" in text
+
+
+def test_list_without_a_bar_has_no_cover():
+    from artemis.utils.visualization import find_pinned_bar_cover
+
+    data = json.loads(COMBO.read_text(encoding="utf-8"))
+    no_bar = [n for n in data["ui_tree"] if n.get("text") not in ("You'll save 10.000₫ after the discount.", "Add to Basket - 95.000")]
+    no_bar = [n for n in no_bar if n.get("bounds") != "[78,2486][1202,2668]"]
+    covered, top = find_pinned_bar_cover(no_bar, W, H)
+    assert covered == set() and top is None
+
+
+def test_bar_whose_text_fits_inside_one_row_still_covers_rows():
+    """Run 7cbf0d0c step 19: 'You'll save…' lies inside the row above it; a tap on the
+    'Trân Châu Trắng' checkbox at 920‰ hit 'Add to Basket' and closed the form."""
+    data = json.loads((COMBO.parent / "grab_item_bar_text_inside_row.json").read_text(encoding="utf-8"))
+    _text, elements, _ = format_minimal_list_with_elements(data["ui_tree"], W, H, compact=True)
+    by_text = {e.get("text"): e for e in elements if e.get("text")}
+    for covered in ("Trân Châu Trắng", "Pudding Trứng Sữa"):
+        assert by_text[covered].get("under_bar") is True
+    box = next(e for e in elements if not e.get("text") and e.get("bounds") == [39, 2478, 195, 2621])
+    assert box.get("under_bar") is True
+    assert not by_text["Sợi Pha Lê"].get("under_bar")
+    assert not by_text["Add to Basket - 57.000"].get("under_bar")

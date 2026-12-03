@@ -2689,15 +2689,24 @@ def test_visible_but_untapped_selection_blocks_cta_once():
     )
     st = SimpleNamespace(indexed_elements=_form(0))
     msg = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
-    assert msg is not None and "Ít Đá" in msg and "no tick seen" in msg
-    # Once only, also across the completion check (same unverified set).
+    assert msg is not None and "Ít Đá" in msg and "never tapped" in msg
+    # L-103: a resend on the same screen does not skip a pick that was never
+    # tapped (run 62a3f568); only the hard cap releases an unchanged screen.
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
+    released = [
+        runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") for _ in range(4)
+    ]
+    assert None in released
+
+
+def test_tapped_pick_without_tick_blocks_cta_once():
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    runner._pending_form_selections[0].update(seen=True, tapped=True)
+    st = SimpleNamespace(indexed_elements=_form(0))
+    msg = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+    assert msg is not None and "no tick seen" in msg
     assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
-    assert (
-        runner._check_pending_form_selections_guard(
-            "report_task_status", {"status": "completed"}, st, context="complete"
-        )
-        is None
-    )
 
 
 def test_leaving_the_form_clears_pending_selections():
@@ -3054,9 +3063,10 @@ def test_unseen_refusal_does_not_use_up_the_no_tick_refusal():
     runner = _drink_form_runner()
     st = SimpleNamespace(indexed_elements=_top_of_form())
     assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
-    # Both picks scrolled into view but never tapped: the CTA is still refused once.
+    # Both picks tapped but no tick seen: the CTA is still refused once.
     for sel in runner._pending_form_selections:
         sel["seen"] = True
+        sel["tapped"] = True
     msg = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
     assert msg is not None and "no tick seen" in msg
     assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
@@ -3074,3 +3084,159 @@ def test_auto_answer_is_once_per_group_and_tied_option_sets_are_not_guessed():
         {"title": "Toppings ly 2", "options": ["Sương Sáo", "Thạch Chocolate", "Trân Châu"], "chosen": ["Sương Sáo"]}
     )
     assert runner._form_reask_decision(_reask_args(("", ["Sương Sáo", "Trân Châu"])), [])[0] == "new"
+
+
+# --- L-101: the system lifts a covered row itself (the model swiped the wrong way) ---
+
+
+def _covered_combo(dy=0, under=True):
+    return [
+        _el("Choco Mint The-Mát L", (221, 2168 + dy, 774, 2246 + dy), index=18),
+        _el("Oreo Mint (Đá Đập) The Mát M", (221, 2311 + dy, 973, 2389 + dy), index=20, **({"under_bar": True} if under else {})),
+        _el("", (39, 2272 + dy, 195, 2415 + dy), cls="android.view.View", is_icon=True, index=33, **({"under_bar": True} if under else {})),
+        _el("Add to Basket - 95.000", (387, 2545, 892, 2610), index=24),
+    ]
+
+
+class _LiftExecutor:
+    def __init__(self, moved):
+        self.calls = []
+        self.moved = moved
+
+    async def execute(self, name, args, tc_id, state, **kw):
+        self.calls.append((name, dict(args)))
+        if self.moved:
+            state.indexed_elements = [dict(e, index=e["index"] + 100) for e in _covered_combo(-500, under=False)]
+            return ToolExecutionResult(tool_call_id=tc_id, tool_name=name, status="success",
+                                       text_summary="Scrolled down: the page moved toward its BOTTOM.")
+        return ToolExecutionResult(tool_call_id=tc_id, tool_name=name, status="success",
+                                   text_summary="The screen did not move when swiped (down).",
+                                   metadata={"screen_unchanged": True})
+
+
+
+@pytest.mark.asyncio
+async def test_refused_tap_on_covered_row_is_lifted_by_the_system():
+    runner = _sel_runner()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    runner._diagnostic_log_target = lambda: (None, None)
+    runner.executor = _LiftExecutor(moved=True)
+    els = _covered_combo()
+    st = SimpleNamespace(indexed_elements=els, screen_scrollable=True)
+    assert runner._clipped_bottom_retap("click", {"target": 33}, els, st) is not None
+    note = await runner._lift_covered_row("click", {"target": 33}, els, st, "tc1")
+    # Always the direction that lifts content (page toward its bottom), never the model's guess.
+    assert runner.executor.calls[0][0] == "swipe" and runner.executor.calls[0][1] == {"direction": "down"}
+    assert "'Oreo Mint (Đá Đập) The Mát M' is now [120]" in note
+    assert "the control you aimed at is now [133]" in note and "NEW index" in note
+    assert runner.ctx._form_probe_swipe_override is None
+
+
+@pytest.mark.asyncio
+async def test_row_lift_reports_when_the_page_cannot_move_and_skips_fixed_screens():
+    runner = _sel_runner()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    runner._diagnostic_log_target = lambda: (None, None)
+    runner.executor = _LiftExecutor(moved=False)
+    els = _covered_combo()
+    note = await runner._lift_covered_row("click", {"target": 33}, els, SimpleNamespace(indexed_elements=els, screen_scrollable=True), "tc1")
+    assert note is not None and "did not move" in note
+    runner.executor = _LiftExecutor(moved=True)
+    fixed = SimpleNamespace(indexed_elements=els, screen_scrollable=False)
+    assert await runner._lift_covered_row("click", {"target": 33}, els, fixed, "tc2") is None
+    assert runner.executor.calls == []
+
+
+# --- L-103: run 62a3f568 — options repeated across groups, untapped picks, typed answers ---
+
+
+def _two_topping_groups():
+    runner = _sel_runner()
+    runner._form_memory = {
+        "groups": [
+            {"title": "Chọn Topping ly 1", "options": ["Sợi Pha Lê", "Trân Châu Trắng"], "chosen": ["Sợi Pha Lê"]},
+            {"title": "Chọn Topping ly 2", "options": ["Sợi Pha Lê", "Trân Châu Trắng"], "chosen": ["Trân Châu Trắng"]},
+        ],
+        "auto_answered": set(),
+    }
+    runner._pending_form_selections = [
+        {"group": "Chọn Topping ly 1", "label": "Sợi Pha Lê", "verified": False, "seen": False, "no_effect_near_bottom": False},
+        {"group": "Chọn Topping ly 2", "label": "Trân Châu Trắng", "verified": False, "seen": False, "no_effect_near_bottom": False},
+    ]
+    return runner
+
+
+def _cup1_toppings():
+    return [
+        _el("Chọn Topping ly 1", (40, 260, 435, 303), index=7),
+        _el("Sợi Pha Lê", (172, 317, 374, 345), index=9),
+        _el("Trân Châu Trắng", (172, 420, 490, 448), index=13),
+        _el("", (30, 303, 152, 354), cls="android.view.View", is_icon=True, index=41),
+        _el("", (30, 406, 152, 458), cls="android.view.View", is_icon=True, index=43),
+        _el("Add to Basket", (300, 918, 700, 941), index=50),
+    ]
+
+
+def test_pick_of_another_group_is_refused_once_in_this_group():
+    runner = _two_topping_groups()
+    els = _cup1_toppings()
+    st = SimpleNamespace(indexed_elements=els)
+    # The user's cup-1 pick passes; cup 2's 'Trân Châu Trắng' tapped under cup 1 is refused.
+    assert runner._wrong_group_pick_tap("click", {"target": 41}, els, st) is None
+    note = runner._wrong_group_pick_tap("click_sequence", {"targets": [41, 43]}, els, st)
+    assert note and "'Chọn Topping ly 1'" in note and "'Chọn Topping ly 2'" in note
+    assert runner._wrong_group_pick_tap("click_sequence", {"targets": [41, 43]}, els, st) is None  # insisted
+
+
+def test_label_under_another_group_title_is_not_counted_for_this_pick():
+    runner = _two_topping_groups()
+    els = _cup1_toppings()
+    runner._update_form_selection_evidence(
+        els, els, "click_sequence", {"targets": [41, 43]}, _ok("Tapped in sequence."), SimpleNamespace()
+    )
+    cup1, cup2 = runner._pending_form_selections
+    assert cup1["seen"] and cup1.get("tapped")
+    assert not cup2["seen"] and not cup2.get("tapped")  # the visible one belongs to cup 1
+
+
+@pytest.mark.asyncio
+async def test_typed_answer_naming_no_item_keeps_the_list_guarded(monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+
+    runner = _sel_runner()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.ctx = SimpleNamespace(data_engine=None, device=SimpleNamespace(device_width=1000, device_height=1000))
+    runner._user_choice_trace_dir = lambda: "/tmp"
+    runner._diagnostic_log_target = lambda: (None, None)
+    runner._note_user_instruction = lambda *a, **k: None
+    items = ["Trà sữa MayCha - Nguyễn Duy Trinh", "Trà sữa Sunday Basic - Nguyễn Duy Trinh"]
+    runner._pending_comparable_pick = list(items)
+    els = [_el(items[0], (40, 195, 959, 340), index=5), _el(items[1], (40, 360, 959, 500), index=6)]
+    st = SimpleNamespace(indexed_elements=els, latest_screenshot=None)
+
+    async def fake_wait(**kwargs):
+        return {"type": "custom", "text": "cho tôi thêm lựa chọn nữa"}, 0.0
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    tap = {"target": 5, "target_description": items[0]}
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    note = await runner._open_pick_escape_card(st)
+    assert "did not pick any of these items" in note
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None  # still guarded
+
+
+def test_row_whose_group_title_scrolled_off_belongs_to_the_group_before_the_next_title():
+    """Reviewer 2026-12-03: cup 1's title is off the top, cup 2's title is below."""
+    runner = _two_topping_groups()
+    els = [
+        _el("Trân Châu Trắng", (172, 120, 490, 148), index=3),
+        _el("Chọn Topping ly 2", (40, 600, 435, 643), index=7),
+        _el("Trân Châu Trắng", (172, 700, 490, 728), index=9),
+    ]
+    assert runner._owning_form_group(els[0], els) == runner._label_fold("Chọn Topping ly 1")
+    assert runner._owning_form_group(els[2], els) == runner._label_fold("Chọn Topping ly 2")
+    runner._update_form_selection_evidence(els, els, "swipe", {"direction": "down"}, _ok("Scrolled."), SimpleNamespace())
+    assert runner._pending_form_selections[1]["seen"]  # only via the row under cup 2's title

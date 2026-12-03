@@ -742,6 +742,43 @@ class McpActionExecutor:
         ]
         return hashlib.md5("|".join(parts).encode("utf-8")).hexdigest()
 
+    @staticmethod
+    def _only_digits_ticked(
+        pre: list[dict[str, Any]] | None, post: list[dict[str, Any]] | None
+    ) -> bool:
+        """True when every element kept its place and only digits in texts changed (L-101).
+
+        A countdown or clock drawn inside the app ("14:32" -> "14:21") changes the
+        tree on every capture; after a swipe that moved nothing it must not read
+        as "the page scrolled". Used for swipes only: a tap that changes a number
+        (quantity +1) is a real effect.
+        """
+        def _xml(els):
+            return [e for e in els or () if isinstance(e, dict) and not (e.get("is_ocr") or e.get("ocr_virtual"))]
+
+        pre_x, post_x = _xml(pre), _xml(post)
+        if not pre_x or len(pre_x) != len(post_x):
+            return False
+        changed = False
+        for a, b in zip(pre_x, post_x):
+            ba, bb = list(a.get("bounds") or ()), list(b.get("bounds") or ())
+            if len(ba) != 4 or len(bb) != 4:
+                if ba != bb:
+                    return False
+            ta, tb = str(a.get("text") or ""), str(b.get("text") or "")
+            if ta == tb:
+                if ba != bb:
+                    return False
+                continue
+            if re.sub(r"\d", "#", ta) != re.sub(r"\d", "#", tb):
+                return False
+            # Same row; the width may follow the digits' glyphs.
+            if len(ba) == 4 and (abs(ba[1] - bb[1]) > 3 or abs(ba[3] - bb[3]) > 3
+                                 or abs((ba[0] + ba[2]) - (bb[0] + bb[2])) > 80):
+                return False
+            changed = True
+        return changed
+
     _FORM_NAV_OR_CONFIRM_KEYS = frozenset({"ENTER", "66", "TAB", "61", "DPAD_DOWN", "20"})
 
     @staticmethod
@@ -1337,10 +1374,20 @@ class McpActionExecutor:
                             )
                             img_same = True
                             img_h = dhash_hex(shot_data) if shot_data else None
+                            dist = None
                             if self._last_image_hash and img_h:
                                 dist = hamming_distance_hex(img_h, self._last_image_hash)
                                 if dist is not None and dist > self._same_screen_max_distance:
                                     img_same = False
+                            if (
+                                not (xml_same and img_same)
+                                and raw_name == "swipe"
+                                and self._only_digits_ticked(pre_swipe_elements, obs_res.elements)
+                                and (dist is None or dist <= 2 * self._same_screen_max_distance)
+                            ):
+                                # L-101: a countdown / clock inside the app ticked while
+                                # nothing moved; the swipe itself had no effect.
+                                return True, sig, img_h
                             return (xml_same and img_same), sig, img_h
 
                         screen_unchanged, curr_sig, curr_hash = _calc_unchanged(obs, img_bytes)

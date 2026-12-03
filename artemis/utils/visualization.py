@@ -1132,6 +1132,14 @@ _PINNED_BAR_MIN_HEIGHT = 0.03
 _PINNED_BAR_MAX_HEIGHT = 0.4
 #: ...and its bottom sits this close (share of height) to the scroll area's bottom.
 _PINNED_BAR_BOTTOM_SLACK = 0.04
+#: A bar listed only through its content (text + button, no full-width node):
+#: the content together spans at least this share of the width...
+_PINNED_BAR_CLUSTER_MIN_WIDTH = 0.8
+#: ...and the bar's drawn edge sits above its content by about this share of the
+#: height (padding the tree does not report; measured 2.3% on run 80dbe8d5).
+_PINNED_BAR_CONTENT_PAD = 0.025
+#: A row whose center is this close above the bar edge is still a tap on the edge.
+_PINNED_BAR_EDGE_MARGIN = 0.006
 UNDER_BAR_NOTE = " (under bottom bar: scroll down before tapping)"
 
 
@@ -1189,14 +1197,91 @@ def find_pinned_bar_cover(
                 continue  # covers most of the list: a dialog/page, handled elsewhere
             if best is None or b[1] < best:
                 best = b[1]
+        list_end = end
         if best is None:
-            continue
+            cluster = _pinned_bar_content_cluster(nodes, boxes, s, end, width, height)
+            if cluster is None:
+                continue
+            list_end, best = cluster
         bar_top = best if bar_top is None else min(bar_top, best)
-        for q in range(s + 1, end):
+        edge = best - height * _PINNED_BAR_EDGE_MARGIN
+        for q in range(s + 1, list_end):
             qb = boxes[q]
-            if qb and (qb[1] + qb[3]) / 2 >= best:
+            if qb and (qb[1] + qb[3]) / 2 >= edge:
                 covered.add(id(nodes[q]))
     return covered, bar_top
+
+
+def _pinned_bar_content_cluster(
+    nodes: list[dict[str, Any]],
+    boxes: list[Any],
+    s: int,
+    end: int,
+    width: int,
+    height: int,
+) -> tuple[int, int] | None:
+    """A bottom bar listed only as its content, inside the list's bounds (L-101).
+
+    Rows of a vertical list come top to bottom in pre-order. When, inside the
+    list's bounds, the last node that starts above the node listed before it
+    begins a band that is not entirely inside earlier rows, overlaps earlier
+    rows, and everything from it to
+    the end of the list's bounds forms a band anchored to the list's bottom
+    (nearly full width), that band is a bar drawn over the list (basket bar,
+    bottom navigation, floating order card). Returns
+    ``(first bar node position, bar top estimate)``; the estimate adds the bar's
+    padding above its content, which the tree does not report.
+    """
+    sbox = boxes[s]
+    s_h = sbox[3] - sbox[1]
+    if s_h <= 0:
+        return None
+    # The bar is drawn last: take the LAST place where a node starts above the
+    # node listed just before it (a list's own rows and tiles also jump back
+    # between columns, but earlier).
+    q: int | None = None
+    prev_top: int | None = None
+    for k in range(s + 1, end):
+        b = boxes[k]
+        if not b:
+            continue
+        if prev_top is not None and b[1] < prev_top - height * 0.02 and b[1] >= sbox[1] + s_h * 0.5:
+            q = k
+        prev_top = b[1]
+    if q is None:
+        return None
+    earlier = [boxes[k] for k in range(s + 1, q) if boxes[k]]
+
+    def _inside(a, o, tol=2) -> bool:
+        return a[0] >= o[0] - tol and a[1] >= o[1] - tol and a[2] <= o[2] + tol and a[3] <= o[3] + tol
+
+    band = [boxes[k] for k in range(q, end) if boxes[k]]
+    # Later columns or carousel tiles all sit inside a row/container listed
+    # before them; a bar has content (its button) spanning several rows. A
+    # single bar text may still fit inside one row (run 7cbf0d0c), so only a
+    # band lying ENTIRELY inside earlier nodes is rejected.
+    if all(any(_inside(x, o) for o in earlier) for x in band):
+        return None
+    if not any(
+        min(x[2], o[2]) - max(x[0], o[0]) >= 4 and min(x[3], o[3]) - max(x[1], o[1]) >= 4
+        and not _inside(x, o) and not _inside(o, x)
+        for x in band for o in earlier
+    ):
+        return None
+    if any(_is_truthy(nodes[k].get("scrollable")) for k in range(q, end) if isinstance(nodes[k], dict)):
+        return None
+    pkg = nodes[s].get("package")
+    if pkg and any(isinstance(nodes[k], dict) and nodes[k].get("package") not in (None, "", pkg) for k in range(q, end)):
+        return None
+    ul, ut = min(x[0] for x in band), min(x[1] for x in band)
+    ur, ub = max(x[2] for x in band), max(x[3] for x in band)
+    if (
+        ur - ul >= width * _PINNED_BAR_CLUSTER_MIN_WIDTH
+        and height * _PINNED_BAR_MIN_HEIGHT <= ub - ut <= height * _PINNED_BAR_MAX_HEIGHT
+        and abs(ub - sbox[3]) <= height * _PINNED_BAR_BOTTOM_SLACK
+    ):
+        return q, max(sbox[1], int(ut - height * _PINNED_BAR_CONTENT_PAD))
+    return None
 
 
 def format_minimal_list_with_elements(
