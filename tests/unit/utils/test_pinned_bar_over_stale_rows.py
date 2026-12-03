@@ -294,3 +294,61 @@ def test_fresh_page_swipe_up_reverses_once_but_same_page_radio_click_does_not():
     ex6._last_elements_signature = "other_page_sig"
     asyncio.run(ex6.execute("press_key", {"key": "HOME"}, "tc_home", st6, index_elements=elements))
     assert ex6._fresh_screen_unscrolled is True
+
+
+# --- L-099: an empty pinned bar node in the tree marks the rows it covers ---
+
+
+def _n(bounds, text="", cls="android.widget.TextView", **kw):
+    l, t, r, b = bounds
+    return {"bounds": f"[{l},{t}][{r},{b}]", "text": text, "class": cls, "package": "app", **kw}
+
+
+def _sheet_screen(bar_after_list=True):
+    # Live Grab item page (2026-12-03): RecyclerView rows, then (outside its
+    # subtree) an empty full-width View pinned over the list bottom.
+    rows = [
+        _n((0, 1364, 1280, 2720), cls="androidx.recyclerview.widget.RecyclerView", scrollable="true"),
+        _n((172, 2149, 686, 2226), "Trà Nho Mẫu Đơn Đá Xay L"),
+        _n((172, 2265, 760, 2423), "Trà Lựu Nho Mẫu Đơn Đá Xay L"),
+        _n((30, 2265, 152, 2423), cls="android.view.View", clickable="true"),
+        _n((40, 2528, 435, 2647), "Chọn Topping ly 1"),
+    ]
+    bar = [
+        _n((0, 52, 1280, 2720), cls="androidx.compose.ui.platform.ComposeView"),
+        _n((0, 2342, 1280, 2720), cls="android.view.View"),
+        _n((386, 2545, 893, 2610), "Add to Basket - 42.000"),
+    ]
+    return rows + bar if bar_after_list else rows[:1] + bar[1:2] + rows[1:]
+
+
+def test_empty_pinned_bar_marks_rows_under_it():
+    from artemis.utils.visualization import find_pinned_bar_cover
+
+    nodes = _sheet_screen()
+    covered, top = find_pinned_bar_cover(nodes, 1280, 2772)
+    assert top == 2342
+    texts = {n.get("text") for n in nodes if id(n) in covered}
+    assert "Trà Lựu Nho Mẫu Đơn Đá Xay L" in texts and "Chọn Topping ly 1" in texts
+    assert "Trà Nho Mẫu Đơn Đá Xay L" not in texts and "Add to Basket - 42.000" not in texts
+
+    text, elements, _ = format_minimal_list_with_elements(nodes, 1280, 2772, compact=True)
+    by_text = {e.get("text"): e for e in elements}
+    assert by_text["Trà Lựu Nho Mẫu Đơn Đá Xay L"].get("under_bar") is True
+    assert not by_text["Add to Basket - 42.000"].get("under_bar")
+    assert any(e.get("under_bar") and not e.get("text") for e in elements)  # the radio
+    assert "under bottom bar" in text
+
+
+def test_bar_inside_list_subtree_or_full_page_is_not_a_cover():
+    from artemis.utils.visualization import find_pinned_bar_cover
+
+    # A footer row that belongs to the list (inside its subtree) covers nothing.
+    assert find_pinned_bar_cover(_sheet_screen(bar_after_list=False), 1280, 2772)[0] == set()
+    # A dialog/page over most of the list is not a bar (other checks own it).
+    page = _sheet_screen()[:5] + [_n((0, 1400, 1280, 2720), cls="android.view.View")]
+    assert find_pinned_bar_cover(page, 1280, 2772)[0] == set()
+    # A bottom nav laid out below the list does not overlap it.
+    nav = _sheet_screen()[:1] + [_n((0, 1364, 1280, 2500), cls="androidx.recyclerview.widget.RecyclerView", scrollable="true")]
+    nav += [_n((172, 2300, 760, 2400), "Row"), _n((0, 2500, 1280, 2720), cls="android.view.View")]
+    assert find_pinned_bar_cover(nav[1:], 1280, 2772)[0] == set()

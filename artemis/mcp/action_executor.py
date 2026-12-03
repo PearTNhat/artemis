@@ -51,6 +51,7 @@ from artemis.mcp.action_specs import exception_prefix
 from artemis.mcp.action_session import ActionSession, get_action_session
 from artemis.mcp.action_types import ActionCode, ActionResult, is_device_offline_result
 from artemis.mcp.actuators.adb import AdbActuator
+from artemis.utils.ai_io_logger import log_diagnostic_event
 from artemis.utils.image_hash import dhash_hex, hamming_distance_hex
 from artemis.agents.validator.tool_declarations import (
     ToolExecutionResult,
@@ -490,7 +491,13 @@ class McpActionExecutor:
         dy = a[1] - b[1]
         return dx * dx + dy * dy <= cls._SAME_POINT_SQ_DIST
 
-    def _note_interaction(self, raw_name: str, target_coordinates: Any) -> None:
+    def _note_interaction(
+        self,
+        raw_name: str,
+        target_coordinates: Any,
+        *,
+        target_sequence: list[list[int]] | None = None,
+    ) -> None:
         """Forgets ineffective taps that another interaction may have fixed.
 
         A tap that did nothing (a submit with a required option unset) becomes
@@ -502,9 +509,13 @@ class McpActionExecutor:
         """
         if raw_name.startswith("wait"):
             return
+        pts = list(target_sequence) if target_sequence else ([target_coordinates] if target_coordinates else [])
+        if not pts:
+            self._ineffective_taps = []
+            return
         self._ineffective_taps = [
             e for e in self._ineffective_taps
-            if self._same_point(e.get("target_coordinates"), target_coordinates)
+            if any(self._same_point(e.get("target_coordinates"), pt) for pt in pts)
         ]
 
     def _check_disabled_target(
@@ -653,8 +664,14 @@ class McpActionExecutor:
         except Exception:
             return False
 
-    def _is_known_ineffective_tap(self, target_coordinates: Any, raw_name: str | None = None) -> bool:
-        """True when this point already had no effect on the current screen.
+    def _is_known_ineffective_tap(
+        self,
+        target_coordinates: Any,
+        raw_name: str | None = None,
+        *,
+        target_sequence: list[list[int]] | None = None,
+    ) -> bool:
+        """True when this point (or every point of a sequence) already had no effect.
 
         "Current screen" needs the element signature AND (when both exist) the
         image hash to match: the 64-bit image hash alone cannot see a small
@@ -664,18 +681,32 @@ class McpActionExecutor:
         if not screen_sig:
             return False
         screen_h = self._last_image_hash
-        for entry in self._ineffective_taps:
-            if entry.get("sig") != screen_sig:
-                continue
-            if raw_name and entry.get("raw_name") and entry.get("raw_name") != raw_name:
-                continue
-            if screen_h and entry.get("hash"):
-                dist = hamming_distance_hex(screen_h, entry["hash"])
-                if dist is None or dist > self._same_screen_max_distance:
+        allowed_sources = (
+            {"input_text"}
+            if raw_name == "input_text"
+            else {"click", "long_press", "click_sequence"}
+        )
+
+        def _point_ineffective(pt: Any) -> bool:
+            if not pt:
+                return False
+            for entry in self._ineffective_taps:
+                if entry.get("sig") != screen_sig:
                     continue
-            if self._same_point(entry.get("target_coordinates"), target_coordinates):
-                return True
-        return False
+                eraw = entry.get("raw_name")
+                if raw_name and eraw and eraw not in allowed_sources:
+                    continue
+                if screen_h and entry.get("hash"):
+                    dist = hamming_distance_hex(screen_h, entry["hash"])
+                    if dist is None or dist > self._same_screen_max_distance:
+                        continue
+                if self._same_point(entry.get("target_coordinates"), pt):
+                    return True
+            return False
+
+        if raw_name == "click_sequence":
+            return bool(target_sequence) and all(_point_ineffective(pt) for pt in target_sequence)
+        return _point_ineffective(target_coordinates)
 
     def record_observation(self, elements: list[dict[str, Any]] | None, image_bytes: bytes | None) -> None:
         """Re-bases the screen-change baseline on an observation taken outside
@@ -1113,11 +1144,14 @@ class McpActionExecutor:
                             last_unchanged = self._last_point_action.get("screen_unchanged", False)
                             # Typing into a field just tapped is not a repeat of the tap
                             # (run 9d3867b1 rejected input_text after a click on the field).
-                            same_kind = self._last_point_action.get("raw_name") == raw_name
-                            if last_coords and last_unchanged and same_kind:
-                                dx = target_coordinates[0] - last_coords[0]
-                                dy = target_coordinates[1] - last_coords[1]
-                                if (dx * dx + dy * dy) <= 400:  # <= 20 units (~2% threshold)
+                            prev_raw = self._last_point_action.get("raw_name")
+                            same_kind = (
+                                prev_raw == raw_name
+                                or (raw_name in ("click", "long_press") and prev_raw in ("click", "long_press", "click_sequence"))
+                            )
+                            prev_pts = [last_coords] if last_coords else list(self._last_point_action.get("sequence") or [])
+                            if prev_pts and last_unchanged and same_kind:
+                                if any(self._same_point(target_coordinates, pv) for pv in prev_pts):
                                     raise _RepeatedTapError(
                                         f"Repeated tap rejected: Point {target_coordinates} was already tapped in the "
                                         f"previous step and did not change the screen. If you are confirming a form, "
@@ -1156,6 +1190,28 @@ class McpActionExecutor:
                             await self._guard_morphed_commitment(
                                 session, target_coordinates, state, index_elements
                             )
+                if raw_name == "click_sequence" and target_sequence:
+                    if self._last_point_action and self._last_point_action.get("screen_unchanged", False):
+                        prev_raw = self._last_point_action.get("raw_name")
+                        prev_seq = self._last_point_action.get("sequence") or (
+                            [self._last_point_action["target_coordinates"]]
+                            if self._last_point_action.get("target_coordinates")
+                            else []
+                        )
+                        if (
+                            prev_raw in ("click", "long_press", "click_sequence")
+                            and prev_seq
+                            and all(any(self._same_point(pt, pv) for pv in prev_seq) for pt in target_sequence)
+                        ):
+                            raise _RepeatedTapError(
+                                f"Repeated tap rejected: Sequence {target_sequence} already tapped points "
+                                "that had no effect on the previous step."
+                            )
+                    if self._is_known_ineffective_tap(None, "click_sequence", target_sequence=target_sequence):
+                        raise _RepeatedTapError(
+                            f"Repeated tap rejected: Every point in sequence {target_sequence} was already "
+                            "tapped on this screen without effect, and nothing else changed since."
+                        )
                 if self._commitment_block_armed():
                     block_points: list[Any] = []
                     if raw_name in _POINT_TARGET_ACTIONS and wire_args.get("target"):
@@ -1222,7 +1278,7 @@ class McpActionExecutor:
                     message = finalize(res) if finalize else res.message
                 action_s = time.monotonic() - action_started
                 if res.ok:
-                    self._note_interaction(raw_name, target_coordinates)
+                    self._note_interaction(raw_name, target_coordinates, target_sequence=target_sequence)
                     if raw_name == "input_text":
                         typed_value = str(args.get("text") or "").strip().casefold()
                         if typed_value:
@@ -1538,7 +1594,24 @@ class McpActionExecutor:
                                     "sig": curr_sig,
                                     "hash": curr_hash,
                                 })
-                                del self._ineffective_taps[:-10]
+                                del self._ineffective_taps[:-20]
+                            else:
+                                self._last_point_action = None
+                        elif raw_name == "click_sequence" and target_sequence:
+                            if screen_unchanged:
+                                self._last_point_action = {
+                                    "raw_name": "click_sequence",
+                                    "sequence": target_sequence,
+                                    "screen_unchanged": True,
+                                }
+                                for pt in target_sequence:
+                                    self._ineffective_taps.append({
+                                        "raw_name": "click_sequence",
+                                        "target_coordinates": pt,
+                                        "sig": curr_sig,
+                                        "hash": curr_hash,
+                                    })
+                                del self._ineffective_taps[:-20]
                             else:
                                 self._last_point_action = None
                         else:
@@ -1560,13 +1633,34 @@ class McpActionExecutor:
                 ineffective_tap = True
                 res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
                 message = str(e)
+                target_semantics = dict(target_semantics or {}) if isinstance(target_semantics, dict) else {}
+                target_semantics["_executor_guard"] = {
+                    "guard": "repeated_tap",
+                    "raw_name": raw_name,
+                    "point": target_coordinates,
+                    "sequence": target_sequence,
+                }
             except _CommitmentBlockError as e:
                 commitment_blocked = True
                 res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
                 message = str(e)
+                target_semantics = dict(target_semantics or {}) if isinstance(target_semantics, dict) else {}
+                target_semantics["_executor_guard"] = {
+                    "guard": "commitment_block",
+                    "raw_name": raw_name,
+                    "point": target_coordinates,
+                    "sequence": target_sequence,
+                }
             except _ArgError as e:
                 res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
                 message = str(e)
+                if type(e).__name__ == "_DisabledTargetError":
+                    target_semantics = dict(target_semantics or {}) if isinstance(target_semantics, dict) else {}
+                    target_semantics["_executor_guard"] = {
+                        "guard": "disabled_or_edge_target",
+                        "raw_name": raw_name,
+                        "point": target_coordinates,
+                    }
             except Exception as e:
                 if isinstance(e, DeviceOfflineError):
                     device_offline = True
@@ -1591,6 +1685,28 @@ class McpActionExecutor:
             if status == "error":
                 span.status = "failed"
                 span.error = message
+            if isinstance(target_semantics, dict):
+                eng = getattr(self.ctx, "data_engine", None)
+                sdir = getattr(eng, "base_dir", None) if eng is not None else None
+                sid = getattr(eng, "current_session_id", None) if eng is not None else None
+                sdir_ok = sdir if isinstance(sdir, (str, Path)) else None
+                sid_ok = sid if isinstance(sid, str) and sid else None
+                if target_semantics.get("_executor_guard"):
+                    eg = target_semantics["_executor_guard"]
+                    log_diagnostic_event(
+                        f"Executor guard blocked {raw_name} ({eg.get('guard')})",
+                        [f"{k}={v!r}" for k, v in eg.items() if v is not None],
+                        session_dir=sdir_ok,
+                        session_id=sid_ok,
+                    )
+                if target_semantics.get("swipe_debug"):
+                    sd = target_semantics["swipe_debug"]
+                    log_diagnostic_event(
+                        f"Swipe coordinates ({sd.get('direction')})",
+                        [f"{k}={v!r}" for k, v in sd.items() if v is not None],
+                        session_dir=sdir_ok,
+                        session_id=sid_ok,
+                    )
 
         return ToolExecutionResult(
             tool_call_id=tool_call_id,
@@ -1617,6 +1733,16 @@ class McpActionExecutor:
                 "observe_s": round(observe_s, 3) if observe_s is not None else None,
                 # Per-capture phase timings (debug turn log only).
                 "observe_detail": observe_detail or None,
+                **(
+                    {"guard": target_semantics["_executor_guard"]}
+                    if isinstance(target_semantics, dict) and target_semantics.get("_executor_guard")
+                    else {}
+                ),
+                **(
+                    {"swipe_debug": target_semantics["swipe_debug"]}
+                    if isinstance(target_semantics, dict) and target_semantics.get("swipe_debug")
+                    else {}
+                ),
                 **({"recovered_screen_changed": True} if recovered_screen_changed else {}),
                 **({"recovered_pre_observation": recovered_pre_observation} if recovered_pre_observation else {}),
                 **({"typed_value_mismatch": typed_value_mismatch} if typed_value_mismatch else {}),
@@ -3258,6 +3384,7 @@ class McpActionExecutor:
             if isinstance(raw_obs, dict) and raw_obs.get("width") and raw_obs.get("height"):
                 width = int(raw_obs["width"])
                 height = int(raw_obs["height"])
+            swipe_debug: dict[str, Any] = {"direction": dir_name}
             x1, y1, x2, y2, smart_dur = compute_smart_swipe_coordinates(
                 direction=finger_direction_for_scroll(target),
                 target=args.get("target"),
@@ -3269,8 +3396,12 @@ class McpActionExecutor:
                 retry_mid=retry_mid,
                 avoid_x=avoid_x,
                 max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
+                debug_out=swipe_debug,
             )
+            pre_y1, pre_y2 = y1, y2
             y1, y2 = _keep_vertical_swipe_above_keyboard(y1, y2, ui_tree, width, height)
+            if (y1, y2) != (pre_y1, pre_y2):
+                swipe_debug.setdefault("adjustments", []).append("above_keyboard")
 
             def _norm(v: float, size: int) -> int:
                 return int(max(0, min(1000, round(v * 1000 / max(1, size)))))
@@ -3282,6 +3413,9 @@ class McpActionExecutor:
 
             start = [_norm(x1, width), _norm(y1, height)]
             end = [_norm(x2, width), _norm(y2, height)]
+            swipe_debug["start"] = start
+            swipe_debug["end"] = end
+            swipe_debug["duration_ms"] = smart_dur
             # The swipe actually sent (moved off floating buttons / the keyboard):
             # recorded on the step so the trace and the UI overlay show where it
             # really ran, not the generic direction default (L-030).
@@ -3290,6 +3424,7 @@ class McpActionExecutor:
                 "normalized_coordinates": start + end,
                 "normalized_start_coordinates": start,
                 "normalized_end_coordinates": end,
+                "swipe_debug": swipe_debug,
             }
             return (
                 "swipe",

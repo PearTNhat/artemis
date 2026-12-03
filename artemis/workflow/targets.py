@@ -749,16 +749,19 @@ def safe_swipe_in_norm(
     min_container_area: int = 150_000,
     retry_mid: bool = False,
     avoid_x: int | None = None,
+    debug_out: dict[str, Any] | None = None,
 ) -> list[int] | None:
     """Computes a safe swipe ``[sx, sy, ex, ey]`` (0-1000 scale) inside the
     foreground app's main scrollable container, avoiding other windows (keyboard,
     dialogs) and non-scrolling clickable/editable controls (FABs, bottom bars).
     Returns ``None`` when no safe band exists.
     """
+    adjustments: list[str] = []
     fg = foreground_package(norm)
     vis = visible_app_nodes(norm)
     if target_bounds is not None:
         l, t, r, b = target_bounds
+        adjustments.append("explicit_target_bounds")
     else:
         areas: list[Box] = []
         for n in vis:
@@ -774,14 +777,21 @@ def safe_swipe_in_norm(
         if not areas:
             return None
         l, t, r, b = max(areas, key=area)
+    if debug_out is not None:
+        debug_out["container_raw"] = [l, t, r, b]
+        debug_out["adjustments"] = adjustments
+        if retry_mid:
+            adjustments.append("retry_mid")
 
     # Clip out other-window overlays (keyboard, floating dialogs).
     for ol, ot, orr, ob in other_window_boxes(norm):
         if ol < r and orr > l and ot < b and ob > t:
             if ot > t:
                 b = min(b, ot)
+                adjustments.append("clipped_other_window_bottom")
             elif ob < b:
                 t = max(t, ob)
+                adjustments.append("clipped_other_window_top")
             else:
                 return None
 
@@ -831,8 +841,10 @@ def safe_swipe_in_norm(
         if ob_l < r and ob_r > l and ob_t < b and ob_b > t and (ob_r - ob_l) >= int(cw * 0.7):
             if ob_t >= (t + b) // 2:
                 b = min(b, ob_t - 10)
+                adjustments.append("trimmed_bottom_sticky_bar")
             elif ob_b <= (t + b) // 2:
                 t = max(t, ob_b + 10)
+                adjustments.append("trimmed_top_sticky_bar")
 
     if dir_str in ("up", "down") and (b - t) < 200:
         return None
@@ -874,7 +886,9 @@ def safe_swipe_in_norm(
                 top_y, bot_y = min(overlaid_boxes, key=lambda b: b[0])
                 pad = max(40, int((bot_y - top_y) * 1.5))
                 bottom_safe = min(bottom_safe, max(400, top_y - pad))
+                adjustments.append(f"avoided_ocr_overlaid_bottom:{bottom_safe}")
         if y_hi > bottom_safe:
+            adjustments.append(f"clamped_bottom_safe:{bottom_safe}")
             if bottom_safe - y_lo >= 150:
                 y_hi = bottom_safe
             elif bottom_safe - t >= 155:
@@ -896,15 +910,26 @@ def safe_swipe_in_norm(
             else:
                 y_starts = [y_lo, int(t + h * 0.35), int(t + h * 0.48)]
             y_end = y_hi
-        for obs_list in (all_obstacles, strict_obstacles):
+        for obs_pass, obs_list in enumerate((all_obstacles, strict_obstacles)):
             for sy in y_starts:
                 if abs(y_end - sy) < 150:
                     continue
                 for sx in x_cands:
                     if not any(_in_box(sx, sy, ob) for ob in obs_list):
+                        if debug_out is not None:
+                            if obs_pass == 1:
+                                adjustments.append("strict_obstacle_fallback")
+                            debug_out["container_clipped"] = [l, t, r, b]
+                            debug_out["start"] = [sx, sy]
+                            debug_out["end"] = [sx, y_end]
                         return [sx, sy, sx, y_end]
         sx = x_cands[0] if retry_mid else int(l + w * 0.60)
         sy_fb = y_starts[0] if retry_mid else (y_hi if dir_str == "up" else y_lo)
+        if debug_out is not None:
+            adjustments.append("no_clear_point_fallback")
+            debug_out["container_clipped"] = [l, t, r, b]
+            debug_out["start"] = [sx, sy_fb]
+            debug_out["end"] = [sx, y_end]
         return [sx, sy_fb, sx, y_end]
 
     # left / right

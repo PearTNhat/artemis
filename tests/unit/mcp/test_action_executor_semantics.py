@@ -549,3 +549,55 @@ def test_corner_snap_prefers_the_smallest_element_sharing_the_corner():
     point = [round(72 * 1000 / 720), round(230 * 1000 / 1280)]
     moved = _snap_corner_to_center(point, [container, button], 720, 1280)
     assert moved == [round(144 * 1000 / 720), round(260 * 1000 / 1280)]
+
+
+@pytest.mark.asyncio
+async def test_click_sequence_interleaving_shares_ineffective_tap_memory():
+    """b95ea0d0 Turns 31-38: alternating click and click_sequence cannot bypass repeated-tap guard."""
+    executor = _make_executor()
+    executor.actuator.extensions.return_value = []
+    state = _state()
+    same_els = [{"index": 8, "text": "Hand it to me", "bounds": [233, 647, 496, 674], "center": [365, 661]}]
+    state.indexed_elements = same_els
+    unchanged_obs = Mock(
+        ok=True,
+        hierarchy_ok=True,
+        elements=same_els,
+        screenshot_path=None,
+        elements_text="[8] 'Hand it to me'",
+        scrollable=None,
+        height=2400,
+    )
+    session_mock = Mock()
+    session_mock.started = True
+    session_mock.call = AsyncMock(return_value=Mock(ok=True, message="Tapped", code=ActionCode.OK))
+    session_mock.observe = AsyncMock(return_value=unchanged_obs)
+    executor._session = session_mock
+    executor._last_elements_signature = executor._elements_signature(same_els)
+
+    # 1. Single click at [365, 661] fails to change screen -> point recorded.
+    r1 = await executor.execute("click", {"target": [365, 661], "target_description": "Hand it to me"}, "c1", state)
+    assert r1.status == "success"
+
+    # 2. click_sequence includes a new second point [501, 940] -> allowed once (might show a toolbar first),
+    #    then entire sequence fails to change screen -> both points recorded.
+    r2 = await executor.execute(
+        "click_sequence",
+        {"sequence": [[365, 661], [501, 940]], "target_descriptions": ["Hand it to me", "Confirm"]},
+        "c2",
+        state,
+    )
+    assert r2.status == "success"
+
+    # 3. Subsequent single click at [365, 661] is now rejected even though c2 was a click_sequence!
+    r3 = await executor.execute("click", {"target": [365, 661], "target_description": "Hand it to me"}, "c3", state)
+    assert r3.status == "error" and "Repeated tap rejected" in r3.text_summary
+
+    # 4. Subsequent click_sequence whose points are all recorded is ALSO rejected!
+    r4 = await executor.execute(
+        "click_sequence",
+        {"sequence": [[365, 661], [501, 940]], "target_descriptions": ["Hand it to me", "Confirm"]},
+        "c4",
+        state,
+    )
+    assert r4.status == "error" and "Repeated tap rejected" in r4.text_summary

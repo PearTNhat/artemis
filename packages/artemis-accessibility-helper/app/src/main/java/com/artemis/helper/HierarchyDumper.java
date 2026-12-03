@@ -628,10 +628,11 @@ public final class HierarchyDumper {
         try {
             visible = node.isVisibleToUser();
         } catch (Throwable ignored) {}
-        if (!visible && depth > 0 && !options.includeInvisible) {
-            stats.skippedInvisible++;
-            return null;
-        }
+        // A node reported invisible is still walked: Compose's AndroidView holder
+        // (interop wrapper) reports isVisibleToUser()=false while its children are on
+        // screen (Grab's "Add to Basket" bar, L-099). It is kept only as a bare shell
+        // when a child is visible; an invisible subtree with nothing visible is dropped.
+        final boolean invisibleShell = !visible && depth > 0 && !options.includeInvisible;
 
         stats.nodes++;
         A11yNode snapshot = new A11yNode();
@@ -761,6 +762,20 @@ public final class HierarchyDumper {
             Log.w(TAG, "Error reading node properties", t);
         }
 
+        if (invisibleShell) {
+            if (snapshot.children.isEmpty()) {
+                stats.nodes--;
+                stats.skippedInvisible++;
+                return null;
+            }
+            // Pass-through only: its own label/actions are not on screen.
+            snapshot.text = "";
+            snapshot.contentDesc = "";
+            snapshot.hint = "";
+            snapshot.clickable = false;
+            snapshot.longClickable = false;
+            snapshot.focusable = false;
+        }
         return snapshot;
     }
 

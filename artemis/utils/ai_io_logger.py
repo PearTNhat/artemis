@@ -424,3 +424,21 @@ def log_ai_output(
     print(final_text, flush=True)
     _write_to_log_file(final_text, session_dir=effective_sdir, session_id=effective_sid)
 
+
+def log_diagnostic_event(
+    title: str,
+    lines: list[str],
+    *,
+    session_dir: Path | str | None = None,
+    session_id: str | None = None,
+) -> None:
+    """Append a compact diagnostic block (form probe, local guard) to ``ai_io.log``."""
+    if not is_ai_io_debug_enabled():
+        return
+    try:
+        body = "\n".join(f"  • {ln}" for ln in lines if ln)
+        text = f"[DIAGNOSTIC | {title}]\n{body}" if body else f"[DIAGNOSTIC | {title}]"
+        _write_to_log_file(text, session_dir=session_dir, session_id=session_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.debug(f"Could not log diagnostic event: {exc}")
+

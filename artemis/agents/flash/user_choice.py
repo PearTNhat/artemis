@@ -1472,7 +1472,13 @@ def _find_header_and_rule(
             continue
         rule_chunks.append((rb[0], rtxt))
     rule_chunks.sort(key=lambda pair: pair[0])
-    return best_hdr, _clean_label(best_hdr.get("text")), " ".join(t for _, t in rule_chunks)
+    rule_text = " ".join(t for _, t in rule_chunks)
+    hdr_text = _clean_label(best_hdr.get("text"))
+    if not rule_text and (
+        bool(best_hdr.get("required")) or str(best_hdr.get("text") or "").rstrip().endswith("*")
+    ):
+        rule_text = "required"
+    return best_hdr, hdr_text.rstrip(" *").strip() or hdr_text, rule_text
 
 
 def _collect_selectable_clusters(
@@ -1561,6 +1567,20 @@ def _collect_selectable_clusters(
                 screen_w=screen_w,
                 screen_h=screen_h,
             )
+            if hdr_el is not None and not hdr_rule:
+                hb = _element_box(hdr_el)
+                if hb is not None:
+                    _, _, parent_rule = _find_header_and_rule(
+                        elements,
+                        first_top=int(hb[1]),
+                        min_bottom_bound=prev_cluster_bottom,
+                        min_ctrl_left=min_left,
+                        screen_w=screen_w,
+                        screen_h=screen_h,
+                        exclude_ids={id(hdr_el)},
+                    )
+                    if parent_rule:
+                        hdr_rule = parent_rule
             out.append((cluster, hdr_el, hdr_title, hdr_rule))
             prev_cluster_bottom = int(cluster[-1][1]["bounds"][3])
     return out
@@ -1870,10 +1890,18 @@ def merge_form_options_across_screens(
                 item["group_max_select"] = g_max
             merged_flat.append(item)
 
+    extracted_titles = {
+        normalize_choice_label(str(g.get("title") or ""))
+        for g in extracted_groups
+        if str(g.get("title") or "").strip()
+    }
     for o in base_options:
         if not isinstance(o, dict) or id(o) in consumed_base_ids:
             continue
-        copy = {k: v for k, v in o.items() if k != "index"}
+        nl = normalize_choice_label(str(o.get("label") or ""))
+        if nl and nl in extracted_titles:
+            continue  # Never carry an AI fake option that duplicates a real extracted group header
+        copy = {k: v for k, v in o.items() if k not in ("id", "index")}
         merged_flat.append(copy)
 
     out: list[dict[str, Any]] = []

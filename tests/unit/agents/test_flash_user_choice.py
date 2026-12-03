@@ -2211,3 +2211,627 @@ def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
 
     final_els = [_el("Total", (60, 819, 154, 845)), _el("Place Order", (344, 912, 656, 930))]
     assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=final_els)) is None
+
+
+@pytest.mark.asyncio
+async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import FlashRunner, _TurnRecord
+    from artemis.utils import ai_io_logger
+
+    monkeypatch.setattr(ai_io_logger, "is_ai_io_debug_enabled", lambda: True)
+
+    screen1 = [
+        _el("Đá", (40, 200, 120, 240)),
+        _el("Pick 1", (853, 210, 939, 230)),
+        _el("Ít Đá", (172, 260, 300, 290)),
+        _el("", (30, 250, 152, 300), cls="android.view.View", is_icon=True),
+        _el("Không Đá", (172, 312, 340, 342)),
+        _el("", (30, 302, 152, 352), cls="android.view.View", is_icon=True),
+    ]
+    screen2 = [
+        _el("Toppings", (40, 200, 250, 240)),
+        _el("Optional, max 5", (693, 210, 939, 230)),
+        _el("Thạch Chocolate", (172, 260, 480, 290)),
+        _el("", (30, 250, 152, 300), cls="android.view.View", is_icon=True),
+        _el("Trân Châu Đen", (172, 312, 420, 342)),
+        _el("", (30, 302, 152, 352), cls="android.view.View", is_icon=True),
+    ]
+
+    init_shot = tmp_path / "init.png"
+    init_shot.write_bytes(b"INITPNG")
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.goal = "Đặt trà sữa"
+    runner.fast_burst = False
+    runner.summarizer = None
+    runner.controller = None
+    runner._user_choice_max_form_options = 60
+    runner._turn_rec = {"turn": 1, "actions": []}
+    runner.ctx = SimpleNamespace(
+        device=SimpleNamespace(device_width=1000, device_height=1000, device_id="t"),
+        data_engine=SimpleNamespace(base_dir=tmp_path, current_session_id="sess_trace"),
+        last_raw_observation=None,
+    )
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "[]"))
+    monkeypatch.setattr(
+        runner_mod,
+        "observe",
+        AsyncMock(return_value=(SimpleNamespace(ok=True, screenshot_path=str(init_shot)), None)),
+    )
+    state = SimpleNamespace(
+        screen_scrollable=True,
+        indexed_elements=screen1,
+        latest_screenshot=str(init_shot),
+        ui_change_history=[],
+    )
+    down_swipes = 0
+
+    async def fake_execute(name, args, tc_id, st, **_kwargs):
+        nonlocal down_swipes
+        if args["direction"] == "down":
+            down_swipes += 1
+            if down_swipes == 1:
+                st.indexed_elements = screen2
+                return ToolExecutionResult(
+                    tool_call_id=tc_id,
+                    tool_name="swipe",
+                    status="success",
+                    text_summary="Scrolled down.",
+                    screenshot_bytes=b"JPEG_DOWN_1",
+                )
+            return ToolExecutionResult(
+                tool_call_id=tc_id,
+                tool_name="swipe",
+                status="success",
+                text_summary="did not move when swiped",
+                screenshot_bytes=b"JPEG_DOWN_2",
+            )
+        st.indexed_elements = screen1
+        return ToolExecutionResult(
+            tool_call_id=tc_id,
+            tool_name="swipe",
+            status="success",
+            text_summary="Scrolled up.",
+            screenshot_bytes=b"JPEG_BACK_1",
+        )
+
+    runner.executor = SimpleNamespace(
+        execute=fake_execute,
+        forbid_commitment=True,
+        action_tool_names=frozenset({"click", "swipe"}),
+    )
+    runner._capture_post_screenshot = AsyncMock(return_value=None)
+    runner._record_action_step = lambda *a, **kw: "step-1"
+    runner._wf = None
+    runner._loop_guard = None
+    args = {
+        "kind": "form_options",
+        "question": "Chọn?",
+        "options": [{"label": "Ít Đá", "group": "Đá", "group_rule": "Pick 1"}],
+    }
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_trace")
+
+    probe_file = tmp_path / "form_probe" / "tc_trace" / "probe.json"
+    assert probe_file.is_file()
+    probe_data = json.loads(probe_file.read_text(encoding="utf-8"))
+    assert probe_data["stop_reason"] == "did_not_move"
+    assert probe_data["scrolled"] == 1 and probe_data["back"] == 1
+    assert [s["step"] for s in probe_data["steps"]] == ["initial", "down_1", "down_2", "back_1"]
+    assert (tmp_path / "form_probe" / "tc_trace" / "step_down_1.jpg").read_bytes() == b"JPEG_DOWN_1"
+
+    # Guard refusal on _execute_and_record_action puts structured 'guard' in _turn_rec and ai_io.log
+    runner._pending_comparable_pick = ["Ô Long Sữa Rang XL, 39.000"]
+    menu_els = [
+        _el("Ô Long Sữa Rang XL, 39.000", (40, 868, 959, 970), index=14),
+        _el("", (900, 919, 980, 955), cls="android.widget.Button", index=37, is_icon=True),
+    ]
+    state.indexed_elements = menu_els
+    msgs: list = []
+    await runner._execute_and_record_action(
+        "click",
+        {"target": 37, "target_description": "Add button"},
+        "tc_guard",
+        state,
+        msgs,
+        "",
+        {},
+        b"IMG",
+        "[]",
+        0,
+        _TurnRecord(),
+        index_elements=menu_els,
+    )
+    assert runner._turn_rec["actions"][-1]["guard"]["guard"] == "unasked_comparable_item"
+    assert runner._turn_rec["actions"][-1]["guard"]["matched_index"] == 14
+
+    # Guard refusal on intermediate report_task_status logs into _turn_rec and ai_io.log
+    state.indexed_elements = [
+        _el("Total", (60, 819, 154, 845)),
+        _el("Reviewaddress", (343, 912, 657, 931), is_ocr=True),
+    ]
+    await runner._process_tool_calls(
+        [{"id": "tc_stop", "name": "report_task_status", "args": {"status": "completed", "explanation": "done"}}],
+        state,
+        msgs,
+        "",
+        {},
+        b"IMG",
+        "[]",
+        0,
+        _TurnRecord(),
+    )
+    assert runner._turn_rec["actions"][-1]["guard"]["guard"] == "intermediate_commitment_stop"
+
+    ai_log_text = (tmp_path / "ai_io.log").read_text(encoding="utf-8")
+    assert "DIAGNOSTIC | Form Probe (tc_trace)" in ai_log_text
+    assert "stop_reason=did_not_move" in ai_log_text
+    assert "Choice Merge (tc_trace)" in ai_log_text
+    assert (tmp_path / "form_probe" / "tc_trace" / "choice_merge.json").is_file()
+    assert "Guard blocked click (unasked_comparable_item)" in ai_log_text
+    assert "Guard blocked report_task_status (intermediate_commitment_stop)" in ai_log_text
+
+
+def test_merge_form_options_strips_stale_id_drops_group_title_and_inherits_required():
+    from artemis.agents.flash.user_choice import extract_form_groups, merge_form_options_across_screens
+
+    # Reproduce b95ea0d0 Turn 30: parent header 'Delivery instructions' (required) sits
+    # immediately above child header 'Hand it to me' (no options in between), which owns
+    # 'Meet at lobby' and 'Other'.
+    els = [
+        _el("Delivery instructions", (40, 566, 507, 599), required=True),
+        _el("Hand it to me", (233, 647, 496, 674)),
+        _el("Meet at lobby", (81, 722, 807, 749)),
+        _el("", (807, 707, 928, 764), cls="android.view.View", is_icon=True),
+        _el("Other", (81, 778, 807, 805)),
+        _el("", (807, 764, 928, 820), cls="android.view.View", is_icon=True),
+        # Another headed group so form validation keeps the screen groups:
+        _el("Block / floor", (40, 200, 350, 235), required=True),
+        _el("A1", (81, 260, 200, 290)),
+        _el("", (807, 250, 928, 300), cls="android.view.View", is_icon=True),
+        _el("A2", (81, 320, 200, 350)),
+        _el("", (807, 310, 928, 360), cls="android.view.View", is_icon=True),
+    ]
+    groups = extract_form_groups(els, width=1000, height=1000)
+    by_title = {g["title"]: g for g in groups}
+    assert "Hand it to me" in by_title
+    assert by_title["Hand it to me"]["rule"] == "required"
+
+    # AI mistakenly emitted child header 'Hand it to me' as an option with id='1'.
+    ai_base = [
+        {"id": "1", "label": "Meet at lobby", "group": "Hand it to me"},
+        {"id": "2", "label": "Other", "group": "Hand it to me"},
+        {"id": "1", "label": "Hand it to me", "group": "Delivery instructions", "group_rule": "required"},
+        {"id": "1", "label": "Delivery instructions", "group": "Extra", "group_rule": "Optional"},
+    ]
+    merged = merge_form_options_across_screens(ai_base, groups, max_options=40)
+    labels = [o["label"] for o in merged]
+    ids = [o["id"] for o in merged]
+    assert "Hand it to me" not in labels
+    assert len(ids) == len(set(ids)) == len(merged)
+
+    # A sibling group separated by options must NOT inherit required from an earlier group.
+    sib_els = [
+        _el("Size", (40, 100, 200, 140), required=True),
+        _el("Medium", (172, 160, 280, 190)),
+        _el("", (30, 150, 152, 200), cls="android.view.View", is_icon=True),
+        _el("Large", (172, 212, 280, 242)),
+        _el("", (30, 202, 152, 252), cls="android.view.View", is_icon=True),
+        _el("Note", (40, 300, 200, 340)),
+        _el("Cutlery", (172, 360, 300, 390)),
+        _el("", (30, 350, 152, 400), cls="android.view.View", is_icon=True),
+        _el("Napkins", (172, 412, 300, 442)),
+        _el("", (30, 402, 152, 452), cls="android.view.View", is_icon=True),
+    ]
+    sib_groups = {g["title"]: g for g in extract_form_groups(sib_els, width=1000, height=1000)}
+    assert sib_groups["Size"]["rule"] == "required"
+    assert sib_groups["Note"]["rule"] == ""
+
+
+def test_post_tap_overlay_dismiss_detected_only_when_ocr_becomes_xml():
+    from artemis.agents.flash.runner import FlashRunner
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    ok_res = ToolExecutionResult(tool_call_id="t1", tool_name="click", status="success", text_summary="Tapped at [350, 160].")
+
+    # Pre-screen: 'What shall we deliver?' was OCR-only behind an overlay popup; post-screen reveals XML node.
+    pre_ocr = [_el("What shall we deliver?", (162, 154, 585, 172), index=5, is_ocr=True)]
+    post_xml = [_el("What shall we deliver?", (162, 150, 585, 195), index=1, is_ocr=False)]
+    note = runner._post_tap_overlay_dismiss_note("click", {"target": 5}, pre_ocr, post_xml, ok_res, SimpleNamespace())
+    assert note is not None and "dismissed an overlay/popup" in note
+
+    # Normal XML tab/filter refreshing in place (already XML before tap) must NOT trigger.
+    pre_xml = [_el("Delivery", (162, 154, 400, 190), index=5, is_ocr=False)]
+    post_tab = [_el("Delivery", (162, 154, 400, 190), index=5, is_ocr=False)]
+    assert runner._post_tap_overlay_dismiss_note("click", {"target": 5}, pre_xml, post_tab, ok_res, SimpleNamespace()) is None
+
+
+@pytest.mark.asyncio
+async def test_pick_item_memory_custom_match_and_labeled_basket_allowed(tmp_path, monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import FlashRunner, _TurnRecord
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.image_on_demand = False
+    runner._text_only_turn = False
+    runner.summarizer = None
+    runner._wf = None
+    runner.ctx = SimpleNamespace(
+        data_engine=SimpleNamespace(base_dir=tmp_path, current_session_id="s_pick"),
+        device=SimpleNamespace(device_width=1000, device_height=1000),
+        transcript_ledger=None,
+    )
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "[]"))
+    runner._record_user_choice_step = lambda **kw: "step-uc"
+    runner.executor = SimpleNamespace(forbid_commitment=False)
+    monkeypatch.setattr(
+        runner_mod,
+        "observe",
+        AsyncMock(return_value=(SimpleNamespace(ok=True, screenshot_path=None), None)),
+    )
+
+    state = SimpleNamespace(screen_scrollable=False, indexed_elements=[], latest_screenshot=None)
+
+    # First ask shows Item A and B; user chooses 'manual' ("Xem thêm").
+    answers = iter([
+        ({"choice_id": "c1", "type": "manual"}, 0.1),
+        ({"choice_id": "c2", "type": "custom", "text": "Trà Sữa Kem Trứng Khè M"}, 0.1),
+    ])
+    captured_options: list = []
+
+    async def fake_wait(**kwargs):
+        captured_options.append(kwargs["options"])
+        return next(answers)
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+
+    msgs1: list = []
+    await runner._handle_ask_user_choice(
+        args={
+            "kind": "pick_item",
+            "question": "Chọn món?",
+            "options": [
+                {"id": "1", "label": "Trà Sữa Kem Trứng Khè M", "detail": "33.000"},
+                {"id": "2", "label": "Trà Sữa Truyền Thống M", "detail": "22.000"},
+            ],
+        },
+        tc_id="tc_p1",
+        tool_calls=[{"id": "tc_p1", "name": "ask_user_choice", "args": {}}],
+        idx=0,
+        state=state,
+        messages=msgs1,
+        raw_text="",
+        step_token_usage={},
+        pre_screenshot_bytes=b"PRE",
+        xml_list="[]",
+        turn=_TurnRecord(),
+    )
+
+    # Second ask on scrolled list includes old options PLUS new options, and user types 'Trà Sữa Kem Trứng Khè M'.
+    msgs2: list = []
+    runner._acted_since_last_choice = True
+    await runner._handle_ask_user_choice(
+        args={
+            "kind": "pick_item",
+            "question": "Chọn món tiếp?",
+            "options": [
+                {"id": "1", "label": "Ô Long Sữa Rang M", "detail": "27.000"},
+                {"id": "2", "label": "Ô Long Sữa Rang L", "detail": "33.000"},
+            ],
+        },
+        tc_id="tc_p2",
+        tool_calls=[{"id": "tc_p2", "name": "ask_user_choice", "args": {}}],
+        idx=0,
+        state=state,
+        messages=msgs2,
+        raw_text="",
+        step_token_usage={},
+        pre_screenshot_bytes=b"PRE",
+        xml_list="[]",
+        turn=_TurnRecord(),
+    )
+    second_labels = [o["label"] for o in captured_options[1]]
+    assert "Trà Sữa Kem Trứng Khè M" in second_labels and "Ô Long Sữa Rang M" in second_labels
+    assert "do not run a new search" in msgs2[0].content
+
+    # Subsequent tap on chosen item's '+' button must pass (not re-blocked!).
+    runner._pending_comparable_pick = ["Trà Sữa Kem Trứng Khè M, 33.000", "Ô Long Sữa Rang XL, 39.000"]
+    menu_els = [
+        _el("Trà Sữa Kem Trứng Khè M, 33.000", (40, 204, 959, 349), index=12),
+        _el("", (857, 287, 979, 344), cls="android.view.View", is_icon=True, index=28),
+        _el("Ô Long Sữa Rang XL, 39.000", (40, 868, 959, 970), index=14),
+        _el("Basket", (200, 919, 320, 945), index=37, is_ocr=True),
+    ]
+    st2 = SimpleNamespace(indexed_elements=menu_els)
+    assert runner._unasked_comparable_item_tap(
+        "click", {"target": 28, "target_description": "plus button for Trà Sữa Kem Trứng Khè M"}, menu_els, st2
+    ) is None
+    # Labeled 'Basket' overlapping item [14] at bottom must NOT trigger item-row inference.
+    assert runner._unasked_comparable_item_tap(
+        "click", {"target": 37, "target_description": "Basket button"}, menu_els, st2
+    ) is None
+
+
+def test_pending_form_selections_verify_tick_and_block_unselected_cta_once():
+    from artemis.agents.flash.runner import FlashRunner
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    runner._pending_form_selections = [
+        {"group": "Đường", "label": "50% Ngọt", "verified": False, "seen": False, "no_effect_near_bottom": False},
+        {"group": "Đá", "label": "Không Đá", "verified": False, "seen": False, "no_effect_near_bottom": False},
+        {"group": "Toppings", "label": "Thạch Chocolate", "verified": False, "seen": False, "no_effect_near_bottom": False},
+    ]
+
+    pre_els = [
+        _el("50% Ngọt", (172, 572, 362, 601), index=9),
+        _el("", (30, 558, 152, 615), cls="android.view.View", is_icon=True, index=20),
+        _el("Không Đá", (172, 861, 359, 889), index=15),
+        _el("", (30, 847, 152, 903), cls="android.view.View", is_icon=True, index=24),
+        _el("Add to Basket-33.000", (303, 922, 698, 938), index=25, is_ocr=True),
+    ]
+    # After clicking '50% Ngọt', a small indicator element appears inside its control column; 'Không Đá' had no effect.
+    post_els_after_sugar = [
+        _el("50% Ngọt", (172, 572, 362, 601), index=9),
+        _el("tick", (71, 577, 111, 596), index=8),
+        _el("Không Đá", (172, 861, 359, 889), index=15),
+        _el("", (30, 847, 152, 903), cls="android.view.View", is_icon=True, index=24),
+        _el("Add to Basket-33.000", (303, 922, 698, 938), index=25, is_ocr=True),
+    ]
+    runner._update_form_selection_evidence(
+        pre_els,
+        post_els_after_sugar,
+        "click",
+        {"target": 20, "target_description": "50% Ngọt"},
+        ToolExecutionResult(tool_call_id="t1", tool_name="click", status="success", text_summary="Tapped."),
+        SimpleNamespace(),
+    )
+    assert runner._pending_form_selections[0]["verified"] is True
+
+    bottom_note = runner._update_form_selection_evidence(
+        post_els_after_sugar,
+        post_els_after_sugar,
+        "click",
+        {"target": 24, "target_description": "Không Đá"},
+        ToolExecutionResult(tool_call_id="t2", tool_name="click", status="success", text_summary="Tapped. (no visible change)"),
+        SimpleNamespace(),
+    )
+    assert bottom_note is not None and "scroll gently" in bottom_note
+
+    # Clicking 'Add to Basket' blocks once because Không Đá failed near bottom and Thạch Chocolate was never seen.
+    guard_msg = runner._check_pending_form_selections_guard(
+        "click", {"target": 25, "target_description": "Add to Basket"}, SimpleNamespace(indexed_elements=post_els_after_sugar), context="cta"
+    )
+    assert guard_msg is not None and "Không Đá" in guard_msg and "Thạch Chocolate" in guard_msg
+    # Second attempt lets through so custom canvas UIs are never trapped.
+    assert runner._check_pending_form_selections_guard(
+        "click", {"target": 25, "target_description": "Add to Basket"}, SimpleNamespace(indexed_elements=post_els_after_sugar), context="cta"
+    ) is None
+
+
+# --- L-096 follow-up: form-selection evidence, overlay note, custom pick matching ---
+
+
+def _sel_runner():
+    from artemis.agents.flash.runner import FlashRunner
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    return runner
+
+
+def _pending(*labels):
+    return [
+        {"group": "G", "label": lb, "verified": False, "seen": False, "no_effect_near_bottom": False}
+        for lb in labels
+    ]
+
+
+def _ok(summary="Tapped."):
+    return ToolExecutionResult(tool_call_id="t", tool_name="click", status="success", text_summary=summary)
+
+
+def _form(dy=0):
+    return [
+        _el("Ít Đá", (172, 500 + dy, 300, 530 + dy), index=1),
+        _el("", (60, 500 + dy, 110, 530 + dy), cls="android.view.View", is_icon=True, index=2),
+        _el("Đá Riêng", (172, 560 + dy, 320, 590 + dy), index=3),
+        _el("", (60, 560 + dy, 110, 590 + dy), cls="android.view.View", is_icon=True, index=4),
+        _el("Add to Basket", (300, 920, 700, 940), index=5),
+    ]
+
+
+def test_scroll_never_verifies_form_selection():
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    # Every node shifted by the scroll: the checkbox looks "new" by position but
+    # the label moved too, so nothing may be verified.
+    runner._update_form_selection_evidence(
+        _form(0), _form(-200), "swipe", {"direction": "down"}, _ok("Scrolled down."), SimpleNamespace()
+    )
+    sel = runner._pending_form_selections[0]
+    assert sel["seen"] is True and sel["verified"] is False
+
+
+def test_tap_with_new_indicator_beside_unmoved_label_verifies():
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    post = _form(0) + [_el("", (70, 505, 100, 525), index=9)]
+    runner._update_form_selection_evidence(
+        _form(0), post, "click", {"target": 2, "target_description": "Ít Đá"}, _ok(), SimpleNamespace()
+    )
+    assert runner._pending_form_selections[0]["verified"] is True
+
+
+def test_visible_but_untapped_selection_blocks_cta_once():
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    # Seen on screen, never tapped: must still be caught before the bottom CTA.
+    runner._update_form_selection_evidence(
+        _form(0), _form(0), "swipe", {"direction": "up"}, _ok("Scrolled up."), SimpleNamespace()
+    )
+    st = SimpleNamespace(indexed_elements=_form(0))
+    msg = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+    assert msg is not None and "Ít Đá" in msg and "no tick seen" in msg
+    # Once only, also across the completion check (same unverified set).
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
+    assert (
+        runner._check_pending_form_selections_guard(
+            "report_task_status", {"status": "completed"}, st, context="complete"
+        )
+        is None
+    )
+
+
+def test_leaving_the_form_clears_pending_selections():
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    basket = [
+        _el("Order summary", (40, 160, 400, 182), index=1),
+        _el("Total", (60, 819, 154, 845), index=2),
+        _el("Review address", (300, 912, 700, 931), index=3),
+    ]
+    runner._update_form_selection_evidence(
+        _form(0), basket, "click", {"target": 5, "target_description": "Add to Basket"}, _ok(), SimpleNamespace()
+    )
+    assert runner._pending_form_selections == []
+    st = SimpleNamespace(indexed_elements=basket)
+    assert runner._check_pending_form_selections_guard("click", {"target": 3}, st, context="cta") is None
+
+
+def test_scrolling_labels_away_does_not_clear_pending_selections():
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    lower = [_el("Toppings", (40, 100, 250, 130), index=1), _el("Add to Basket", (300, 920, 700, 940), index=5)]
+    runner._update_form_selection_evidence(
+        _form(0), lower, "swipe", {"direction": "down"}, _ok("Scrolled down."), SimpleNamespace()
+    )
+    assert len(runner._pending_form_selections) == 1
+
+
+def test_overlay_note_not_given_when_tap_opened_search_input():
+    runner = _sel_runner()
+    pre = [_el("What shall we deliver?", (162, 154, 585, 172), index=5, is_ocr=True)]
+    # Search page: same placeholder in an input field near the same spot.
+    post_input = [_el("What shall we deliver?", (162, 150, 585, 195), index=1, cls="android.widget.EditText")]
+    assert runner._post_tap_overlay_dismiss_note("click", {"target": 5}, pre, post_input, _ok(), SimpleNamespace()) is None
+    # Keyboard up: the tap opened text entry.
+    post_kbd = [
+        _el("What shall we deliver?", (162, 150, 585, 195), index=1),
+        _el("q", (0, 700, 100, 760), index=2, is_keyboard=True),
+    ]
+    assert runner._post_tap_overlay_dismiss_note("click", {"target": 5}, pre, post_kbd, _ok(), SimpleNamespace()) is None
+
+
+def test_custom_pick_matching_is_exact_or_unique():
+    from artemis.mcp.action_executor import _fold
+
+    runner = _sel_runner()
+    pool = [
+        {"label": "Trà Sữa Kem Trứng Khè M", "detail": "33.000"},
+        {"label": "Trà Sữa Kem Trứng Khè L, 39.000"},
+        {"label": "Trà Sữa Truyền Thống M"},
+        {"label": "Ô Long Sữa Rang XL"},
+    ]
+    f = lambda t: _fold(t).strip()  # noqa: E731
+    assert runner._match_custom_pick(f("Trà Sữa Kem Trứng Khè M"), pool) == "Trà Sữa Kem Trứng Khè M"
+    assert runner._match_custom_pick(f("trà sữa kem trứng khè l"), pool) == "Trà Sữa Kem Trứng Khè L, 39.000"
+    assert runner._match_custom_pick(f("Ô Long Sữa Rang"), pool) == "Ô Long Sữa Rang XL"  # unique partial
+    assert runner._match_custom_pick(f("Trà Sữa Kem Trứng Khè"), pool) is None  # M and L: ambiguous
+    assert runner._match_custom_pick(f("không lấy Trà Sữa Truyền Thống M, cho xem loại khác"), pool) is None
+    assert runner._match_custom_pick(f("tôi muốn xem thêm loại khác"), pool) is None
+
+
+def test_cta_tap_with_chosen_rows_scrolled_away_still_clears_pending():
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    # Form scrolled to its end: the chosen row is not on screen when the CTA is tapped.
+    form_end = [
+        _el("Toppings", (40, 100, 250, 130), index=1),
+        _el("Sương Sáo", (172, 300, 320, 330), index=2),
+        _el("Add to Basket", (300, 920, 700, 940), index=5),
+    ]
+    basket = [_el("Order summary", (40, 160, 400, 182), index=1), _el("Total", (60, 819, 154, 845), index=2)]
+    runner._update_form_selection_evidence(
+        form_end, basket, "click", {"target": 5, "target_description": "Add to Basket"}, _ok(), SimpleNamespace()
+    )
+    assert runner._pending_form_selections == []
+
+
+def _sheet_form():
+    # f173365e: 'Size L' row (y 838-866) sits under a pinned bottom sheet the tree does not list.
+    return [
+        _el("Size M", (172, 786, 300, 814), index=14),
+        _el("Size L", (172, 838, 287, 866), index=15),
+        _el("", (30, 824, 152, 880), cls="android.view.View", is_icon=True, index=26),
+        _el("TOPPING", (40, 914, 247, 957), index=24),
+        _el("Add to Basket - 27.000", (307, 922, 692, 937), index=30, is_ocr=True),
+    ]
+
+
+def _no_effect(pt):
+    return ToolExecutionResult(
+        tool_call_id="t", tool_name="click", status="success",
+        text_summary=f"Tapped at {pt} (normalized). (no visible change)",
+        metadata={"target_coordinates": pt},
+    )
+
+
+def test_retap_on_clipped_bottom_row_refused_once_via_any_index():
+    runner = _sel_runner()
+    els = _sheet_form()
+    st = SimpleNamespace(indexed_elements=els, screen_scrollable=True)
+    runner._track_clipped_bottom_tap("click", _no_effect([91, 852]), {"target_coordinates": [91, 852]}, els, els, st)
+    # Same row through the label's index (other x) is refused with a scroll hint.
+    msg = runner._clipped_bottom_retap("click", {"target": 15, "target_description": "Size L"}, els, st)
+    assert msg is not None and "direction='down'" in msg
+    # Refused once: a resend passes (the executor still blocks the exact same point).
+    assert runner._clipped_bottom_retap("click", {"target": 26}, els, st) is None
+    # Another row, higher up, is untouched.
+    runner._track_clipped_bottom_tap("click", _no_effect([91, 852]), {"target_coordinates": [91, 852]}, els, els, st)
+    assert runner._clipped_bottom_retap("click", {"target": 14}, els, st) is None
+
+
+def test_clipped_row_memory_cleared_by_scroll_and_ignored_when_not_scrollable():
+    runner = _sel_runner()
+    els = _sheet_form()
+    st = SimpleNamespace(indexed_elements=els, screen_scrollable=True)
+    runner._track_clipped_bottom_tap("click", _no_effect([91, 852]), {"target_coordinates": [91, 852]}, els, els, st)
+    scrolled = ToolExecutionResult(tool_call_id="s", tool_name="swipe", status="success", text_summary="Scrolled down.")
+    runner._track_clipped_bottom_tap("swipe", scrolled, {}, els, els, st)
+    assert runner._clipped_bottom_retap("click", {"target": 15}, els, st) is None
+
+    flat = SimpleNamespace(indexed_elements=els, screen_scrollable=False)
+    runner._track_clipped_bottom_tap("click", _no_effect([91, 852]), {"target_coordinates": [91, 852]}, els, els, flat)
+    assert runner._clipped_bottom_retap("click", {"target": 15}, els, flat) is None
+
+
+def test_tap_on_under_bar_row_refused_before_any_miss():
+    runner = _sel_runner()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    els = [
+        _el("Trà Lựu Nho Mẫu Đơn Đá Xay L", (172, 2265, 760, 2423), index=16, under_bar=True),
+        _el("", (30, 2265, 152, 2423), cls="android.view.View", is_icon=True, index=29, under_bar=True),
+        _el("Add to Basket - 42.000", (386, 2545, 893, 2610), index=30),
+    ]
+    st = SimpleNamespace(indexed_elements=els, screen_scrollable=True)
+    msg = runner._clipped_bottom_retap("click", {"target": 29}, els, st)
+    assert msg is not None and "under a bar" in msg
+    assert runner._clipped_bottom_retap("click", {"target": 29}, els, st) is None  # once
+    # A sequence whose first tap hits the covered label is refused too (by coordinates).
+    seq = {"sequence": [[364, 845], [500, 930]]}
+    assert runner._clipped_bottom_retap("click_sequence", seq, els, st) is not None
+    # The bar's own button is a real tap.
+    assert runner._clipped_bottom_retap("click", {"target": 30}, els, st) is None

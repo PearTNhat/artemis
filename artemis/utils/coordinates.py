@@ -262,6 +262,7 @@ def compute_smart_swipe_coordinates(
     retry_mid: bool = False,
     avoid_x: int | None = None,
     max_span_norm: int | None = None,
+    debug_out: dict[str, Any] | None = None,
 ) -> tuple[int, int, int, int, int]:
     """Computes best-effort container-aware intelligent swipe coordinates and duration.
 
@@ -298,6 +299,7 @@ def compute_smart_swipe_coordinates(
             screen_height=height,
             retry_mid=retry_mid,
             avoid_x=avoid_x,
+            debug_out=debug_out,
         )
         if safe is not None:
             sx = int(round(safe[0] * width / 1000))
@@ -308,6 +310,8 @@ def compute_smart_swipe_coordinates(
                 max_px = max(60, int(round(max_span_norm * height / 1000)))
                 if abs(ey - sy) > max_px:
                     ey = sy - max_px if ey < sy else sy + max_px
+                    if debug_out is not None:
+                        debug_out.setdefault("adjustments", []).append(f"max_span_norm:{max_span_norm}")
             sx = max(0, min(width - 1, sx))
             ex = max(0, min(width - 1, ex))
             sy = max(0, min(height - 1, sy))

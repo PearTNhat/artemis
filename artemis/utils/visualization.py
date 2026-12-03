@@ -1125,6 +1125,80 @@ def _icon_kind(node: dict[str, Any]) -> str:
     return "button"
 
 
+#: A pinned bar spans nearly the full width of the screen...
+_PINNED_BAR_MIN_WIDTH = 0.9
+#: ...is a band, not a page: between these shares of the screen height...
+_PINNED_BAR_MIN_HEIGHT = 0.03
+_PINNED_BAR_MAX_HEIGHT = 0.4
+#: ...and its bottom sits this close (share of height) to the scroll area's bottom.
+_PINNED_BAR_BOTTOM_SLACK = 0.04
+UNDER_BAR_NOTE = " (under bottom bar: scroll down before tapping)"
+
+
+def find_pinned_bar_cover(
+    nodes: list[dict[str, Any]], width: int, height: int
+) -> tuple[set[int], int | None]:
+    """Nodes of a scrolling list that a bar pinned over its bottom covers (L-099).
+
+    A bottom bar or sheet drawn over a scrolling page (basket bar, "Add to
+    cart" sheet) is often an empty, untouchable container in the tree: no text,
+    so the existing occlusion checks skip it, while the rows below it stay
+    listed. In the flat pre-order list the scroll container's subtree ends at
+    the first later node lying outside its bounds; a full-width band that comes
+    after that point, overlaps the container and is anchored to its bottom is
+    drawn on top of it. Returns ``id()`` of the container's nodes whose center
+    lies inside that band, and the band's top (pixels). App-agnostic: only
+    geometry and drawing order are used.
+    """
+    if not nodes or width <= 0 or height <= 0:
+        return set(), None
+    boxes = [parse_bounds(n.get("bounds")) if isinstance(n, dict) else None for n in nodes]
+
+    def inside(inner, outer, tol=2) -> bool:
+        return (inner[0] >= outer[0] - tol and inner[1] >= outer[1] - tol
+                and inner[2] <= outer[2] + tol and inner[3] <= outer[3] + tol)
+
+    covered: set[int] = set()
+    bar_top: int | None = None
+    for s, node in enumerate(nodes):
+        sbox = boxes[s]
+        if not sbox or not isinstance(node, dict) or not _is_truthy(node.get("scrollable")):
+            continue
+        end = len(nodes)
+        for q in range(s + 1, len(nodes)):
+            if boxes[q] and not inside(boxes[q], sbox):
+                end = q
+                break
+        s_h = sbox[3] - sbox[1]
+        best: int | None = None
+        for p in range(end, len(nodes)):
+            b = boxes[p]
+            bar = nodes[p]
+            if not b or not isinstance(bar, dict) or _is_truthy(bar.get("scrollable")):
+                continue
+            if bar.get("package") and node.get("package") and bar.get("package") != node.get("package"):
+                continue
+            bw, bh = b[2] - b[0], b[3] - b[1]
+            if bw < width * _PINNED_BAR_MIN_WIDTH:
+                continue
+            if not (height * _PINNED_BAR_MIN_HEIGHT <= bh <= height * _PINNED_BAR_MAX_HEIGHT):
+                continue
+            if b[1] >= sbox[3] or abs(b[3] - sbox[3]) > height * _PINNED_BAR_BOTTOM_SLACK:
+                continue  # below the list (bottom nav under it), or not anchored to its bottom
+            if b[1] <= sbox[1] + s_h * 0.25:
+                continue  # covers most of the list: a dialog/page, handled elsewhere
+            if best is None or b[1] < best:
+                best = b[1]
+        if best is None:
+            continue
+        bar_top = best if bar_top is None else min(bar_top, best)
+        for q in range(s + 1, end):
+            qb = boxes[q]
+            if qb and (qb[1] + qb[3]) / 2 >= best:
+                covered.add(id(nodes[q]))
+    return covered, bar_top
+
+
 def format_minimal_list_with_elements(
     fused_xml: list[dict[str, Any]],
     width: int = 1080,
@@ -1179,7 +1253,9 @@ def format_minimal_list_with_elements(
         hidden_pos = {i for i in hidden if 0 <= i < len(fused_xml)}
         overlay_hidden = len(hidden_pos)
         fused_xml = [n for i, n in enumerate(fused_xml) if i not in hidden_pos]
+    under_bar_ids: set[int] = set()
     if compact:
+        under_bar_ids, _bar_top = find_pinned_bar_cover(fused_xml, width, height)
         fused_xml = [
             n for n in fused_xml
             if not _is_status_bar_node(n, height, parse_bounds(n.get("bounds")))
@@ -1342,6 +1418,8 @@ def format_minimal_list_with_elements(
                     # like plain text, so the model tapped its label instead of typing
                     # into it (run b7d37ee7). Empty fields show as hint/(input field).
                     line += " (input field)"
+                if id(node) in under_bar_ids:
+                    line += UNDER_BAR_NOTE
             else:
                 line = f"[{idx}] {kind}: '{shown}' | Bounds: {norm_bounds}"
             # Explicit XML state for stateful controls: an ON and an OFF
@@ -1372,6 +1450,8 @@ def format_minimal_list_with_elements(
                 "resource_id": node.get("resource-id"),
                 "is_ocr": False,
             }
+            if id(node) in under_bar_ids:
+                element["under_bar"] = True
             if hint:
                 element["hint"] = hint
             # Raw uiautomator state attributes, carried on the element for
@@ -1385,6 +1465,8 @@ def format_minimal_list_with_elements(
                 element["checked"] = True
             if not text.strip():
                 element["is_hint"] = True
+            if id(node) in required_ids:
+                element["required"] = True
             if error:
                 element["error"] = error
             elements.append(element)
@@ -1403,7 +1485,7 @@ def format_minimal_list_with_elements(
         # labeled targets because of them.
         icon_lines, icon_elements = _unlabeled_controls(
             app_xml, width, height, elements, start_idx=idx, normalize_bounds=normalize_bounds,
-            quote=quote,
+            quote=quote, under_bar_ids=under_bar_ids,
         )
         lines.extend(icon_lines)
         elements.extend(icon_elements)
@@ -1463,6 +1545,7 @@ def _unlabeled_controls(
     start_idx: int,
     normalize_bounds: Any,
     quote: Any = None,
+    under_bar_ids: set[int] | None = None,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """Clickable controls with no text, hint or description (back arrows, "+",
     search fields, toggles), as compact lines plus element records.
@@ -1561,7 +1644,10 @@ def _unlabeled_controls(
         if _covered_by_later_layer(fused_xml, pos, element["bounds"]):
             element["occluded"] = True
             line += " (may be occluded)"
-        if _is_cut_off_strip(element, height):
+        if under_bar_ids and id(fused_xml[pos]) in under_bar_ids:
+            element["under_bar"] = True
+            line += UNDER_BAR_NOTE
+        elif _is_cut_off_strip(element, height):
             element["cut_off"] = True
             line += " (cut off: only a thin strip is visible; scroll to see it whole)"
         element["index"] = idx

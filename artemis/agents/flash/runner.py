@@ -198,6 +198,7 @@ from artemis.utils.ai_io_logger import (
     log_ai_input,
     log_ai_output,
     log_android_output,
+    log_diagnostic_event,
     log_session_start,
 )
 from artemis.utils.coordinates import (
@@ -515,6 +516,8 @@ class FlashRunner:
 
     def _reset_user_choice_state(self) -> None:
         """Reset per-run human-in-the-loop choice tracking state."""
+        self._clipped_tap_rows: list[dict[str, Any]] = []
+        self._under_bar_refused: set[tuple] = set()
         self._last_answered_choice_key: tuple[str, frozenset[str]] | None = None
         #: Taps the user allowed / refused after the model was unsure (L-083).
         self._rule_tap_answers: dict[str, bool] = {}
@@ -528,6 +531,10 @@ class FlashRunner:
         self._comparable_groups_hinted: set = set()
         self._pending_comparable_pick: list[str] = []
         self._comparable_pick_refused: set = set()
+        self._chosen_pick_items: set[str] = set()
+        self._offered_pick_options: list[dict[str, Any]] = []
+        self._pending_form_selections: list[dict[str, Any]] = []
+        self._form_selection_refused: set = set()
         self._intermediate_stop_refused: set = set()
         # A pick question the user answered without picking ("show me more"):
         # the goal's choice is still open until a later question is answered.
@@ -1462,6 +1469,7 @@ class FlashRunner:
         if wf_hook is not None and getattr(wf_hook, "_in_autopilot", False):
             loop_guard = None  # the autopilot only moves forward on its own
         loop_pre = getattr(self.ctx, "last_raw_observation", None) if loop_guard is not None else None
+        self._last_guard_event: dict[str, Any] | None = None
         pre_raw_obs = getattr(self.ctx, "last_raw_observation", None)
         raw_pre_idx = (
             index_elements
@@ -1477,14 +1485,47 @@ class FlashRunner:
                 rule_check_raw = args.pop("rule_check")
             else:
                 rule_check_raw = None
+            declined_guard_name = ""
             declined_note = await self._rule_check_tap(name, args, rule_check_raw, state)
+            if declined_note:
+                declined_guard_name = "rule_check_tap"
             if not declined_note:
                 declined_note = self._mis_aimed_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "mis_aimed_tap"
+            if not declined_note:
+                declined_note = self._clipped_bottom_retap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "clipped_bottom_retap"
             if not declined_note:
                 declined_note = self._declined_option_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "declined_option_tap"
             if not declined_note:
                 declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "unasked_comparable_item"
+            if not declined_note:
+                declined_note = self._check_pending_form_selections_guard(
+                    name, args, state, index_elements=index_elements, context="cta"
+                )
+                if declined_note:
+                    declined_guard_name = "pending_form_selections"
             if declined_note:
+                guard_info = getattr(self, "_last_guard_event", None)
+                if not isinstance(guard_info, dict) or not guard_info:
+                    guard_info = {
+                        "guard": declined_guard_name or "local_guard",
+                        "target": args.get("target") if isinstance(args, dict) else None,
+                        "target_desc": args.get("target_description") if isinstance(args, dict) else None,
+                    }
+                sdir, sid = self._diagnostic_log_target()
+                log_diagnostic_event(
+                    f"Guard blocked {name} ({guard_info.get('guard')})",
+                    [f"{k}={v!r}" for k, v in guard_info.items() if v is not None],
+                    session_dir=sdir,
+                    session_id=sid,
+                )
                 # A local refusal (L-081/L-083/L-084): the same result type the
                 # executor returns, so the note reaches the model verbatim.
                 exec_result = ToolExecutionResult(
@@ -1492,6 +1533,7 @@ class FlashRunner:
                     tool_name=name,
                     status="error",
                     text_summary=declined_note,
+                    metadata={"guard": guard_info},
                 )
             else:
                 exec_result = await self.executor.execute(
@@ -1599,6 +1641,11 @@ class FlashRunner:
                     self._acted_since_last_choice = True
                     self._repeat_choice_rejects = 0
                     self._declined_choice = None
+                    if name != "swipe":
+                        # "Show me more" means scrolling the SAME list. Any tap, typing,
+                        # key or app action may lead to another list: the items offered
+                        # before must not be merged into the next pick_item card.
+                        self._offered_pick_options = []
 
             # ⚡ Non-blocking dispatch of objective visual transition summarizer
             if self.summarizer and name in action_names:
@@ -1664,6 +1711,19 @@ class FlashRunner:
                     post_screen=post_screen,
                     status=exec_result.status,
                 )
+                overlay_note = self._post_tap_overlay_dismiss_note(
+                    name, args, pre_elements_snapshot, post_elements_snapshot, exec_result, state
+                )
+                if overlay_note:
+                    content = f"{content} {overlay_note}"
+                form_sel_note = self._update_form_selection_evidence(
+                    pre_elements_snapshot, post_elements_snapshot, name, args, exec_result, state
+                )
+                self._track_clipped_bottom_tap(
+                    name, exec_result, meta, pre_elements_snapshot, post_elements_snapshot, state
+                )
+                if form_sel_note:
+                    content = f"{content} {form_sel_note}"
             visual_hints_on = bool(
                 getattr(getattr(self, "history_cfg", None), "visual_hints_enabled", False)
             )
@@ -1672,6 +1732,10 @@ class FlashRunner:
             )
             if visual_hints_on and name in action_names:
                 coord_pt = extract_coordinate_tap_point(name, args) if no_effect_flag else None
+                if coord_pt is None and no_effect_flag and name in ("click", "long_press"):
+                    # Index taps too: the ring shows the model WHERE the tap landed,
+                    # so it can see a bar or sheet drawn over that spot.
+                    coord_pt = self._norm_point(meta.get("target_coordinates"))
                 if coord_pt is not None:
                     self._pending_missed_tap = coord_pt
                 else:
@@ -2220,8 +2284,71 @@ class FlashRunner:
                     # model continues from the scrolled screen.
                     pre_screenshot_bytes, xml_list, action_sequence = probed
                     return None, pre_screenshot_bytes, xml_list, action_sequence
+                self._last_guard_event = None
+                pending_form_err = self._check_pending_form_selections_guard(
+                    "report_task_status", args, state, context="complete"
+                )
+                if pending_form_err is not None:
+                    guard_info = getattr(self, "_last_guard_event", None)
+                    rec = getattr(self, "_turn_rec", None)
+                    if rec is not None:
+                        entry = {
+                            "tool": "report_task_status",
+                            "args": turn_log.compact_args(args),
+                            "status": "error",
+                            "msg": turn_log._short(pending_form_err),
+                        }
+                        if isinstance(guard_info, dict) and guard_info:
+                            entry["guard"] = guard_info
+                        rec["actions"].append(entry)
+                    if isinstance(guard_info, dict) and guard_info:
+                        sdir, sid = self._diagnostic_log_target()
+                        log_diagnostic_event(
+                            "Guard blocked report_task_status (pending_form_selections)",
+                            [f"{k}={v!r}" for k, v in guard_info.items() if v is not None],
+                            session_dir=sdir,
+                            session_id=sid,
+                        )
+                    messages.append(
+                        ToolMessage(
+                            tool_call_id=tc_id,
+                            name="report_task_status",
+                            content=pending_form_err,
+                            status="error",
+                        )
+                    )
+                    for rem_tc in tool_calls[idx + 1:]:
+                        messages.append(
+                            ToolMessage(
+                                tool_call_id=rem_tc.get("id") or str(uuid.uuid4()),
+                                name=rem_tc.get("name", "").split(":")[-1],
+                                content="Action skipped: finish user's form selections before completing.",
+                                status="error",
+                            )
+                        )
+                    return None, pre_screenshot_bytes, xml_list, action_sequence
                 intermediate_err = self._check_intermediate_commitment_stop(args, state)
                 if intermediate_err is not None:
+                    guard_info = getattr(self, "_last_guard_event", None)
+                    rec = getattr(self, "_turn_rec", None)
+                    if rec is not None:
+                        entry = {
+                            "tool": "report_task_status",
+                            "args": turn_log.compact_args(args),
+                            "status": "error",
+                            "msg": turn_log._short(intermediate_err),
+                        }
+                        if isinstance(guard_info, dict) and guard_info:
+                            entry["guard"] = guard_info
+                        rec["actions"].append(entry)
+                    if isinstance(guard_info, dict) and guard_info:
+                        sdir, sid = self._diagnostic_log_target()
+                        log_diagnostic_event(
+                            "Guard blocked report_task_status (intermediate_commitment_stop)",
+                            [f"{k}={v!r}" for k, v in guard_info.items() if v is not None],
+                            session_dir=sdir,
+                            session_id=sid,
+                        )
                     messages.append(
                         ToolMessage(
                             tool_call_id=tc_id,
@@ -2543,6 +2670,12 @@ class FlashRunner:
             return None
         refused.add(sig)
         cta = bottom_labels[0]
+        self._last_guard_event = {
+            "guard": "intermediate_commitment_stop",
+            "reason": "missing_commitment_button",
+            "bottom_cta": cta,
+            "bottom_candidates": bottom_labels[:4],
+        }
         return (
             "Report not accepted yet: this run asks to stop at the final screen where the "
             "forbidden commitment step (place order, pay, confirm, submit) could be taken, "
@@ -2985,6 +3118,16 @@ class FlashRunner:
             f" + prompt prep {t.get('prep_s', 0):.1f}s"
         )
 
+    def _diagnostic_log_target(self) -> tuple[Path | str | None, str | None]:
+        """Return ``(session_dir, session_id)`` when backed by real string/Path values."""
+        ctx = getattr(self, "ctx", None)
+        engine = getattr(ctx, "data_engine", None) if ctx is not None else None
+        base = getattr(engine, "base_dir", None) if engine is not None else None
+        sid = getattr(engine, "current_session_id", None) if engine is not None else None
+        session_dir = base if isinstance(base, (str, Path)) else None
+        session_id = sid if isinstance(sid, str) and sid else None
+        return session_dir, session_id
+
     def _user_choice_trace_dir(self) -> Path:
         engine = getattr(self.ctx, "data_engine", None)
         base = getattr(engine, "base_dir", None) if engine is not None else None
@@ -3006,6 +3149,563 @@ class FlashRunner:
             return False
         overlap = min(b1[3], b2[3]) - max(b1[1], b2[1])
         return overlap > 0 and overlap >= 0.4 * min(h1, h2)
+
+    @staticmethod
+    def _strip_price_suffix(label: str) -> str:
+        """Strip trailing price fragment like ', 33.000' without naming currencies."""
+        return re.sub(r"\s*,\s*[\d.,]+[^\w\s]*\s*$", "", str(label or "")).strip()
+
+    @staticmethod
+    def _is_input_el(el: dict) -> bool:
+        cls_low = str(el.get("class") or "").lower()
+        return bool(
+            el.get("editable")
+            or el.get("is_hint")
+            or el.get("hint")
+            or el.get("nearby_label")
+            or "edittext" in cls_low
+            or "autocompletetextview" in cls_low
+        )
+
+    @staticmethod
+    def _point_inside_box(target_el: dict, box_el: dict, pad: int = 16) -> bool:
+        tb = target_el.get("bounds")
+        ob = box_el.get("bounds")
+        if not (isinstance(tb, (list, tuple)) and len(tb) == 4 and isinstance(ob, (list, tuple)) and len(ob) == 4):
+            return False
+        cx, cy = (tb[0] + tb[2]) / 2, (tb[1] + tb[3]) / 2
+        return ob[0] - pad <= cx <= ob[2] + pad and ob[1] - pad <= cy <= ob[3] + pad
+
+    def _post_tap_overlay_dismiss_note(
+        self,
+        name: str,
+        args: dict,
+        pre_elements: list[dict],
+        post_elements: list[dict] | None,
+        exec_result: Any,
+        state: Any,
+    ) -> str | None:
+        """Detect when tapping an OCR-only background target merely dismissed an overlay."""
+        if name not in ("click", "long_press") or not isinstance(post_elements, list):
+            return None
+        if getattr(exec_result, "status", "") != "success":
+            return None
+        meta = getattr(exec_result, "metadata", None) or {}
+        if _action_had_no_effect(getattr(exec_result, "text_summary", ""), meta):
+            return None
+        target = args.get("target")
+        if isinstance(target, list) and len(target) == 1:
+            target = target[0]
+        pre_el = None
+        if isinstance(target, int) and not isinstance(target, bool):
+            pre_el = next((e for e in pre_elements if isinstance(e, dict) and e.get("index") == target), None)
+        if pre_el is None or not pre_el.get("is_ocr"):
+            return None
+        from artemis.mcp.action_executor import _fold
+
+        lbl = _fold(str(pre_el.get("text") or "")).strip()
+        tb = pre_el.get("bounds")
+        if len(lbl) < 4 or not (isinstance(tb, (list, tuple)) and len(tb) == 4):
+            return None
+        # The tap opened text entry (keyboard up): the target worked, no overlay story.
+        # Indexed elements carry no `focused` flag, so the keyboard is the signal.
+        if any(isinstance(e, dict) and e.get("is_keyboard") for e in post_elements):
+            return None
+        pcx, pcy = (tb[0] + tb[2]) / 2, (tb[1] + tb[3]) / 2
+        boxes = [e["bounds"] for e in post_elements if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+        dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
+        sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
+        sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
+        for el in post_elements:
+            if not isinstance(el, dict) or el.get("is_ocr") or el.get("is_keyboard"):
+                continue
+            eb = el.get("bounds")
+            if not (isinstance(eb, (list, tuple)) and len(eb) == 4):
+                continue
+            if self._is_input_el(el):
+                # A search/input page opened with the same placeholder near the same
+                # spot: the tap reached its target, it did not just close an overlay.
+                continue
+            plbl = _fold(str(el.get("text") or el.get("hint") or el.get("content_desc") or "")).strip()
+            if not plbl or (lbl not in plbl and plbl not in lbl):
+                continue
+            ecx, ecy = (eb[0] + eb[2]) / 2, (eb[1] + eb[3]) / 2
+            if abs(ecx - pcx) <= sw * 0.15 and abs(ecy - pcy) <= sh * 0.15:
+                shown = str(el.get("text") or pre_el.get("text") or "").strip()
+                return (
+                    f"Note: that tap dismissed an overlay/popup covering the screen; "
+                    f"'{shown}' is now uncovered in the UI tree — tap it again to open it."
+                )
+        return None
+
+    #: Taps whose point lies below this share of the height may land on a bar or
+    #: sheet pinned over the bottom of a scrolling page.
+    _CLIPPED_BAND_NORM = 780
+    #: Half-height of the row band a recorded no-effect tap blocks (0-1000).
+    _CLIPPED_ROW_HALF_NORM = 22
+
+    @staticmethod
+    def _norm_point(pt: Any) -> list[int] | None:
+        if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+            try:
+                return [max(0, min(1000, int(round(float(pt[0]))))), max(0, min(1000, int(round(float(pt[1])))))]
+            except (TypeError, ValueError):
+                return None
+        return None
+
+    @staticmethod
+    def _screen_text_keys(elements: list[dict] | None) -> set[str]:
+        return {
+            str(e.get("text") or "").strip().lower()
+            for e in (elements or [])
+            if isinstance(e, dict) and str(e.get("text") or "").strip()
+        }
+
+    def _track_clipped_bottom_tap(
+        self,
+        name: str,
+        exec_result: Any,
+        meta: dict,
+        pre_elements: list[dict] | None,
+        post_elements: list[dict] | None,
+        state: Any,
+    ) -> None:
+        """L-098: remember a no-effect tap in the bottom band of a scrolling page.
+
+        A sheet or bar pinned over the page bottom (often absent from the
+        accessibility tree) eats taps on the rows it covers while the tree still
+        lists those rows. Rows are remembered by their vertical band, so a retap
+        through another index or x on the same row is caught. The memory goes
+        when the screen moves (scroll, new screen); waits keep it.
+        """
+        rows = getattr(self, "_clipped_tap_rows", None)
+        if rows is None:
+            rows = self._clipped_tap_rows = []
+        if name.startswith("wait"):
+            return
+        post_keys = self._screen_text_keys(post_elements)
+        if rows:
+            ref = rows[-1].get("keys") or set()
+            moved = name in ("swipe", "scroll", "press_key", "manage_app") and getattr(exec_result, "status", "") == "success"
+            union = ref | post_keys
+            if moved or not union or len(ref & post_keys) / len(union) < 0.8:
+                rows.clear()
+        if name not in ("click", "long_press") or getattr(exec_result, "status", "") != "success":
+            return
+        if not _action_had_no_effect(getattr(exec_result, "text_summary", "") or "", meta or {}):
+            return
+        pt = self._norm_point((meta or {}).get("target_coordinates"))
+        if pt is None or pt[1] < self._CLIPPED_BAND_NORM:
+            return
+        if not getattr(state, "screen_scrollable", False):
+            return  # nothing to scroll: a bottom button that does nothing is the executor's business
+        rows.append({"y": pt[1], "keys": post_keys or self._screen_text_keys(pre_elements), "refused": False})
+        del rows[:-6]
+
+    def _clipped_bottom_retap(
+        self,
+        name: str,
+        args: dict,
+        index_elements: list[dict] | None,
+        state: Any,
+    ) -> str | None:
+        """L-098/L-099: refuse once a tap on a row a pinned bottom bar covers.
+
+        Known up front when the list marks the target ``under_bar`` (the bar is
+        in the tree, L-099); otherwise learned from a bottom-band tap that did
+        nothing (L-098).
+        """
+        if name not in ("click", "long_press", "click_sequence") or not isinstance(args, dict):
+            return None
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        under = self._under_bar_target(name, args, listed)
+        if under is not None:
+            seen = getattr(self, "_under_bar_refused", None)
+            if seen is None:
+                seen = self._under_bar_refused = set()
+            key = (str(under.get("text") or ""), tuple(under.get("bounds") or ()))
+            if key not in seen:
+                seen.add(key)
+                self._last_guard_event = {
+                    "guard": "under_bottom_bar",
+                    "target": args.get("target") or args.get("targets") or args.get("sequence"),
+                    "target_desc": args.get("target_description") or args.get("target_descriptions"),
+                    "under_bar": under.get("index"),
+                }
+                label = str(under.get("text") or "").strip()
+                named = f" [{under.get('index')}] '{label}'" if label else f" [{under.get('index')}]"
+                return (
+                    f"Tap not sent:{named} lies under a bar pinned to the bottom of the screen "
+                    "(marked 'under bottom bar' in the list), so the tap would land on the bar "
+                    "instead. Scroll gently first (swipe direction='down') to lift it above the "
+                    "bar, then tap it by its NEW index. Repeat this exact tap only if the "
+                    "screenshot shows it clearly uncovered."
+                )
+        rows = getattr(self, "_clipped_tap_rows", None)
+        if not rows or name == "click_sequence":
+            return None
+        target = args.get("target")
+        if isinstance(target, list) and len(target) == 1 and isinstance(target[0], int):
+            target = target[0]
+        y_norm: float | None = None
+        if isinstance(target, int) and not isinstance(target, bool):
+            el = next((e for e in (listed or []) if isinstance(e, dict) and e.get("index") == target), None)
+            b = el.get("bounds") if isinstance(el, dict) else None
+            dev = getattr(getattr(self, "ctx", None), "device", None)
+            sh = int(getattr(dev, "device_height", 0) or 0)
+            if isinstance(b, (list, tuple)) and len(b) == 4 and sh > 0:
+                y_norm = (b[1] + b[3]) / 2 * 1000.0 / sh
+        else:
+            pt = self._norm_point(target)
+            if pt is not None:
+                y_norm = pt[1]
+        if y_norm is None:
+            return None
+        keys = self._screen_text_keys(listed)
+        for row in rows:
+            if row["refused"] or abs(y_norm - row["y"]) > self._CLIPPED_ROW_HALF_NORM:
+                continue
+            ref = row.get("keys") or set()
+            union = ref | keys
+            if union and len(ref & keys) / len(union) < 0.8:
+                continue
+            row["refused"] = True
+            self._last_guard_event = {
+                "guard": "clipped_bottom_retap",
+                "target": args.get("target"),
+                "target_desc": args.get("target_description"),
+                "row_y": row["y"],
+            }
+            return (
+                f"Tap not sent: a tap on this row (y\u2248{row['y']}) near the screen bottom already did nothing, "
+                "and the screen has not moved since. Look at the screenshot around the \u25cb mark: a bar, "
+                "sheet or button pinned to the bottom is probably drawn over this row, so taps land on it "
+                "instead. Scroll gently first (swipe direction='down') to lift the row clear of the bottom "
+                "bar, then tap it again on the new screen. If the target IS the bottom bar's own button, it "
+                "is disabled: a required option is still unset. Repeat this exact tap only if you are sure "
+                "nothing covers it."
+            )
+        return None
+
+    def _under_bar_target(self, name: str, args: dict, listed: list[dict] | None) -> dict | None:
+        """The listed element marked ``under_bar`` that this tap would hit, if any."""
+        if not isinstance(listed, list):
+            return None
+        by_idx = {e.get("index"): e for e in listed if isinstance(e, dict)}
+        targets: list[Any] = []
+        if name == "click_sequence":
+            targets = list(args.get("targets") or []) + list(args.get("sequence") or [])
+        else:
+            targets = [args.get("target")]
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        sw = int(getattr(dev, "device_width", 0) or 0)
+        sh = int(getattr(dev, "device_height", 0) or 0)
+        for t in targets:
+            if isinstance(t, list) and len(t) == 1:
+                t = t[0]
+            if isinstance(t, int) and not isinstance(t, bool):
+                el = by_idx.get(t)
+                if isinstance(el, dict) and el.get("under_bar"):
+                    return el
+                continue
+            pt = self._norm_point(t)
+            if pt is None or sw <= 0 or sh <= 0:
+                continue
+            px, py = pt[0] * sw / 1000.0, pt[1] * sh / 1000.0
+            hits = [
+                e for e in listed
+                if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4
+                and e["bounds"][0] <= px <= e["bounds"][2] and e["bounds"][1] <= py <= e["bounds"][3]
+            ]
+            # A point on the bar's own content (its button, an OCR line) is a real bar tap.
+            if hits and all(e.get("under_bar") for e in hits):
+                return min(hits, key=lambda e: (e["bounds"][2] - e["bounds"][0]) * (e["bounds"][3] - e["bounds"][1]))
+        return None
+
+    def _match_custom_pick(self, typed_folded: str, pool: list[Any]) -> str | None:
+        """The offered option a typed pick_item answer names, or None (L-096).
+
+        Exact name (price stripped) wins; otherwise the typed text must be a
+        whole-word part of exactly ONE option's name. A sentence that merely
+        contains an option name ("not X, show others") is an instruction, and a
+        partial name shared by several options (sizes M / L) is ambiguous: both
+        stay a free-text instruction for the model.
+        """
+        from artemis.mcp.action_executor import _fold
+
+        typed_key = re.sub(r"[^\w]+", " ", str(typed_folded or "")).strip()
+        if len(typed_key) < 4:
+            return None
+        exact: list[str] = []
+        partial: list[str] = []
+        for opt in pool or []:
+            if not isinstance(opt, dict) or not opt.get("label"):
+                continue
+            label = str(opt["label"]).strip()
+            ok_key = re.sub(r"[^\w]+", " ", _fold(self._strip_price_suffix(label)).strip()).strip()
+            if not ok_key:
+                continue
+            if typed_key == ok_key:
+                if label not in exact:
+                    exact.append(label)
+            elif re.search(r"(?<!\w)" + re.escape(typed_key) + r"(?!\w)", ok_key):
+                if label not in partial:
+                    partial.append(label)
+        if len(exact) == 1:
+            return exact[0]
+        if not exact and len(partial) == 1:
+            return partial[0]
+        return None
+
+    @staticmethod
+    def _tap_in_bottom_band(args: dict, elements: list[dict], screen_h: int) -> bool:
+        """True when a tap lands in the bottom 15% of the screen (primary CTA band)."""
+        targ = (args or {}).get("target")
+        if isinstance(targ, list) and len(targ) == 1:
+            targ = targ[0]
+        if isinstance(targ, int) and not isinstance(targ, bool):
+            el = next((e for e in elements if isinstance(e, dict) and e.get("index") == targ), None)
+            b = el.get("bounds") if isinstance(el, dict) else None
+            return bool(isinstance(b, (list, tuple)) and len(b) == 4 and b[1] >= screen_h * 0.85)
+        if isinstance(targ, (list, tuple)) and len(targ) >= 2:
+            try:
+                return float(targ[1]) >= 850  # normalized 0-1000
+            except (TypeError, ValueError):
+                return False
+        seq = (args or {}).get("sequence") or []
+        if seq and isinstance(seq[-1], (list, tuple)) and len(seq[-1]) >= 2:
+            try:
+                return float(seq[-1][1]) >= 850
+            except (TypeError, ValueError):
+                return False
+        return False
+
+    def _update_form_selection_evidence(
+        self,
+        pre_elements: list[dict],
+        post_elements: list[dict] | None,
+        name: str,
+        args: dict,
+        exec_result: Any,
+        state: Any,
+    ) -> str | None:
+        """Track whether user-selected form options appear checked after actions."""
+        pending = getattr(self, "_pending_form_selections", None)
+        if not pending or not isinstance(post_elements, list):
+            return None
+        from artemis.mcp.action_executor import _fold
+
+        meta = getattr(exec_result, "metadata", None) or {}
+        no_effect = _action_had_no_effect(getattr(exec_result, "text_summary", ""), meta)
+        boxes = [e["bounds"] for e in post_elements if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+        dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
+        sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
+        sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
+
+        tap_action = name in ("click", "click_sequence", "long_press")
+        action_ok = getattr(exec_result, "status", "") == "success"
+
+        def _txt(e: dict) -> str:
+            return _fold(self._strip_price_suffix(str(e.get("text") or e.get("content_desc") or ""))).strip()
+
+        def _box(e: dict) -> tuple[int, int, int, int] | None:
+            b = e.get("bounds") if isinstance(e, dict) else None
+            if isinstance(b, (list, tuple)) and len(b) == 4:
+                return int(b[0]), int(b[1]), int(b[2]), int(b[3])
+            return None
+
+        pre_list = [e for e in (pre_elements or []) if isinstance(e, dict) and not e.get("is_keyboard")]
+        post_list = [e for e in post_elements if isinstance(e, dict) and not e.get("is_keyboard")]
+        pending_folds = {
+            _fold(self._strip_price_suffix(sel.get("label", ""))).strip() for sel in pending
+        } - {""}
+
+        # The form was left (CTA succeeded, BACK, sheet closed): the selections
+        # belong to a screen that no longer exists, so stop guarding them. Only a
+        # successful tap/BACK that REPLACED the screen counts; a scroll that hides
+        # the labels is not leaving the form.
+        if action_ok and (tap_action or name == "press_key"):
+            pre_texts = {_txt(e) for e in pre_list} - {""}
+            post_texts = {_txt(e) for e in post_list} - {""}
+            pre_had = bool(pending_folds & pre_texts)
+            post_has = bool(pending_folds & post_texts)
+            # The CTA is often tapped while the chosen rows are scrolled out of
+            # view, so a tap in the bottom bar band (or BACK) counts as leaving the
+            # form even when no chosen label was visible right before it.
+            left_via_bottom = name == "press_key" or self._tap_in_bottom_band(args, pre_list, sh)
+            if (pre_had or left_via_bottom) and not post_has and pre_texts:
+                shared = len(pre_texts & post_texts) / max(1, len(pre_texts))
+                if shared < 0.3:
+                    self._pending_form_selections = []
+                    self._form_selection_refused = set()
+                    return None
+
+        # Small non-OCR nodes before the action, keyed by position. A node counts
+        # as a NEW tick indicator only when the option label itself did not move
+        # (a scroll shifts every node and must never verify anything).
+        pre_small_sigs = {
+            b
+            for e in pre_list
+            if not e.get("is_ocr")
+            and (b := _box(e)) is not None
+            and (b[2] - b[0]) <= sw * 0.12
+            and (b[3] - b[1]) <= sh * 0.08
+        }
+        pre_label_boxes: dict[str, list[tuple[int, int, int, int]]] = {}
+        for e in pre_list:
+            t = _txt(e)
+            b = _box(e)
+            if t and b is not None and t in pending_folds:
+                pre_label_boxes.setdefault(t, []).append(b)
+        tol = max(6, int(sh * 0.004))
+
+        tap_desc = _fold(str(args.get("target_description") or ""))
+        target_el = None
+        targ = args.get("target")
+        if isinstance(targ, list) and len(targ) == 1:
+            targ = targ[0]
+        if isinstance(targ, int) and not isinstance(targ, bool):
+            target_el = next((e for e in pre_list if e.get("index") == targ), None)
+
+        bottom_note: str | None = None
+        for sel in pending:
+            lbl_fold = _fold(self._strip_price_suffix(sel.get("label", ""))).strip()
+            if not lbl_fold:
+                continue
+            label_els = [e for e in post_list if _txt(e) == lbl_fold]
+            if not label_els:
+                continue
+            sel["seen"] = True
+            for le in label_els:
+                lb = _box(le)
+                if lb is None:
+                    continue
+                # Accessibility state is evidence on any screen.
+                if str(le.get("checked") or "").strip().lower() == "true" or str(le.get("selected") or "").strip().lower() == "true":
+                    sel["verified"] = True
+                row_els = [e for e in post_list if e is not le and self._elements_share_row(le, e)]
+                for rc in row_els:
+                    if str(rc.get("checked") or "").strip().lower() == "true" or str(rc.get("selected") or "").strip().lower() == "true":
+                        sel["verified"] = True
+                label_still = any(
+                    all(abs(a - b) <= tol for a, b in zip(pb, lb)) for pb in pre_label_boxes.get(lbl_fold, [])
+                )
+                if tap_action and action_ok and label_still:
+                    row_top, row_bot = lb[1] - int(sh * 0.015), lb[3] + int(sh * 0.015)
+                    for rc in row_els:
+                        rb = _box(rc)
+                        if (
+                            rb is not None
+                            and not rc.get("is_ocr")
+                            and (rb[2] - rb[0]) <= sw * 0.12
+                            and (rb[3] - rb[1]) <= sh * 0.08
+                            and rb[2] <= lb[0] + sw * 0.05
+                            and rb[1] >= row_top
+                            and rb[3] <= row_bot
+                            and rb not in pre_small_sigs
+                        ):
+                            # A small indicator appeared beside this unmoved label after a tap.
+                            sel["verified"] = True
+                if no_effect and name in ("click", "long_press"):
+                    tapped_this = (lbl_fold in tap_desc) or (target_el is not None and self._elements_share_row(target_el, le))
+                    if tapped_this and lb[3] >= sh * 0.82:
+                        sel["no_effect_near_bottom"] = True
+                        bottom_note = (
+                            f"Note: '{sel['label']}' sits close to the bottom bar where taps can be clipped; "
+                            "scroll gently (direction='down') to lift it clear of the bottom bar before tapping again."
+                        )
+        return bottom_note
+
+    def _check_pending_form_selections_guard(
+        self,
+        name: str,
+        args: dict,
+        state: Any,
+        *,
+        index_elements: list[dict] | None = None,
+        context: str = "cta",
+    ) -> str | None:
+        """Refuse once if user-selected form options were never seen or failed near bottom bar."""
+        pending = getattr(self, "_pending_form_selections", None)
+        if not pending:
+            return None
+        if context == "complete":
+            if str((args or {}).get("status", "")).lower() != "completed":
+                return None
+        elif name not in ("click", "click_sequence"):
+            return None
+
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        if not isinstance(listed, list) or not listed:
+            return None
+        boxes = [e["bounds"] for e in listed if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+        dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
+        sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
+        sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
+
+        if context == "cta":
+            # Only guard when clicking a primary bottom bar CTA (never interfere with normal scrolling/picking).
+            is_bottom_cta = False
+            if name == "click":
+                targ = args.get("target")
+                if isinstance(targ, list) and len(targ) == 1:
+                    targ = targ[0]
+                if isinstance(targ, int) and not isinstance(targ, bool):
+                    tel = next((e for e in listed if isinstance(e, dict) and e.get("index") == targ), None)
+                    tb = tel.get("bounds") if isinstance(tel, dict) else None
+                    if isinstance(tb, (list, tuple)) and len(tb) == 4 and tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
+                        is_bottom_cta = True
+                elif isinstance(targ, (list, tuple)) and len(targ) >= 2 and float(targ[1]) >= 850:
+                    is_bottom_cta = True
+            elif name == "click_sequence":
+                seq = args.get("sequence") or []
+                if seq and isinstance(seq[-1], (list, tuple)) and len(seq[-1]) >= 2 and float(seq[-1][1]) >= 850:
+                    is_bottom_cta = True
+            if not is_bottom_cta:
+                return None
+
+        # Any user pick without evidence of being applied: never seen (below the
+        # fold), seen but not tapped, or tapped without effect. Refused once per
+        # set, so an app that exposes no tick signal at all costs one turn only.
+        missing = [sel for sel in pending if not sel.get("verified")]
+        if not missing:
+            return None
+
+        sig = frozenset(sel["label"] for sel in missing)
+        refused = getattr(self, "_form_selection_refused", None)
+        if not isinstance(refused, set):
+            refused = self._form_selection_refused = set()
+        if sig in refused:
+            return None
+        refused.add(sig)
+        self._last_guard_event = {
+            "guard": "pending_form_selections",
+            "context": context,
+            "unverified": [sel["label"] for sel in missing],
+            "reasons": [
+                "no_effect_near_bottom"
+                if sel.get("no_effect_near_bottom")
+                else ("seen_not_confirmed" if sel.get("seen") else "not_seen_yet")
+                for sel in missing
+            ],
+        }
+        unseen = [sel["label"] for sel in missing if not sel.get("seen")]
+        unconfirmed = [sel["label"] for sel in missing if sel.get("seen")]
+        parts = []
+        if unseen:
+            parts.append(
+                "not on screen yet (scroll to them): " + ", ".join(f"'{t}'" for t in unseen[:4])
+            )
+        if unconfirmed:
+            parts.append(
+                "visible but no tick seen after a tap (tap each one; if it sits under a bottom bar, "
+                "scroll gently first): " + ", ".join(f"'{t}'" for t in unconfirmed[:4])
+            )
+        return (
+            "Action paused: the user's form choices are not all applied yet - "
+            + "; ".join(parts)
+            + ". Check the screenshot: if they already show as selected, repeat this action."
+        )
 
     def _mis_aimed_tap(
         self,
@@ -3079,18 +3779,40 @@ class FlashRunner:
         for el in listed:
             if not isinstance(el, dict) or el is target_el or el.get("is_keyboard"):
                 continue
+            if name != "input_text" and self._is_input_el(el):
+                continue  # Never redirect a tap onto an input/search field (b95ea0d0 Turns 15-16)
             lab = _fold(_label(el))
-            if len(lab) < 3 or lab == own:
-                continue
-            if re.search(r"(?<!\w)" + re.escape(lab) + r"(?!\w)", aimed):
-                if best is None or len(lab) > best[0]:
-                    best = (len(lab), el)
+            lab_no_price = _fold(self._strip_price_suffix(_label(el)))
+            candidates_lab = [lab] + ([lab_no_price] if lab_no_price and lab_no_price != lab else [])
+            for cand_lab in candidates_lab:
+                if len(cand_lab) < 3 or cand_lab == own:
+                    continue
+                if re.search(r"(?<!\w)" + re.escape(cand_lab) + r"(?!\w)", aimed):
+                    if best is None or len(cand_lab) > best[0]:
+                        best = (len(cand_lab), el)
         if best is None:
             return self._unseen_target_tap(
                 desc, target, target_el, listed, state, aimed, own, _label, action_name=name
             )
-        if not own and self._elements_share_row(target_el, best[1]):
-            return None  # adjacent label on the same row names this unlabeled radio/checkbox
+        if not own and (
+            self._elements_share_row(target_el, best[1])
+            or self._point_inside_box(target_el, best[1])
+        ):
+            return None  # adjacent or enclosed label names this unlabeled option/add button
+        if not own and any(
+            not self._is_input_el(el)
+            and self._point_inside_box(target_el, el)
+            and (
+                len(_fold(self._strip_price_suffix(_label(el)))) >= 3
+                and re.search(
+                    r"(?<!\w)" + re.escape(_fold(self._strip_price_suffix(_label(el)))) + r"(?!\w)",
+                    aimed,
+                )
+            )
+            for el in listed
+            if isinstance(el, dict) and el is not target_el and not el.get("is_keyboard")
+        ):
+            return None
         refused = getattr(self, "_mis_aim_refused", None)
         if not isinstance(refused, set):
             refused = self._mis_aim_refused = set()
@@ -3133,6 +3855,15 @@ class FlashRunner:
                     f"Tap [{other.get('index')}] directly to open the item, or scroll slightly "
                     "(direction='down') to uncover it."
                 )
+        self._last_guard_event = {
+            "guard": "mis_aimed_tap",
+            "reason": "named_other_element",
+            "target": target,
+            "target_desc": desc,
+            "matched_index": other.get("index"),
+            "matched_text": _label(other),
+            "matched_bounds": other.get("bounds"),
+        }
         return (
             f"Tap not sent: you described the target as '{desc}', but [{target}] is "
             f"{what}. '{_label(other)}' is [{other.get('index')}]. {extra_hint}"
@@ -3220,6 +3951,13 @@ class FlashRunner:
         if key in refused:
             return None
         refused.add(key)
+        self._last_guard_event = {
+            "guard": "unseen_target_tap",
+            "reason": "words_not_on_screen",
+            "target": target,
+            "target_desc": desc,
+            "unseen_words": unseen[:6],
+        }
         how = "close the keyboard (press_key BACK) and scroll" if keyboard_open else "scroll"
         return (
             f"Tap not sent: you described the target as '{desc}', but {what}, and nothing on "
@@ -3642,6 +4380,8 @@ class FlashRunner:
         if not aimed.strip():
             return None
         matched_item = None
+        matched_reason = "description_match"
+        matched_row_el = None
         for item in items:
             it_fold = _fold(item).strip()
             # Strip trailing price if comma-joined (e.g. "Trà Sữa Kem Trứng Khè M, 33.000")
@@ -3650,9 +4390,12 @@ class FlashRunner:
                 matched_item = item
                 break
         if matched_item is None and target_el is not None and isinstance(listed, list):
-            # Also match unlabeled '+' buttons sitting beside/above a listed comparable item.
+            # Only infer adjacent row item when the tapped control is actually unlabeled
+            # (e.g. an icon '+' button); a labeled control like 'Basket' is not an item button.
+            target_own_text = str(target_el.get("text") or target_el.get("content_desc") or "").strip()
+            target_is_unlabeled = not target_own_text or bool(target_el.get("ocr_label"))
             tb = target_el.get("bounds")
-            if isinstance(tb, (list, tuple)) and len(tb) == 4:
+            if target_is_unlabeled and isinstance(tb, (list, tuple)) and len(tb) == 4:
                 for el in listed:
                     if not isinstance(el, dict) or el is target_el:
                         continue
@@ -3662,14 +4405,23 @@ class FlashRunner:
                         continue
                     if not any(_fold(it).split(",")[0].strip() in et or et in _fold(it) for it in items):
                         continue
-                    if self._elements_share_row(target_el, el) or (
+                    if self._elements_share_row(target_el, el) or self._point_inside_box(target_el, el) or (
                         abs((tb[0] + tb[2]) / 2 - (eb[0] + eb[2]) / 2) <= max(150, abs(eb[2] - eb[0]))
                         and abs(eb[1] - tb[3]) <= 120
                     ):
                         matched_item = str(el.get("text") or "")
+                        matched_reason = "adjacent_row_match"
+                        matched_row_el = el
                         break
         if matched_item is None:
             return None
+
+        chosen_items = getattr(self, "_chosen_pick_items", None) or set()
+        if chosen_items:
+            m_clean = _fold(self._strip_price_suffix(matched_item)).strip()
+            m_head = m_clean.split(",")[0].strip()
+            if m_clean in chosen_items or (m_head and m_head in chosen_items):
+                return None  # User already chose this item via pick_item (b95ea0d0 Step 17)
 
         refused = getattr(self, "_comparable_pick_refused", None)
         if not isinstance(refused, set):
@@ -3678,6 +4430,15 @@ class FlashRunner:
         if sig in refused:
             return None
         refused.add(sig)
+        self._last_guard_event = {
+            "guard": "unasked_comparable_item",
+            "reason": matched_reason,
+            "target": target,
+            "target_desc": args.get("target_description"),
+            "matched_item": matched_item,
+            "matched_index": matched_row_el.get("index") if isinstance(matched_row_el, dict) else None,
+            "candidate_count": len(items),
+        }
         examples = ", ".join(f"'{it[:40]}'" for it in items[:4])
         return (
             f"Tap not sent: comparable options ({examples}) are visible and you have not asked the user yet. "
@@ -3936,7 +4697,7 @@ class FlashRunner:
         accum: list[dict[str, Any]] = []
         seen_by_key: dict[tuple[str, str], dict[str, Any]] = {}
 
-        def _merge_batch(batch: list[dict[str, Any]]) -> int:
+        def _merge_batch(batch: list[dict[str, Any]], decisions: list[dict[str, Any]] | None = None) -> int:
             added = 0
             all_headerless_prefix = True
             for pos, g in enumerate(batch):
@@ -3947,21 +4708,27 @@ class FlashRunner:
                 if nt or nr:
                     all_headerless_prefix = False
                 key = (nt, nr)
+                decision = ""
                 target = seen_by_key.get(key) if (nt or nr) else None
+                if target is not None:
+                    decision = "matched_key"
                 if target is None and nt and accum:
                     # Merge same-titled groups when one side scrolled/clipped its rule text
                     # (e.g. "Đá" with "Optional, max 1" then "Đá" with empty rule).
                     if normalize_choice_label(accum[-1].get("title")) == nt:
                         target = accum[-1]
+                        decision = "merged_same_title_prev"
                     elif not nr:
                         for prev_g in reversed(accum):
                             if normalize_choice_label(prev_g.get("title")) == nt:
                                 target = prev_g
+                                decision = "merged_same_title_missing_rule"
                                 break
                     elif not any(normalize_choice_label(prev_g.get("rule")) for prev_g in accum if normalize_choice_label(prev_g.get("title")) == nt):
                         for prev_g in reversed(accum):
                             if normalize_choice_label(prev_g.get("title")) == nt:
                                 target = prev_g
+                                decision = "merged_same_title_filled_rule"
                                 break
                 cand_labels_list = [
                     normalize_choice_label(o.get("label", ""))
@@ -3981,8 +4748,19 @@ class FlashRunner:
                         if o.get("label")
                     }
                     if cand_labels_set.issubset(last_labels):
+                        if decisions is not None:
+                            decisions.append(
+                                {
+                                    "title": title,
+                                    "opts": len(cand_labels_list),
+                                    "action": "dropped_subset_of_last",
+                                    "target_title": str(accum[-1].get("title") or ""),
+                                    "added": 0,
+                                }
+                            )
                         continue
                     target = accum[-1]
+                    decision = "merged_into_last_headerless"
                 if target is None and not nt and not nr and accum:
                     if cand_labels_set and any(
                         cand_labels_set.issubset(
@@ -3994,11 +4772,22 @@ class FlashRunner:
                         )
                         for prev_g in accum
                     ):
+                        if decisions is not None:
+                            decisions.append(
+                                {
+                                    "title": title,
+                                    "opts": len(cand_labels_list),
+                                    "action": "dropped_subset_of_earlier",
+                                    "target_title": "",
+                                    "added": 0,
+                                }
+                            )
                         continue
                     for prev_g in accum:
                         prev_labels = {normalize_choice_label(o.get("label", "")) for o in (prev_g.get("options") or [])}
                         if cand_labels_set & prev_labels:
                             target = prev_g
+                            decision = "merged_overlapping_headerless"
                             break
                 if target is None:
                     new_entry = {
@@ -4012,10 +4801,21 @@ class FlashRunner:
                     if nt or nr:
                         seen_by_key[key] = new_entry
                     added += len(new_entry["options"])
+                    if decisions is not None:
+                        decisions.append(
+                            {
+                                "title": title,
+                                "opts": len(new_entry["options"]),
+                                "action": "new_group",
+                                "target_title": title,
+                                "added": len(new_entry["options"]),
+                            }
+                        )
                 else:
                     existing_labels = {
                         normalize_choice_label(o.get("label", "")) for o in target["options"]
                     }
+                    step_added = 0
                     for o in g.get("options") or []:
                         lbl = str(o.get("label") or "").strip()
                         nl = normalize_choice_label(lbl)
@@ -4023,19 +4823,99 @@ class FlashRunner:
                             existing_labels.add(nl)
                             target["options"].append(dict(o))
                             added += 1
+                            step_added += 1
                     if not target.get("rule") and rule:
                         target["rule"] = rule
                     if target.get("multi_select") is None and isinstance(g.get("multi_select"), bool):
                         target["multi_select"] = g["multi_select"]
                     if target.get("max_select") is None and isinstance(g.get("max_select"), int):
                         target["max_select"] = g["max_select"]
+                    if decisions is not None:
+                        decisions.append(
+                            {
+                                "title": title,
+                                "opts": len(cand_labels_list),
+                                "action": decision or "merged",
+                                "target_title": str(target.get("title") or ""),
+                                "added": step_added,
+                            }
+                        )
             return added
 
-        _merge_batch(
-            extract_form_groups(
-                getattr(state, "indexed_elements", None), width=dev_w, height=dev_h
-            )
-        )
+        self._last_form_probe_summary: dict[str, Any] | None = None
+        sdir, sid = self._diagnostic_log_target()
+        safe_probe_id = re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(tc_id or "probe")).strip("_")[:64] or "probe"
+        probe_dir: Path | None = None
+        if sdir is not None:
+            try:
+                probe_dir = Path(sdir) / "form_probe" / safe_probe_id
+                probe_dir.mkdir(parents=True, exist_ok=True)
+            except OSError:
+                probe_dir = None
+
+        def _compact_els(els: Any) -> list[dict[str, Any]]:
+            if not isinstance(els, list):
+                return []
+            keep_keys = ("index", "text", "bounds", "class", "is_icon", "is_ocr", "ocr_label", "checked", "checkable", "selected", "is_hint")
+            return [
+                {k: e[k] for k in keep_keys if k in e and e[k] not in (None, False)}
+                for e in els
+                if isinstance(e, dict)
+            ]
+
+        def _snapshot_shot(tag: str, res: Any) -> str | None:
+            spath = getattr(res, "screenshot_path", None) if res is not None else None
+            if isinstance(spath, (str, Path)) and spath:
+                try:
+                    if Path(spath).is_file():
+                        return str(spath)
+                except OSError:
+                    pass
+            else:
+                state_shot = getattr(state, "latest_screenshot", None)
+                if res is None and isinstance(state_shot, (str, Path)) and state_shot:
+                    try:
+                        if Path(state_shot).is_file():
+                            return str(state_shot)
+                    except OSError:
+                        pass
+            raw_bytes = getattr(res, "screenshot_bytes", None) if res is not None else None
+            if probe_dir is not None and isinstance(raw_bytes, (bytes, bytearray)) and raw_bytes:
+                try:
+                    out_file = probe_dir / f"step_{tag}.jpg"
+                    out_file.write_bytes(bytes(raw_bytes))
+                    return str(out_file)
+                except OSError:
+                    pass
+            return str(spath) if isinstance(spath, (str, Path)) and spath else None
+
+        def _batch_summary(batch: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            return [
+                {
+                    "title": str(g.get("title") or ""),
+                    "rule": str(g.get("rule") or ""),
+                    "options": [str(o.get("label") or "") for o in (g.get("options") or []) if o.get("label")],
+                }
+                for g in batch
+            ]
+
+        init_els = getattr(state, "indexed_elements", None)
+        init_batch = extract_form_groups(init_els, width=dev_w, height=dev_h)
+        init_decisions: list[dict[str, Any]] = []
+        _merge_batch(init_batch, init_decisions)
+        probe_steps: list[dict[str, Any]] = [
+            {
+                "step": "initial",
+                "direction": None,
+                "status": "ok",
+                "changed": True,
+                "msg": "initial_screen",
+                "screenshot_path": _snapshot_shot("initial", None),
+                "groups": _batch_summary(init_batch),
+                "merge_decisions": init_decisions,
+                "elements": _compact_els(init_els),
+            }
+        ]
 
         def _sig(els: Any) -> tuple[tuple[str, tuple[int, ...] | None], ...]:
             if not isinstance(els, list):
@@ -4049,6 +4929,7 @@ class FlashRunner:
         prev_sig = _sig(getattr(state, "indexed_elements", None))
         stale_swipes = 0
         scrolled = 0
+        stop_reason = "max_swipes"
         for step_idx in range(1, max_swipes + 1):
             try:
                 if self.ctx is not None:
@@ -4064,18 +4945,45 @@ class FlashRunner:
                 raise
             except Exception as exc:
                 logger.debug(f"Form probe swipe {step_idx} skipped: {exc}")
+                stop_reason = f"exception:{type(exc).__name__}"
                 break
             self._raise_if_device_offline(exec_result=res)
             summary = str(getattr(res, "text_summary", "") or "")
-            if (
-                getattr(res, "status", "") != "success"
-                or "no visible change" in summary
-                or "did not move when swiped" in summary
-            ):
-                break
+            status_val = str(getattr(res, "status", "") or "")
             curr_els = getattr(state, "indexed_elements", None)
             curr_sig = _sig(curr_els)
-            if curr_sig == prev_sig:
+            changed = (
+                status_val == "success"
+                and "no visible change" not in summary
+                and "did not move when swiped" not in summary
+                and curr_sig != prev_sig
+            )
+            shot_ref = _snapshot_shot(f"down_{step_idx}", res)
+            res_meta = getattr(res, "metadata", None) or {}
+            swipe_dbg = res_meta.get("swipe_debug") if isinstance(res_meta.get("swipe_debug"), dict) else None
+            if not changed:
+                if "did not move when swiped" in summary:
+                    stop_reason = "did_not_move"
+                elif "no visible change" in summary:
+                    stop_reason = "no_visible_change"
+                elif status_val != "success":
+                    stop_reason = f"status_{status_val}"
+                else:
+                    stop_reason = "unchanged_sig"
+                probe_steps.append(
+                    {
+                        "step": f"down_{step_idx}",
+                        "direction": "down",
+                        "status": status_val,
+                        "changed": False,
+                        "msg": summary,
+                        **({"swipe_debug": swipe_dbg} if swipe_dbg else {}),
+                        "screenshot_path": shot_ref,
+                        "groups": [],
+                        "merge_decisions": [],
+                        "elements": _compact_els(curr_els),
+                    }
+                )
                 break
             # Elements in the top/bottom chrome that keep identical (text, bounds)
             # across a real scroll are genuinely pinned chrome (e.g. Back button, sticky title/CTA).
@@ -4096,24 +5004,137 @@ class FlashRunner:
                     and (e["bounds"][1] < sh_eff * 0.18 or e["bounds"][3] > sh_eff * 0.85)
                 )
             ]
-            added = _merge_batch(extract_form_groups(probe_els, width=dev_w, height=dev_h))
+            batch = extract_form_groups(probe_els, width=dev_w, height=dev_h)
+            step_decisions: list[dict[str, Any]] = []
+            added = _merge_batch(batch, step_decisions)
+            probe_steps.append(
+                {
+                    "step": f"down_{step_idx}",
+                    "direction": "down",
+                    "status": status_val,
+                    "changed": True,
+                    "msg": summary,
+                    **({"swipe_debug": swipe_dbg} if swipe_dbg else {}),
+                    "screenshot_path": shot_ref,
+                    "groups": _batch_summary(batch),
+                    "merge_decisions": step_decisions,
+                    "added_options": added,
+                    "elements": _compact_els(curr_els),
+                }
+            )
             if added == 0:
                 stale_swipes += 1
                 if stale_swipes >= 2:
+                    stop_reason = "stale_swipes"
                     break
             else:
                 stale_swipes = 0
 
+        back_steps: list[dict[str, Any]] = []
         if scrolled:
-            await self._scroll_form_probe_back(state, scrolled, str(tc_id))
+            back_steps = await self._scroll_form_probe_back(
+                state,
+                scrolled,
+                str(tc_id),
+                snapshot_fn=_snapshot_shot,
+                compact_fn=_compact_els,
+            )
         else:
             self._form_probe_note = (
                 " Note: the form could not be scrolled; groups below may be missing from this card."
             )
 
+        all_steps = probe_steps + back_steps
+        back_count = sum(1 for s in back_steps if s.get("changed"))
+        summary_steps = [
+            {
+                "step": s["step"],
+                "dir": s.get("direction"),
+                "changed": s.get("changed"),
+                "msg": str(s.get("msg") or "")[:120],
+                **({"swipe_debug": s["swipe_debug"]} if s.get("swipe_debug") else {}),
+                **({"merge_decisions": s["merge_decisions"]} if s.get("merge_decisions") else {}),
+                "groups": [
+                    {"title": g["title"], "rule": g["rule"], "n": len(g["options"])}
+                    for g in (s.get("groups") or [])
+                ],
+                **({"screenshot_path": s["screenshot_path"]} if s.get("screenshot_path") else {}),
+            }
+            for s in all_steps
+        ]
+        probe_payload = {
+            "tc_id": str(tc_id),
+            "scrolled": scrolled,
+            "back": back_count,
+            "stop_reason": stop_reason,
+            "steps": summary_steps,
+        }
+        if probe_dir is not None:
+            try:
+                probe_file = probe_dir / "probe.json"
+                probe_file.write_text(
+                    json.dumps(
+                        {
+                            "tc_id": str(tc_id),
+                            "scrolled": scrolled,
+                            "back": back_count,
+                            "stop_reason": stop_reason,
+                            "merged_groups": [
+                                {"title": g.get("title"), "rule": g.get("rule"), "n": len(g.get("options") or [])}
+                                for g in accum
+                            ],
+                            "steps": all_steps,
+                        },
+                        ensure_ascii=False,
+                        default=str,
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+                probe_payload["trace_file"] = str(probe_file)
+            except OSError:
+                pass
+        self._last_form_probe_summary = probe_payload
+        diag_lines = [
+            f"scrolled={scrolled}, back={back_count}, stop_reason={stop_reason}",
+            *[
+                f"{s['step']} ({s.get('dir') or '-'}): changed={s['changed']} | msg={s['msg']!r}"
+                + (
+                    f" | swipe={s['swipe_debug'].get('start')}->{s['swipe_debug'].get('end')} adj={s['swipe_debug'].get('adjustments')}"
+                    if s.get("swipe_debug")
+                    else ""
+                )
+                + (f" | groups={[g['title'] or '<none>' for g in s['groups']]}" if s.get("groups") else "")
+                + (
+                    f" | merge={[d['action'] + ':' + (d.get('target_title') or '<none>') + '(+' + str(d['added']) + ')' for d in s['merge_decisions']]}"
+                    if s.get("merge_decisions")
+                    else ""
+                )
+                for s in summary_steps
+            ],
+        ]
+        if probe_payload.get("trace_file"):
+            diag_lines.append(f"trace_file={probe_payload['trace_file']}")
+        log_diagnostic_event(
+            f"Form Probe ({tc_id})",
+            diag_lines,
+            session_dir=sdir,
+            session_id=sid,
+        )
+
         if not accum:
             return
         max_form = getattr(self, "_user_choice_max_form_options", 60)
+        ai_base_snapshot = [
+            {
+                "id": o.get("id"),
+                "label": o.get("label"),
+                "group": o.get("group"),
+                "group_rule": o.get("group_rule"),
+            }
+            for o in (norm_args.get("options") or [])
+            if isinstance(o, dict)
+        ]
         merged_opts = merge_form_options_across_screens(
             norm_args["options"], accum, max_options=max_form
         )
@@ -4128,8 +5149,56 @@ class FlashRunner:
                 norm_args["max_select"] = groups[0]["max_select"]
             elif len(groups) > 1:
                 norm_args.pop("max_select", None)
+        merged_snapshot = [
+            {
+                "id": o.get("id"),
+                "label": o.get("label"),
+                "group": o.get("group"),
+                "group_rule": o.get("group_rule"),
+            }
+            for o in merged_opts
+        ]
+        if probe_dir is not None:
+            try:
+                (probe_dir / "choice_merge.json").write_text(
+                    json.dumps(
+                        {
+                            "ai_options": ai_base_snapshot,
+                            "extracted_groups": [
+                                {"title": g.get("title"), "rule": g.get("rule"), "options": [o.get("label") for o in (g.get("options") or [])]}
+                                for g in accum
+                            ],
+                            "final_options": merged_snapshot,
+                            "final_groups": norm_args.get("groups"),
+                        },
+                        ensure_ascii=False,
+                        default=str,
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+            except OSError:
+                pass
+        log_diagnostic_event(
+            f"Choice Merge ({tc_id})",
+            [
+                f"ai_options={[(o.get('id'), o.get('group'), o.get('label')) for o in ai_base_snapshot]}",
+                f"extracted={[(g.get('title'), g.get('rule'), len(g.get('options') or [])) for g in accum]}",
+                f"final={[(o.get('id'), o.get('group'), o.get('label')) for o in merged_snapshot]}",
+            ],
+            session_dir=sdir,
+            session_id=sid,
+        )
 
-    async def _scroll_form_probe_back(self, state: State, scrolled: int, tc_id: str) -> None:
+    async def _scroll_form_probe_back(
+        self,
+        state: State,
+        scrolled: int,
+        tc_id: str,
+        *,
+        snapshot_fn: Any = None,
+        compact_fn: Any = None,
+    ) -> list[dict[str, Any]]:
         """Swipes back up as many times as the form probe swiped down (L-092).
 
         Not pixel-exact (fling momentum differs), only back near the top of the
@@ -4138,6 +5207,7 @@ class FlashRunner:
         """
         executor = getattr(self, "executor", None)
         back = 0
+        back_steps: list[dict[str, Any]] = []
 
         def _back_sig() -> tuple[tuple[str, tuple[int, ...] | None], ...]:
             els = getattr(state, "indexed_elements", None)
@@ -4168,14 +5238,27 @@ class FlashRunner:
                 break
             self._raise_if_device_offline(exec_result=res)
             summary = str(getattr(res, "text_summary", "") or "")
-            if getattr(res, "status", "") != "success":
-                break
+            status_val = str(getattr(res, "status", "") or "")
             curr_back_sig = _back_sig()
-            if (
-                curr_back_sig == prev_back_sig
-                or "did not move when swiped" in summary
-                or "no visible change" in summary
-            ):
+            changed = (
+                status_val == "success"
+                and curr_back_sig != prev_back_sig
+                and "did not move when swiped" not in summary
+                and "no visible change" not in summary
+            )
+            back_steps.append(
+                {
+                    "step": f"back_{step_idx}",
+                    "direction": "up",
+                    "status": status_val,
+                    "changed": changed,
+                    "msg": summary,
+                    "screenshot_path": snapshot_fn(f"back_{step_idx}", res) if snapshot_fn else None,
+                    "groups": [],
+                    "elements": compact_fn(getattr(state, "indexed_elements", None)) if compact_fn else [],
+                }
+            )
+            if not changed:
                 break
             prev_back_sig = curr_back_sig
             back += 1
@@ -4184,6 +5267,7 @@ class FlashRunner:
             f"every option group and scrolled back up {back} time(s); the screen may not sit "
             "exactly where it was, so locate each group by its header on the current screen."
         )
+        return back_steps
 
     async def _handle_ask_user_choice(
         self,
@@ -4306,6 +5390,30 @@ class FlashRunner:
         except Exception as shot_err:
             logger.debug(f"Fresh screenshot for the choice card failed: {shot_err}")
         await self._collect_form_groups_across_scrolls(state, norm_args, str(tc_id))
+        if norm_args["kind"] == "pick_item":
+            from artemis.mcp.action_executor import _fold
+
+            prior_offered = getattr(self, "_offered_pick_options", None) or []
+            if prior_offered and getattr(self, "_open_choice_kind", None) == "pick_item":
+                merged_pick: list[dict[str, Any]] = []
+                seen_pick: set[str] = set()
+                max_pick_cap = max(8, getattr(self, "_user_choice_max_options", 8) * 2)
+                for src_opt in [*prior_offered, *(norm_args.get("options") or [])]:
+                    if not isinstance(src_opt, dict) or not src_opt.get("label"):
+                        continue
+                    pk = _fold(self._strip_price_suffix(str(src_opt["label"]))).strip()
+                    if pk and pk in seen_pick:
+                        continue
+                    if pk:
+                        seen_pick.add(pk)
+                    item_copy = {k: v for k, v in src_opt.items() if k != "id"}
+                    item_copy["id"] = str(len(merged_pick) + 1)
+                    merged_pick.append(item_copy)
+                    if len(merged_pick) >= max_pick_cap:
+                        break
+                if merged_pick:
+                    norm_args["options"] = merged_pick
+            self._offered_pick_options = [dict(o) for o in (norm_args.get("options") or []) if isinstance(o, dict)]
         answer, waited_s = await wait_for_user_choice(
             trace_dir=trace_dir,
             session_id=str(session_id) if session_id else None,
@@ -4347,13 +5455,66 @@ class FlashRunner:
         if probe_note:
             tool_msg = f"{tool_msg}{probe_note}"
             self._form_probe_note = None
+        matched_custom_pick = None
+        if norm_args["kind"] == "pick_item" and answer.get("type") == "custom":
+            from artemis.mcp.action_executor import _fold
+
+            typed_clean = _fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip()
+            pool = [*(getattr(self, "_offered_pick_options", None) or []), *(norm_args.get("options") or [])]
+            matched_custom_pick = self._match_custom_pick(typed_clean, pool)
+
+        if matched_custom_pick is not None:
+            from artemis.mcp.action_executor import _fold
+
+            chosen_set = getattr(self, "_chosen_pick_items", None)
+            if not isinstance(chosen_set, set):
+                chosen_set = self._chosen_pick_items = set()
+            chosen_set.add(_fold(self._strip_price_suffix(matched_custom_pick)).strip())
+            chosen_set.add(_fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip())
+            self._offered_pick_options = []
+            tool_msg = (
+                f"User selected '{matched_custom_pick}' (chosen from previously displayed options). "
+                "Find it on the current screen or scroll up/down in this list to select it directly — "
+                "do not run a new search for it."
+            )
+            short_summary = f"Picked: {matched_custom_pick}"
+            injected_summary = f"User picked '{matched_custom_pick}'."
+        elif norm_args["kind"] == "pick_item" and answer.get("type") in ("option", "options"):
+            from artemis.mcp.action_executor import _fold
+
+            chosen_set = getattr(self, "_chosen_pick_items", None)
+            if not isinstance(chosen_set, set):
+                chosen_set = self._chosen_pick_items = set()
+            for lbl in answer.get("labels") or ([answer.get("label")] if answer.get("label") else []):
+                cleaned = _fold(self._strip_price_suffix(str(lbl or ""))).strip()
+                if cleaned:
+                    chosen_set.add(cleaned)
+            self._offered_pick_options = []
+        elif norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
+            tracked: list[dict[str, Any]] = []
+            group_sels = answer.get("group_selections")
+            if isinstance(group_sels, list) and group_sels:
+                for gs in group_sels:
+                    gtitle = str(gs.get("title") or "")
+                    for lbl in gs.get("labels") or []:
+                        lbl_s = str(lbl or "").strip()
+                        if lbl_s:
+                            tracked.append({"group": gtitle, "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
+            else:
+                for lbl in answer.get("labels") or ([answer.get("label")] if answer.get("label") else []):
+                    lbl_s = str(lbl or "").strip()
+                    if lbl_s:
+                        tracked.append({"group": "", "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
+            self._pending_form_selections = tracked
+            self._form_selection_refused = set()
+
         self._last_answered_choice_summary = short_summary
         self._declined_choice = None
-        if answer.get("type") == "custom":
+        if answer.get("type") == "custom" and matched_custom_pick is None:
             ledger_ = getattr(self.ctx, "transcript_ledger", None)
             label = ledger_.elapsed_label() if ledger_ is not None else ""
             self._note_user_instruction(str(answer.get("text") or ""), label)
-        if answer.get("type") == "custom" and not answer.get("release_loop"):
+        if answer.get("type") == "custom" and not answer.get("release_loop") and matched_custom_pick is None:
             self._declined_choice = {
                 "text": str(answer.get("text") or "").strip(),
                 "options": [
@@ -4364,7 +5525,7 @@ class FlashRunner:
                 "refused": False,
             }
         if norm_args["kind"] in ("pick_item", "form_options"):
-            if answer.get("type") in ("custom", "manual"):
+            if answer.get("type") in ("custom", "manual") and matched_custom_pick is None:
                 self._open_choice_kind = norm_args["kind"]
                 self._open_choice_rejections = 0
                 # New items will appear: let the structural hint fire for them again.
@@ -4397,10 +5558,18 @@ class FlashRunner:
         turn.actions.append(("ask_user_choice", "success", injected_summary))
 
         rec = getattr(self, "_turn_rec", None)
+        probe_summary = getattr(self, "_last_form_probe_summary", None)
+        self._last_form_probe_summary = None
         if rec is not None:
-            rec["actions"].append(
-                {"tool": "ask_user_choice", "args": turn_log.compact_args(norm_args), "status": "success", "msg": short_summary}
-            )
+            choice_entry = {
+                "tool": "ask_user_choice",
+                "args": turn_log.compact_args(norm_args),
+                "status": "success",
+                "msg": short_summary,
+            }
+            if isinstance(probe_summary, dict) and probe_summary:
+                choice_entry["form_probe"] = probe_summary
+            rec["actions"].append(choice_entry)
 
         messages.append(
             ToolMessage(

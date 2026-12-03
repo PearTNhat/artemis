@@ -281,3 +281,24 @@ def test_mis_aimed_tap_flags_different_column_and_floating_overlay():
     assert r._mis_aimed_tap(
         "click", {"target": 31, "target_description": "Add button for Trà Lựu Đỏ Thạch Dừa"}, menu, st
     ) is None
+
+
+def test_mis_aimed_tap_never_redirects_to_input_field_and_allows_card_add_button():
+    """b95ea0d0 Turns 15-16: unlabeled '+' inside card [12] matches name before price, not search box [3]."""
+    r, st = _form_runner(scrollable=True)
+    search_screen = [
+        {"index": 3, "text": "Trà Sữa Kem Trứng Khè M", "class": "android.widget.EditText", "hint": "search", "bounds": [137, 129, 847, 181]},
+        {"index": 12, "text": "Trà Sữa Kem Trứng Khè M, 33.000", "class": "android.view.ViewGroup", "bounds": [40, 204, 959, 349]},
+        {"index": 21, "text": "", "is_icon": True, "bounds": [857, 287, 979, 344]},
+        {"index": 28, "text": "", "is_icon": True, "bounds": [857, 459, 979, 516]},
+        {"index": 14, "text": "Trà Sữa Kem Trứng Khè L, 39.000", "class": "android.view.ViewGroup", "bounds": [40, 368, 959, 520]},
+    ]
+    # [21] sits inside card [12] and matches 'Trà Sữa Kem Trứng Khè M' -> must pass immediately.
+    assert r._mis_aimed_tap(
+        "click", {"target": 21, "target_description": "plus button for Trà Sữa Kem Trứng Khè M"}, search_screen, st
+    ) is None
+    # Tapping wrong card [28] redirects to card [12] ('Trà Sữa Kem Trứng Khè M, 33.000'), NEVER search box [3].
+    note = r._mis_aimed_tap(
+        "click", {"target": 28, "target_description": "plus button for Trà Sữa Kem Trứng Khè M"}, search_screen, st
+    )
+    assert note is not None and "[12]" in note and "[3]" not in note

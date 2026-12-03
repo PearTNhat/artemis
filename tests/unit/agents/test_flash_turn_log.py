@@ -223,3 +223,16 @@ def test_silent_turn_logged_and_carried_to_next_step(tmp_path, monkeypatch):
     assert timing["silent_turns"] == 1
     assert timing["silent_llm_s"] >= 0.0
     assert timing["llm_s"] >= 0.0
+
+
+def test_action_entry_keeps_guard_and_form_probe_metadata():
+    guard = {"guard": "unasked_comparable_item", "matched_index": 14, "reason": "adjacent_row_match"}
+    probe = {"scrolled": 2, "back": 2, "stop_reason": "did_not_move"}
+    result = SimpleNamespace(
+        status="error",
+        text_summary="Tap not sent",
+        metadata={"guard": guard, "form_probe": probe},
+    )
+    entry = turn_log.action_entry("click", {"target": 37}, result)
+    assert entry["guard"] == guard
+    assert entry["form_probe"] == probe

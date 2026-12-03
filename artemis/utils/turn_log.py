@@ -96,6 +96,15 @@ def action_entry(name: str, args: dict[str, Any] | None, exec_result: Any) -> di
     detail = meta.get("observe_detail")
     if detail:
         entry["obs"] = detail
+    guard = meta.get("guard")
+    if isinstance(guard, dict) and guard:
+        entry["guard"] = guard
+    form_probe = meta.get("form_probe")
+    if isinstance(form_probe, dict) and form_probe:
+        entry["form_probe"] = form_probe
+    swipe_debug = meta.get("swipe_debug")
+    if isinstance(swipe_debug, dict) and swipe_debug:
+        entry["swipe_debug"] = swipe_debug
     message = getattr(exec_result, "text_summary", None)
     if message:
         entry["msg"] = _short(message)
