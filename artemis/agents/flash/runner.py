@@ -525,7 +525,10 @@ class FlashRunner:
         self._try_budget: int = 0
         self._no_progress_turns: int = 0
         self._turn_ended_by_user_choice: bool = False
-        self._comparable_groups_hinted: set[frozenset[str]] = set()
+        self._comparable_groups_hinted: set = set()
+        self._pending_comparable_pick: list[str] = []
+        self._comparable_pick_refused: set = set()
+        self._intermediate_stop_refused: set = set()
         # A pick question the user answered without picking ("show me more"):
         # the goal's choice is still open until a later question is answered.
         self._open_choice_kind: str | None = None
@@ -1479,6 +1482,8 @@ class FlashRunner:
                 declined_note = self._mis_aimed_tap(name, args, index_elements, state)
             if not declined_note:
                 declined_note = self._declined_option_tap(name, args, index_elements, state)
+            if not declined_note:
+                declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
             if declined_note:
                 # A local refusal (L-081/L-083/L-084): the same result type the
                 # executor returns, so the note reaches the model verbatim.
@@ -2215,6 +2220,26 @@ class FlashRunner:
                     # model continues from the scrolled screen.
                     pre_screenshot_bytes, xml_list, action_sequence = probed
                     return None, pre_screenshot_bytes, xml_list, action_sequence
+                intermediate_err = self._check_intermediate_commitment_stop(args, state)
+                if intermediate_err is not None:
+                    messages.append(
+                        ToolMessage(
+                            tool_call_id=tc_id,
+                            name="report_task_status",
+                            content=intermediate_err,
+                            status="error",
+                        )
+                    )
+                    for rem_tc in tool_calls[idx + 1:]:
+                        messages.append(
+                            ToolMessage(
+                                tool_call_id=rem_tc.get("id") or str(uuid.uuid4()),
+                                name=rem_tc.get("name", "").split(":")[-1],
+                                content="Action skipped: advance past intermediate screen before completing.",
+                                status="error",
+                            )
+                        )
+                    return None, pre_screenshot_bytes, xml_list, action_sequence
                 final_report = await self._finalize_task_report(
                     name,
                     args,
@@ -2435,6 +2460,96 @@ class FlashRunner:
             )
         )
         return new_bytes, new_xml, new_sequence
+
+    def _check_intermediate_commitment_stop(self, args: dict, state: State | None) -> str | None:
+        """Warn once if completing on an intermediate checkout/summary screen when no_commitment is armed."""
+        if str((args or {}).get("status", "")).lower() != "completed":
+            return None
+        forbid = getattr(getattr(self, "executor", None), "forbid_commitment", None)
+        if forbid is not True and not getattr(getattr(self, "user_rules", None), "no_commitment", False):
+            return None
+        listed = getattr(state, "indexed_elements", None) if state is not None else None
+        if not isinstance(listed, list) or not listed:
+            return None
+
+        from artemis.mcp.action_executor import is_commitment_text
+
+        def _el_text(el: dict) -> str:
+            return " ".join(
+                str(el.get("text") or el.get("content_desc") or el.get("hint") or "").split()
+            )
+
+        for el in listed:
+            if not isinstance(el, dict) or el.get("is_keyboard"):
+                continue
+            txt = _el_text(el)
+            if txt and is_commitment_text(txt):
+                return None
+
+        boxes = [
+            el["bounds"]
+            for el in listed
+            if isinstance(el, dict)
+            and isinstance(el.get("bounds"), (list, tuple))
+            and len(el["bounds"]) == 4
+        ]
+        dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
+        sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
+        sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
+
+        bottom_rows: list[list[tuple[float, float, dict, str]]] = []
+        for el in listed:
+            if not isinstance(el, dict) or el.get("is_keyboard"):
+                continue
+            b = el.get("bounds")
+            if not (isinstance(b, (list, tuple)) and len(b) == 4):
+                continue
+            txt = _el_text(el)
+            if not txt or b[1] < sh * 0.85:
+                continue
+            cy = (b[1] + b[3]) / 2
+            placed = False
+            for row in bottom_rows:
+                if abs(row[0][0] - cy) <= max(b[3] - b[1], sh * 0.03):
+                    row.append((cy, (b[0] + b[2]) / 2, el, txt))
+                    placed = True
+                    break
+            if not placed:
+                bottom_rows.append([(cy, (b[0] + b[2]) / 2, el, txt)])
+
+        candidates: list[tuple[float, bool, str]] = []
+        for row in bottom_rows:
+            # Skip bottom navigation / tab bars (>= 3 horizontally aligned items).
+            if len(row) >= 3:
+                continue
+            for cy, cx, el, txt in row:
+                b = el["bounds"]
+                if el.get("is_hint") or len(txt) > 32 or sum(ch.isalpha() for ch in txt) < 3:
+                    continue
+                if sw * 0.20 <= cx <= sw * 0.85 and (b[2] - b[0]) >= sw * 0.28:
+                    candidates.append((cy, bool(el.get("is_ocr")), txt))
+        if not candidates:
+            return None
+
+        # Prefer the lowest non-OCR CTA (fallback OCR CTA like 'Reviewaddress' at the very bottom).
+        candidates.sort(key=lambda item: (-item[0], item[1]))
+        bottom_labels = [txt for _, _, txt in candidates]
+
+        sig = "|".join(sorted(set(bottom_labels))).lower()
+        refused = getattr(self, "_intermediate_stop_refused", None)
+        if not isinstance(refused, set):
+            refused = self._intermediate_stop_refused = set()
+        if sig in refused:
+            return None
+        refused.add(sig)
+        cta = bottom_labels[0]
+        return (
+            "Report not accepted yet: this run asks to stop at the final screen where the "
+            "forbidden commitment step (place order, pay, confirm, submit) could be taken, "
+            f"but no final commitment button is visible here — the bottom primary control is '{cta}'. "
+            f"If '{cta}' only leads to address/checkout/payment steps, tap it first to reach the "
+            "final screen before stopping; if this is already the intended stop screen, report again."
+        )
 
     def _record_typed_field_entry(
         self,
@@ -2985,10 +3100,42 @@ class FlashRunner:
         refused.add(key)
         other = best[1]
         what = f"'{_label(target_el)}'" if own else "an unlabeled control"
+        extra_hint = "Send the index of the element you mean."
+        tb = target_el.get("bounds")
+        ob = other.get("bounds")
+        if (
+            isinstance(tb, (list, tuple))
+            and len(tb) == 4
+            and isinstance(ob, (list, tuple))
+            and len(ob) == 4
+        ):
+            boxes = [
+                el["bounds"]
+                for el in listed
+                if isinstance(el, dict)
+                and isinstance(el.get("bounds"), (list, tuple))
+                and len(el["bounds"]) == 4
+            ]
+            dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
+            sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
+            sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
+            h_ov = min(tb[2], ob[2]) - max(tb[0], ob[0])
+            same_row = self._elements_share_row(target_el, other)
+            if not own and not same_row and h_ov < -sw * 0.12:
+                extra_hint = (
+                    f"[{target}] is in a different column/card from [{other.get('index')}]. "
+                    f"Tap [{other.get('index')}] directly to open the item, or scroll slightly "
+                    "(direction='down') if its own button is covered or cut off."
+                )
+            elif own and h_ov > 0 and abs((tb[1] + tb[3]) / 2 - (ob[1] + ob[3]) / 2) < sh * 0.14:
+                extra_hint = (
+                    f"[{target}] may be covering part of [{other.get('index')}]'s card. "
+                    f"Tap [{other.get('index')}] directly to open the item, or scroll slightly "
+                    "(direction='down') to uncover it."
+                )
         return (
             f"Tap not sent: you described the target as '{desc}', but [{target}] is "
-            f"{what}. '{_label(other)}' is [{other.get('index')}]. "
-            "Send the index of the element you mean."
+            f"{what}. '{_label(other)}' is [{other.get('index')}]. {extra_hint}"
         )
 
     def _unseen_target_tap(
@@ -3459,6 +3606,85 @@ class FlashRunner:
             )
         return None
 
+    def _unasked_comparable_item_tap(
+        self,
+        name: str,
+        args: dict,
+        index_elements: list[dict] | None,
+        state: Any,
+    ) -> str | None:
+        """Refuse once when picking a comparable item on screen without asking the user."""
+        if name not in ("click", "long_press", "click_sequence"):
+            return None
+        if not getattr(self, "user_choice_enabled", False) or getattr(self, "_controlled_try", False):
+            return None
+        ask_on_choice, _ = self._current_user_choice_mode()
+        if not ask_on_choice:
+            return None
+        items = getattr(self, "_pending_comparable_pick", None) or []
+        if not items:
+            return None
+        from artemis.mcp.action_executor import _fold
+
+        parts = [str(args.get("target_text") or ""), str(args.get("target_description") or "")]
+        target = args.get("target")
+        if isinstance(target, list) and len(target) == 1:
+            target = target[0]
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        target_el = None
+        if isinstance(target, int) and not isinstance(target, bool) and isinstance(listed, list):
+            for el in listed:
+                if isinstance(el, dict) and el.get("index") == target:
+                    target_el = el
+                    parts.append(str(el.get("text") or el.get("content_desc") or ""))
+                    break
+        aimed = _fold(" ".join(parts))
+        if not aimed.strip():
+            return None
+        matched_item = None
+        for item in items:
+            it_fold = _fold(item).strip()
+            # Strip trailing price if comma-joined (e.g. "Trà Sữa Kem Trứng Khè M, 33.000")
+            head = it_fold.split(",")[0].strip()
+            if len(head) >= 4 and (head in aimed or any(tok in aimed for tok in [head] if len(tok) >= 4)):
+                matched_item = item
+                break
+        if matched_item is None and target_el is not None and isinstance(listed, list):
+            # Also match unlabeled '+' buttons sitting beside/above a listed comparable item.
+            tb = target_el.get("bounds")
+            if isinstance(tb, (list, tuple)) and len(tb) == 4:
+                for el in listed:
+                    if not isinstance(el, dict) or el is target_el:
+                        continue
+                    eb = el.get("bounds")
+                    et = _fold(str(el.get("text") or ""))
+                    if not (isinstance(eb, (list, tuple)) and len(eb) == 4) or len(et) < 4:
+                        continue
+                    if not any(_fold(it).split(",")[0].strip() in et or et in _fold(it) for it in items):
+                        continue
+                    if self._elements_share_row(target_el, el) or (
+                        abs((tb[0] + tb[2]) / 2 - (eb[0] + eb[2]) / 2) <= max(150, abs(eb[2] - eb[0]))
+                        and abs(eb[1] - tb[3]) <= 120
+                    ):
+                        matched_item = str(el.get("text") or "")
+                        break
+        if matched_item is None:
+            return None
+
+        refused = getattr(self, "_comparable_pick_refused", None)
+        if not isinstance(refused, set):
+            refused = self._comparable_pick_refused = set()
+        sig = (frozenset(items), _fold(matched_item))
+        if sig in refused:
+            return None
+        refused.add(sig)
+        examples = ", ".join(f"'{it[:40]}'" for it in items[:4])
+        return (
+            f"Tap not sent: comparable options ({examples}) are visible and you have not asked the user yet. "
+            "Call ask_user_choice(kind='pick_item') so the user can choose, unless these are an unrelated "
+            "feed on the way or the goal already names this exact item/selection rule (in which case send the tap again)."
+        )
+
     def _format_user_choice_outcome(
         self,
         *,
@@ -3686,7 +3912,7 @@ class FlashRunner:
         norm_args: dict[str, Any],
         tc_id: str,
         *,
-        max_swipes: int = 4,
+        max_swipes: int = 6,
     ) -> None:
         """Swipe down a scrollable option sheet up to ``max_swipes`` times to collect all groups.
 
@@ -3712,22 +3938,66 @@ class FlashRunner:
 
         def _merge_batch(batch: list[dict[str, Any]]) -> int:
             added = 0
+            all_headerless_prefix = True
             for pos, g in enumerate(batch):
                 title = str(g.get("title") or "").strip()
                 rule = str(g.get("rule") or "").strip()
                 nt = normalize_choice_label(title)
                 nr = normalize_choice_label(rule)
+                if nt or nr:
+                    all_headerless_prefix = False
                 key = (nt, nr)
                 target = seen_by_key.get(key) if (nt or nr) else None
-                if target is None and pos == 0 and not nt and not nr and accum:
-                    # The topmost headerless rows after a swipe continue the group
-                    # whose header scrolled off: the last group collected so far.
+                if target is None and nt and accum:
+                    # Merge same-titled groups when one side scrolled/clipped its rule text
+                    # (e.g. "Đá" with "Optional, max 1" then "Đá" with empty rule).
+                    if normalize_choice_label(accum[-1].get("title")) == nt:
+                        target = accum[-1]
+                    elif not nr:
+                        for prev_g in reversed(accum):
+                            if normalize_choice_label(prev_g.get("title")) == nt:
+                                target = prev_g
+                                break
+                    elif not any(normalize_choice_label(prev_g.get("rule")) for prev_g in accum if normalize_choice_label(prev_g.get("title")) == nt):
+                        for prev_g in reversed(accum):
+                            if normalize_choice_label(prev_g.get("title")) == nt:
+                                target = prev_g
+                                break
+                cand_labels_list = [
+                    normalize_choice_label(o.get("label", ""))
+                    for o in (g.get("options") or [])
+                    if o.get("label")
+                ]
+                cand_labels_set = set(cand_labels_list)
+                if target is None and all_headerless_prefix and not nt and not nr and accum and cand_labels_set:
+                    # For headerless top-of-screen clusters, compare only against the
+                    # latest group accum[-1]: if every option is already in accum[-1] it
+                    # is scroll overlap (drop so it cannot spawn a blank-title group);
+                    # otherwise it is accum[-1]'s trailing options (merge into accum[-1]
+                    # even if an earlier group shared identical option labels).
+                    last_labels = {
+                        normalize_choice_label(o.get("label", ""))
+                        for o in (accum[-1].get("options") or [])
+                        if o.get("label")
+                    }
+                    if cand_labels_set.issubset(last_labels):
+                        continue
                     target = accum[-1]
                 if target is None and not nt and not nr and accum:
-                    cand_labels = {normalize_choice_label(o.get("label", "")) for o in (g.get("options") or [])}
+                    if cand_labels_set and any(
+                        cand_labels_set.issubset(
+                            {
+                                normalize_choice_label(o.get("label", ""))
+                                for o in (prev_g.get("options") or [])
+                                if o.get("label")
+                            }
+                        )
+                        for prev_g in accum
+                    ):
+                        continue
                     for prev_g in accum:
                         prev_labels = {normalize_choice_label(o.get("label", "")) for o in (prev_g.get("options") or [])}
-                        if cand_labels & prev_labels:
+                        if cand_labels_set & prev_labels:
                             target = prev_g
                             break
                 if target is None:
@@ -3781,9 +4051,15 @@ class FlashRunner:
         scrolled = 0
         for step_idx in range(1, max_swipes + 1):
             try:
-                res = await executor.execute(
-                    "swipe", {"direction": "down"}, f"{tc_id}_form_probe_{step_idx}", state
-                )
+                if self.ctx is not None:
+                    self.ctx._form_probe_swipe_override = {"max_span_norm": 360, "duration": 550}
+                try:
+                    res = await executor.execute(
+                        "swipe", {"direction": "down"}, f"{tc_id}_form_probe_{step_idx}", state
+                    )
+                finally:
+                    if self.ctx is not None:
+                        self.ctx._form_probe_swipe_override = None
             except DeviceOfflineError:
                 raise
             except Exception as exc:
@@ -3801,9 +4077,26 @@ class FlashRunner:
             curr_sig = _sig(curr_els)
             if curr_sig == prev_sig:
                 break
+            # Elements in the top/bottom chrome that keep identical (text, bounds)
+            # across a real scroll are genuinely pinned chrome (e.g. Back button, sticky title/CTA).
+            pinned_chrome = set(prev_sig) & set(curr_sig)
             prev_sig = curr_sig
             scrolled += 1
-            added = _merge_batch(extract_form_groups(curr_els, width=dev_w, height=dev_h))
+            sh_eff = int(dev_h or 0) or max(
+                (int(e["bounds"][3]) for e in (curr_els or []) if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4),
+                default=1000,
+            )
+            probe_els = [
+                e for e in (curr_els or [])
+                if not (
+                    isinstance(e, dict)
+                    and isinstance(e.get("bounds"), (list, tuple))
+                    and len(e["bounds"]) == 4
+                    and (str(e.get("text") or ""), tuple(e.get("bounds") or ())) in pinned_chrome
+                    and (e["bounds"][1] < sh_eff * 0.18 or e["bounds"][3] > sh_eff * 0.85)
+                )
+            ]
+            added = _merge_batch(extract_form_groups(probe_els, width=dev_w, height=dev_h))
             if added == 0:
                 stale_swipes += 1
                 if stale_swipes >= 2:
@@ -3859,9 +4152,15 @@ class FlashRunner:
         prev_back_sig = _back_sig()
         for step_idx in range(1, scrolled + 1):
             try:
-                res = await executor.execute(
-                    "swipe", {"direction": "up"}, f"{tc_id}_form_probe_back_{step_idx}", state
-                )
+                if self.ctx is not None:
+                    self.ctx._form_probe_swipe_override = {"max_span_norm": 380, "duration": 550}
+                try:
+                    res = await executor.execute(
+                        "swipe", {"direction": "up"}, f"{tc_id}_form_probe_back_{step_idx}", state
+                    )
+                finally:
+                    if self.ctx is not None:
+                        self.ctx._form_probe_swipe_override = None
             except DeviceOfflineError:
                 raise
             except Exception as exc:
@@ -4033,6 +4332,7 @@ class FlashRunner:
         self._controlled_try = False
         self._allowed_stuck_steps = []
         self._try_budget = 0
+        self._pending_comparable_pick = []
 
         new_img_bytes, new_xml_list = await self._reobserve_after_resume(state)
         self._force_image = True
@@ -4274,9 +4574,26 @@ class FlashRunner:
             multi = len(form_groups) > 1 or any(g.get("multi_select") for g in form_groups)
         if group_labels:
             key = frozenset(lbl.replace(" (selected)", "") for lbl in group_labels)
+            title_key = frozenset(
+                normalize_choice_label(str(g.get("title") or ""))
+                for g in form_groups
+                if str(g.get("title") or "").strip()
+            )
             seen_groups = getattr(self, "_comparable_groups_hinted", set())
-            if not any(len(key & seen) >= 2 for seen in seen_groups):
-                seen_groups.add(key)
+            already_hinted = any(
+                (
+                    isinstance(seen, tuple)
+                    and seen[0] == title_key
+                    and len(key & seen[1]) >= 2
+                )
+                if title_key
+                else (
+                    len(key & (seen[1] if isinstance(seen, tuple) else seen)) >= 2
+                )
+                for seen in seen_groups
+            )
+            if not already_hinted:
+                seen_groups.add((title_key, key) if title_key else key)
                 self._comparable_groups_hinted = seen_groups
                 pending_notices.append(
                     selectable_group_notice(multi, group_labels, groups=form_groups)
@@ -4289,10 +4606,12 @@ class FlashRunner:
             getattr(device, "device_height", None),
         )
         if not texts:
+            self._pending_comparable_pick = []
             return
+        self._pending_comparable_pick = list(texts)
         group = frozenset(texts)
         hinted = getattr(self, "_comparable_groups_hinted", set())
-        if any(len(group & seen) >= 2 for seen in hinted):
+        if any(len(group & (seen[1] if isinstance(seen, tuple) else seen)) >= 2 for seen in hinted):
             return
         hinted.add(group)
         self._comparable_groups_hinted = hinted

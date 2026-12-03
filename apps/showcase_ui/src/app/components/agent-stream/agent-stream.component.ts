@@ -1813,6 +1813,90 @@ export class AgentStreamComponent implements AfterViewInit {
     return blocks.length > 0 && blocks.every((b) => this.isUserChoiceBlock(b));
   }
 
+  public getPhaseStepNumber(phase: any): number | null {
+    const blocks: any[] = Array.isArray(phase?.blocks) ? phase.blocks : [];
+    for (const b of blocks) {
+      const raw = b?.data?.step_number;
+      if (raw === undefined || raw === null || raw === '') continue;
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= 1) {
+        return n;
+      }
+    }
+    return null;
+  }
+
+  public getUserChoiceHistoryGroups(
+    choiceData: any
+  ): Array<{ id: string; title: string; rule: string; multi_select: boolean; options: any[] }> {
+    if (!choiceData) return [];
+    const options: any[] = Array.isArray(choiceData.options) ? choiceData.options : [];
+    const itemOpts = options.filter((o) => o && !o.kind);
+    const sysOpts = options.filter((o) => o && o.kind);
+    const byId = new Map(itemOpts.map((o) => [String(o.id), o]));
+    const groups: any[] = Array.isArray(choiceData.groups) ? choiceData.groups : [];
+    const out: Array<{ id: string; title: string; rule: string; multi_select: boolean; options: any[] }> = [];
+    const seenIds = new Set<string>();
+
+    if (groups.length > 0) {
+      for (const g of groups) {
+        const gOpts = (Array.isArray(g?.option_ids) ? g.option_ids : [])
+          .map((id: any) => byId.get(String(id)))
+          .filter((o: any) => Boolean(o));
+        gOpts.forEach((o: any) => seenIds.add(String(o.id)));
+        if (gOpts.length > 0) {
+          out.push({
+            id: String(g?.id || ''),
+            title: String(g?.title || '').trim(),
+            rule: String(g?.rule || '').trim(),
+            multi_select: g?.multi_select !== false,
+            options: gOpts,
+          });
+        }
+      }
+      const ungrouped = itemOpts.filter((o) => !seenIds.has(String(o.id)));
+      if (ungrouped.length > 0) {
+        out.push({
+          id: 'other',
+          title: 'Tùy chọn khác',
+          rule: '',
+          multi_select: Boolean(choiceData.multi_select),
+          options: ungrouped,
+        });
+      }
+      if (sysOpts.length > 0 && out.length > 0) {
+        out.push({ id: 'sys', title: 'Tùy chọn khác của hệ thống', rule: '', multi_select: false, options: sysOpts });
+      }
+      return out;
+    }
+
+    if (!itemOpts.some((o) => o.group)) return [];
+    const grouped = new Map<string, { title: string; rule: string; multi_select: boolean; options: any[] }>();
+    for (const o of itemOpts) {
+      const title = String(o.group || '').trim();
+      if (!grouped.has(title)) {
+        const rule = String(o.group_rule || '').trim();
+        let multi = o.group_multi_select;
+        if (typeof multi !== 'boolean') {
+          const nums = Array.from(rule.matchAll(/\d+/g), (m) => Number(m[0]));
+          multi = !(nums.length === 1 && nums[0] === 1);
+        }
+        grouped.set(title, { title, rule, multi_select: Boolean(multi), options: [] });
+      }
+      const entry = grouped.get(title)!;
+      if (!entry.rule && o.group_rule) entry.rule = String(o.group_rule).trim();
+      entry.options.push(o);
+    }
+    let idx = 1;
+    for (const entry of grouped.values()) {
+      out.push({ id: `g${idx++}`, ...entry });
+    }
+    if (sysOpts.length > 0 && out.length > 0) {
+      out.push({ id: 'sys', title: 'Tùy chọn khác của hệ thống', rule: '', multi_select: false, options: sysOpts });
+    }
+    return out;
+  }
+
   public getUserChoiceIcon(kind: string | undefined): string {
     switch (kind) {
       case 'stuck':

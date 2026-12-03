@@ -715,6 +715,20 @@ $stream-row-height: 25px;
         margin-top: 0;
       }
 
+      .phase-step-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: #eef2ff;
+        border: 1px solid #c7d2fe;
+        color: #4338ca;
+        font-size: 11px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        margin-right: 4px;
+      }
+
       .phase-worked-time {
         color: #71717a;
         font-weight: normal;
@@ -4666,6 +4680,50 @@ $stream-row-height: 25px;
     color: #64748b;
   }
 
+  .uch-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .uch-group-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &.is-sys-group {
+      background: #ffffff;
+      border-style: dashed;
+    }
+  }
+
+  .uch-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .uch-group-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .uch-group-rule {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    background: #e2e8f0;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+
   .uch-options {
     display: flex;
     flex-direction: column;
@@ -4945,6 +5003,50 @@ $stream-row-height: 25px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #64748b;
+  }
+
+  .uch-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .uch-group-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &.is-sys-group {
+      background: #ffffff;
+      border-style: dashed;
+    }
+  }
+
+  .uch-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .uch-group-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .uch-group-rule {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    background: #e2e8f0;
+    padding: 1px 7px;
+    border-radius: 999px;
   }
 
   .uch-options {

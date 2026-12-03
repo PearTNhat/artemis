@@ -261,6 +261,7 @@ def compute_smart_swipe_coordinates(
     duration: int | None = None,
     retry_mid: bool = False,
     avoid_x: int | None = None,
+    max_span_norm: int | None = None,
 ) -> tuple[int, int, int, int, int]:
     """Computes best-effort container-aware intelligent swipe coordinates and duration.
 
@@ -303,6 +304,10 @@ def compute_smart_swipe_coordinates(
             sy = int(round(safe[1] * height / 1000))
             ex = int(round(safe[2] * width / 1000))
             ey = int(round(safe[3] * height / 1000))
+            if max_span_norm and max_span_norm > 0 and dir_str in ("up", "down"):
+                max_px = max(60, int(round(max_span_norm * height / 1000)))
+                if abs(ey - sy) > max_px:
+                    ey = sy - max_px if ey < sy else sy + max_px
             sx = max(0, min(width - 1, sx))
             ex = max(0, min(width - 1, ex))
             sy = max(0, min(height - 1, sy))
@@ -356,6 +361,10 @@ def compute_smart_swipe_coordinates(
         ey = int(c_top + c_height * 0.30)
 
     # Clamp coordinates to screen bounds
+    if max_span_norm and max_span_norm > 0 and dir_str in ("up", "down"):
+        max_px = max(60, int(round(max_span_norm * height / 1000)))
+        if abs(ey - sy) > max_px:
+            ey = sy - max_px if ey < sy else sy + max_px
     sx = max(0, min(width - 1, sx))
     ex = max(0, min(width - 1, ex))
     sy = max(0, min(height - 1, sy))

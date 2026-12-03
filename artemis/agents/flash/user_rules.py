@@ -44,7 +44,7 @@ Return ONLY one JSON object, no other text:
 
 - must_do: what the result must contain (the app, items, names, quantities, sizes, options, text to type). Keep the user's exact values.
 - must_not: everything the user forbids, one item per prohibition. A prohibition goes here even when the same sentence also says where to stop (then it goes in both lists); never leave a prohibition only in stop_when. Describe each forbidden action by its EFFECT, not by the words of one button, so it covers every app and language: name what the forbidden step would complete or commit, and add "whatever the button says".
-- stop_when: the screen or state where the agent must stop and report instead of going further (e.g. "the screen where the forbidden final step could be done").
+- stop_when: the screen or state where the agent must stop and report instead of going further (e.g. "the screen where the forbidden final step could actually be triggered"). When the request stops before an irreversible final action, specify that the stop screen must directly expose the control for that final action rather than an earlier preparation, preview, or step-advancing screen.
 - no_commitment: true when the user forbids, or asks to stop before, completing, confirming or submitting something that cannot simply be undone; otherwise false.
 - Write the rules in the same language as the request. At most {max_items} items per list; use [] when the request says nothing.
 {corrections}

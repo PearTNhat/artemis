@@ -316,6 +316,10 @@ function deduplicateUserChoiceSteps(blocks: StepBlock[]): void {
     const stepCid = uc?.choice_id
       ? String(uc.choice_id)
       : `step-${b.data.step_id || b.data.step_number || i}`;
+    const stepNumber = b.data.step_number;
+    const groups = Array.isArray(uc?.groups)
+      ? uc.groups
+      : (Array.isArray(args.groups) ? args.groups : undefined);
 
     if (!choiceIds.has(stepCid)) {
       choiceIds.add(stepCid);
@@ -329,10 +333,12 @@ function deduplicateUserChoiceSteps(blocks: StepBlock[]): void {
         data: {
           choice_id: stepCid,
           session_id: b.data.session_id,
+          ...(stepNumber !== undefined && stepNumber !== null ? { step_number: stepNumber } : {}),
           kind: uc?.kind || args.kind || act.kind || 'pick_item',
           question: uc?.question || act.question || args.question || '',
           reason: uc?.reason || args.reason || act.reason || '',
           options: Array.isArray(uc?.options) ? uc.options : (Array.isArray(args.options) ? args.options : []),
+          ...(groups ? { groups } : {}),
           multi_select: Boolean(args.multi_select),
           max_select: args.max_select ?? null,
           screenshot_url: preImg ? `/api/images/${encodeURIComponent(preImg)}.jpg` : null,
@@ -344,6 +350,24 @@ function deduplicateUserChoiceSteps(blocks: StepBlock[]): void {
           isCompleted: true,
         },
       });
+    } else {
+      const existingIdx = blocks.findIndex((ub) => ub.type === 'user_choice' && String(ub.data?.choice_id || '') === stepCid);
+      if (existingIdx > -1) {
+        const existingUc = blocks[existingIdx];
+        const nextData: any = { ...existingUc.data };
+        let changed = false;
+        if ((nextData.step_number === undefined || nextData.step_number === null) && stepNumber !== undefined && stepNumber !== null) {
+          nextData.step_number = stepNumber;
+          changed = true;
+        }
+        if (!Array.isArray(nextData.groups) && groups) {
+          nextData.groups = groups;
+          changed = true;
+        }
+        if (changed) {
+          blocks[existingIdx] = { ...existingUc, data: nextData };
+        }
+      }
     }
 
     blocks[i] = {

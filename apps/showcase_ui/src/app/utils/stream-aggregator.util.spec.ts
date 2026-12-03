@@ -728,5 +728,46 @@ describe('stream aggregator single source of truth (Option A)', () => {
     expect(ucBlock!.data.screenshot_url).toBe('/api/images/shot123.jpg');
     expect(blocks.find((b) => b.type === 'step')!.data._suppressUserChoiceAction).toBeTrue();
   });
+
+  it('propagates step_number and groups onto user_choice history blocks', () => {
+    const logs = [
+      {
+        type: 'user_choice_event',
+        timestamp: '2026-09-03T10:00:10.000Z',
+        data: {
+          choice_id: 'c_form',
+          kind: 'form_options',
+          question: 'Chọn ly?',
+          options: [
+            { id: '1', label: 'Choco M', group: 'Chọn Ly 1' },
+            { id: '2', label: 'Topping A', group: 'Chọn topping' }
+          ],
+          groups: [
+            { id: 'g1', title: 'Chọn Ly 1', rule: 'Pick 1', multi_select: false, option_ids: ['1'] },
+            { id: 'g2', title: 'Chọn topping', rule: 'Optional, max 20', multi_select: true, option_ids: ['2'] }
+          ],
+          status: 'resolved',
+          answer: { choice_id: 'c_form', type: 'options', option_ids: ['1'], labels: ['Choco M'] },
+          answer_summary: 'Chọn Ly 1 -> 1. Choco M'
+        }
+      },
+      {
+        type: 'step_updated',
+        timestamp: '2026-09-03T10:00:16.000Z',
+        data: {
+          step_id: 'step-16',
+          step_number: 16,
+          action_taken: { action: 'ask_user_choice', question: 'Chọn ly?' },
+          extra_metadata: { user_choice: { choice_id: 'c_form' } }
+        }
+      }
+    ];
+    const blocks = consolidateLogsToBlocks(logs);
+    const ucBlock = blocks.find((b) => b.type === 'user_choice');
+    expect(ucBlock).toBeDefined();
+    expect(ucBlock!.data.step_number).toBe(16);
+    expect(ucBlock!.data.groups?.length).toBe(2);
+    expect(ucBlock!.data.groups[0].title).toBe('Chọn Ly 1');
+  });
 });
 

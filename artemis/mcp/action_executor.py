@@ -3242,7 +3242,9 @@ class McpActionExecutor:
         avoid_x: int | None = None,
     ) -> tuple[str, dict[str, Any], Any, dict[str, Any]]:
         width, height = self._screen_size()
-        default_duration = args.get("duration", 400)
+        raw_probe_ov = getattr(self.ctx, "_form_probe_swipe_override", None)
+        probe_ov = raw_probe_ov if isinstance(raw_probe_ov, dict) else {}
+        default_duration = args.get("duration", probe_ov.get("duration", 400))
         kind, target, final_duration = parse_swipe_parameters(
             dict(args), default_duration=default_duration
         )
@@ -3266,6 +3268,7 @@ class McpActionExecutor:
                 duration=final_duration,
                 retry_mid=retry_mid,
                 avoid_x=avoid_x,
+                max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
             )
             y1, y2 = _keep_vertical_swipe_above_keyboard(y1, y2, ui_tree, width, height)
 

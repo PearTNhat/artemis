@@ -1214,9 +1214,9 @@ def test_custom_drawn_tick_boxes_form_a_group():
         _el("Kumquat tea size L", px(172, 498, 644, 526)),
         _el("checkbox_tick", px(71, 554, 111, 573), cls="android.widget.ImageView"),
         _el("Oolong jasmine milk tea M", px(172, 550, 839, 578)),
-        _el("", px(30, 432, 152, 484), cls="android.view.ViewGroup", is_hint=True),
-        _el("", px(30, 484, 152, 536), cls="android.view.ViewGroup", is_hint=True),
-        _el("", px(40, 68, 142, 115), cls="android.view.ViewGroup", is_hint=True),  # back button, alone
+        _el("", px(30, 432, 152, 484), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 484, 152, 536), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(40, 68, 142, 115), cls="android.view.ViewGroup", is_icon=True),  # back button, alone
     ]
     multi, labels = find_selectable_group(els, width=W, height=H)
     assert multi is None
@@ -1798,3 +1798,416 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
     assert "Mức Đá -> 'Đá vừa'" in tool_content
     assert "Topping -> (none chosen: leave unselected)" in tool_content
     assert "checked=false in XML" in tool_content
+
+
+def test_extract_form_groups_ignores_top_bar_back_button_beside_pinned_title():
+    from artemis.agents.flash.user_choice import extract_form_groups
+
+    els = [
+        _el("COMBO 3 LY SIGNATURE MAYCHA", (162, 75, 837, 109)),
+        _el("", (40, 68, 142, 115), cls="android.widget.Button", is_icon=True),  # Back button at 6.8%
+        _el("Chọn Ly 2", (40, 471, 254, 515)),
+        _el("Pick 1", (853, 481, 939, 501)),
+        _el("Triple Luck Choco M", (172, 529, 565, 557)),
+        _el("", (30, 515, 152, 566), cls="android.widget.Button", is_icon=True),
+        _el("Triple Luck Choco L", (172, 580, 552, 608)),
+        _el("", (30, 566, 152, 618), cls="android.widget.Button", is_icon=True),
+    ]
+    groups = extract_form_groups(els, width=1000, height=1000)
+    assert len(groups) == 1
+    assert groups[0]["title"] == "Chọn Ly 2"
+    labels = [o["label"] for o in groups[0]["options"]]
+    assert "COMBO 3 LY SIGNATURE MAYCHA" not in labels
+    assert labels == ["Triple Luck Choco M", "Triple Luck Choco L"]
+
+    # Custom options starting at 10% height (below the 9% top bar cutoff) are kept.
+    high_els = [
+        _el("", (40, 65, 142, 88), cls="android.widget.Button", is_icon=True),
+        _el("Option Near Top A", (172, 102, 500, 130)),
+        _el("", (30, 95, 152, 140), cls="android.view.View", is_icon=True),
+        _el("Option Near Top B", (172, 152, 500, 180)),
+        _el("", (30, 145, 152, 190), cls="android.view.View", is_icon=True),
+    ]
+    high_groups = extract_form_groups(high_els, width=1000, height=1000)
+    assert [o["label"] for g in high_groups for o in g["options"]] == [
+        "Option Near Top A",
+        "Option Near Top B",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_probe_merges_same_title_missing_rule_and_split_headerless_tail(tmp_path, monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import FlashRunner
+
+    # Screen 1: Đá (Optional, max 1) + Toppings (Optional, max 19) start
+    screen1 = [
+        _el("Đá", (40, 300, 120, 340)),
+        _el("Optional, max 1", (713, 310, 939, 330)),
+        _el("Đá Bình Thường", (172, 360, 478, 390)),
+        _el("", (30, 350, 152, 400), cls="android.widget.Button"),
+        _el("Ít Đá", (172, 412, 261, 442)),
+        _el("", (30, 402, 152, 452), cls="android.widget.Button"),
+        _el("Toppings", (40, 500, 250, 540)),
+        _el("Optional, max 19", (693, 510, 939, 530)),
+        _el("Trân Châu Hoàng Kim", (172, 560, 500, 590)),
+        _el("", (30, 550, 152, 600), cls="android.widget.Button"),
+        _el("Bánh Flan", (172, 612, 380, 642)),
+        _el("", (30, 602, 152, 652), cls="android.widget.Button"),
+    ]
+    # Screen 2: Đá clipped its rule ("Optional, max 1" missing), followed by Toppings continuation
+    screen2 = [
+        _el("Đá", (40, 150, 120, 190)),
+        _el("Đá Bình Thường", (172, 210, 478, 240)),
+        _el("", (30, 200, 152, 250), cls="android.widget.Button"),
+        _el("Ít Đá", (172, 262, 261, 292)),
+        _el("", (30, 252, 152, 302), cls="android.widget.Button"),
+        _el("Toppings", (40, 350, 250, 390)),
+        _el("Optional, max 19", (693, 360, 939, 380)),
+        _el("Trân Châu Hoàng Kim", (172, 410, 500, 440)),
+        _el("", (30, 400, 152, 450), cls="android.widget.Button"),
+        _el("Bánh Flan", (172, 462, 380, 492)),
+        _el("", (30, 452, 152, 502), cls="android.widget.Button"),
+        _el("Trân Châu Đen", (172, 514, 420, 544)),
+        _el("", (30, 504, 152, 554), cls="android.widget.Button"),
+    ]
+    # Screen 3: Headerless tail of Toppings split across 2 vertical clusters (gap > 2.5*h)
+    screen3 = [
+        _el("Thạch Sợi", (172, 180, 400, 210)),
+        _el("", (30, 170, 152, 220), cls="android.widget.Button"),
+        _el("Sương Sáo", (172, 232, 380, 262)),
+        _el("", (30, 222, 152, 272), cls="android.widget.Button"),
+        _el("Combo 6 Topping", (172, 550, 450, 580)),
+        _el("", (30, 540, 152, 590), cls="android.widget.Button"),
+        _el("Trân Châu Matcha", (172, 602, 460, 632)),
+        _el("", (30, 592, 152, 642), cls="android.widget.Button"),
+    ]
+
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(
+        device=SimpleNamespace(device_width=1000, device_height=1000, device_id="t"),
+        tmp_path=tmp_path,
+    )
+    runner.controller = None
+    runner._user_choice_max_form_options = 60
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "[]"))
+    monkeypatch.setattr(
+        runner_mod,
+        "observe",
+        AsyncMock(return_value=(SimpleNamespace(ok=True, screenshot_path=str(tmp_path / "shot.png")), None)),
+    )
+    state = SimpleNamespace(
+        screen_scrollable=True,
+        indexed_elements=screen1,
+        latest_screenshot=str(tmp_path / "shot.png"),
+        ui_change_history=[],
+    )
+    swipes = 0
+
+    async def fake_execute(name, args, tc_id, st):
+        nonlocal swipes
+        if args["direction"] == "down":
+            swipes += 1
+            if swipes == 1:
+                st.indexed_elements = screen2
+                return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Scrolled down.")
+            if swipes == 2:
+                st.indexed_elements = screen3
+                return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Scrolled down.")
+            return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="No visible change; already at BOTTOM.")
+        st.indexed_elements = screen1
+        return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Scrolled up.")
+
+    runner.executor = SimpleNamespace(execute=fake_execute)
+    args = {
+        "kind": "form_options",
+        "question": "Chọn?",
+        "options": [{"label": "Đá Bình Thường", "group": "Đá", "group_rule": "Optional, max 1"}],
+    }
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_merge")
+    assert [g["title"] for g in args["groups"]] == ["Đá", "Toppings"]
+    ice_opts = [o["label"] for o in args["options"] if o.get("group") == "Đá"]
+    top_opts = [o["label"] for o in args["options"] if o.get("group") == "Toppings"]
+    assert ice_opts == ["Đá Bình Thường", "Ít Đá"]
+    assert top_opts == ["Trân Châu Hoàng Kim", "Bánh Flan", "Trân Châu Đen", "Thạch Sợi", "Sương Sáo", "Combo 6 Topping", "Trân Châu Matcha"]
+
+
+def test_selectable_group_notice_tracks_group_titles_separately():
+    from artemis.agents.flash.runner import FlashRunner
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.ctx = SimpleNamespace(data_engine=None, device=SimpleNamespace(device_width=1000, device_height=1000))
+
+    ly1 = [
+        _el("Chọn Ly 1", (40, 488, 248, 531)),
+        _el("Pick 1", (853, 497, 939, 518)),
+        _el("Triple Luck Choco M", (172, 545, 565, 573)),
+        _el("", (30, 531, 152, 583), cls="android.widget.Button"),
+        _el("Triple Luck Choco L", (172, 597, 552, 625)),
+        _el("", (30, 583, 152, 634), cls="android.widget.Button"),
+    ]
+    ly3 = [
+        _el("Chọn Ly 3", (40, 488, 248, 531)),
+        _el("Pick 1", (853, 497, 939, 518)),
+        _el("Triple Luck Choco M", (172, 545, 565, 573)),
+        _el("", (30, 531, 152, 583), cls="android.widget.Button"),
+        _el("Triple Luck Choco L", (172, 597, 552, 625)),
+        _el("", (30, 583, 152, 634), cls="android.widget.Button"),
+    ]
+    notices1: list[str] = []
+    runner._add_comparable_items_hint(SimpleNamespace(indexed_elements=ly1), notices1)
+    assert len(notices1) == 1
+    # Same group title stays suppressed; different group title with identical options fires again.
+    notices_repeat: list[str] = []
+    runner._add_comparable_items_hint(SimpleNamespace(indexed_elements=ly1), notices_repeat)
+    assert notices_repeat == []
+    notices3: list[str] = []
+    runner._add_comparable_items_hint(SimpleNamespace(indexed_elements=ly3), notices3)
+    assert len(notices3) == 1 and "Chọn Ly 3" in notices3[0]
+
+
+def test_find_comparable_items_detects_button_paired_ocr_menu_cards():
+    from artemis.agents.flash.user_choice import find_comparable_items
+
+    # Exact screen geometry from trace 149c1bbd Turn 13 (1280x2772) where card '+' buttons
+    # come through visualization as is_icon=True (and button [30] picked up ocr_label="GrabMore")
+    # alongside OCR-virtual titles [33] & [34].
+    W, H = 1280, 2772
+    def px(l, t, r, b):
+        return (l * W // 1000, t * H // 1000, r * W // 1000, b * H // 1000)
+
+    turn13_els = [
+        _el("MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER, 42.000", px(30, 512, 889, 673)),
+        _el("COMBO 3 LY TRÁI CÂY TƯƠI, 95.000", px(909, 512, 1000, 669)),
+        _el("For You", px(40, 701, 210, 744)),
+        _el("Most ordered", px(86, 768, 249, 784)),
+        _el("", px(40, 68, 142, 115), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(878, 462, 959, 500), cls="android.view.View", is_icon=True),
+        _el("", px(743, 598, 865, 654), cls="android.view.View", is_icon=True),
+        _el("GrabMore", px(337, 891, 459, 947), cls="android.view.View", is_icon=True, ocr_label=True),
+        _el("", px(837, 891, 959, 947), cls="android.view.View", is_icon=True),
+        _el("Trà Lựu Đỏ Thạch Dừa", px(42, 963, 413, 979), is_ocr=True, ocr_virtual=True),
+        _el("COMBO 3 LY", px(540, 963, 759, 979), is_ocr=True, ocr_virtual=True),
+    ]
+    items = find_comparable_items(turn13_els, W, H)
+    assert "Trà Lựu Đỏ Thạch Dừa" in items
+    assert "COMBO 3 LY" in items
+    assert len(items) >= 3
+
+
+def test_find_comparable_items_ignores_social_feed_unlabeled_icon_row():
+    from artemis.agents.flash.user_choice import find_comparable_items
+
+    # A social feed post has an action toolbar (Like / Comment / Share icons side-by-side
+    # within <28% width) above OCR caption lines — must NOT falsely trigger pick_item.
+    feed_els = [
+        _el("", (40, 420, 110, 465), cls="android.widget.ImageView", is_icon=True),
+        _el("", (140, 420, 210, 465), cls="android.widget.ImageView", is_icon=True),
+        _el("", (240, 420, 310, 465), cls="android.widget.ImageView", is_icon=True),
+        _el("Sunny weekend coffee walk with friends", (40, 480, 700, 505), is_ocr=True, ocr_virtual=True),
+        _el("", (40, 820, 110, 865), cls="android.widget.ImageView", is_icon=True),
+        _el("", (140, 820, 210, 865), cls="android.widget.ImageView", is_icon=True),
+        _el("Trying a new pastry recipe at home today", (40, 880, 720, 905), is_ocr=True, ocr_virtual=True),
+    ]
+    assert find_comparable_items(feed_els, 1000, 1000) == []
+
+
+@pytest.mark.asyncio
+async def test_probe_merges_shared_option_tail_into_last_group_not_dropped_by_earlier_group(tmp_path, monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import FlashRunner
+
+    # Screen k: Chọn Ly 1 (full 4 options) + Chọn Ly 2 (header + first 3 options; 'Oreo Mint L' still below fold)
+    screen1 = [
+        _el("Chọn Ly 1", (40, 120, 254, 155)),
+        _el("Pick 1", (853, 125, 939, 145)),
+        _el("Triple Luck Choco M", (172, 170, 565, 198)),
+        _el("", (30, 160, 152, 205), cls="android.view.View", is_icon=True),
+        _el("Triple Luck Choco L", (172, 220, 552, 248)),
+        _el("", (30, 210, 152, 255), cls="android.view.View", is_icon=True),
+        _el("Oreo Mint M", (172, 270, 500, 298)),
+        _el("", (30, 260, 152, 305), cls="android.view.View", is_icon=True),
+        _el("Oreo Mint L", (172, 320, 500, 348)),
+        _el("", (30, 310, 152, 355), cls="android.view.View", is_icon=True),
+        _el("Chọn Ly 2", (40, 460, 254, 495)),
+        _el("Pick 1", (853, 465, 939, 485)),
+        _el("Triple Luck Choco M", (172, 510, 565, 538)),
+        _el("", (30, 500, 152, 545), cls="android.view.View", is_icon=True),
+        _el("Triple Luck Choco L", (172, 560, 552, 588)),
+        _el("", (30, 550, 152, 595), cls="android.view.View", is_icon=True),
+        _el("Oreo Mint M", (172, 610, 500, 638)),
+        _el("", (30, 600, 152, 645), cls="android.view.View", is_icon=True),
+    ]
+    # Screen k+1: header 'Chọn Ly 2' scrolled off top; top headerless cluster has
+    # Oreo Mint M + Oreo Mint L (which already exist in Chọn Ly 1, NOT in Chọn Ly 2's partial list!).
+    screen2 = [
+        _el("Oreo Mint M", (172, 130, 500, 158)),
+        _el("", (30, 120, 152, 165), cls="android.view.View", is_icon=True),
+        _el("Oreo Mint L", (172, 180, 500, 208)),
+        _el("", (30, 170, 152, 215), cls="android.view.View", is_icon=True),
+        _el("Chọn Ly 3", (40, 460, 254, 495)),
+        _el("Pick 1", (853, 465, 939, 485)),
+        _el("Triple Luck Choco M", (172, 510, 565, 538)),
+        _el("", (30, 500, 152, 545), cls="android.view.View", is_icon=True),
+        _el("Triple Luck Choco L", (172, 560, 552, 588)),
+        _el("", (30, 550, 152, 595), cls="android.view.View", is_icon=True),
+    ]
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000, device_id="t"), tmp_path=tmp_path)
+    runner.controller = None
+    runner._user_choice_max_form_options = 60
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "[]"))
+    monkeypatch.setattr(
+        runner_mod,
+        "observe",
+        AsyncMock(return_value=(SimpleNamespace(ok=True, screenshot_path=str(tmp_path / "s.png")), None)),
+    )
+    state = SimpleNamespace(screen_scrollable=True, indexed_elements=screen1, latest_screenshot=str(tmp_path / "s.png"), ui_change_history=[])
+    swipes = 0
+
+    async def fake_execute(name, args, tc_id, st, **_kwargs):
+        nonlocal swipes
+        if args["direction"] == "down":
+            swipes += 1
+            if swipes == 1:
+                st.indexed_elements = screen2
+                return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Scrolled down.")
+            return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="No visible change.")
+        st.indexed_elements = screen1
+        return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Scrolled up.")
+
+    runner.executor = SimpleNamespace(execute=fake_execute)
+    args = {
+        "kind": "form_options",
+        "question": "Chọn?",
+        "options": [{"label": "Triple Luck Choco M", "group": "Chọn Ly 1", "group_rule": "Pick 1"}],
+    }
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_shared_tail")
+    assert [g["title"] for g in args["groups"]] == ["Chọn Ly 1", "Chọn Ly 2", "Chọn Ly 3"]
+    ly2_opts = [o["label"] for o in args["options"] if o.get("group") == "Chọn Ly 2"]
+    assert ly2_opts == ["Triple Luck Choco M", "Triple Luck Choco L", "Oreo Mint M", "Oreo Mint L"]
+
+
+@pytest.mark.asyncio
+async def test_probe_drops_headerless_subset_repeat_when_header_clipped(tmp_path, monkeypatch):
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import FlashRunner
+
+    # Screen 1: full group Chọn Ly 2 (4 options)
+    screen1 = [
+        _el("", (40, 110, 142, 155), cls="android.widget.Button", is_icon=True),  # pinned icon at 11%
+        _el("Chọn Ly 2", (40, 300, 254, 344)),
+        _el("Pick 1", (853, 310, 939, 330)),
+        _el("Option A", (172, 360, 400, 390)),
+        _el("", (30, 350, 152, 400), cls="android.view.View", is_icon=True),
+        _el("Option B", (172, 412, 400, 442)),
+        _el("", (30, 402, 152, 452), cls="android.view.View", is_icon=True),
+        _el("Option C", (172, 464, 400, 494)),
+        _el("", (30, 454, 152, 504), cls="android.view.View", is_icon=True),
+        _el("Option D", (172, 516, 400, 546)),
+        _el("", (30, 506, 152, 556), cls="android.view.View", is_icon=True),
+    ]
+    # Screen 2 after scroll: header "Chọn Ly 2" clipped off under pinned bar while A, B, C stay visible;
+    # pinned icon stays at identical bounds (40, 110, 142, 155) and Chọn Ly 3 is below.
+    screen2 = [
+        _el("", (40, 110, 142, 155), cls="android.widget.Button", is_icon=True),
+        _el("Option A", (172, 120, 400, 150)),
+        _el("", (30, 110, 152, 160), cls="android.view.View", is_icon=True),
+        _el("Option B", (172, 172, 400, 202)),
+        _el("", (30, 162, 152, 212), cls="android.view.View", is_icon=True),
+        _el("Option C", (172, 224, 400, 254)),
+        _el("", (30, 214, 152, 264), cls="android.view.View", is_icon=True),
+        _el("Chọn Ly 3", (40, 480, 254, 524)),
+        _el("Pick 1", (853, 490, 939, 510)),
+        _el("Option X", (172, 540, 400, 570)),
+        _el("", (30, 530, 152, 580), cls="android.view.View", is_icon=True),
+        _el("Option Y", (172, 592, 400, 622)),
+        _el("", (30, 582, 152, 632), cls="android.view.View", is_icon=True),
+    ]
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000, device_id="t"), tmp_path=tmp_path)
+    runner.controller = None
+    runner._user_choice_max_form_options = 60
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "[]"))
+    monkeypatch.setattr(
+        runner_mod,
+        "observe",
+        AsyncMock(return_value=(SimpleNamespace(ok=True, screenshot_path=str(tmp_path / "s.png")), None)),
+    )
+    state = SimpleNamespace(screen_scrollable=True, indexed_elements=screen1, latest_screenshot=str(tmp_path / "s.png"), ui_change_history=[])
+    swipes = 0
+
+    async def fake_execute(name, args, tc_id, st, **_kwargs):
+        nonlocal swipes
+        if args["direction"] == "down":
+            swipes += 1
+            if swipes == 1:
+                st.indexed_elements = screen2
+                return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Scrolled down.")
+            return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="No visible change.")
+        st.indexed_elements = screen1
+        return ToolExecutionResult(tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Scrolled up.")
+
+    runner.executor = SimpleNamespace(execute=fake_execute)
+    args = {
+        "kind": "form_options",
+        "question": "Chọn?",
+        "options": [{"label": "Option A", "group": "Chọn Ly 2", "group_rule": "Pick 1"}],
+    }
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_repeat")
+    titles = [g["title"] for g in args["groups"]]
+    assert titles == ["Chọn Ly 2", "Chọn Ly 3"]
+    assert all(t.strip() for t in titles)
+
+
+def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
+    from artemis.agents.flash.runner import FlashRunner
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.ctx = SimpleNamespace(data_engine=None, device=SimpleNamespace(device_width=1000, device_height=1000))
+    runner.executor = SimpleNamespace(forbid_commitment=True)
+    runner._pending_comparable_pick = ["Trà Sữa Kem Trứng Khè M, 33.000", "Trà Sữa Truyền Thống M, 22.000"]
+
+    els = [
+        _el("Trà Sữa Kem Trứng Khè M, 33.000", (40, 195, 959, 340), index=5),
+        _el("", (857, 278, 979, 334), cls="android.widget.Button", index=19),
+    ]
+    st = SimpleNamespace(indexed_elements=els)
+    refusal = runner._unasked_comparable_item_tap(
+        "click", {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}, els, st
+    )
+    assert refusal is not None and "ask_user_choice(kind='pick_item')" in refusal
+    # Repeating the tap lets it through if the model insists.
+    assert runner._unasked_comparable_item_tap(
+        "click", {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}, els, st
+    ) is None
+
+    # Bottom navigation bar (4 tabs horizontally aligned at bottom) must NOT trigger intermediate stop.
+    nav_els = [
+        _el("Order details saved", (40, 300, 600, 350)),
+        _el("Home", (20, 910, 220, 975)),
+        _el("Search", (270, 910, 470, 975)),
+        _el("Orders", (520, 910, 720, 975)),
+        _el("Account", (770, 910, 970, 975)),
+    ]
+    assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=nav_els)) is None
+
+    # Real Turn 28 geometry: refuses once on "Reviewaddress" (31.4% wide OCR pill), accepts on "Place Order".
+    cart_els = [
+        _el("Total", (60, 819, 154, 845)),
+        _el("Reviewaddress", (343, 912, 657, 931), is_ocr=True),
+    ]
+    msg = runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els))
+    assert msg is not None and "Reviewaddress" in msg
+    assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els)) is None
+
+    final_els = [_el("Total", (60, 819, 154, 845)), _el("Place Order", (344, 912, 656, 930))]
+    assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=final_els)) is None

@@ -823,6 +823,9 @@ limitations under the License.
                 class="phase-header"
                 [class.first-phase]="first && startupWorkItems().length === 0"
                 >
+                @if (getPhaseStepNumber(phase); as stepNo) {
+                  <span class="phase-step-badge">Step {{ stepNo }}</span>
+                }
                 <span class="phase-worked-time">{{ isCheckerPhase(phase) ? 'Checked for ' + phase.durationSeconds + 's' : isUserChoicePhase(phase) ? 'Hỏi người dùng · chờ ' + phase.durationSeconds + 's' : 'Worked for ' + phase.durationSeconds + 's' }}</span>
                 @if (getPhaseBreakdown(phase); as bd) {
                   <span class="phase-breakdown" title="Chi tiết: LLM suy nghĩ vs ADB thiết bị">
@@ -910,23 +913,57 @@ limitations under the License.
                                   @if (block.data.options?.length) {
                                     <div class="uch-details">
                                       <div class="uch-section-label">Các lựa chọn ({{ block.data.options.length }})</div>
-                                      <div class="uch-options">
-                                        @for (opt of block.data.options; track opt.id || $index) {
-                                          <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-sys]="!!opt.kind">
-                                            <span class="material-symbols-outlined uch-opt-icon">
-                                              {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (block.data.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked') }}
-                                            </span>
-                                            <div class="uch-opt-content">
-                                              <span class="uch-opt-label">
-                                                @if (!opt.kind && opt.id) { <span class="uch-opt-num">{{ opt.id }}.</span> } {{ opt.label }}
-                                              </span>
-                                              @if (opt.detail) {
-                                                <span class="uch-opt-detail">{{ opt.detail }}</span>
-                                              }
-                                            </div>
+                                      @if (getUserChoiceHistoryGroups(block.data); as ucGroups) {
+                                        @if (ucGroups.length > 0) {
+                                          <div class="uch-groups">
+                                            @for (grp of ucGroups; track grp.id || $index) {
+                                              <div class="uch-group-box" [class.is-sys-group]="grp.id === 'sys'">
+                                                <div class="uch-group-header">
+                                                  <span class="uch-group-title">{{ grp.title || grp.id || 'Tùy chọn khác' }}</span>
+                                                  @if (grp.rule) {
+                                                    <span class="uch-group-rule">{{ grp.rule }}</span>
+                                                  }
+                                                </div>
+                                                <div class="uch-options">
+                                                  @for (opt of grp.options; track opt.id || $index) {
+                                                    <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-sys]="!!opt.kind">
+                                                      <span class="material-symbols-outlined uch-opt-icon">
+                                                        {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (grp.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked') }}
+                                                      </span>
+                                                      <div class="uch-opt-content">
+                                                        <span class="uch-opt-label">
+                                                          @if (!opt.kind && opt.id) { <span class="uch-opt-num">{{ opt.id }}.</span> } {{ opt.label }}
+                                                        </span>
+                                                        @if (opt.detail) {
+                                                          <span class="uch-opt-detail">{{ opt.detail }}</span>
+                                                        }
+                                                      </div>
+                                                    </div>
+                                                  }
+                                                </div>
+                                              </div>
+                                            }
+                                          </div>
+                                        } @else {
+                                          <div class="uch-options">
+                                            @for (opt of block.data.options; track opt.id || $index) {
+                                              <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-sys]="!!opt.kind">
+                                                <span class="material-symbols-outlined uch-opt-icon">
+                                                  {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (block.data.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked') }}
+                                                </span>
+                                                <div class="uch-opt-content">
+                                                  <span class="uch-opt-label">
+                                                    @if (!opt.kind && opt.id) { <span class="uch-opt-num">{{ opt.id }}.</span> } {{ opt.label }}
+                                                  </span>
+                                                  @if (opt.detail) {
+                                                    <span class="uch-opt-detail">{{ opt.detail }}</span>
+                                                  }
+                                                </div>
+                                              </div>
+                                            }
                                           </div>
                                         }
-                                      </div>
+                                      }
                                     </div>
                                   }
                                 </div>

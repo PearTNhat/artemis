@@ -1166,7 +1166,118 @@ def find_comparable_items(
                 texts.append(t)
         if len(texts) >= min_items and len(texts) > len(best):
             best = texts
-    return best
+    if best:
+        return best
+
+    # Fallback for 2-column / image-first product cards whose titles are only
+    # exposed via OCR below/beside small unlabeled action buttons (e.g. '+' add
+    # buttons on menu grids). Plain OCR-only screens without paired action
+    # buttons still return [] so banners or static text never trigger.
+    screen_h = int(height or 0) or max(
+        (
+            int(e["bounds"][3])
+            for e in elements
+            if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4
+        ),
+        default=screen_w * 2,
+    )
+    raw_buttons: list[tuple[int, int, int, int]] = []
+    xml_card_titles: list[str] = []
+    for el in elements:
+        if not isinstance(el, dict) or el.get("is_ocr") or el.get("ocr_virtual"):
+            continue
+        b = _element_box(el)
+        if b is None:
+            continue
+        w, h = b[2] - b[0], b[3] - b[1]
+        own_t = _clean_label(el.get("text"))
+        desc_t = _clean_label(el.get("content_desc") or el.get("content_description"))
+        has_real_label = bool(own_t and not el.get("ocr_label")) or bool(desc_t)
+        is_unlabeled_btn = (
+            not has_real_label
+            and (not el.get("is_hint") or not own_t)
+        )
+        if (
+            is_unlabeled_btn
+            and b[1] >= screen_h * 0.15
+            and b[3] <= screen_h * 0.96
+            and 0 < w <= screen_w * 0.18
+            and 0 < h <= screen_h * 0.10
+        ):
+            raw_buttons.append(b)
+        elif (
+            not el.get("is_hint")
+            and len(own_t) >= min_text_len
+            and _mostly_letters(own_t)
+            and w >= screen_w * min_width_ratio
+            and b[1] >= screen_h * 0.35
+            and any(ch.isdigit() for ch in own_t)
+        ):
+            xml_card_titles.append(own_t)
+
+    # Exclude dense horizontal icon strips (e.g. Like / Comment / Share toolbars on social feeds)
+    # where >= 2 small icons sit side-by-side on the same row closer than one card column.
+    action_buttons: list[tuple[int, int, int, int]] = []
+    for b in raw_buttons:
+        cx_b, cy_b = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        h_b = b[3] - b[1]
+        in_dense_row = any(
+            ob is not b
+            and abs(((ob[1] + ob[3]) / 2) - cy_b) <= max(h_b, ob[3] - ob[1]) * 0.8
+            and abs(((ob[0] + ob[2]) / 2) - cx_b) < screen_w * 0.28
+            for ob in raw_buttons
+        )
+        if not in_dense_row:
+            action_buttons.append(b)
+
+    # Keep a uniform-sized cluster of card buttons (e.g. matching '+' add buttons),
+    # filtering out odd decorative icons of different sizes.
+    if len(action_buttons) >= 2:
+        best_cluster: list[tuple[int, int, int, int]] = []
+        for anchor in action_buttons:
+            aw, ah = anchor[2] - anchor[0], anchor[3] - anchor[1]
+            cluster = [
+                b for b in action_buttons
+                if max(aw, b[2] - b[0]) <= max(1, min(aw, b[2] - b[0])) * 1.35
+                and max(ah, b[3] - b[1]) <= max(1, min(ah, b[3] - b[1])) * 1.35
+            ]
+            if len(cluster) > len(best_cluster):
+                best_cluster = cluster
+        action_buttons = best_cluster
+
+    if len(action_buttons) < 2:
+        return []
+
+    paired_ocr: list[tuple[int, int, str]] = []
+    for el in elements:
+        if not isinstance(el, dict) or not el.get("is_ocr"):
+            continue
+        b = _element_box(el)
+        txt = _clean_label(el.get("text"))
+        if b is None or len(txt) < 8 or looks_like_identifier(txt) or not _mostly_letters(txt):
+            continue
+        if b[1] < screen_h * 0.20 or (b[3] - b[1]) > screen_h * 0.08:
+            continue
+        for bb in action_buttons:
+            # OCR title sits right below the card's '+' button in the same card column.
+            v_gap = b[1] - bb[3]
+            h_aligned = (
+                bb[0] - screen_w * 0.34 <= b[0] <= bb[2] + screen_w * 0.04
+                and b[2] <= bb[2] + screen_w * 0.10
+            )
+            if -screen_h * 0.02 <= v_gap <= screen_h * 0.05 and h_aligned:
+                paired_ocr.append((b[1], b[0], txt))
+                break
+    if len(paired_ocr) < 2:
+        return []
+    combined: list[str] = []
+    for t in xml_card_titles:
+        if t not in combined:
+            combined.append(t)
+    for _, _, t in sorted(paired_ocr):
+        if t not in combined:
+            combined.append(t)
+    return combined if len(combined) >= min_items else []
 
 
 def _clean_label(text: Any) -> str:
@@ -1382,6 +1493,8 @@ def _collect_selectable_clusters(
         b = _element_box(el)
         if b is None:
             continue
+        if kind == "custom" and b[1] < screen_h * 0.09:
+            continue  # top app-bar nav buttons (e.g. Back at ~6.8%) sit beside pinned titles, not options
         cls = str(el.get("class") or "")
         if "Switch" in cls or "Toggle" in cls:
             continue  # settings toggles are independent on/off controls, not a choice group

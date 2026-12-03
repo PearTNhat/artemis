@@ -260,3 +260,24 @@ def test_input_text_on_a_text_search_entry_is_left_to_the_executor():
     field = [dict(home[0], **{"class": "android.widget.EditText"}), home[1]]
     note = r._mis_aimed_tap("input_text", args, field, st)
     assert note is not None and "nothing on this screen is called that" in note
+
+
+def test_mis_aimed_tap_flags_different_column_and_floating_overlay():
+    r, st = _form_runner(scrollable=True)
+    menu = [
+        {"index": 30, "text": "GrabMore", "is_ocr": True, "bounds": [337, 891, 459, 947]},
+        {"index": 31, "text": "", "is_icon": True, "bounds": [837, 891, 959, 947]},
+        {"index": 33, "text": "Trà Lựu Đỏ Thạch Dừa", "is_ocr": True, "bounds": [42, 963, 413, 979]},
+    ]
+    note_30 = r._mis_aimed_tap(
+        "click", {"target": 30, "target_description": "Add button for Trà Lựu Đỏ Thạch Dừa"}, menu, st
+    )
+    assert note_30 is not None and "covering part of [33]" in note_30
+    note_31 = r._mis_aimed_tap(
+        "click", {"target": 31, "target_description": "Add button for Trà Lựu Đỏ Thạch Dừa"}, menu, st
+    )
+    assert note_31 is not None and "different column/card" in note_31 and "direction='down'" in note_31
+    # Second try still passes so the model is never trapped.
+    assert r._mis_aimed_tap(
+        "click", {"target": 31, "target_description": "Add button for Trà Lựu Đỏ Thạch Dừa"}, menu, st
+    ) is None
