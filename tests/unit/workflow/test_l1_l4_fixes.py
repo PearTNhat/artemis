@@ -3808,13 +3808,12 @@ def test_l060_swipe_diff_direction_and_scroll_edge_feedback():
     assert 'Hidden: "Phone", "Email"' in res_down.text_summary
     assert ex.scroll_edge_state() is None
 
-    # 2) Scrolling up again at TOP edge produces No visible change -> TOP edge hint
-    #    (the automatic reverse scroll of L-073 is switched off to look at the hint itself):
-    ex._is_top_edge_noop_swipe = lambda *_a, **_kw: False
+    # 2) Scrolling up again when nothing moves produces neutral feedback and does NOT
+    #    claim TOP edge or set scroll_edge_state on a scrollable screen:
     res_top = asyncio.run(ex.execute("swipe", {"direction": "up"}, "tc-s2", state, index_elements=top_els))
-    assert "already at the TOP edge" in res_top.text_summary
-    assert "direction='down'" in res_top.text_summary
-    assert ex.scroll_edge_state() == "top"
+    assert "did not move when swiped" in res_top.text_summary
+    assert "already at the TOP edge" not in res_top.text_summary
+    assert ex.scroll_edge_state() is None
 
     runner = FlashRunner.__new__(FlashRunner)
     runner.executor = ex
@@ -3824,8 +3823,8 @@ def test_l060_swipe_diff_direction_and_scroll_edge_feedback():
     ledger = MagicMock()
     ledger.elapsed_label.return_value = "T+00:12"
     tail_top = runner._build_tail(ledger, 2, None, top_xml, scrollable=True)
-    assert "at TOP edge" in tail_top.content[0]["text"]
-    assert "direction='down'" in tail_top.content[0]["text"]
+    assert "[Scroll: scrollable container detected]" in tail_top.content[0]["text"]
+    assert "at TOP edge" not in tail_top.content[0]["text"]
 
     # 3) Scrolling down moves back toward BOTTOM and clears TOP edge state:
     obs_state.update({"tree": mid_tree, "els": mid_els, "xml": mid_xml})

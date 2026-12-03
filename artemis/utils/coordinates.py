@@ -259,6 +259,8 @@ def compute_smart_swipe_coordinates(
     width: int = 1080,
     height: int = 2400,
     duration: int | None = None,
+    retry_mid: bool = False,
+    avoid_x: int | None = None,
 ) -> tuple[int, int, int, int, int]:
     """Computes best-effort container-aware intelligent swipe coordinates and duration.
 
@@ -293,6 +295,8 @@ def compute_smart_swipe_coordinates(
             indexed_elements=indexed_elements,
             screen_width=width,
             screen_height=height,
+            retry_mid=retry_mid,
+            avoid_x=avoid_x,
         )
         if safe is not None:
             sx = int(round(safe[0] * width / 1000))

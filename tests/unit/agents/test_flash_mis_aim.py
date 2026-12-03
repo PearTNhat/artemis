@@ -150,7 +150,8 @@ def test_loop_guard_keys_click_sequence_targets():
 def test_search_bar_placeholder_not_refused_as_unseen_target():
     """Trace cff3f998 turns 3 & 5: structural input_text check without word regex."""
     r, st = _form_runner(scrollable=True)
-    # Turn 3: clickable non-editable header card with keyboard closed -> refused once so AI opens input.
+    # Turn 3: non-editable search entry with keyboard closed -> left to the executor,
+    # which taps it and types only if an input field takes focus (L-093).
     home_list = [
         {"index": 5, "text": "What shall we deliver?", "bounds": [162, 149, 588, 176]},
         {"index": 8, "text": "Delivery", "bounds": [197, 362, 337, 399]},
@@ -161,7 +162,7 @@ def test_search_bar_placeholder_not_refused_as_unseen_target():
         home_list,
         st,
     )
-    assert note_t3 is not None
+    assert note_t3 is None
     # Turn 5: open keyboard + OCR header (no EditText node in XML) -> passes cleanly without refusal.
     search_list = [
         {"index": 4, "text": "trà sữa", "bounds": [121, 269, 237, 292]},
@@ -241,3 +242,21 @@ def test_trace_9420ce72_same_row_radio_passes_off_row_radio_blocked_and_spaceles
     # Turn 17: [28] ocr "Reviewaddress" matches "Review address button" ignoring spaces.
     t17_list = [{"index": 28, "text": "Reviewaddress", "is_ocr": True, "bounds": [343, 912, 656, 931]}]
     assert r._mis_aimed_tap("click", {"target": 28, "target_description": "Review address button"}, t17_list, st) is None
+
+
+def test_input_text_on_a_text_search_entry_is_left_to_the_executor():
+    """db7586c2 turn 3: "search bar" sent to the TextView 'What shall we deliver?'
+    with the keyboard closed was refused, then the executor refused it too. The
+    executor now taps such an entry and types only if a field takes focus (L-093),
+    so the wording check stays off for non-fields; input fields keep it."""
+    r, st = _form_runner(scrollable=True)
+    home = [
+        {"index": 1, "text": "What shall we deliver?", "class": "android.widget.TextView", "bounds": [207, 413, 753, 488]},
+        {"index": 8, "text": "Delivery", "class": "android.widget.TextView", "bounds": [197, 362, 337, 399]},
+    ]
+    args = {"target": 1, "text": "trà sữa", "target_description": "search bar"}
+    assert r._mis_aimed_tap("input_text", args, home, st) is None
+    # An input field with the same wording is still checked (561ca3db protection).
+    field = [dict(home[0], **{"class": "android.widget.EditText"}), home[1]]
+    note = r._mis_aimed_tap("input_text", args, field, st)
+    assert note is not None and "nothing on this screen is called that" in note

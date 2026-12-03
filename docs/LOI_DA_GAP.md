@@ -771,10 +771,9 @@ và test điền sau.
 ### [L-073] Model gọi `swipe(direction='down')` khi muốn xem phần dưới, trang mới mở luôn ở đỉnh → lượt phí — ĐÃ SỬA một phần (01/12, Claude)
 - Triệu chứng (aab8ace4, d312b243, adcbce03): Qwen 8B nói "scroll down" và gửi `down` (ngón tay xuống = xem phần trên) ngay khi vào màn mới.
   Gemini 3.6 Flash gửi đúng `up` từ đầu.
-- Cách sửa: `McpActionExecutor.execute` — `down` không làm gì vì đang ở MÉP TRÊN thì tự vuốt `up` một lần, kết quả ghi
-  `Already at the TOP edge, so swiping down ... swiped up instead`. Không đoán ở mép dưới.
-- Còn mở: sau khi đã cuộn xuống, Qwen lại gửi `down` và trang quay lên (adcbce03 lượt 4–7 dao động). Cần cân nhắc đổi ngữ nghĩa/tên tham số.
-  Thẻ UI vẫn hiển thị "DOWN" theo tham số model gửi dù máy vuốt lên. Test: `test_swipe_down_at_top_edge_is_reversed_once`.
+- Cách sửa: `McpActionExecutor.execute` — `up` (quy ước cuộn L-076) không làm gì thì tự vuốt `down` một lần.
+- **Thu hẹp điều kiện (02/12, L-094):** chỉ tự đảo chiều khi **màn vừa mới mở** (`_fresh_screen_unscrolled=True`, chưa có lần vuốt nào trên màn này) và cả cú vuốt mặc định lẫn lần thử lại ở giữa container đều không đổi màn hình; câu báo trung thực (`"This page was just opened and did not move up from [..] or [..], so it is at its top: scrolled down instead."`), tránh lặp lại lỗi ở `78c276ab` lượt 15, 16, 20. Test: `test_scroll_up_noop_reverses_only_on_fresh_screen`.
+- **Thế nào là "màn vừa mới mở" (02/12):** `manage_app` hoặc một phím khác BACK làm đổi màn → bật cờ; `click`/`input_text` chỉ bật cờ khi **dưới 50% nhãn của màn trước còn lại** (`len(pre & post) / len(pre)`; bấm radio, "See more", mở rộng mục giữ nhãn cũ nên không bật); **BACK làm đổi màn thì tắt cờ**, vì Android trả trang cũ về đúng vị trí cuộn cũ (so phím qua `_normalized_press_key`: `BACK`, `KEYCODE_BACK`, `back`). Test: `test_fresh_page_swipe_up_reverses_once_but_same_page_radio_click_does_not` (`tests/unit/utils/test_pinned_bar_over_stale_rows.py`, gồm ca "See more", BACK sau khi vừa mở sheet và HOME làm đối chứng).
 
 ### [L-074] Model hỏi lại cùng câu sau khi người dùng đã trả lời → lặp 10 lượt "Act on it" — ĐÃ SỬA (01/12, Claude)
 - Triệu chứng (d312b243): người dùng trả lời tự do "bạn hãy cuộn lên là được"; Qwen gọi lại y hệt `ask_user_choice` lượt 13–22.
@@ -1026,3 +1025,30 @@ Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiế
   - Thăm dò cuộn: các hàng không tiêu đề ở đầu màn sau khi vuốt nối vào nhóm cuối đã gom (tiêu đề đã trôi khỏi màn); sau khi gom, `_scroll_form_probe_back` vuốt lên đúng số lần đã vuốt xuống và kết quả trả model nói rõ hệ thống đã cuộn.
   - Quét lại 605 màn hình của 60 phiên gần nhất: nhóm chỉ còn xuất hiện trên các màn form thật (`9420ce72`, `82c523b8`, `783fdea2`, `cff3f998`) và 2 màn chọn địa chỉ trên bản đồ (`e3a89890`, `acd44f36`, tiêu đề lấy nhầm `"Attribution icon"`; chấp nhận được, chỉ là gợi ý).
   - Test dữ liệu thật: `tests/unit/agents/test_flash_form_groups_real.py` trên `tests/fixtures/flash_form_screens/*.json` (cây XML gốc của helper từ 4 trace Grab, đã xoá thanh trạng thái và thay địa chỉ bằng chữ mẫu), qua đúng `format_minimal_list_with_elements` mà runner dùng.
+
+### [L-093] `input_text` vào "thanh tìm kiếm giả" (TextView) bị từ chối 2 lần liên tiếp trước khi model tự bấm (`db7586c2`) — ĐÃ SỬA (02/12)
+- Triệu chứng (`db7586c2`, lượt 3–5; cũng gặp ở `9420ce72` lượt 5, `cff3f998` lượt 3–5): trang Food của Grab vẽ ô tìm kiếm `"What shall we deliver?"` là một **TextView**, bấm vào mới mở trang tìm kiếm. Model gọi `input_text(target=1, "trà sữa")`:
+  - lượt 3: L-084 (`_unseen_target_tap`) từ chối vì mô tả `"search bar"` không có chữ nào trên màn và bàn phím chưa mở;
+  - lượt 4: executor từ chối (L-050) vì `[1]` không phải ô nhập;
+  - lượt 5: model tự `click [1]` — đúng cách, nhưng đã mất 2 lượt (lượt 3 gặp Gemini chậm 94 s).
+- Nguyên nhân gốc: mẫu "ô tìm kiếm giả" (bấm vào mới mở ô nhập thật) có ở hầu hết app, nhưng hai chốt chặn đều chỉ biết từ chối. Trang tìm kiếm mở ra của Grab còn **không có node EditText** trong cây XML, chỉ có bàn phím của `com.google.android.inputmethod.latin`.
+- Cách sửa:
+  - `McpActionExecutor._open_input_from_entry` (`artemis/mcp/action_executor.py`): khi `input_text` nhắm vào phần tử không phải ô nhập **trên màn không có ô nhập nào** (giữ nguyên L-050: có ô nhập thì model phải chọn ô đó, không bấm nút thay), không phải toggle/checkbox/radio, thì bấm phần tử đó một lần (qua chốt chặn hành động cam kết như mọi cú bấm), quan sát lại, rồi gõ vào ô nhập đang focus (hoặc ô nhập duy nhất). Nếu không có node ô nhập nhưng bàn phím đã mở thì gõ không kèm target (vào chỗ con trỏ). Nếu không có gì: báo `"... tapped once ..., nothing was typed"` và đánh dấu `recovered_screen_changed`. Kết quả thành công ghi `"Tapped [1] 'What shall we deliver?' first: it opened an input field, which took the text."`
+  - `_unseen_target_tap` (`runner.py`): bỏ so chữ cho `input_text` khi target **không phải ô nhập** (để executor xử lý như trên); ô nhập (EditText/editable/hint/OCR) vẫn được so như ca 561ca3db.
+- Test: `tests/unit/mcp/test_input_entry_tap.py` (cây XML thật `grab_food_home_search_entry.json` → `grab_search_page_keyboard_no_field.json` trong `tests/fixtures/flash_form_screens/`), `test_input_text_on_a_text_search_entry_is_left_to_the_executor` và `test_search_bar_placeholder_not_refused_as_unseen_target` (cập nhật) trong `tests/unit/agents/test_flash_mis_aim.py`, `test_l050_executor_refuses_input_text_on_non_field_and_labels_unlabeled_inputs` (không đổi, vẫn pass).
+- Bài học: một chốt chặn chỉ từ chối thì luôn tốn thêm một lượt model. Khi bước đúng tiếp theo đã rõ về cấu trúc (bấm vào rồi gõ) và an toàn (đi qua cùng các chốt chặn), để hệ thống tự làm bước đó.
+
+### [L-094] Thanh ghim đáy đè lên các hàng cũ của danh sách: vuốt bắt đầu trên thanh nên không cuộn, chữ của thanh bị bỏ khỏi danh sách (`78c276ab`) — ĐÃ SỬA (02/12)
+- Triệu chứng (`78c276ab`, màn chọn món combo Grab, lượt 8–21):
+  - Lượt 8: thăm dò cuộn của `form_options` (L-092) vuốt 1 lần (`input swipe 768 2472 768 1582`, `changed=False`) rồi dừng, nên thẻ hỏi chỉ có nhóm "Chọn Ly Mua"; nhóm bắt buộc bên dưới không được hỏi.
+  - Lượt 10–21: model bấm `[28]` mô tả "Add to Basket button" 5 lần (`[91, 963]`, `no visible change`), vuốt lên/xuống 4 lần đều "No visible change … BOTTOM/TOP edge", đóng sheet mở lại; người dùng phải nhắn "hãy cuộn … nằm ngoài vùng add to basket".
+- Nguyên nhân gốc (cây XML + ảnh thật):
+  - `RecyclerView [0,1364][1280,2691]` chạy xuống **dưới** thanh "You'll save … / Add to Basket - 42.000", thanh này không có node. `safe_swipe_in_norm` chọn điểm bắt đầu `b - h/6 = 892` (≈ y 2472 px) — nằm trên thanh, nên cử chỉ không cuộn danh sách. Chiều ngược lại cũng vậy.
+  - OCR thấy dòng "Add to Basket - 42.000" nhưng nó chồng lên node cũ "Chọn Topping ly 1" (vẫn có trong cây dù bị thanh che), nên `merge_ocr_into_list` coi là "đã có trong cây", **không đọc** (VietOCR chỉ đọc dòng không bị che) và bỏ. Danh sách không có nút; model mượn `[28]` — nút radio bị cắt nằm dưới thanh.
+- Cách sửa:
+  - `merge_ocr_into_list` (`artemis/utils/visualization.py`): dòng OCR bị che nằm trong dải đáy (`_OCR_PINNED_BAND_FRACTION = 0.78`) cũng được đọc; nếu chữ khác phần tử bị đè thì thêm thành `[N] ocr "..."` kèm cờ `ocr_overlaid=True` (không bị `icons` nuốt/drop). Không có bộ đọc thì giữ như cũ.
+  - `safe_swipe_in_norm` (`artemis/workflow/targets.py`): lấy cạnh trên của các dòng `ocr_overlaid` ở nửa dưới màn hình trừ khoảng đệm `max(40, int(line_h * 1.5))` để né thanh ghim dày, fallback `_SWIPE_BOTTOM_SAFE = 800` khi không có OCR.
+  - Thử lại giữa container & câu báo trung tính (`artemis/mcp/action_executor.py`): khi `scrollable=True` mà vuốt theo hướng `up`/`down` không đổi màn hình, tự thử lại 1 lần ở giữa container với `x` khác (`retry_mid=True`). Nếu vẫn không đổi màn hình thì không gán `_scroll_edge_hint` và báo trung tính kèm 2 điểm đã thử (đồng thời thu hẹp L-073 chỉ chạy trên màn mới mở).
+  - Thăm dò form (`artemis/agents/flash/runner.py`): bỏ dò chuỗi `"BOTTOM edge"`/`"TOP edge"`, chuyển sang so chữ ký phần tử (`_sig`); nếu `scrolled == 0` thì ghi chú `"groups below may be missing from this card"`.
+- Test: `tests/unit/utils/test_pinned_bar_over_stale_rows.py` (cây XML + vị trí OCR thật `grab_item_sheet_pinned_bar.json`), `test_scroll_up_noop_reverses_only_on_fresh_screen` (`test_disabled_tap_target.py`), `test_l1_l4_fixes.py`.
+- Bài học: cây accessibility có thể vẫn báo các hàng đã bị một lớp vẽ đè che. Khi thao tác ở mép dưới, đừng tin rằng vùng cuộn trong cây là vùng chạm được tới tận đáy.

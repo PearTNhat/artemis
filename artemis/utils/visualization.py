@@ -755,6 +755,9 @@ _OCR_MERGE_MAX_OWNER_AREA = 0.25
 #: screen height of it is the same text read twice (bounds of node and pixels differ).
 _OCR_MERGE_NEAR_FRACTION = 0.03
 _MAX_OCR_LABEL_CHARS = 60
+#: Lines whose top lies below this share of the screen height may be a pinned
+#: bar drawn over stale list rows: they are read even when a node covers them.
+_OCR_PINNED_BAND_FRACTION = 0.78
 
 
 def _same_wording(a: str, b: str) -> bool:
@@ -812,7 +815,7 @@ def merge_ocr_into_list(
         el["bounds"] for el in labeled
         if (el["bounds"][2] - el["bounds"][0]) * (el["bounds"][3] - el["bounds"][1]) <= screen_area * _OCR_MERGE_MAX_OWNER_AREA
     ]
-    rows: list[list[Any]] = []  # [text, box, covered_by_xml, unread]
+    rows: list[list[Any]] = []  # [text, box, covered_by_xml, unread, overlaid]
     for res in _merge_ocr_words(ocr_results):
         text = str(res.get("text") or "").strip()
         box = _ocr_box(res)
@@ -822,10 +825,19 @@ def merge_ocr_into_list(
         if right <= left or bottom <= top or bottom <= height * _STATUS_BAR_FRACTION:
             continue
         box = (left, top, right, bottom)
-        rows.append([text, box, any(overlaps(box, b, m) for b in small_owners), bool(res.get("unread"))])
+        rows.append([text, box, any(overlaps(box, b, m) for b in small_owners), bool(res.get("unread")), False])
+
+    # A pinned bottom bar is drawn over list rows the tree still reports
+    # (78c276ab: "Add to Basket - 42.000" sat on the stale node "Chọn Topping
+    # ly 1", so the line counted as covered, was never read, and the model
+    # borrowed a cut-off radio's index for the button). In the bottom band, a
+    # covered line is read too and stays covered only when its wording matches
+    # an element it overlaps; other wording is new text drawn on top.
+    bottom_band = height * _OCR_PINNED_BAND_FRACTION
+    recheck = [r for r in rows if r[2] and r[1][1] >= bottom_band]
 
     if refine is not None:
-        todo = [r for r in rows if not r[2] and (r[3] or not r[0])]
+        todo = [r for r in rows if (not r[2] or r in recheck) and (r[3] or not r[0])]
         if todo:
             try:
                 texts = refine([{"text": r[0], "box": r[1]} for r in todo])
@@ -835,7 +847,15 @@ def merge_ocr_into_list(
             except Exception as e:  # pylint: disable=broad-exception-caught
                 logger.debug(f"OCR read step failed, unread lines dropped: {e}")
 
-    for text, box, covered, unread in rows:
+    for r in recheck:
+        if not r[0] or (r[3] and refine is None):
+            continue
+        owners = [el for el in labeled if overlaps(r[1], el["bounds"], m)]
+        if owners and not any(_same_wording(r[0], str(el.get("text"))) for el in owners):
+            r[2] = False
+            r[4] = True
+
+    for text, box, covered, unread, overlaid in rows:
         left, top, right, bottom = box
         if sum(ch.isalnum() for ch in text) < 2 and not (covered and unread):
             continue  # rating stars, separators, a lone glyph, a line left unread
@@ -851,15 +871,16 @@ def merge_ocr_into_list(
         if ignore_boxes and any(bx[0] <= cx <= bx[2] and bx[1] <= cy <= bx[3] for bx in ignore_boxes):
             stats["duplicate"] += 1
             continue
-        owners = [el for el in icons if el["bounds"][0] <= cx <= el["bounds"][2] and el["bounds"][1] <= cy <= el["bounds"][3]]
-        if owners:
-            owner = min(owners, key=lambda e: (e["bounds"][2] - e["bounds"][0]) * (e["bounds"][3] - e["bounds"][1]))
-            icon_texts.setdefault(int(owner["index"]), []).append(text)
-            continue
-        # 4. Text no element covers (a pinned button without a node, canvas text).
-        if any(overlaps(box, el["bounds"], m) for el in icons):
-            stats["duplicate"] += 1  # partly on a control whose label it is not: skip, never guess
-            continue
+        if not overlaid:
+            owners = [el for el in icons if el["bounds"][0] <= cx <= el["bounds"][2] and el["bounds"][1] <= cy <= el["bounds"][3]]
+            if owners:
+                owner = min(owners, key=lambda e: (e["bounds"][2] - e["bounds"][0]) * (e["bounds"][3] - e["bounds"][1]))
+                icon_texts.setdefault(int(owner["index"]), []).append(text)
+                continue
+            # 4. Text no element covers (a pinned button without a node, canvas text).
+            if any(overlaps(box, el["bounds"], m) for el in icons):
+                stats["duplicate"] += 1  # partly on a control whose label it is not: skip, never guess
+                continue
         ccx, ccy = get_center_coordinates(left, top, right, bottom)
         quoted = '"' + text.replace('"', "'") + '"'
         new_lines.append(
@@ -869,6 +890,7 @@ def merge_ocr_into_list(
         elements.append({
             "index": idx, "center": [ccx, ccy], "text": text, "bounds": [left, top, right, bottom],
             "class": None, "resource_id": None, "is_ocr": True, "ocr_virtual": True,
+            **({"ocr_overlaid": True} if overlaid else {}),
         })
         labeled.append(elements[-1])  # a repeat of the same text further on is a duplicate
         stats["added"] += 1

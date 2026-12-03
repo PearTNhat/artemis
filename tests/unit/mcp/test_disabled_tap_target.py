@@ -180,33 +180,50 @@ def test_text_rows_with_checked_false_are_not_called_toggles():
 
 
 @pytest.mark.asyncio
-async def test_scroll_up_at_top_edge_is_reversed_once():
-    """Scroll convention (L-076): 'up' = see content further up. On a freshly opened page
-    that cannot move, so the executor scrolls down once instead (L-073)."""
+async def test_scroll_up_noop_reverses_only_on_fresh_screen():
+    """Tight L-073: swipe(direction='up') that did not move at either point reverses
+    once ONLY when the page was just opened (_fresh_screen_unscrolled=True); once
+    interacted/swiped, it stays neutral and is never reversed."""
     from artemis.agents.validator.tool_declarations import ToolExecutionResult
 
     executor, state, _ = _executor_on(LOCKED_SCREEN)
     calls = []
 
     async def fake_device_action(raw_name, name, args, tool_call_id, state, **kw):
-        calls.append(args.get("direction"))
-        if args.get("direction") == "up":
-            executor._scroll_edge_hint = ("top", "sig")
-            text = "No visible change after scrolling up: already at the TOP edge, nothing further up."
-        else:
-            executor._scroll_edge_hint = None
-            text = "Scrolled down: the page moved toward its BOTTOM. New: \"Bold text\"."
-        return ToolExecutionResult(tool_call_id=tool_call_id, tool_name=name, status="success", text_summary=text)
+        d = args.get("direction")
+        calls.append(d)
+        if d == "up":
+            executor._fresh_screen_unscrolled = False
+            return ToolExecutionResult(
+                tool_call_id=tool_call_id,
+                tool_name=name,
+                status="success",
+                text_summary="The screen did not move when swiped from [600,200] and [250,450].",
+                metadata={"screen_unchanged": True, "tried_swipe_starts": [[600, 200], [250, 450]]},
+            )
+        return ToolExecutionResult(
+            tool_call_id=tool_call_id,
+            tool_name=name,
+            status="success",
+            text_summary='Scrolled down: the page moved toward its BOTTOM. New: "Bold text".',
+            metadata={"screen_unchanged": False},
+        )
 
     executor._execute_device_action = fake_device_action
+    # 1) Freshly opened screen -> reverses once with truthful wording
+    executor._fresh_screen_unscrolled = True
     res = await executor.execute("swipe", {"direction": "up"}, "s1", state)
     assert calls == ["up", "down"]
-    assert res.text_summary.startswith("Already at the TOP edge")
+    assert res.text_summary.startswith(
+        "This page was just opened and did not move up from [600,200] or [250,450]"
+    )
     assert "Bold text" in res.text_summary
 
+    # 2) Already swiped / non-fresh screen -> NOT reversed
     calls.clear()
-    await executor.execute("swipe", {"direction": "down"}, "s2", state)
-    assert calls == ["down"]
+    res2 = await executor.execute("swipe", {"direction": "up"}, "s2", state)
+    assert calls == ["up"]
+    assert "did not move when swiped" in res2.text_summary
 
 
 def test_scroll_direction_maps_to_the_opposite_finger_movement():

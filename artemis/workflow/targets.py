@@ -733,6 +733,11 @@ def _in_box(px: int, py: int, box: Box, margin: int = 15) -> bool:
     return (box[0] - margin) <= px <= (box[2] + margin) and (box[1] - margin) <= py <= (box[3] + margin)
 
 
+#: Highest start/end row (0-1000) of a vertical swipe when the container
+#: leaves room above it: the bottom band may hold a pinned bar.
+_SWIPE_BOTTOM_SAFE = 800
+
+
 def safe_swipe_in_norm(
     norm: list[dict[str, Any]],
     *,
@@ -742,6 +747,8 @@ def safe_swipe_in_norm(
     screen_width: int = 1000,
     screen_height: int = 1000,
     min_container_area: int = 150_000,
+    retry_mid: bool = False,
+    avoid_x: int | None = None,
 ) -> list[int] | None:
     """Computes a safe swipe ``[sx, sy, ex, ey]`` (0-1000 scale) inside the
     foreground app's main scrollable container, avoiding other windows (keyboard,
@@ -836,13 +843,58 @@ def safe_swipe_in_norm(
     h = b - t
     if dir_str in ("up", "down"):
         x_cands = [int(l + w * f) for f in (0.60, 0.20, 0.82, 0.35, 0.72, 0.50)]
+        if retry_mid:
+            x_cands = [int(l + w * f) for f in (0.25, 0.78, 0.40, 0.65, 0.50)]
+            if avoid_x is not None:
+                x_cands.sort(key=lambda cx: abs(cx - avoid_x), reverse=True)
         y_hi = b - max(20, h // 6)
         y_lo = t + max(20, h // 6)
+        # A container reaching the screen bottom is often covered there by a
+        # pinned bar the tree does not list (78c276ab: the Grab item sheet's
+        # RecyclerView ran under "Add to Basket"; swipes started at 892 landed
+        # on the bar and never scrolled, so the form's required group stayed
+        # hidden). Use the top of any OCR-overlaid bar in the bottom half when
+        # available, else fall back to _SWIPE_BOTTOM_SAFE (800).
+        bottom_safe = _SWIPE_BOTTOM_SAFE
+        if indexed_elements:
+            sh = max(1, int(screen_height or 1000))
+            overlaid_boxes = [
+                (
+                    round(int(el["bounds"][1]) * 1000 / sh),
+                    round(int(el["bounds"][3]) * 1000 / sh),
+                )
+                for el in indexed_elements
+                if isinstance(el, dict)
+                and el.get("ocr_overlaid")
+                and isinstance(el.get("bounds"), (list, tuple))
+                and len(el["bounds"]) == 4
+                and int(el["bounds"][1]) >= sh * 0.5
+            ]
+            if overlaid_boxes:
+                top_y, bot_y = min(overlaid_boxes, key=lambda b: b[0])
+                pad = max(40, int((bot_y - top_y) * 1.5))
+                bottom_safe = min(bottom_safe, max(400, top_y - pad))
+        if y_hi > bottom_safe:
+            if bottom_safe - y_lo >= 150:
+                y_hi = bottom_safe
+            elif bottom_safe - t >= 155:
+                y_hi = bottom_safe
+                y_lo = max(t + 5, bottom_safe - 150)
+            elif _SWIPE_BOTTOM_SAFE - y_lo >= 150:
+                y_hi = _SWIPE_BOTTOM_SAFE
         if dir_str == "up":
-            y_starts = [y_hi, int(t + h * 0.65), int(t + h * 0.52)]
+            if retry_mid:
+                mid_y = max(y_lo + 150, min(y_hi, int(t + h * 0.55)))
+                y_starts = [mid_y, int(t + h * 0.65), y_hi]
+            else:
+                y_starts = [y_hi, int(t + h * 0.65), int(t + h * 0.52)]
             y_end = y_lo
         else:
-            y_starts = [y_lo, int(t + h * 0.35), int(t + h * 0.48)]
+            if retry_mid:
+                mid_y = min(y_hi - 150, max(y_lo, int(t + h * 0.45)))
+                y_starts = [mid_y, int(t + h * 0.35), y_lo]
+            else:
+                y_starts = [y_lo, int(t + h * 0.35), int(t + h * 0.48)]
             y_end = y_hi
         for obs_list in (all_obstacles, strict_obstacles):
             for sy in y_starts:
@@ -851,8 +903,9 @@ def safe_swipe_in_norm(
                 for sx in x_cands:
                     if not any(_in_box(sx, sy, ob) for ob in obs_list):
                         return [sx, sy, sx, y_end]
-        sx = int(l + w * 0.60)
-        return [sx, y_hi if dir_str == "up" else y_lo, sx, y_lo if dir_str == "up" else y_hi]
+        sx = x_cands[0] if retry_mid else int(l + w * 0.60)
+        sy_fb = y_starts[0] if retry_mid else (y_hi if dir_str == "up" else y_lo)
+        return [sx, sy_fb, sx, y_end]
 
     # left / right
     y_cands = [int(t + h * f) for f in (0.50, 0.35, 0.65)]

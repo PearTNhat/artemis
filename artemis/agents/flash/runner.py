@@ -3038,6 +3038,19 @@ class FlashRunner:
             )
             if bool(target_el.get("focused")) or not has_xml_input:
                 return None
+        # input_text aimed at something that is not an input field (a search "bar"
+        # drawn as text): the executor taps it once and types only if an input
+        # field takes focus (L-093), so the wording check would only cost a turn
+        # (db7586c2 turn 3: "search bar" vs "What shall we deliver?"). Input
+        # fields themselves stay checked ("Phone" typed into "Company", 561ca3db).
+        if action_name == "input_text" and not (
+            bool(target_el.get("editable"))
+            or "edittext" in str(target_el.get("class") or "").lower()
+            or "autocompletetextview" in str(target_el.get("class") or "").lower()
+            or target_el.get("is_ocr")
+            or target_el.get("hint")
+        ):
+            return None
         unseen = sorted(w for w in words if w not in screen_text)
         if not unseen:
             return None
@@ -3778,7 +3791,11 @@ class FlashRunner:
                 break
             self._raise_if_device_offline(exec_result=res)
             summary = str(getattr(res, "text_summary", "") or "")
-            if getattr(res, "status", "") != "success" or "no visible change" in summary:
+            if (
+                getattr(res, "status", "") != "success"
+                or "no visible change" in summary
+                or "did not move when swiped" in summary
+            ):
                 break
             curr_els = getattr(state, "indexed_elements", None)
             curr_sig = _sig(curr_els)
@@ -3786,11 +3803,7 @@ class FlashRunner:
                 break
             prev_sig = curr_sig
             scrolled += 1
-            # Read the revealed screen before stopping at the bottom edge: the last
-            # swipe is the one that shows the final group.
             added = _merge_batch(extract_form_groups(curr_els, width=dev_w, height=dev_h))
-            if "BOTTOM edge" in summary:
-                break
             if added == 0:
                 stale_swipes += 1
                 if stale_swipes >= 2:
@@ -3800,6 +3813,10 @@ class FlashRunner:
 
         if scrolled:
             await self._scroll_form_probe_back(state, scrolled, str(tc_id))
+        else:
+            self._form_probe_note = (
+                " Note: the form could not be scrolled; groups below may be missing from this card."
+            )
 
         if not accum:
             return
@@ -3828,6 +3845,18 @@ class FlashRunner:
         """
         executor = getattr(self, "executor", None)
         back = 0
+
+        def _back_sig() -> tuple[tuple[str, tuple[int, ...] | None], ...]:
+            els = getattr(state, "indexed_elements", None)
+            if not isinstance(els, list):
+                return ()
+            return tuple(
+                (str(e.get("text") or ""), tuple(e.get("bounds") or ()))
+                for e in els
+                if isinstance(e, dict)
+            )
+
+        prev_back_sig = _back_sig()
         for step_idx in range(1, scrolled + 1):
             try:
                 res = await executor.execute(
@@ -3842,9 +3871,15 @@ class FlashRunner:
             summary = str(getattr(res, "text_summary", "") or "")
             if getattr(res, "status", "") != "success":
                 break
-            back += 1
-            if "TOP edge" in summary or "no visible change" in summary:
+            curr_back_sig = _back_sig()
+            if (
+                curr_back_sig == prev_back_sig
+                or "did not move when swiped" in summary
+                or "no visible change" in summary
+            ):
                 break
+            prev_back_sig = curr_back_sig
+            back += 1
         self._form_probe_note = (
             f" Before asking, the system scrolled this form down {scrolled} time(s) to collect "
             f"every option group and scrolled back up {back} time(s); the screen may not sit "

@@ -463,6 +463,8 @@ class McpActionExecutor:
         self._last_image_hash: str | None = None
         # Observed scroll boundary after a blocked directional swipe: (edge, elements_sig) (L-060).
         self._scroll_edge_hint: tuple[str, str] | None = None
+        # True only on a freshly opened page before any swipe has run (tight L-073).
+        self._fresh_screen_unscrolled: bool = True
         # dHash distance at or below which two screenshots count as the same
         # screen (calibrated in memory.transcript.similarity_max_distance:
         # same screen <=4, different screens >=7), so a clock tick or a
@@ -805,6 +807,7 @@ class McpActionExecutor:
             return await self._execute_agent_tool(raw_name, name, args, tool_call_id, state)
 
         if raw_name in self.action_tool_names:
+            was_fresh = bool(getattr(self, "_fresh_screen_unscrolled", False))
             result = await self._execute_device_action(
                 raw_name,
                 name,
@@ -815,7 +818,7 @@ class McpActionExecutor:
                 skip_observe=skip_observe,
                 verify_live_target=verify_live_target,
             )
-            if self._is_top_edge_noop_swipe(raw_name, args, result, skip_observe):
+            if self._is_fresh_top_noop_swipe(raw_name, args, result, skip_observe, was_fresh):
                 result = await self._reverse_top_edge_swipe(
                     name, args, tool_call_id, state, result
                 )
@@ -828,25 +831,28 @@ class McpActionExecutor:
             text_summary=f"Error: Tool '{name}' not supported.",
         )
 
-    def _is_top_edge_noop_swipe(
-        self, raw_name: str, args: dict[str, Any], result: ToolExecutionResult, skip_observe: bool
+    def _is_fresh_top_noop_swipe(
+        self,
+        raw_name: str,
+        args: dict[str, Any],
+        result: ToolExecutionResult,
+        skip_observe: bool,
+        was_fresh: bool,
     ) -> bool:
-        """A scroll 'up' that did nothing because the page is already at its TOP
-        edge (a freshly opened page). From there the only way to move is toward
-        the bottom, so the executor does that instead of spending a turn
-        (L-073; the direction mix-up it was made for is L-076)."""
-        if raw_name != "swipe" or skip_observe:
+        """Tight L-073: only when a freshly opened page (no prior swipe on it)
+        received swipe(direction='up') without custom coordinates and did not
+        move even after the mid-container retry."""
+        if not was_fresh or raw_name != "swipe" or skip_observe:
             return False
         if str(args.get("direction") or args.get("gesture") or "").strip().lower() != "up":
             return False
         if args.get("start") or args.get("end"):
             return False
-        hint = getattr(self, "_scroll_edge_hint", None)
+        summary = result.text_summary or ""
         return bool(
             result.status == "success"
-            and isinstance(hint, tuple)
-            and hint[0] == "top"
-            and "TOP edge" in (result.text_summary or "")
+            and (result.metadata or {}).get("screen_unchanged") is True
+            and "did not move when swiped" in summary
         )
 
     async def _reverse_top_edge_swipe(
@@ -865,9 +871,16 @@ class McpActionExecutor:
         )
         if second.status != "success":
             return first
+        tried = (first.metadata or {}).get("tried_swipe_starts") or []
+        if len(tried) >= 2:
+            where = f"[{tried[0][0]},{tried[0][1]}] or [{tried[1][0]},{tried[1][1]}]"
+        elif len(tried) == 1:
+            where = f"[{tried[0][0]},{tried[0][1]}]"
+        else:
+            where = "the default area"
         note = (
-            "Already at the TOP edge, so scrolling up could not move;"
-            " scrolled down instead to show content further down. "
+            f"This page was just opened and did not move up from {where}, "
+            "so it is at its top: scrolled down instead. "
         )
         return second.model_copy(update={"text_summary": note + (second.text_summary or "")})
 
@@ -901,6 +914,8 @@ class McpActionExecutor:
         observe_detail: list[dict[str, Any]] = []
         device_offline = False
         ineffective_tap = False
+        screen_unchanged = False
+        tried_swipe_starts: list[list[int]] = []
         commitment_blocked = False
         recovered_screen_changed = False
         recovered_pre_observation: dict[str, Any] | None = None
@@ -992,8 +1007,42 @@ class McpActionExecutor:
                             args, target_coordinates, state, index_elements
                         )
                         if non_field_err is not None:
-                            raise _ArgError(non_field_err)
-                        other = self._input_would_go_elsewhere(target_coordinates)
+                            # L-093: a search "bar" drawn as text/button opens the real
+                            # field when tapped. Tap it once, then type into the field
+                            # that took focus, instead of refusing and costing a turn.
+                            opened = await self._open_input_from_entry(
+                                args, session, state, target_coordinates, index_elements
+                            )
+                            if opened is None:
+                                raise _ArgError(non_field_err)
+                            recovered_screen_changed = True
+                            op_obs = opened.get("obs")
+                            if op_obs is not None and getattr(op_obs, "ok", False):
+                                shot_path = getattr(op_obs, "screenshot_path", None) or shot_path
+                                xml_list = getattr(op_obs, "elements_text", None) or xml_list
+                                if opened.get("obs_bytes") is not None:
+                                    img_bytes = opened["obs_bytes"]
+                            if not opened.get("recovered"):
+                                raise _ArgError(
+                                    f"input_text: {opened['entry']} is not an input field. It was "
+                                    "tapped once to open one, but no input field took focus, so "
+                                    "nothing was typed. Look at the new screen and pick its input field."
+                                )
+                            target_coordinates = opened["point"]
+                            if target_coordinates is None:
+                                wire_args.pop("target", None)  # keyboard open: type into focus
+                            else:
+                                wire_args["target"] = target_coordinates
+                            target_semantics = {
+                                **opened["semantics"],
+                                "opened_by_tap": opened["entry"],
+                            }
+                            recovered_pre_observation = opened.get("pre_observation")
+                        other = (
+                            self._input_would_go_elsewhere(target_coordinates)
+                            if target_coordinates
+                            else None
+                        )
                         if other is not None:
                             recovery = await self._recover_keyboard_hidden_field(
                                 args, session, state, index_elements=index_elements
@@ -1027,8 +1076,12 @@ class McpActionExecutor:
                                     f" {other!r} and could overwrite it. Use the index of the field from the"
                                     f" current list, or hide the keyboard / scroll to show the field first."
                                 )
-                        clash = self._input_overwrites_typed_field(
-                            target_coordinates, str(args.get("text") or "")
+                        clash = (
+                            self._input_overwrites_typed_field(
+                                target_coordinates, str(args.get("text") or "")
+                            )
+                            if target_coordinates
+                            else None
                         )
                         if clash is not None and args.get("clear_exist") is False and self._append_is_in_goal(
                             clash[1], str(args.get("text") or "")
@@ -1122,6 +1175,15 @@ class McpActionExecutor:
                     if raw_name == "swipe"
                     else []
                 )
+                pre_action_labels = (
+                    {
+                        str(el.get("text") or "").strip()
+                        for el in (self._index_elements(state, index_elements) or [])
+                        if isinstance(el, dict) and str(el.get("text") or "").strip()
+                    }
+                    if raw_name in ("click", "input_text") and not getattr(self, "_fresh_screen_unscrolled", True)
+                    else None
+                )
                 pre_swipe_direction = (
                     str(args.get("direction") or "").strip().lower()
                     if raw_name == "swipe"
@@ -1150,6 +1212,13 @@ class McpActionExecutor:
                             f" to the center of '{target_semantics.get('snapped_to_text')}'."
                         )
                         res = res.model_copy(update={"message": res.message + res_note})
+                    if res.ok and target_semantics.get("opened_by_tap"):
+                        res = res.model_copy(
+                            update={
+                                "message": f"Tapped {target_semantics['opened_by_tap']} first: it opened "
+                                "an input field, which took the text. " + res.message
+                            }
+                        )
                     message = finalize(res) if finalize else res.message
                 action_s = time.monotonic() - action_started
                 if res.ok:
@@ -1249,6 +1318,71 @@ class McpActionExecutor:
                                     curr_sig = retry_sig
                                     curr_hash = retry_h
 
+                        tried_swipe_starts: list[list[int]] = []
+                        if (
+                            raw_name == "swipe"
+                            and res.ok
+                            and screen_unchanged
+                            and obs.hierarchy_ok
+                            and obs.scrollable is True
+                            and pre_swipe_direction in ("up", "down")
+                            and not args.get("start")
+                            and not args.get("end")
+                            and isinstance(wire_args.get("start"), (list, tuple))
+                            and len(wire_args["start"]) == 2
+                        ):
+                            first_start = [int(wire_args["start"][0]), int(wire_args["start"][1])]
+                            tried_swipe_starts.append(first_start)
+                            _, retry_wire, _, _ = self._translate_swipe(
+                                args,
+                                state,
+                                index_elements=index_elements,
+                                retry_mid=True,
+                                avoid_x=first_start[0],
+                            )
+                            retry_start = retry_wire.get("start")
+                            if (
+                                isinstance(retry_start, (list, tuple))
+                                and len(retry_start) == 2
+                                and [int(retry_start[0]), int(retry_start[1])] != first_start
+                            ):
+                                tried_swipe_starts.append([int(retry_start[0]), int(retry_start[1])])
+                                logger.info(
+                                    f"Swipe from {first_start} did not move scrollable screen; "
+                                    f"retrying from mid-container {tried_swipe_starts[-1]}"
+                                )
+                                retry_res = await session.call("swipe", retry_wire)
+                                if getattr(retry_res, "ok", False):
+                                    retry_settled = await self._wait_screen_settled(
+                                        session, raw_name, args, settle_ms
+                                    )
+                                    retry_obs = await session.observe(
+                                        settle_ms=0 if retry_settled else settle_ms
+                                    )
+                                    observe_detail.append(
+                                        {"why": "swipe_mid_retry", **_timings(retry_obs)}
+                                    )
+                                    if is_device_offline_result(retry_obs):
+                                        device_offline = True
+                                    elif retry_obs.ok:
+                                        retry_shot = retry_obs.screenshot_path
+                                        retry_bytes = None
+                                        if retry_shot:
+                                            try:
+                                                retry_bytes = Path(retry_shot).read_bytes()
+                                            except Exception:
+                                                pass
+                                        retry_unchanged, retry_sig, retry_h = _calc_unchanged(
+                                            retry_obs, retry_bytes
+                                        )
+                                        obs = retry_obs
+                                        shot_path = retry_shot
+                                        img_bytes = retry_bytes
+                                        xml_list = retry_obs.elements_text
+                                        screen_unchanged = retry_unchanged
+                                        curr_sig = retry_sig
+                                        curr_hash = retry_h
+
                         if screen_unchanged:
                             element_errors = []
                             if obs.hierarchy_ok and obs.elements:
@@ -1279,6 +1413,27 @@ class McpActionExecutor:
                         self._last_elements_signature = curr_sig
                         if curr_hash:
                             self._last_image_hash = curr_hash
+                        if raw_name == "swipe":
+                            self._fresh_screen_unscrolled = False
+                        elif not screen_unchanged and raw_name == "manage_app":
+                            self._fresh_screen_unscrolled = True
+                        elif not screen_unchanged and raw_name == "press_key":
+                            # BACK returns to a page Android restores at its old
+                            # scroll position: never proof of the top (L-073).
+                            self._fresh_screen_unscrolled = (
+                                self._normalized_press_key(args) != "BACK"
+                            )
+                        elif not screen_unchanged and raw_name in ("click", "input_text"):
+                            if pre_action_labels:
+                                post_labels = {
+                                    str(el.get("text") or "").strip()
+                                    for el in (obs.elements or [])
+                                    if isinstance(el, dict) and str(el.get("text") or "").strip()
+                                }
+                                if (len(pre_action_labels & post_labels) / len(pre_action_labels)) < 0.5:
+                                    self._fresh_screen_unscrolled = True
+                            else:
+                                self._fresh_screen_unscrolled = True
 
                         if obs.hierarchy_ok:
                             state.indexed_points = [el["center"] for el in obs.elements]
@@ -1293,6 +1448,7 @@ class McpActionExecutor:
                                     screen_unchanged=screen_unchanged,
                                     scrollable=obs.scrollable,
                                     curr_sig=curr_sig,
+                                    tried_starts=tried_swipe_starts,
                                 )
                             elif not screen_unchanged:
                                 # The hint is tied to its screen signature; a new
@@ -1452,6 +1608,8 @@ class McpActionExecutor:
                 "timed_out": getattr(res, "timed_out", False),
                 "no_effect": getattr(res, "no_effect", False),
                 "ineffective_tap": ineffective_tap,
+                "screen_unchanged": screen_unchanged,
+                **({"tried_swipe_starts": tried_swipe_starts} if tried_swipe_starts else {}),
                 "device_offline": device_offline or is_device_offline_result(res),
                 # Wall time of the device action itself and of the post-action
                 # observation (settle + screenshot + UI hierarchy), in seconds.
@@ -1698,9 +1856,10 @@ class McpActionExecutor:
         screen_unchanged: bool,
         scrollable: bool | None,
         curr_sig: str,
+        tried_starts: list[list[int]] | None = None,
     ) -> str:
         """Formats clear finger-vs-page swipe movement, New/Hidden elements, and
-        edge hints when a directional swipe had no visible effect (L-060)."""
+        neutral feedback when a directional swipe had no visible effect."""
         if screen_unchanged:
             if not direction:
                 return f"{base_message} (no visible change)"
@@ -1713,22 +1872,21 @@ class McpActionExecutor:
                     f"No visible change after scrolling {direction}: this screen does not scroll"
                     " that way (no scroll container reported, and the swipe changed nothing)."
                 )
-            if direction == "up":
-                self._scroll_edge_hint = ("top", curr_sig)
-                return (
-                    "No visible change after scrolling up: already at the TOP edge, nothing further up."
-                    " To see content further down use direction='down'."
-                )
-            if direction == "down":
-                self._scroll_edge_hint = ("bottom", curr_sig)
-                return (
-                    "No visible change after scrolling down: already at the BOTTOM edge, nothing further"
-                    " down. To go back up use direction='up'."
-                )
             self._scroll_edge_hint = None
-            opposite = "right" if direction == "left" else ("left" if direction == "right" else "")
-            hint = f" try direction='{opposite}'." if opposite else ""
-            return f"No visible change after scrolling {direction}: already at that edge.{hint}"
+            if tried_starts and len(tried_starts) >= 2:
+                p1, p2 = tried_starts[0], tried_starts[1]
+                return (
+                    f"The screen did not move when swiped from [{p1[0]},{p1[1]}] and"
+                    f" [{p2[0]},{p2[1]}]. Either the end of the page is reached, or something"
+                    " drawn over the list caught the gesture. Check the screenshot: if more"
+                    " content shows, swipe with start/end inside a clear part of the list."
+                )
+            return (
+                f"The screen did not move when swiped ({direction}). Either the end of the page"
+                " is reached, or something drawn over the list caught the gesture. Check the"
+                " screenshot: if more content shows, swipe with start/end inside a clear part of"
+                " the list."
+            )
 
         self._scroll_edge_hint = None
         dir_lead = {
@@ -1940,6 +2098,147 @@ class McpActionExecutor:
         if not unique_rid and not hint_or_label:
             return None
         return unique_rid, hint_or_label
+
+    async def _open_input_from_entry(
+        self,
+        args: dict[str, Any],
+        session: Any,
+        state: Any,
+        target_point: list[int] | tuple[int, int],
+        index_elements: list[dict[str, Any]] | None,
+    ) -> dict[str, Any] | None:
+        """Taps a non-input entry point once and finds the input field it opens (L-093).
+
+        Apps draw the search "bar" of a home or category page as text or a button
+        that opens the real field (9420ce72 / db7586c2: "What shall we deliver?"
+        is a TextView). Typing at it used to be refused, then the model tapped it
+        on the next turn. Structural only: never for a toggle / checkbox / radio,
+        never while the screen lists an input field, and the tap goes through the
+        commitment block like any tap. Returns None
+        when not applicable (the caller refuses as before), else a payload with
+        ``recovered`` True and the focused field's point, or False when no field
+        took focus (the screen still changed).
+        """
+        if session is None or not hasattr(session, "call") or not hasattr(session, "observe"):
+            return None
+        raw_target = args.get("target") or args.get("coordinates")
+        norm_target = normalize_coordinate_target(raw_target)
+        if isinstance(norm_target, bool) or not isinstance(norm_target, (int, float)):
+            return None
+        elements = self._index_elements(state, index_elements)
+        idx = int(norm_target)
+        if not 1 <= idx <= len(elements):
+            return None
+        el = elements[idx - 1]
+        cls = str(el.get("class") or "")
+        if any(k in cls for k in ("Switch", "CheckBox", "RadioButton", "ToggleButton", "SeekBar")):
+            return None
+        if str(el.get("checkable") or "").strip().lower() == "true" or el.get("is_keyboard"):
+            return None
+        # Only on a screen without any input field: when fields are listed, the
+        # model must pick one, and tapping a button in its place could open
+        # something else (L-050, 325ba852: an avatar button on a contact form).
+        for other in elements:
+            o_cls = str(other.get("class") or "")
+            if (
+                "EditText" in o_cls
+                or "AutoCompleteTextView" in o_cls
+                or str(other.get("editable") or "").strip().lower() == "true"
+                or other.get("editable") is True
+            ):
+                return None
+        if self._normalized_fields():
+            return None
+        label = str(el.get("text") or "").strip()
+        entry = f"[{idx}] {label!r}" if label else f"[{idx}]"
+
+        if self._commitment_block_armed():
+            await self._guard_commitment_block(session, [list(target_point)], state, index_elements)
+        logger.info(f"L-093: {entry} is not an input field; tapping it once to open one")
+        tap_res = await session.call("click", {"target": list(target_point)})
+        if not getattr(tap_res, "ok", False):
+            return None
+        obs = await session.observe(settle_ms=800)
+        if is_device_offline_result(obs):
+            raise DeviceOfflineError(obs.message)
+
+        obs_bytes: bytes | None = None
+        if getattr(obs, "ok", False):
+            shot_path = getattr(obs, "screenshot_path", None)
+            if shot_path:
+                try:
+                    obs_bytes = Path(shot_path).read_bytes()
+                except Exception as read_err:  # pylint: disable=broad-exception-caught
+                    logger.debug(f"L-093 post-tap screenshot read skipped: {read_err}")
+            if getattr(obs, "hierarchy_ok", False):
+                if state is not None:
+                    state.indexed_points = [e["center"] for e in obs.elements]
+                    state.indexed_elements = obs.elements
+                    state.screen_scrollable = obs.scrollable
+                self.record_observation(obs.elements, obs_bytes)
+        failed = {"recovered": False, "obs": obs, "obs_bytes": obs_bytes, "entry": entry}
+
+        raw_after = getattr(self.ctx, "last_raw_observation", None)
+        if not isinstance(raw_after, dict) or not raw_after.get("elements"):
+            return failed
+        from artemis.workflow.fingerprint import normalize
+        from artemis.workflow.targets import (
+            center,
+            covered_by_other_window,
+            is_editable,
+            is_occluded,
+            visible_app_nodes,
+        )
+
+        try:
+            norm_after = normalize(
+                raw_after["elements"], width=raw_after.get("width"), height=raw_after.get("height")
+            )
+        except Exception:  # pylint: disable=broad-exception-caught
+            return failed
+        visible = visible_app_nodes(norm_after)
+        fields = [
+            n for n in visible
+            if is_editable(n) and not is_occluded(n, visible) and not covered_by_other_window(n, norm_after)
+        ]
+        focused = [n for n in fields if n.get("focused")]
+        node = focused[0] if len(focused) == 1 else (fields[0] if len(fields) == 1 else None)
+        if node is None:
+            # Some apps draw the field without an accessibility node (db7586c2: the
+            # Grab search page lists no EditText) but the soft keyboard opened: the
+            # cursor is in that field, so type without a target.
+            obs_elements = getattr(obs, "elements", None) or []
+            if any(isinstance(e, dict) and e.get("is_keyboard") for e in obs_elements):
+                return {
+                    "recovered": True,
+                    "point": None,
+                    "semantics": {},
+                    "obs": obs,
+                    "obs_bytes": obs_bytes,
+                    "entry": entry,
+                }
+            return failed
+        b = [int(v) for v in node["bounds"]]
+        cx, cy = center((b[0], b[1], b[2], b[3]))
+        return {
+            "recovered": True,
+            "point": [cx, cy],
+            "semantics": {
+                "target_text": str(node.get("text") or node.get("hint") or ""),
+                "target_bounds": b,
+                "target_resource_id": node.get("resource-id"),
+                "target_class": node.get("class"),
+            },
+            "pre_observation": {
+                "elements": list(raw_after.get("elements") or []),
+                "width": raw_after.get("width"),
+                "height": raw_after.get("height"),
+                "seq": raw_after.get("seq"),
+            },
+            "obs": obs,
+            "obs_bytes": obs_bytes,
+            "entry": entry,
+        }
 
     async def _recover_keyboard_hidden_field(
         self,
@@ -2939,6 +3238,8 @@ class McpActionExecutor:
         state: Any,
         *,
         index_elements: list[dict[str, Any]] | None = None,
+        retry_mid: bool = False,
+        avoid_x: int | None = None,
     ) -> tuple[str, dict[str, Any], Any, dict[str, Any]]:
         width, height = self._screen_size()
         default_duration = args.get("duration", 400)
@@ -2963,6 +3264,8 @@ class McpActionExecutor:
                 width=width,
                 height=height,
                 duration=final_duration,
+                retry_mid=retry_mid,
+                avoid_x=avoid_x,
             )
             y1, y2 = _keep_vertical_swipe_above_keyboard(y1, y2, ui_tree, width, height)
 
