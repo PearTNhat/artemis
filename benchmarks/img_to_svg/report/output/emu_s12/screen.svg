@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<rect width="720" height="1280" fill="#f4f4f4"/>
+<line x1="65" y1="609" x2="617" y2="609" stroke="#f3f2f8" stroke-width="1"/>
+<line x1="95" y1="847" x2="643" y2="847" stroke="#f1f0f6" stroke-width="2"/>
+<line x1="145" y1="968" x2="689" y2="968" stroke="#e2e2ea" stroke-width="3"/>
+<line x1="147" y1="976" x2="690" y2="976" stroke="#f1f0f8" stroke-width="4"/>
+<line x1="145" y1="1114" x2="310" y2="1114" stroke="#1b1c21" stroke-width="2"/>
+<line x1="253" y1="1256" x2="469" y2="1256" stroke="#5a5a5c" stroke-width="2"/>
+<rect data-kind="block" x="49" y="658" width="640" height="189" rx="55" fill="#ecebf1"/>
+<rect data-kind="block" x="49" y="579" width="584" height="31" rx="15" fill="#1a1b20"/>
+<rect data-kind="block" data-i="6" x="76" y="723" width="58" height="58" rx="29" fill="#fbfbfb"/>
+<rect data-kind="block" x="623" y="578" width="66" height="32" rx="16" fill="#e2e2ec"/>
+<g data-kind="icon" data-i="10"><path d="M667 904l0 29 14 0 4-3 0-9 -2-2 0-2 2-2 0-5 -3-4 -2 0 -1-2zM670 921l1-1 8 0 3 2 0 6 -4 3 -6 0 -2-2zM670 909l1-1 7 0 4 3 0 3 -3 3 -8 0 -1-1zM639 904l-4 5 0 2 -2 1 0 15 2 1 3 5 9 0 2-1 3-9 -1-13 -5-6zM640 908l5 0 3 4 0 14 -3 5 -4 0 -3-3 -1-3 0-12z" fill="#48474f" fill-rule="evenodd"/><path d="M633 915l0 9 1 0 0-9zM641 904l0 1 4 0 0-1z" fill="#7c7b82" fill-rule="evenodd"/><path d="M668 904l0 1 9 0 0-1z" fill="#a3a2aa" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M628 581l-2 0 0 25 3-2 3-6 0-9z" fill="#1e1e25" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="17"><path d="M54 1201l0 2 -2 1 0 28 39 0 0-25 -1-1 -17 0 -4-5zM56 1210l1-1 31 0 1 1 0 19 -1 1 -31 0 -1-1z" fill="#47464f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="13"><path d="M71 1068l0 6 -1 1 -3-1 -2 3 8 7 7-8 -2-2 -3 1 -1-1 0-6zM60 1053l0 2 -2 1 0 40 27 0 0-41 -1-2zM62 1092l1-1 19 0 1 2 -1 1 -19 0zM63 1063l19 0 1 1 0 23 -1 1 -19 0 -1-1 0-23zM62 1058l1-1 19 0 1 2 -1 1 -19 0z" fill="#47464f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="0"><path d="M56 88l-16 17 15 14 3 0 1-2 -9-10 1-1 20 0 0-3 -20 0 -1-2 9-9 -2-4z" fill="#201f23" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M589 11l-1 2 -6 1 -6 4 0 1 3 2 11 14 3 0 12-14 0-4 -4-3 -6-1 -1-2z" fill="#606063" fill-rule="evenodd"/><path d="M590 11l0 1 3 0 0-1z" fill="#afaeb3" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M91 747l4 3 0 3 -4 3 1 0 3 4 3-1 2 1 2 3 5 0 2-3 2-1 4 1 1-2 0-3 -2-2 0-3 2-2 0-3 -2-2 -2 1 -3-1 -2-3 0-2 -5 0 0 2 -3 4 -4-1 -2 3zM97 755l2-1 1 2 -2 1zM99 746l1 1 -1 5 -2 1 -1-1 0-3 1-2z" fill="#626770" fill-rule="evenodd"/><path d="M102 749l-1 4 1 1 5 0 1-2 -1-3 -2-1zM101 744l0 1 6 0 4 3 0 3 1 0 0-4 -1 0 -2-3 -3-1z" fill="#5e86cc" fill-rule="evenodd"/><path d="M113 752l-2 0 0 2 -4 4 -5 0 -2-2 1 3 -2 1 1 0 1 2 0-3 2-1 1 2 3-2 1 1 0 3 0-1 2-1 -1 0 -1-2 4-3 -1-2z" fill="#b8b9bb" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M633 12l-23 24 23 0zM631 20l1 1 0 13 -1 1 -4 0 -1-1 0-10z" fill="#605f63" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M653 11l-1 3 -4 1 0 21 15 0 0-22 -2 0 -1-3z" fill="#606063" fill-rule="evenodd"/><path d="M648 16l0 19 1 0 0-19z" fill="#838288" fill-rule="evenodd"/></g>
+<text data-kind="text" data-i="2"><tspan x="46" y="532" font-size="89" fill="#191a1f" textLength="186" lengthAdjust="spacingAndGlyphs">7.3</tspan></text>
+<text data-kind="text" data-i="1"><tspan x="46" y="347" font-size="60" fill="#19191e" textLength="254" lengthAdjust="spacingAndGlyphs">Storage</tspan></text>
+<text data-kind="text" data-i="7"><tspan x="175" y="776" font-size="28" fill="#56565d" textLength="473" lengthAdjust="spacingAndGlyphs">Go to Files app to manage and free up</tspan></text>
+<text data-kind="text" data-i="15"><tspan x="145" y="1214" font-size="27" fill="#19191f" textLength="341" lengthAdjust="spacingAndGlyphs">Documents &amp; other</tspan></text>
+<text data-kind="text" data-i="5"><tspan x="176" y="736" font-size="35" fill="#232228" textLength="252" lengthAdjust="spacingAndGlyphs">Free up space</tspan></text>
+<text data-kind="text" data-i="14"><tspan x="142" y="1079" font-size="36" fill="#212026" textLength="140" lengthAdjust="spacingAndGlyphs">System</tspan></text>
+<text data-kind="text" data-i="12"><tspan x="568" y="1073" font-size="31" fill="#46464e" textLength="124" lengthAdjust="spacingAndGlyphs">2.3 GB</tspan></text>
+<text data-kind="text" data-i="9"><tspan x="140" y="932" font-size="34" fill="#222228" textLength="109" lengthAdjust="spacingAndGlyphs">Trash</tspan></text>
+<text data-kind="text" data-i="16"><tspan x="585" y="1215" font-size="31" fill="#45454d" textLength="107" lengthAdjust="spacingAndGlyphs">33 KB</tspan></text>
+<text data-kind="text" data-i="4"><tspan x="542" y="541" font-size="22" fill="#212126" textLength="150" lengthAdjust="spacingAndGlyphs">8.0 GB total</tspan></text>
+<text data-kind="text" data-i="3"><tspan x="231" y="541" font-size="23" fill="#222127" textLength="107" lengthAdjust="spacingAndGlyphs">GB used</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="173" y="809" font-size="24" fill="#4d4c54" textLength="83" lengthAdjust="spacingAndGlyphs">space</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="17" y="34" font-size="25" fill="#66656b" textLength="52" lengthAdjust="spacingAndGlyphs">2:30</tspan></text>
+<text data-kind="text" data-i="11"><tspan x="54" y="945" font-size="31" fill="#44444c" textLength="37" lengthAdjust="spacingAndGlyphs">0</tspan></text>
+</svg>

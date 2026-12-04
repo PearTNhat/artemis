@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<rect width="1280" height="2772" fill="#fff"/>
+<line x1="393" y1="2742" x2="887" y2="2742" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="block" x="0" y="1721" width="1280" height="1051" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="block" data-i="1" data-label="Q Bạn có muốn ăn gì không?" x="210" y="194" width="1020" height="128" rx="37" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="15" data-state="unselected" data-label="A Cơm Tấm Phúc Lộc Thọ" x="53" y="1396" width="651" height="103" rx="51" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="3" data-state="selected" data-label="Đi Ăn Nhà Hàng" x="654" y="361" width="550" height="117" rx="58" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="70" data-state="unselected" data-label="Tiếng Việt" x="459" y="2457" width="489" height="128" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="2" data-state="unselected" data-label="Giao hàng" x="82" y="363" width="544" height="112" rx="55" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="5" data-label="D Trà Sữa Maycha" x="53" y="729" width="486" height="103" rx="51" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="13" data-state="unselected" data-label="1 Phúc Long" x="370" y="1239" width="368" height="103" rx="51" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="6" data-label="D Trà Sữa" x="565" y="729" width="306" height="103" rx="51" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="7" data-label="D Phở 24" x="898" y="729" width="295" height="103" rx="51" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="8" data-state="selected" data-label="0 Pho 24" x="53" y="885" width="295" height="103" rx="51" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="9" data-state="unselected" data-label="0 phở bò" x="375" y="885" width="292" height="103" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="12" data-state="unselected" data-label="1 Mi Cay" x="53" y="1239" width="290" height="103" rx="51" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="16" data-state="selected" data-label="Cơm 1" x="731" y="1396" width="241" height="103" rx="50" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="14" data-state="selected" data-label="Kfc" x="764" y="1239" width="212" height="103" rx="50" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="72" x="1093" y="2459" width="173" height="126" rx="63" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="67" data-state="selected" data-label="2123" x="18" y="2460" width="169" height="125" rx="60" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="65" x="1093" y="2313" width="171" height="115" rx="30" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="56" x="18" y="2313" width="169" height="114" rx="25" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="69" x="332" y="2457" width="109" height="128" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="71" x="967" y="2459" width="107" height="126" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="17" x="999" y="1396" width="130" height="103" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="10" x="693" y="885" width="130" height="103" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="68" x="210" y="2459" width="105" height="126" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="64" data-label="m" x="965" y="2313" width="111" height="117" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="61" data-label="b" x="711" y="2313" width="110" height="117" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="53" x="965" y="2169" width="111" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="42" x="1029" y="2025" width="111" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="58" data-label="X" x="332" y="2313" width="109" height="117" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="57" data-label="Z" x="206" y="2313" width="109" height="117" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="62" x="839" y="2313" width="109" height="117" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="37" data-label="r" x="395" y="2025" width="110" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="38" data-label="t" x="521" y="2025" width="110" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="40" data-label="u" x="775" y="2025" width="110" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="51" data-state="unselected" data-label="h" x="711" y="2169" width="110" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="60" x="585" y="2313" width="108" height="117" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="59" data-label="c" x="459" y="2313" width="108" height="117" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="41" x="903" y="2025" width="109" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="55" x="1093" y="2169" width="109" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="52" x="839" y="2169" width="109" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="46" data-state="unselected" data-label="s" x="206" y="2169" width="109" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="36" data-label="e" x="270" y="2025" width="109" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="43" x="1157" y="2025" width="109" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="47" x="332" y="2169" width="109" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="49" data-state="unselected" data-label="f" x="459" y="2169" width="108" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="39" data-label="y" x="649" y="2025" width="108" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="45" data-state="unselected" data-label="a" x="80" y="2169" width="108" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="35" data-label="W" x="144" y="2025" width="108" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="34" data-label="q" x="18" y="2025" width="108" height="115" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="50" data-state="selected" data-label="g" x="585" y="2169" width="108" height="115" rx="18" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="32" data-state="unselected" data-label="9" x="1029" y="1890" width="111" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="30" data-state="unselected" data-label="7" x="775" y="1890" width="110" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="28" data-state="selected" data-label="5" x="521" y="1890" width="110" height="110" rx="18" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="27" data-state="unselected" data-label="4" x="395" y="1890" width="110" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="26" data-state="unselected" data-label="3" x="270" y="1890" width="109" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="31" data-state="unselected" data-label="8" x="903" y="1890" width="109" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="33" data-state="unselected" data-label="O" x="1157" y="1890" width="109" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="24" data-state="unselected" data-label="1" x="18" y="1890" width="108" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="25" data-state="selected" data-label="2" x="144" y="1890" width="108" height="110" rx="18" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="29" data-state="unselected" data-label="6" x="649" y="1890" width="108" height="110" rx="18" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="23" x="1152" y="1737" width="108" height="108" rx="54" fill="none" stroke="#000" stroke-width="2.5"/>
+<path data-kind="icon" d="M1169 2355l-1 5 9 10 -9 13 5 1 10-9 13 9 2-4 -9-12 9-11 -6-2 -11 8 -4-7zM1133 2368l25 35 54 0 4-4 0-59 -4-5 -54 0zM1141 2369l20-26 48 0 1 52 -49 1z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" d="M383 2486l-22 12 -9 25 6 14 10 10 9 4 17 0 19-14 4-9 0-17 -14-19zM406 2532l0 4 -10 7 2-10zM381 2532l10 1 -5 11zM364 2533l8-1 4 10 -7-2zM401 2513l10 1 -1 12 -10-1zM377 2515l15-2 2 11 -15 2zM361 2513l10 1 -1 12 -10-1zM395 2497l7 2 5 7 -8 1zM375 2496l-2 10 -8 1 0-4zM385 2495l5 12 -10-1z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" d="M1018 2533l-3 4 5 4 3-5z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-i="54"><path d="M1004 2188l0 56 7 0 0-12 4-4 12 16 7 0 -13-21 13-16 -6 0 -16 16 -1-35z" fill="none" stroke="#000" stroke-width="2"/><path d="M1006 2188l5 2 0 34 0-34z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M18 2321l-3 6 0 86 11 14 150 1 11-11 0-94 -7-9 -8-4 -140 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M102 2336l-35 34 1 6 14 2 0 20 4 5 34-1 2-24 15-4 0-4zM101 2343l30 27 -1 3 -12 0 0 23 -3 3 -26 0 -2-26 -14-1z" fill="#000" fill-rule="evenodd"/><path d="M75 2370l13 2 1 25 27 0 0-25 13-1 -4-5 2 5 -11 1 -1 25 -26 0 -1-25 -11-1 3-6z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1090 2513l0 13 7 22 15 20 26 14 76 1 10-3 24-16 15-27 1-30 -9-22 -19-19 -28-11 -60 0 -23 8 -14 10 -14 19z" fill="none" stroke="#000" stroke-width="2"/><path d="M1154 2489l-7 7 -4 12 7 20 13 7 21-5 27 24 1-4 -24-24 5-11 0-11 -5-10 -16-9zM1167 2490l13 4 8 12 -3 15 -13 9 -11-1 -12-13 2-16z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" d="M897 2207l-5 0 0 46 -8 3 0 5 9 0 5-8zM894 2188l-4 6 7 4 1-7z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="22" d="M916 1759l-4 11 -11-1 -8 10 7 9 -7 12 8 10 11-1 3 9 15 0 3-9 11 1 6-8 -5-11 5-14 -6-8 -11 1 -5-11zM920 1779l6 0 7 7 0 7 -7 7 -7 0 -7-8 2-9z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="0" d="M109 230l-25 28 24 23 6 0 -15-21 48 0 2-6 -50-1 15-18 -1-5z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon"><path d="M1097 2172l-7 12 0 83 5 9 12 7 85-2 8-11 -2-94 -14-10 -75 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M1144 2190l0 55 4 0 0-55z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M909 2027l-9 13 0 82 5 10 10 7 82 0 6-3 7-9 0-91 -7-9 -10-5 -74 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M955 2064l0 37 4 0 0-37zM954 2047l-1 4 6 2 1-5z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="74" d="M1137 2667l-18 12 -6 11 0 10 13 18 23 3 16-13 2-21 -10-14zM1149 2713l3-7 6 1 -6 7zM1137 2706l8 1 -3 8zM1124 2707l6-1 3 7 -3 1zM1154 2689l8 1 -1 11 -8-1zM1134 2690l13-1 1 11 -13 1zM1121 2689l8 1 -1 11 -8-1zM1150 2677l8 6 -6 1zM1132 2676l-1 7 -6 1 -1-3zM1140 2675l5 9 -9-1z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon"><path d="M1201 1734l-24 9 -16 14 -8 15 -4 21 9 25 13 15 20 10 25 1 19-8 13-12 10-19 1-25 -3-11 -16-21 -12-8z" fill="none" stroke="#000" stroke-width="2"/><path d="M1184 1789l4 12 15 9 2 9 3-9 11-5 8-12 -3-5 -8 13 -15 3 -9-6 -5-10zM1203 1759l-6 5 0 27 5 5 7 0 5-5 0-27z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="48" d="M404 2194l-6 0 -1 16 -14-4 -11 7 -3 20 7 11 10 3 11-5 7 3zM383 2212l9 1 6 9 -1 12 -8 7 -10-2 -4-6 0-13z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="63" d="M902 2353l-10-2 -9 4 -6-3 0 38 6 0 0-26 6-7 11 3 1 30 6 0 0-30z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="66" d="M251 2498l6 5 11-5zM264 2487l2 5 2-4zM255 2487l-4 1 2 4zM256 2475l-10 7 -5 15 10 12 14 1 10-8 1-14 -13-13zM258 2479l9 2 7 11 -3 10 -10 6 -9-2 -7-11 3-10z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-state="status-bar"><path d="M252 61l-19 22 17 17 7 0 15-16 0-5zM245 89l7 0 1 6zM239 83l6-1 1 6zM261 75l7 5 -6 1zM254 68l7 5 -6 1z" fill="none" stroke="#000" stroke-width="2"/><path d="M255 77l-2 5 -4 0 3 4 2-5 4 0zM252 66l-15 16 18 15 15-16zM239 83l6-1 1 6zM261 75l7 5 -6 1zM254 68l7 5 -6 1zM251 67l3 7 7 1 0 6 7 2 -5 6 -3-6 0 4 -5 1 6 2 -5 6 -3-7 -5 0 5 1 -2 6 -6-6 1-8 -7-2 5-6 3 6 0-4 5-1 -7-1z" fill="#000" fill-rule="evenodd"/><path d="" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" d="M1081 2061l-12 8 -4 7 0 13 10 12 15 1 10-9 1-19 -7-9zM1080 2068l11 2 5 9 -1 10 -8 8 -9-1 -6-8 1-14z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="44" d="M1213 2061l-13 6 -2-4 -6 0 0 53 7 0 1-17 17 3 10-11 0-17zM1207 2068l9 1 6 9 -1 12 -7 7 -9-1 -6-7 0-13z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon"><path d="M620 2353l14 36 8 0 12-38 -4 0 -11 30 -12-30z" fill="none" stroke="#000" stroke-width="2"/><path d="M620 2353l7-2 -5 0z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="73" d="M123 2688l15 15 17-13 -2-6 -14 13 -12-13z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon"><path d="M740 929l13 13 7 0 11-11 -2-4 -13 13 -12-13z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1046 1437l13 15 7 0 11-11 -2-4 -13 13 -12-13z" fill="none" stroke="#000" stroke-width="2"/><path d="M1049 1437l-1 3 12 12z" fill="#000" fill-rule="evenodd"/></g>
+<text data-kind="text" data-i="4"><tspan x="48" y="638" font-size="58" font-weight="bold" fill="#000" textLength="585" lengthAdjust="spacingAndGlyphs">Đã tìm kiếm gần đây</tspan></text>
+<text data-kind="text"><tspan x="336" y="275" font-size="44" fill="#000" textLength="552" lengthAdjust="spacingAndGlyphs">Bạn có muốn ăn gì không?</tspan></text>
+<text data-kind="text"><tspan x="158" y="1461" font-size="40" fill="#000" textLength="504" lengthAdjust="spacingAndGlyphs">Cơm Tấm Phúc Lộc Thọ</tspan></text>
+<text data-kind="text" data-i="11"><tspan x="55" y="1146" font-size="48" font-weight="bold" fill="#000" textLength="401" lengthAdjust="spacingAndGlyphs">Gọi ý tìm kiếm</tspan></text>
+<text data-kind="text" data-i="18"><tspan x="49" y="1653" font-size="48" font-weight="bold" fill="#000" textLength="368" lengthAdjust="spacingAndGlyphs">Được đề xuất</tspan></text>
+<text data-kind="text"><tspan x="93" y="797" font-size="42" fill="#000" textLength="407" lengthAdjust="spacingAndGlyphs">D Trà Sữa Maycha</tspan></text>
+<text data-kind="text"><tspan x="754" y="436" font-size="46" fill="#000" textLength="345" lengthAdjust="spacingAndGlyphs">Đi Ăn Nhà Hàng</tspan></text>
+<text data-kind="text"><tspan x="476" y="1308" font-size="46" fill="#000" textLength="219" lengthAdjust="spacingAndGlyphs">Phúc Long</tspan></text>
+<text data-kind="text"><tspan x="240" y="437" font-size="45" font-weight="bold" fill="#000" textLength="226" lengthAdjust="spacingAndGlyphs">Giao hàng</tspan></text>
+<text data-kind="text"><tspan x="605" y="2539" font-size="48" fill="#000" textLength="195" lengthAdjust="spacingAndGlyphs">Tiếng Việt</tspan></text>
+<text data-kind="text"><tspan x="602" y="796" font-size="40" fill="#000" textLength="232" lengthAdjust="spacingAndGlyphs">D Trà Sữa</tspan></text>
+<text data-kind="text"><tspan x="160" y="1310" font-size="53" fill="#000" textLength="141" lengthAdjust="spacingAndGlyphs">Mi Cay</tspan></text>
+<text data-kind="text"><tspan x="480" y="954" font-size="44" fill="#000" textLength="144" lengthAdjust="spacingAndGlyphs">phở bò</tspan></text>
+<text data-kind="text"><tspan x="160" y="951" font-size="42" fill="#000" textLength="145" lengthAdjust="spacingAndGlyphs">Pho 24</tspan></text>
+<text data-kind="text"><tspan x="798" y="1306" font-size="42" fill="#000" textLength="145" lengthAdjust="spacingAndGlyphs">Kfc</tspan></text>
+<text data-kind="text"><tspan x="1004" y="795" font-size="41" fill="#000" textLength="145" lengthAdjust="spacingAndGlyphs">Phở 24</tspan></text>
+<text data-kind="text"><tspan x="805" y="1464" font-size="44" fill="#000" textLength="134" lengthAdjust="spacingAndGlyphs">Cơm</tspan></text>
+<text data-kind="text" data-i="19"><tspan x="35" y="1814" font-size="63" font-weight="bold" fill="#000" textLength="82" lengthAdjust="spacingAndGlyphs">18</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="95" y="97" font-size="38" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">17:11</tspan></text>
+<text data-kind="text"><tspan x="48" y="2534" font-size="42" fill="#000" textLength="110" lengthAdjust="spacingAndGlyphs">2123</tspan></text>
+<text data-kind="text"><tspan x="165" y="1966" font-size="62" fill="#000" textLength="62" lengthAdjust="spacingAndGlyphs">2</tspan></text>
+<text data-kind="text" data-i="20"><tspan x="314" y="1804" font-size="39" font-weight="bold" fill="#000" textLength="87" lengthAdjust="spacingAndGlyphs">GIF</tspan></text>
+<text data-kind="text"><tspan x="674" y="2110" font-size="56" fill="#000" textLength="55" lengthAdjust="spacingAndGlyphs">y</tspan></text>
+<text data-kind="text"><tspan x="548" y="1965" font-size="56" fill="#000" textLength="54" lengthAdjust="spacingAndGlyphs">5</tspan></text>
+<text data-kind="text"><tspan x="423" y="1963" font-size="54" fill="#000" textLength="55" lengthAdjust="spacingAndGlyphs">4</tspan></text>
+<text data-kind="text"><tspan x="164" y="2098" font-size="44" fill="#000" textLength="67" lengthAdjust="spacingAndGlyphs">W</tspan></text>
+<text data-kind="text"><tspan x="46" y="1962" font-size="56" fill="#000" textLength="51" lengthAdjust="spacingAndGlyphs">1</tspan></text>
+<text data-kind="text"><tspan x="297" y="1963" font-size="53" fill="#000" textLength="51" lengthAdjust="spacingAndGlyphs">3</tspan></text>
+<text data-kind="text"><tspan x="739" y="2382" font-size="56" fill="#000" textLength="48" lengthAdjust="spacingAndGlyphs">b</tspan></text>
+<text data-kind="text"><tspan x="675" y="1962" font-size="52" fill="#000" textLength="51" lengthAdjust="spacingAndGlyphs">6</tspan></text>
+<text data-kind="text"><tspan x="739" y="2236" font-size="55" fill="#000" textLength="48" lengthAdjust="spacingAndGlyphs">h</tspan></text>
+<text data-kind="text"><tspan x="804" y="1961" font-size="53" fill="#000" textLength="49" lengthAdjust="spacingAndGlyphs">7</tspan></text>
+<text data-kind="text"><tspan x="932" y="1963" font-size="53" fill="#000" textLength="48" lengthAdjust="spacingAndGlyphs">8</tspan></text>
+<text data-kind="text" data-i="21"><tspan x="613" y="1805" font-size="46" fill="#000" textLength="54" lengthAdjust="spacingAndGlyphs">8</tspan></text>
+<text data-kind="text"><tspan x="486" y="2388" font-size="46" fill="#000" textLength="53" lengthAdjust="spacingAndGlyphs">c</tspan></text>
+<text data-kind="text"><tspan x="360" y="2388" font-size="46" fill="#000" textLength="52" lengthAdjust="spacingAndGlyphs">X</tspan></text>
+<text data-kind="text" data-state="low-contrast"><tspan x="95" y="1310" font-size="53" fill="#9e9e9e" textLength="45" lengthAdjust="spacingAndGlyphs">1</tspan></text>
+<text data-kind="text"><tspan x="491" y="2235" font-size="53" fill="#000" textLength="42" lengthAdjust="spacingAndGlyphs">f</tspan></text>
+<text data-kind="text"><tspan x="249" y="275" font-size="44" fill="#000" textLength="49" lengthAdjust="spacingAndGlyphs">Q</tspan></text>
+<text data-kind="text"><tspan x="555" y="2095" font-size="51" fill="#000" textLength="42" lengthAdjust="spacingAndGlyphs">t</tspan></text>
+<text data-kind="text"><tspan x="237" y="2387" font-size="44" fill="#000" textLength="47" lengthAdjust="spacingAndGlyphs">Z</tspan></text>
+<text data-kind="text"><tspan x="991" y="2385" font-size="36" fill="#000" textLength="57" lengthAdjust="spacingAndGlyphs">m</tspan></text>
+<text data-kind="text"><tspan x="411" y="1308" font-size="46" fill="#000" textLength="44" lengthAdjust="spacingAndGlyphs">1</tspan></text>
+<text data-kind="text"><tspan x="238" y="2243" font-size="46" fill="#000" textLength="44" lengthAdjust="spacingAndGlyphs">s</tspan></text>
+<text data-kind="text"><tspan x="110" y="2242" font-size="42" fill="#000" textLength="47" lengthAdjust="spacingAndGlyphs">a</tspan></text>
+<text data-kind="text"><tspan x="416" y="954" font-size="44" fill="#000" textLength="44" lengthAdjust="spacingAndGlyphs">0</tspan></text>
+<text data-kind="text"><tspan x="805" y="2097" font-size="41" fill="#000" textLength="47" lengthAdjust="spacingAndGlyphs">u</tspan></text>
+<text data-kind="text"><tspan x="300" y="2098" font-size="42" fill="#000" textLength="46" lengthAdjust="spacingAndGlyphs">e</tspan></text>
+<text data-kind="text"><tspan x="95" y="951" font-size="42" fill="#000" textLength="44" lengthAdjust="spacingAndGlyphs">0</tspan></text>
+<text data-kind="text"><tspan x="939" y="795" font-size="41" fill="#000" textLength="44" lengthAdjust="spacingAndGlyphs">D</tspan></text>
+<text data-kind="text"><tspan x="96" y="1461" font-size="40" fill="#000" textLength="44" lengthAdjust="spacingAndGlyphs">A</tspan></text>
+<text data-kind="text"><tspan x="1188" y="1957" font-size="39" fill="#000" textLength="40" lengthAdjust="spacingAndGlyphs">O</tspan></text>
+<text data-kind="text"><tspan x="51" y="2097" font-size="36" fill="#000" textLength="40" lengthAdjust="spacingAndGlyphs">q</tspan></text>
+<text data-kind="text"><tspan x="620" y="2253" font-size="40" fill="#000" textLength="33" lengthAdjust="spacingAndGlyphs">g</tspan></text>
+<text data-kind="text"><tspan x="775" y="1455" font-size="24" fill="#000" textLength="32" lengthAdjust="spacingAndGlyphs">1</tspan></text>
+<text data-kind="text"><tspan x="431" y="2093" font-size="35" fill="#000" textLength="33" lengthAdjust="spacingAndGlyphs">r</tspan></text>
+<text data-kind="text"><tspan x="1067" y="1947" font-size="27" font-weight="bold" fill="#000" textLength="30" lengthAdjust="spacingAndGlyphs">9</tspan></text>
+</svg>

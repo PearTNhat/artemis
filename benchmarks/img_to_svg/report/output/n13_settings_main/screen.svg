@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<rect width="1280" height="2772" fill="#040404"/>
+<line x1="91" y1="922" x2="1193" y2="922" stroke="#242424" stroke-width="2"/>
+<line x1="98" y1="1995" x2="1186" y2="1995" stroke="#000000" stroke-width="1"/>
+<line x1="98" y1="2212" x2="1186" y2="2212" stroke="#000000" stroke-width="1"/>
+<line x1="393" y1="2746" x2="887" y2="2746" stroke="#6f6f6f" stroke-width="13"/>
+<rect data-kind="block" x="41" y="923" width="1202" height="1072" rx="50" fill="#252525"/>
+<rect data-kind="block" x="41" y="2251" width="1202" height="521" rx="50" fill="#252525"/>
+<rect data-kind="block" data-i="3" data-label="Giới thiệu điện thoại Trình cập nhật ứng dụng hệ thống" x="41" y="526" width="1202" height="358" rx="50" fill="#252525"/>
+<rect data-kind="block" data-i="28" data-label="Xiaomi Hyperai" x="41" y="2034" width="1202" height="178" rx="50" fill="#242424"/>
+<rect data-kind="block" x="92" y="2080" width="86" height="85" rx="25" fill="#f6f7fa"/>
+<rect data-kind="patch" x="82" y="1142" width="104" height="94" rx="10" fill="#4980f7"/>
+<g data-kind="tile" data-i="37"><rect x="88" y="2651" width="92" height="92" rx="23" fill="#fcfefd"/><path d="M99 2662l0 69 69 0 0-69zM131 2669l6 1 21 18 1 27 -5 6 -11 0 -3-4 0-11 -5-4 -4 0 -5 4 0 11 -2 4 -12 0 -5-6 1-27z" fill="#4d82f4" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="25"><rect x="88" y="1859" width="92" height="92" rx="23" fill="#8e9bac"/><path d="M127 1895l-3 4 14 14 4-4zM149 1893l-4 4 7 7 3 6 -1 8 -5 6 -10 2 -5-2 -8-8 -4 3 9 10 4 2 8 1 7-2 8-7 2-4 0-13 -2-4zM135 1879l-12-3 -9 3 -6 6 -3 8 1 9 2 4 8 8 2 0 2-4 -7-7 -2-5 2-10 6-5 8-1 6 3 6 6 2 0 2-4z" fill="#f6f9fa" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="21"><rect x="88" y="1680" width="92" height="92" rx="23" fill="#4880f6"/><path d="M104 1724l0 13 2 4 7 6 20 1 4-1 6-5 0-2 -7 0 -3 2 -16 0 -8-8 0-6 2-4 6-4 16 0 7 5 6 0 -1-3 -8-7 -21-1 -6 3zM123 1708l3 2 8-2 15 0 8 8 -1 8 -7 6 -17 0 -6-5 -5-1 -1 2 9 9 20 1 7-3 4-4 3-7 0-6 -3-7 -6-5 -5-2 -15 0 -8 3z" fill="#e6f1fc" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="4"><rect x="88" y="747" width="92" height="92" rx="23" fill="#4880f6"/><path d="M132 764l-21 24 0 4 10 1 2 2 -1 4 2 20 16 1 3-2 0-23 2-2 9 0 2-3 -15-19 -7-7z" fill="#f7fbfd" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="1"><rect x="88" y="568" width="92" height="92" rx="23" fill="#fdfefe"/><path d="M118 589l0 48 30 0 0-48zM121 591l25 1 -1 43 -25-1zM99 579l0 69 69 0 0-69zM115 584l4-2 28 0 4 2 3 4 1 48 -4 6 -4 2 -27 0 -7-4 -2-4 0-46z" fill="#939fae" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="34"><rect x="88" y="2472" width="91" height="92" rx="22" fill="#e64b3b"/><path d="M110 2496l-1 40 4 5 36 1 7-3 2-4 0-25 -9 1 -4-2 -5-6 1-10 -26 0zM150 2491l-5 4 -1 5 3 5 8 1 4-4 0-6 -3-4z" fill="#fdf7f6" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="31"><rect x="88" y="2293" width="91" height="92" rx="22" fill="#61ca52"/><path d="M126 2310l-6 6 -1 13 -4 2 -3 4 0 26 5 4 9 1 24-1 4-5 0-25 -7-7 -1-12 -4-5 -9-3zM124 2319l5-5 8 0 5 5 1 8 -3 3 -14 0 -3-3z" fill="#f7fcf6" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="15"><rect x="88" y="1322" width="91" height="92" rx="22" fill="#62c952"/><path d="M141 1340l0 54 5 0 1-41 8-1 1-2 -10-10zM120 1340l-1 41 -8 1 -1 2 10 10 5 0 0-54z" fill="#e9f9e7" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="11" data-label="B"><rect x="88" y="1143" width="91" height="92" rx="22" fill="#4880f6"/><path d="M132 1158l-3 3 -1 20 -13-9 -3 3 2 4 12 9 -12 9 -2 4 3 3 13-9 1 20 3 3 2 0 17-12 3-4 -4-5 -12-9 15-12 0-4 -14-11zM136 1195l9 7 -7 6 -3-1zM137 1167l8 7 -8 7 -2-2 0-10z" fill="#eaf3fc" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="7"><rect x="88" y="964" width="91" height="92" rx="22" fill="#4880f6"/><path d="M133 1018l-9 4 0 3 9 8 9-8 -1-4zM113 1012l0 2 4 3 12-7 11 1 8 6 5-3 0-2 -3-3 -10-5 -14 0 -7 3zM103 1001l1 4 3 1 13-9 8-2 10 0 12 4 9 7 2 0 3-4 -8-7 -14-6 -22 1 -10 5z" fill="#ebf4fc" fill-rule="evenodd"/></g>
+<g data-kind="tile" data-i="18"><rect x="89" y="1501" width="90" height="91" rx="22" fill="#fefefe"/><path d="M132 1553l-5 4 0 8 5 4 6 0 3-2 2-8 -4-5zM147 1530l-5 5 0 9 5 5 8 0 5-5 1-7 -2-4 -4-3zM115 1522l-4 2 -5 6 0 12 8 7 9 0 8-6 2-6 -1-6 -5-7 -4-2z" fill="#aea9c7" fill-rule="evenodd"/></g>
+<g data-kind="radio" data-i="5" data-state="checked" data-label="Trình cập nhật ứng dụng hệ thống"><circle cx="1106" cy="792" r="28" fill="none" stroke="#f45f27" stroke-width="3"/><circle cx="1106" cy="792" r="13" fill="#f45f27"/></g>
+<g data-kind="radio" data-i="35" data-state="checked" data-label="Thanh thông báo &amp; trạng thái"><circle cx="134" cy="2518" r="24" fill="none" stroke="#ffffff" stroke-width="3"/><circle cx="134" cy="2518" r="11" fill="#ffffff"/></g>
+<g data-kind="icon" data-i="29"><path d="M96 2084l-6 12 0 52 4 9 8 7 6 2 52 0 9-4 7-8 2-6 0-51 -4-10 -8-7 -6-2 -52 0z" fill="#fcfcfc" fill-rule="evenodd"/><path d="M143 2129l-4-1 -10 9 -8-1 5 2 -2 3 -3 0 10 0 6-3 5-5zM118 2125l9 7 1-5 -6-5 2 2 -1 2zM123 2128l2-1 1 2 -2 1zM141 2113l-1 4 6 5 3 8 1-2 2 1 1 6 0-9 -3-7 -5-5zM150 2104l-15 0 -9 7 -1 4 4 1 5-6 6-3 9 2z" fill="#b9b8dc" fill-rule="evenodd"/><path d="M151 2129l-4 10 -6 6 -21 0 10 5 7 0 11-6 4-7zM112 2108l-5 8 0 12 4 7 4 3 9 2 3-2 -10-3 -7-9zM150 2105l-2 2 10 11 -1 17 4-7 0-11 -3-6z" fill="#5e73e3" fill-rule="evenodd"/><path d="M145 2097l-5-2 -11 0 -5 2 -6 6 -3 8 0 7 3 6 2 0 4 5 1-1 -6-10 1-11 8-8 9-1 11 2z" fill="#c98867" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M1109 74l0 22 8 8 56 0 5-4 2-7 3-2 0-12 -3-2 -2-7 -8-6 -51 0z" fill="#f8a013" fill-rule="evenodd"/><path d="M1161 66l2 1 -1 37 10 0 6-5 2-7 3-1 0-12 -3-1 -2-7 -4-4z" fill="#5d5c5b" fill-rule="evenodd"/><path d="M1151 74l-4 5 0 4 2 4 7 2 -6 5 5 1 6-5 1-10 -3-5zM1154 77l3 2 -1 6 -4-2 0-4zM1136 74l-7 8 0 8 5 5 6 0 4-4 0-6 -2-3 -6-2 5-4 0-2zM1136 84l4 4 -2 4 -4-2 0-4z" fill="#fdf5db" fill-rule="evenodd"/><path d="M1119 64l42 1 1 11 0-10 8-1z" fill="#5f4012" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M252 65l-19 19 0 3 17 17 7 0 15-15 0-6 -17-18zM252 100l2-1 1 2 -2 1zM246 94l6-1 1 6 -2 1zM257 90l2-1 1 2 -2 1zM250 87l2-1 1 2 -2 1zM239 87l6-1 1 6 -2 1zM267 85l2-1 1 2 -2 1zM237 85l2-1 1 2 -2 1zM254 83l2-1 1 2 -2 1zM247 80l2-1 1 2 -2 1zM261 79l2-1 5 6 -6 1zM254 72l2-1 5 6 -6 1zM252 70l2-1 1 2 -2 1z" fill="#dedede" fill-rule="evenodd"/><path d="M260 88l-4 4 3 0zM257 90l2-1 1 2 -2 1zM249 86l4 4 0-3zM250 87l2-1 1 2 -2 1zM254 81l0 3 4 1zM254 83l2-1 1 2 -2 1zM251 79l-4 0 0 4zM247 80l2-1 1 2 -2 1zM254 72l-4 0 -13 13 15 16 1-2 3 1 5-5 -7 4 -1-5 -6-1 -1-6 -6-2 6-9 7-4 2 6 5 0 1 6 7 3 -5 6 7-7 -12-13 3 4 -6 1zM246 94l6-1 1 6 -2 1zM239 87l6-1 1 6 -2 1zM267 85l2-1 1 2 -2 1zM237 85l2-1 1 2 -2 1zM261 79l2-1 5 6 -6 1z" fill="#303030" fill-rule="evenodd"/><path d="M272 88l-2-1 -15 15 1 2zM235 88l16 16 1-2 -15-15zM253 73l0 4 -5 1 5 1 0 5 -6 1 -1-5 0 4 -5 1 5 0 1 7 6 0 1 6 0-11 6-1 1 5 0-4 5-1 -5 0 -1-7 -6 0zM247 86l6-1 1 6 -6 1zM253 80l6-1 1 6 -6 1zM256 67l-1 2 15 15 2-1zM251 67l-15 15 1 2 15-15z" fill="#9f9f9f" fill-rule="evenodd"/><path d="M254 78l-8 8 7 7 8-8zM252 80l3 0 4 4 0 3 -4 4 -3 0 -4-4 0-3z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="14"><path d="M1164 1167l0 4 18 17 0 2 -18 17 0 2 5 0 18-18 0-4 -20-20z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="24"><path d="M1165 1704l-2 3 19 18 0 2 -17 17 0 2 4 0 18-18 0-4 -20-20z" fill="#646464" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="39"><path d="M1165 2675l1 6 16 15 0 2 -19 18 6 1 18-18 0-4 -20-20z" fill="#646464" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="6"><path d="M1165 771l1 6 16 15 0 2 -19 18 6 1 18-18 0-4 -20-20z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="10"><path d="M1166 988l-2 4 18 17 0 2 -18 17 0 2 5 0 18-18 0-4z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="20"><path d="M1165 1525l0 4 17 17 0 2 -19 18 6 1 18-18 0-3 -20-21z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="27"><path d="M1165 1883l1 6 16 15 0 2 -19 18 6 1 18-18 0-4 -20-20z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="30"><path d="M1166 2100l-2 4 18 17 0 2 -18 17 0 2 5 0 18-18 0-4z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="33"><path d="M1165 2317l0 4 17 17 0 2 -19 18 6 1 18-18 0-3 -20-21z" fill="#646464" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="2"><path d="M1165 592l-2 3 19 18 0 2 -17 17 0 2 4 0 18-18 0-4 -20-20z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="17"><path d="M1164 1346l0 4 18 17 0 2 -18 17 0 2 5 0 18-18 0-4 -20-20z" fill="#656565" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="36"><path d="M1165 2496l-2 3 19 18 0 2 -17 17 0 2 4 0 18-18 0-4 -20-20z" fill="#646464" fill-rule="evenodd"/></g>
+<text data-kind="text"><tspan x="224" y="816" font-size="49" fill="#f4f4f4" textLength="814" lengthAdjust="spacingAndGlyphs">Trình cập nhật ứng dụng hệ thống</tspan></text>
+<text data-kind="text"><tspan x="224" y="2541" font-size="50" fill="#f4f4f4" textLength="705" lengthAdjust="spacingAndGlyphs">Thanh thông báo &amp; trạng thái</tspan></text>
+<text data-kind="text" data-i="22"><tspan x="224" y="1750" font-size="51" fill="#f5f5f5" textLength="577" lengthAdjust="spacingAndGlyphs">Điểm phát sóng di động</tspan></text>
+<text data-kind="text" data-i="0"><tspan x="82" y="446" font-size="78" fill="#f3f3f3" textLength="326" lengthAdjust="spacingAndGlyphs">Cài đặt</tspan></text>
+<text data-kind="text" data-i="26"><tspan x="227" y="1925" font-size="45" fill="#f5f5f5" textLength="526" lengthAdjust="spacingAndGlyphs">Tùy chọn kết nối khác</tspan></text>
+<text data-kind="text"><tspan x="227" y="634" font-size="44" fill="#f5f5f5" textLength="488" lengthAdjust="spacingAndGlyphs">Giới thiệu điện thoại</tspan></text>
+<text data-kind="text"><tspan x="224" y="2145" font-size="46" fill="#f5f5f5" textLength="382" lengthAdjust="spacingAndGlyphs">Xiaomi Hyperai</tspan></text>
+<text data-kind="text" data-i="16"><tspan x="223" y="1393" font-size="52" fill="#f4f4f4" textLength="338" lengthAdjust="spacingAndGlyphs">Mạng di động</tspan></text>
+<text data-kind="text" data-i="38"><tspan x="226" y="2714" font-size="42" fill="#f5f5f5" textLength="371" lengthAdjust="spacingAndGlyphs">Màn hình chính</tspan></text>
+<text data-kind="text" data-i="32"><tspan x="226" y="2355" font-size="43" fill="#f4f4f4" textLength="357" lengthAdjust="spacingAndGlyphs">Màn hình khóa</tspan></text>
+<text data-kind="text" data-i="9"><tspan x="724" y="1024" font-size="35" fill="#929292" textLength="413" lengthAdjust="spacingAndGlyphs">Meselectshowroom</tspan></text>
+<text data-kind="text" data-i="19"><tspan x="222" y="1570" font-size="53" fill="#f4f4f4" textLength="264" lengthAdjust="spacingAndGlyphs">Liên thông</tspan></text>
+<text data-kind="text" data-i="12"><tspan x="224" y="1208" font-size="43" fill="#f5f5f5" textLength="240" lengthAdjust="spacingAndGlyphs">Bluetooth</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="222" y="1028" font-size="45" fill="#f4f4f4" textLength="138" lengthAdjust="spacingAndGlyphs">Wi-Fi</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="93" y="101" font-size="38" fill="#e5e5e5" textLength="127" lengthAdjust="spacingAndGlyphs">17:16</tspan></text>
+<text data-kind="text"><tspan x="103" y="1211" font-size="57" fill="#fcfdfd" textLength="62" lengthAdjust="spacingAndGlyphs">B</tspan></text>
+<text data-kind="text" data-i="23"><tspan x="1064" y="1742" font-size="41" fill="#8b8b8b" textLength="83" lengthAdjust="spacingAndGlyphs">Tắt</tspan></text>
+<text data-kind="text" data-i="13"><tspan x="1064" y="1205" font-size="40" fill="#8c8c8c" textLength="83" lengthAdjust="spacingAndGlyphs">Tắt</tspan></text>
+</svg>

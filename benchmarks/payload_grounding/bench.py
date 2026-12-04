@@ -75,17 +75,20 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+SVG_DIR = os.path.abspath(os.path.join(HERE, "..", "xml_to_svg"))
 sys.path.insert(0, REPO)
+if SVG_DIR not in sys.path:
+    sys.path.insert(0, SVG_DIR)
 
 ALL_MODES = ["shot768", "2stage", "list_full", "list_compact", "list_center", "list_label",
              "center_som", "center_shot", "center2", "center2_shot", "compact_somU",
              "center2_somU", "wire_text", "center2_near", "somU_near", "wire_near", "wire2_near", "wire_hybrid", "xml_ocr_somU", "fused_icons_somU", "gapfill_somU", "compact_somU2", "gapfill_somU2", "center2_rel", "gapfill_rel_somU2", "center2_ask",
              "compact_crops", "ocr_only", "ocr_clean", "ocr2_near", "ocr2_somU", "ocr2_shot", "ocr2_crops", "ocr_hybrid", "ocr_shot", "xml_ocr", "center_ocr",
-             "ocr_icons", "ocr_icons_som"]
+             "ocr_icons", "ocr_icons_som", "svg_only"]
 # Default set: the ones worth running. The others stay runnable with --modes (and their old
 # results stay in results/*.jsonl) but proved useless: wireframe, 2-stage, no-image lists,
 # OCR fusion, and the old label+center that dropped role/state hints.
-CORE_MODES = ["shot768", "compact_somU", "gapfill_somU2", "center2_shot", "wire_hybrid", "center2_near", "ocr2_somU"]
+CORE_MODES = ["shot768", "compact_somU", "gapfill_somU2", "center2_shot", "wire_hybrid", "center2_near", "ocr2_somU", "svg_only"]
 OCR_MODES = ("gapfill_somU", "gapfill_somU2", "gapfill_rel_somU2", "xml_ocr_somU", "fused_icons_somU", "ocr_only", "ocr_clean", "ocr2_near", "ocr2_somU", "ocr2_shot", "ocr2_crops", "ocr_hybrid", "ocr_shot", "xml_ocr", "center_ocr", "ocr_icons", "ocr_icons_som")
 NO_TREE_MODES = ("ocr_only", "ocr_clean", "ocr2_near", "ocr2_somU", "ocr2_shot", "ocr2_crops", "ocr_hybrid", "ocr_shot", "ocr_icons", "ocr_icons_som")  # graded against the tree
 IMAGE_MODES = {"shot768": "shot", "ocr_shot": "shot",
@@ -142,7 +145,9 @@ def ocr_lines(case, with_xml):
     with_xml=True: the tree is passed, so the status bar is cropped like in Flash."""
     path = os.path.join(case["dir"], "ocr_xml.json" if with_xml else "ocr_full.json")
     if os.path.exists(path):
-        return json.load(open(path, encoding="utf-8"))
+        cached = json.load(open(path, encoding="utf-8"))
+        if not any(ln.get("unread") for ln in cached.get("lines", [])):
+            return cached
     from artemis.utils import local_ocr
     cfg = local_ocr.local_ocr_settings()
     if local_ocr._get_engine(cfg) is None:  # build the engine outside the timed call
@@ -151,6 +156,8 @@ def ocr_lines(case, with_xml):
     data = open(case["img"], "rb").read()
     t = time.perf_counter()
     lines = local_ocr.recognize_screenshot(data, case["ui"] if with_xml else [], cfg)
+    if any(ln.get("unread") for ln in lines):
+        lines = local_ocr.read_unread(data, lines, cfg)
     out = dict(ms=round((time.perf_counter() - t) * 1000), lines=lines)
     json.dump(out, open(path, "w", encoding="utf-8"), ensure_ascii=False)
     return out
@@ -722,9 +729,36 @@ def som_image_v2(path, els, max_side=768):
     return b64_jpeg(im, max_side, 80)
 
 
+def svg_payload(case):
+    """Convert the screen's UI XML tree to SVG via xml_to_svg and cache the conversion time (ms)."""
+    path = os.path.join(case["dir"], "xml_svg.json")
+    if os.path.exists(path):
+        return json.load(open(path, encoding="utf-8"))
+    import xml_to_svg
+    t = time.perf_counter()
+    nodes = xml_to_svg.flatten(case["ui"])
+    svg, lst = xml_to_svg.to_svg(nodes, width=case["w"], height=case["h"])
+    ms = round((time.perf_counter() - t) * 1000, 3)
+    els = [
+        {
+            "index": it["i"],
+            "text": "" if it["label"].startswith("#") else it["label"],
+            "bounds": it["bounds"],
+            "center": [(it["bounds"][0] + it["bounds"][2]) // 2, (it["bounds"][1] + it["bounds"][3]) // 2],
+        }
+        for it in lst
+    ]
+    out = dict(ms=ms, svg=svg, els=els, chars=len(svg))
+    json.dump(out, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+    return out
+
+
 def listing(mode, s):
     import copy
     from artemis.utils.visualization import format_minimal_list_with_elements
+    if mode == "svg_only":
+        p = svg_payload(s)
+        return p["svg"], p["els"]
     if mode in ("ocr_only", "ocr_shot", "ocr_clean"):
         els = ocr_elements(s, clean=mode == "ocr_clean")
         text = "\n".join(f'[{e["index"]}] "{e["text"]}" @{e["center"][0] * 1000 // s["w"]},'
@@ -819,7 +853,13 @@ def listing(mode, s):
 
 def decide_prompt(text, instr, desc=None, ocr=False, mode=""):
     head = f"Screen description: {desc}\n\n" if desc else ""
-    if mode in ("ocr_icons", "ocr_icons_som", "ocr2_near", "ocr2_somU", "ocr2_shot", "ocr2_crops", "ocr_hybrid"):
+    if mode == "svg_only":
+        what = (
+            "Android UI screen converted from XML to SVG (no screenshot image is sent). "
+            'Each <g data-i="N"> element has its index N, <title> with class/label/flags, '
+            "<rect> bounds, and text. Blue = clickable, green = checked/selected, orange = scrollable"
+        )
+    elif mode in ("ocr_icons", "ocr_icons_som", "ocr2_near", "ocr2_somU", "ocr2_shot", "ocr2_crops", "ocr_hybrid"):
         what = ("Elements found on the screen by OCR and icon detection ([index] text @x,y center in 0-1000 "
                 "normalized coords; (icon) = a graphic without text)")
     elif ocr:
@@ -877,7 +917,14 @@ def grade(reply, els, case):
     if any(t["index"] == idx for t in targets):
         return True, idx, lab
     same_row = not lab and any(t["bounds"][1] <= e["center"][1] <= t["bounds"][3] for t in targets)
-    return same_row, idx, lab
+    screen_area = max(1, case["w"] * case["h"])
+    eb = e["bounds"]
+    encloses_target = (
+        not lab
+        and (eb[2] - eb[0]) * (eb[3] - eb[1]) < 0.25 * screen_area
+        and any(eb[0] <= t["center"][0] <= eb[2] and eb[1] <= t["center"][1] <= eb[3] for t in targets)
+    )
+    return same_row or encloses_target, idx, lab
 
 
 def evaluate(reply, mode, case, els=None):
@@ -1052,10 +1099,10 @@ def call_gemini(args, prompt, image=None, max_out=40):
                 disable_gemini_key(key, "Bị Limit 429", permanent=False)
                 time.sleep(0.5)
                 continue
-            elif e.code in (400, 403):
+            elif e.code in (400, 401, 403):
                 err_msg = e.read().decode('utf-8', errors='ignore')
-                if "free tier is not available" in err_msg.lower() or "api key not valid" in err_msg.lower() or "permission_denied" in err_msg.lower():
-                    disable_gemini_key(key, "Chưa bật Free Tier hoặc Key không hợp lệ", permanent=True)
+                if e.code == 401 or "free tier is not available" in err_msg.lower() or "api key not valid" in err_msg.lower() or "permission_denied" in err_msg.lower():
+                    disable_gemini_key(key, f"Key lỗi HTTP {e.code}", permanent=True)
                     time.sleep(0.5)
                     continue
                 raise RuntimeError(f"HTTP {e.code}: {err_msg[:300]}")
@@ -1097,6 +1144,9 @@ def run(args):
     pause = args.pause if args.pause is not None else (2.5 if args.backend == "ollama" else (1.0 if getattr(args, "workers", 1) > 1 else 4.5))
     modes = args.modes.split(",")
     steps = load_cases(args.steps)
+    if args.cases:
+        prefixes = [p.strip() for p in args.cases.split(",") if p.strip()]
+        steps = [s for s in steps if any(s["id"] == p or s["id"].startswith(p) for p in prefixes)]
     model_id = model_digest(args)
     done = {(r["step"], r["mode"]) for r in map(json.loads, open(args.out))} if os.path.exists(args.out) else set()
     for extra_file in args.also_done:  # results kept in another file (e.g. the Colab run) count as done
@@ -1112,6 +1162,10 @@ def run(args):
         shot = Image.open(s["img"]).convert("RGB")
         text, els = listing(mode, s)
         extra = {}
+        if mode == "svg_only":
+            p = svg_payload(s)
+            extra["svg_ms"] = p["ms"]
+            extra["svg_chars"] = p["chars"]
         if mode in OCR_MODES:
             extra["ocr_ms"] = ocr_lines(s, mode in ("xml_ocr", "center_ocr", "xml_ocr_somU", "fused_icons_somU"))["ms"]
         if mode in ("fused_icons_somU", "gapfill_somU", "gapfill_somU2", "gapfill_rel_somU2"):
@@ -1196,7 +1250,7 @@ def summary(paths):
         if c is None:
             r["ok"] = False
             continue
-        lm = r["mode"] if r["mode"] in ("list_full",) + OCR_MODES else "list_compact"
+        lm = r["mode"] if r["mode"] in ("list_full", "svg_only") + OCR_MODES else "list_compact"
         if (r["step"], lm) not in lists:
             lists[(r["step"], lm)] = listing(lm, c)[1]
         r["ok"] = evaluate(r["reply"], r["mode"], c, lists[(r["step"], lm)])[0]
@@ -1210,7 +1264,7 @@ def summary(paths):
         common = [v for v in by.values() if all(m in v for m in modes)]
         print(f"\n== {model}: {len(common)} steps with all of {modes}")
         print(f"{'mode':13s} {'ok':>6s} {'wall_med':>8s} {'p90':>6s} {'prefill':>7s} {'gen':>5s} "
-              f"{'ocr':>5s} {'total':>6s} {'in_tok':>7s}")
+              f"{'ocr':>5s} {'svg_ms':>7s} {'total':>6s} {'in_tok':>7s}")
         med = lambda xs: statistics.median(xs) if xs else 0.0
         for m in modes:
             X = [v[m] for v in common]
@@ -1219,10 +1273,11 @@ def summary(paths):
             W = sorted(x["wall"] for x in X)
             tok = statistics.median(x["in_tok"] + x.get("s1_in", 0) for x in X)
             ocr = med([x.get("ocr_ms", 0) / 1000 for x in X])
-            total = med([x["wall"] + x.get("ocr_ms", 0) / 1000 for x in X])
+            svg_ms = med([x.get("svg_ms", 0) for x in X])
+            total = med([x["wall"] + x.get("ocr_ms", 0) / 1000 + x.get("svg_ms", 0) / 1000 for x in X])
             print(f"{m:13s} {sum(x['ok'] for x in X):2d}/{len(X):<3d} {statistics.median(W):8.2f} "
                   f"{W[int(0.9 * (len(W) - 1))]:6.2f} {med([x.get('prefill', 0) for x in X]):7.2f} "
-                  f"{med([x.get('gen', 0) for x in X]):5.2f} {ocr:5.2f} {total:6.2f} {tok:7.0f}")
+                  f"{med([x.get('gen', 0) for x in X]):5.2f} {ocr:5.2f} {svg_ms:7.2f} {total:6.2f} {tok:7.0f}")
         # accuracy per tag
         tags = sorted({t for v in common for t in cases[next(iter(v.values()))["step"]]["tags"]})
         print(f"\naccuracy by case tag  ({', '.join(f'{t}={sum(t in cases[next(iter(v.values()))['step']]['tags'] for v in common)}' for t in tags)})")
@@ -1248,6 +1303,7 @@ def main():
     ap.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     ap.add_argument("--out")
     ap.add_argument("--steps", type=int, default=None, help="only the first N cases")
+    ap.add_argument("--cases", default=None, help="comma list of case IDs or prefixes to run (e.g. emu_,grab_)")
     ap.add_argument("--modes", default=",".join(CORE_MODES),
                     help="comma list; default = CORE_MODES. 'all' = every mode (incl. retired ones)")
     ap.add_argument("--batch", type=int, default=5)

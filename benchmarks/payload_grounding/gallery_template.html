@@ -74,7 +74,7 @@ tr.current td:first-child::after { content: "Flash hiện tại"; margin-left: 8
   background: var(--surface); color: var(--ink); cursor: pointer; }
 .screens button[aria-pressed="true"], .chip-btn[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
 button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 14px; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px; }
 .view { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .view img { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .view b { font-size: .85rem; }
@@ -134,143 +134,31 @@ select, input[type="search"] { font: inherit; font-size: .85rem; padding: 4px 8p
 
 <div class="wrap">
   <header>
-    <span class="eyebrow">ARTEMIS · benchmark chọn phần tử</span>
-    <h1>Gửi gì cho model để bấm đúng và nhanh?</h1>
-    <p class="muted">Mỗi bài: một màn hình thật, một câu lệnh, một đáp án. Model trả về số thứ tự phần tử <code>{"index": N}</code>, code tự lấy toạ độ để bấm. Trang này giữ các cách gửi đáng so sánh (đã thử hơn 30; wireframe, 2 tầng, list không ảnh, gộp OCR… đã loại vì không có lợi).</p>
+    <span class="eyebrow">ARTEMIS · benchmark XML → SVG</span>
+    <h1>Gửi SVG (không ảnh) so với XML rút gọn, Ảnh thật và OCR</h1>
+    <p class="muted">Mỗi bài: một màn hình thật, một câu lệnh, một đáp án <code>{"index": N}</code>. Trang này so sánh trực tiếp <b>SVG từ XML (không gửi ảnh)</b> với <b>XML rút gọn</b>, <b>Ảnh thật + XML</b> và <b>OCR</b> — kèm thời gian convert XML → SVG và ảnh đối chiếu.</p>
     <div class="meta" id="meta">Đang tải…</div>
   </header>
 
   <section>
-    <h2>Báo cáo tóm tắt</h2>
-    <div class="panel findings">
-      <ul>
-        <li><b>Hiện tại:</b> mỗi bước gửi cho AI <b>ảnh chụp màn hình + list</b>: danh sách phần tử lấy từ cây XML (bounding box, nhãn, loại, trạng thái). AI chọn số thứ tự, code tự bấm vào tâm phần tử.</li>
-      </ul>
-    </div>
-    <h3>Những cách đã thử nhưng không tốt</h3>
-    <div class="panel findings">
-      <ul>
-        <li><b>Chỉ dùng OCR thì không đủ (40/56):</b> OCR không đọc được icon không có chữ (bỏ sót 30/76). Bộ dò icon bằng OpenCV chỉ tìm ra khung chứ không biết icon là gì, và nhận nhầm ảnh món ăn hay banner thành icon (~60% khung là sai). OCR còn làm mất dấu tiếng Việt ("sạc" thành "sc") và đọc cả chữ trong ảnh, banner (~35% dòng là thừa).</li>
-        <li><b>Gộp toàn bộ OCR vào list XML còn tệ hơn</b> (45/56 so với 51/56): chữ thừa làm AI chọn nhầm, và mỗi bước chậm thêm ~0.7 s.</li>
-        <li><b>Wireframe, hoặc wireframe có chèn ảnh icon, + list:</b> kém chính xác hơn list + ảnh thật (47–49 so với 49–51/56). Tốc độ <b>ngang nhau</b> (~2.2–2.3 s mỗi lần chọn), vì model tính token ảnh theo kích thước ảnh chứ không theo nội dung (~1.000 token mỗi ảnh).</li>
-        <li><b>Nén ảnh:</b> trên Ollama không giúp gì, vì ảnh luôn tính ~1.000 token. Chỉ có ích trên server tính token theo pixel (llama.cpp) hoặc với Gemini <code>media_resolution=low</code>.</li>
-        <li><b>Bỏ ảnh, chỉ gửi chữ:</b> chỉ đúng khi phần tử có nhãn. Thử trên máy thật với Gemini: tổng thời gian không giảm, vì AI phải xin ảnh 5–9 lần mỗi tác vụ, và <b>3/3 lần báo xong sai</b> do không thấy chữ đỏ báo lỗi hay nút đổi trạng thái. Model 4B gần như không biết tự xin ảnh mà cứ đoán. <b>Chưa đạt yêu cầu.</b></li>
-        <li><b>Bản thân XML cũng có lỗi:</b> XML có thể <b>thiếu nút nổi</b> (ví dụ nút "Confirm address" của Grab) và có thể <b>lẫn cả phần tử của màn hình phía sau</b> bottom sheet hay dialog. AI vì vậy bấm nhầm, có lần mất 15–20 lượt ở một bước.</li>
-      </ul>
-    </div>
-    <h3>Hướng đang làm: kết hợp ảnh + XML + OCR, mỗi thứ dùng đúng chỗ</h3>
-    <div class="panel findings">
-      <ul>
-        <li><b>Ảnh thật:</b> luôn gửi, để AI thấy màu, lỗi đỏ, icon và trạng thái màn hình.</li>
-        <li><b>List từ XML:</b> nguồn chính để chọn phần tử, có nhãn, loại và trạng thái.</li>
-        <li><b>OCR chỉ để bù chỗ XML thiếu,</b> không gộp toàn bộ: OCR chỉ chạy khi phát hiện lớp đè (bottom sheet hay dialog) và chỉ thêm những chữ nằm ngoài các phần tử XML đã có. Đồng thời ẩn các phần tử XML bị lớp đè che, có kiểm tra bằng OCR để không ẩn nhầm.</li>
-        <li><b>Đánh dấu ô bắt buộc (*)</b> và ghi chú nút bị che một phần (cần cuộn để xem hết).</li>
-        <li><b>Kết quả thử trên máy thật</b> (Gemini Flash-Lite, đặt món Grab tới bước trước khi bấm đặt hàng, không bấm): <b>từ 38–43 lượt / 272–293 s xuống 21–29 lượt / 152–201 s</b>, không còn bấm nhầm nút thanh toán.</li>
-        <li><b>Bước tiếp theo:</b> chặn AI báo xong sai; tự dừng khi mất kết nối điện thoại hoặc hết quota API; giảm ~20k token lịch sử gửi mỗi lượt. Đây mới là phần làm chậm chính, còn ảnh chỉ chiếm ~5% số token mỗi lượt.</li>
-      </ul>
-    </div>
-  </section>
-
-  <section>
-    <h2>Quy ước &amp; Giải thích thuật ngữ</h2>
-    <div class="panel glossary-box">
-      <div class="glossary-formula">
-        <b>Công thức cấu tạo:</b> Mọi cách gửi trong benchmark đều tuân theo công thức thống nhất: <code>Cách gửi = [Loại Ảnh] + [Loại Text UI] + [Bổ trợ (nếu có)]</code>
-      </div>
-      <div class="glossary-grid">
-        <div class="glossary-card">
-          <h3>1. Thành phần Ảnh (Vision)</h3>
-          <ul>
-            <li><b>Ảnh thật:</b> Ảnh chụp màn hình điện thoại nguyên bản, không vẽ thêm gì.</li>
-            <li><b>Ảnh SoM (Set-of-Marks):</b> Vẽ khung đỏ &amp; gắn số thứ tự <code>[index]</code> lên các icon/nút không nhãn để AI nhìn vào biết ngay số index cần bấm:
-              <br>• <i>SoM v1 (bản cũ):</i> Số vẽ <b>trong khung đỏ</b>, dễ che mất chi tiết của các icon nhỏ.
-              <br>• <i>SoM v2 (cải tiến):</i> Số nhỏ đặt <b>ngoài khung đỏ</b> (1 icon 1 số), giữ nguyên 100% hình vẽ icon cho AI nhìn.</li>
-            <li><b>Ảnh cắt (Crops):</b> Ghép các mảnh icon cắt nhỏ vào 1 tấm ảnh (không gửi full màn hình).</li>
-            <li><b>Wireframe:</b> Ảnh đen-trắng vẽ lại chữ và khung (không có pixel thật).</li>
-            <li><b>Không ảnh:</b> Chế độ chỉ dùng văn bản (Pure Text), hoàn toàn không gửi ảnh.</li>
-          </ul>
-        </div>
-        <div class="glossary-card">
-          <h3>2. Thành phần Text UI (Language)</h3>
-          <ul>
-            <li><b>Cây XML:</b> Cây phân cấp Accessibility chuẩn của Android (chữ, loại nút, toạ độ góc). Rất chuẩn xác với app native.</li>
-            <li><b>Nhãn &amp; Tâm (NT):</b> Rút gọn danh sách, chỉ giữ lại nhãn chữ và toạ độ tâm điểm chạm <code>@cx,cy</code> để tiết kiệm token.</li>
-            <li><b>OCR &amp; Icon OpenCV:</b> Không dùng cây UI (kiểu desktop/web canvas). Chữ đọc bằng OCR, icon dò bằng xử lý ảnh OpenCV.</li>
-          </ul>
-        </div>
-        <div class="glossary-card">
-          <h3>3. Kỹ thuật Bổ trợ (Enhancements)</h3>
-          <ul>
-            <li><b>Lấp trống (Gap-fill):</b> Bù đắp điểm mù của cây XML. Quét thêm icon/chữ mà app (Flutter, Custom Canvas) bỏ sót khỏi cây XML rồi chèn vào cuối danh sách text.</li>
-            <li><b>Gợi ý quan hệ (QH):</b> Với các icon lấp trống vô danh, tự động sinh mỏ neo không gian vị trí (vd: <code>[same row as "Delivery", left of it]</code>, <code>[above "Cart"; bottom bar, right]</code>).</li>
-            <li><b>Gợi ý gần chữ:</b> Gắn nhãn chữ gần icon nhất (vd: <code>near "Sun, Sat"</code>).</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Kết luận chính</h2>
-    <div class="panel findings">
-      <ul>
-        <li><b>Chính xác tuyệt đối 100%: <code>Ảnh SoM v2 + Cây XML + Lấp trống + QH</code> (gapfill_rel_somU2)</b> đạt <b>56/56 trên Gemini</b> (100%) và 51/56 trên Qwen. Giải quyết triệt để các bài icon không có trong cây (0/4 → 4/4 trên Gemini) nhờ bù icon thiếu kèm mỏ neo quan hệ vị trí.</li>
-        <li><b>Mặc định cân bằng tốt nhất (Không tốn OCR): <code>Ảnh SoM v1 + Cây XML</code> (compact_somU)</b> đạt 51/56 cả Qwen và Gemini, thời gian phản hồi nhanh (~2.4 s) do không tốn 0.7s chạy OCR. Chỉ trượt ở 4 bài icon bị thiếu trong cây XML.</li>
-        <li><b>Đánh số ngoài khung: <code>Ảnh SoM v2 + Cây XML</code> (compact_somU2)</b> đạt 51/56 Gemini, 49/56 Qwen. Đặt số ngoài khung giúp giữ nguyên chi tiết icon.</li>
-        <li><b>Chế độ Flash hiện tại: <code>Ảnh thật + Cây XML</code> (shot768)</b> đạt 49/56 Qwen, 48/56 Gemini. Gửi ảnh thật nguyên bản (không vẽ số) kèm danh sách cây XML rút gọn.</li>
-        <li><b>Với Qwen 4B, ảnh thật là bắt buộc:</b> Bỏ ảnh chỉ đúng khi đích có chữ (42/56); với icon, công tắc, nút "+" không nhãn thì gần như đoán mò nếu không có ảnh. Ngược lại, Gemini Flash-Lite đọc toạ độ tốt hơn nên khi <b>Không ảnh</b> vẫn đạt 52/56.</li>
-        <li><b>Thử nghiệm không ảnh (Chỉ Text):</b> Gợi ý quan hệ hay ghi khoảng cách pixel không giúp Qwen 4B khi không có ảnh (chỉ đạt 42–44/56).</li>
-        <li><b>Không có cây UI (Desktop):</b> Dùng OCR + dò icon OpenCV (40/56) còn kém xa so với dùng cây UI; trên Desktop nên đọc cây Accessibility của hệ điều hành (Windows UIA, macOS AX).</li>
-      </ul>
-    </div>
-  </section>
-
-  <section>
     <h2>Kết quả theo cách gửi</h2>
-    <p class="muted">Đúng / tổng số bài. <b>Có đáp án</b> = số bài mà phần tử đúng có mặt trong list gửi đi (nếu không có thì AI không thể chọn đúng). Thời gian tính cho <b>1 lần chọn</b>: <b>Model</b> = trung vị thời gian gọi model (gồm ~0.5 s mạng tới Colab), <b>OCR</b> = OCR + dò icon trên CPU máy chạy test, <b>Tổng</b> = model + OCR (trung vị và trung bình trên 56 bài). Trung vị = giá trị ở giữa khi xếp 56 lần đo, ít bị ảnh hưởng bởi vài lần chậm bất thường. Token = token vào.</p>
+    <p class="muted">Đúng / tổng số bài đã chạy. <b>Có đáp án</b> = phần tử đúng có mặt trong payload gửi đi. <b>XML→SVG</b> = thời gian convert cây XML sang SVG (ms). <b>Model</b> = trung vị thời gian gọi model. <b>Tổng</b> = Model + OCR + XML→SVG. Token = token đầu vào.</p>
     <div class="panel tablebox"><table id="summary"></table></div>
   </section>
 
   <section id="models" hidden>
-    <h2>So sánh model: Qwen 4B ↔ Gemini Flash-Lite</h2>
-    <p class="muted">Cùng bài, cùng prompt, cùng ảnh, cùng cách chấm; chỉ tính những bài cả hai model đều đã chạy. Cột “Bài khó / Không nhãn / Không có trong cây” ghi <b>Qwen / Gemini / tổng</b>. “Chỉ Qwen đúng”, “Chỉ Gemini đúng” là mã bài (rê chuột để xem câu lệnh).</p>
+    <h2 id="modeltitle">So sánh model</h2>
+    <p class="muted">Cùng bài, cùng prompt, cùng cách chấm; chỉ tính những bài cả hai model đều đã chạy.</p>
     <div class="panel tablebox"><table id="modeltable"></table></div>
-    <div class="panel findings">
-      <b>Vì sao hai model khác nhau</b>
-      <ul>
-        <li><b>Gemini đọc được chữ, Qwen 4B thì không.</b> Không gửi ảnh, chỉ list nhãn + tâm: Gemini 52/56, Qwen 42/56. Chênh lệch nằm hết ở bài khó (34 so với 24) và phần tử không nhãn (16/16 so với 6/16): Gemini suy ra “(button) ở hàng thứ 3, bên phải” từ toạ độ, Qwen thì không. Vì vậy với Qwen <b>ảnh là bắt buộc</b>, với Gemini ảnh gần như chỉ để chắc thêm.</li>
-        <li><b>Gợi ý quan hệ chỉ có ích với model đủ lớn.</b> Cây + lấp chỗ trống + gợi ý quan hệ cho dòng thêm vào: Gemini <b>56/56</b>, Qwen 51/56 (bằng bản gợi ý “gần chữ”). Ví dụ <code>tree_03</code>: gợi ý cũ ghi hai icon đều “near CÀPHÊ”, gợi ý mới ghi <code>[top bar, right]</code> — Gemini chọn đúng [45], Qwen vẫn chọn [50] như cũ.</li>
-        <li><b>Qwen bị kéo bởi dòng OCR thêm vào.</b> <code>case_16</code>: OCR dò thêm một icon <code>[72]</code> nằm ngay trong hàng kết quả cần bấm — Qwen chọn icon đó, Gemini vẫn chọn đúng dòng chữ [7]. Lấp chỗ trống cứu được phần tử không có trong cây (0/4 → 3/4) nhưng với model nhỏ thì phải lọc icon nằm <i>bên trong</i> phần tử đã có của cây.</li>
-        <li><b>Qwen chọn khung chứa thay cho đáp án.</b> <code>case_03</code>: Qwen chọn <code>[27] (button) … (may be occluded)</code> — khung chứa nằm dưới dòng “Meet at lobby” — ở mọi cách có gợi ý; Gemini chọn đúng.</li>
-        <li><b>Bài mà cả hai đều đúng như nhau:</b> <code>Ảnh SoM v1 + Cây XML</code> — 51 và 51. Đây là cách ổn định nhất nếu chưa biết model nào sẽ chạy.</li>
-      </ul>
-    </div>
-    <div class="panel findings">
-      <b>Những chỗ dễ đọc sai khi so sánh</b>
-      <ul>
-        <li><b>Thời gian Gemini không so được giữa các lần chạy.</b> “Ảnh SoM v1 + Cây XML” trung vị 4.05 s, bản SoM v2 chỉ 1.59 s — cùng ~1913 token, chỉ khác ngày chạy (hàng chờ gói miễn phí, mạng). Muốn so tốc độ phải chạy các cách gửi xen kẽ trong cùng một lần.</li>
-        <li><b>Thời gian Qwen gồm ~0.5 s mạng tới Colab T4</b> và một số cách gửi có bài chạy ở máy local (cùng model, cùng digest). So tốc độ giữa các cách gửi của Qwen thì được, so với máy chủ Qwen của công ty thì không.</li>
-        <li><b>Token hai bên bằng nhau</b> (~1060 token/ảnh ở cả hai), nên chênh thời gian không phải do khác số token.</li>
-        <li><b>Chênh 1–2 bài trên 56 là dao động.</b> Vd. Qwen “Ảnh SoM v1” 51 và bản “Ảnh SoM v2” 49 chỉ khác cách vẽ số, đổi kết quả ở <code>case_03</code>, <code>hard_13</code>. Chỉ tin chênh lệch từ ~4 bài trở lên, hoặc chạy lặp lại.</li>
-        <li><b>“Không có trong cây” chỉ có 4 bài</b>: 3/4 so với 4/4 chưa đủ để kết luận; cần thêm bài loại này.</li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="ocrgap">
-    <h2>OCR gửi lên gì, thiếu gì so với list XML</h2>
-    <p class="muted">Đo trên 18 màn hình: với mỗi phần tử trong list XML của Flash, OCR (+ dò icon v2) có đưa được thông tin đó lên không. Xem từng màn hình ở phần dưới.</p>
-    <div class="panel tablebox"><table id="ocrtotals"></table></div>
   </section>
 
   <section id="viewer">
-    <h2>Model nhận được gì</h2>
-    <p class="muted">Chọn một màn hình để xem các loại ảnh và 2 dạng danh sách chữ đúng như gửi cho model.</p>
+    <h2>Ảnh thật ↔ SVG từ XML</h2>
+    <p class="muted">Chọn một màn hình để đối chiếu trực tiếp ảnh chụp màn hình thật với ảnh SVG sinh từ XML, kèm danh sách XML rút gọn và mã SVG thô.</p>
     <div class="screens" id="screens" role="group" aria-label="Chọn màn hình"></div>
     <div class="panel">
       <div class="views" id="views"></div>
       <div class="lists" id="lists"></div>
-      <div class="cmp" id="cmp"></div>
     </div>
   </section>
 
@@ -299,23 +187,23 @@ fetch("data.json").then((r) => r.json()).then((d) => { D = d; init(); })
 
 function init() {
   $("#meta").innerHTML = `<span>model ${esc(D.model)}</span><span>${D.n_cases} bài</span><span>${Object.keys(D.screens).length} màn hình</span><span>${D.modes.length} cách gửi</span>`;
-  renderSummary(); renderModels(); renderOcrTotals(); renderScreens(); renderFilters(); renderCases();
+  renderSummary(); renderModels(); renderScreens(); renderFilters(); renderCases();
 }
 
 function frac(a) { return a && a[1] ? `${a[0]}/${a[1]}` : "–"; }
 function renderSummary() {
   const best = Math.max(...D.summary.map((r) => r.ok));
   const tags = Object.keys(D.tags);
-  let h = `<thead><tr><th>Cách gửi</th><th>Đúng</th>${tags.map((t) => `<th>${esc(D.tags[t])}</th>`).join("")}<th>Có đáp án</th><th>Model</th><th>OCR</th><th>Tổng (trung vị)</th><th>Tổng (trung bình)</th><th>Token</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th>Cách gửi</th><th>Đúng</th>${tags.map((t) => `<th>${esc(D.tags[t])}</th>`).join("")}<th>Có đáp án</th><th>Model</th><th>OCR</th><th>XML→SVG</th><th>Tổng (trung vị)</th><th>Tổng (trung bình)</th><th>Token</th></tr></thead><tbody>`;
   let group = "";
   for (const r of D.summary) {
-    if (r.group !== group) { group = r.group; h += `<tr class="group"><td colspan="${tags.length + 8}">${esc(group)}</td></tr>`; }
+    if (r.group !== group) { group = r.group; h += `<tr class="group"><td colspan="${tags.length + 9}">${esc(group)}</td></tr>`; }
     const pct = (100 * r.ok / r.n).toFixed(0);
     h += `<tr class="${r.mode === "shot768" ? "current" : ""}"><td>${esc(r.label)}</td>
       <td><span class="acc ${r.ok === best ? "cell-good" : ""}">${r.ok}/${r.n}<span class="bar"><i style="width:${pct}%"></i></span></span></td>
       ${tags.map((t) => { const a = r.by_tag[t]; const p = a[1] ? a[0] / a[1] : 0; return `<td class="${p >= .85 ? "cell-good" : p < .5 ? "cell-bad" : ""}">${frac(a)}</td>`; }).join("")}
       <td class="${r.cov < r.n ? "cell-bad" : ""}">${r.cov}/${r.n}</td>
-      <td>${r.wall.toFixed(2)} s</td><td>${r.ocr ? r.ocr.toFixed(2) + " s" : "–"}</td><td><b>${r.total.toFixed(2)} s</b></td><td>${r.total_mean.toFixed(2)} s</td><td>${r.tok}</td></tr>`;
+      <td>${r.wall.toFixed(2)} s</td><td>${r.ocr ? r.ocr.toFixed(2) + " s" : "–"}</td><td>${r.svg_ms ? r.svg_ms.toFixed(2) + " ms" : "–"}</td><td><b>${r.total.toFixed(2)} s</b></td><td>${r.total_mean.toFixed(2)} s</td><td>${r.tok}</td></tr>`;
   }
   $("#summary").innerHTML = h + "</tbody>";
 }
@@ -333,10 +221,13 @@ function renderModels() {
   if (!D.compare || !D.compare.length) return;
   $("#models").hidden = false;
   const other = D.compare[0].model;
+  const mainName = D.model.split("@")[0];
+  const otherName = other.split("@")[0];
+  $("#modeltitle").textContent = `So sánh model: ${mainName} ↔ ${otherName}`;
   const instr = Object.fromEntries(D.cases.map((c) => [c.id, c.instruction]));
   const ids = (a) => a && a.length ? a.map((i) => `<code title="${esc(instr[i])}">${esc(i)}</code>`).join(" ") : "—";
   const tg = (r, t) => r.by_tag && r.by_tag[t] ? r.by_tag[t].join(" / ") : "–";
-  $("#modeltable").innerHTML = `<thead><tr><th>Cách gửi</th><th>${esc(D.model.split("@")[0])} đúng</th><th>${esc(other)} đúng</th><th>Bài khó</th><th>Không nhãn</th><th>Không có trong cây</th><th>Chỉ Qwen đúng</th><th>Chỉ Gemini đúng</th><th>Thời gian (qwen / gemini)</th><th>Token (qwen / gemini)</th></tr></thead><tbody>` +
+  $("#modeltable").innerHTML = `<thead><tr><th>Cách gửi</th><th>${esc(mainName)} đúng</th><th>${esc(otherName)} đúng</th><th>Bài khó</th><th>Không nhãn</th><th>Không có trong cây</th><th>Chỉ ${esc(mainName)} đúng</th><th>Chỉ ${esc(otherName)} đúng</th><th>Thời gian (${esc(mainName)} / ${esc(otherName)})</th><th>Token (${esc(mainName)} / ${esc(otherName)})</th></tr></thead><tbody>` +
     D.compare.map((r) => `<tr><td>${esc(r.label)}</td><td class="${r.main_ok >= r.ok ? "cell-good" : ""}">${r.main_ok}/${r.main_n}</td><td class="${r.ok >= r.main_ok ? "cell-good" : ""}">${r.ok}/${r.n}</td><td>${tg(r, "hard")}</td><td>${tg(r, "unlabeled")}</td><td>${tg(r, "not_in_tree")}</td><td style="white-space:normal">${ids(r.main_only)}</td><td style="white-space:normal">${ids(r.other_only)}</td><td>${r.main_wall.toFixed(2)} / ${r.wall.toFixed(2)} s</td><td>${r.main_tok} / ${r.tok}</td></tr>`).join("") + "</tbody>";
 }
 function renderOcrTotals() {
@@ -373,22 +264,14 @@ function showScreen(s) {
   curScreen = s;
   document.querySelectorAll("#screens button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === s)));
   const sc = D.screens[s];
-  const v = (file, title, note) => `<div class="view"><img src="img/${s}_${file}.jpg" alt="${esc(title)} — ${s}" loading="lazy"><b>${title}</b><span>${note}</span></div>`;
+  const v = (file, title, note, ext = "jpg") => `<div class="view"><img src="img/${s}_${file}.${ext}" alt="${esc(title)} — ${s}" loading="lazy"><b>${title}</b><span>${note}</span></div>`;
   $("#views").innerHTML =
-    v("real", "Ảnh thật (nguyên bản)", "Gửi kèm ở các cách “Ảnh thật+Cây”, “Ảnh thật+NhãnTâm”, “Ảnh thật+OCR”.") +
-    v("wiretext", "Wireframe v2 có chữ", "Trắng đen, chữ vừa khung, loại/trạng thái cho phần tử không nhãn; vùng ảnh tìm trên ảnh chụp ghi [image].") +
-    v("hybrid", "Wireframe lai", "Chữ vẽ lại; icon, công tắc, ảnh dán pixel thật (khung đỏ + số). Cách “WF lai”.") +
-    v("ocrhybrid", "Không cây UI: OCR lai", "Chữ OCR vẽ lại; icon dò được dán pixel thật. Cách “OCR lai”.") +
-    v("crops", "Chỉ ảnh cắt phần tử không nhãn", "Không gửi cả màn hình, chỉ các ô nhỏ có số. Cách “Ảnh cắt+Cây”.") +
-    v("gapfill", "Ảnh SoM v2 (Đánh số ngoài khung)", "Ảnh thật đánh số phần tử không nhãn của cây + icon cây thiếu; 1 icon 1 số ngoài khung. Dùng cho các cách Lấp trống.") +
-    v("somU", "Ảnh SoM v1 (Chỉ phần tử không nhãn)", "Không che chữ. Đánh số các control không nhãn có sẵn trong cây.") +
-    v("ocr_icons", "Không cây UI: OCR + dò icon v2", "Chỉ đánh số các icon OpenCV tìm được; chữ lấy từ OCR. Cách “Ảnh SoM+OCR+Icon2”.");
+    v("real", "Ảnh thật (nguyên bản)", "Ảnh chụp màn hình thực tế.") +
+    v("svg", "SVG từ XML (gửi dạng text, không ảnh)", `Convert XML→SVG: ${sc.svg_ms ?? "?"} ms · ${sc.svg_chars ?? "?"} ký tự · ${sc.svg_els ?? "?"} phần tử.`, "svg");
   $("#lists").innerHTML =
-    `<div><b>Cây UI list gọn (Flash hiện tại) — ${sc.n_elements} phần tử, ${sc.n_unlabeled} không nhãn</b><pre>${esc(sc.list_compact)}</pre></div>` +
-    `<div><b>Cây UI + Lấp chỗ trống (gốc ${sc.n_compact} phần tử; các dòng sau dòng ${sc.n_compact} là THÊM do OCR/Icon bổ sung)</b><pre>${esc(sc.list_gapfill)}</pre></div>` +
-    `<div><b>Nhãn + tâm (giữ loại) + gợi ý “gần chữ nào” (Không ảnh)</b><pre>${esc(sc.list_center)}</pre></div>` +
-    `<div><b>Không cây UI: OCR + dò icon v2 (so với list gọn ở trên)</b><pre>${esc(sc.ocr_icons)}</pre></div>`;
-  renderCompare(sc);
+    `<div><b>Cây UI list gọn (XML rút gọn) — ${sc.n_elements} phần tử, ${sc.n_unlabeled} không nhãn</b><pre>${esc(sc.list_compact)}</pre></div>` +
+    `<div><b>Mã SVG gửi cho model (${sc.svg_ms ?? "?"} ms · ${sc.svg_chars ?? "?"} ký tự · ${sc.svg_els ?? "?"} phần tử)</b><pre id="svgsrc">Đang tải…</pre></div>`;
+  fetch(`img/${s}_svg.svg`).then((r) => r.text()).then((t) => { const el = $("#svgsrc"); if (el && curScreen === s) el.textContent = t; }).catch(() => {});
 }
 
 function renderFilters() {

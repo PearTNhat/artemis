@@ -1,0 +1,148 @@
+{
+ "image": "benchmarks/payload_grounding/data/case_02/screen.jpg",
+ "device": "cuda",
+ "load_s": 35.6,
+ "<MORE_DETAILED_CAPTION>": {
+  "text": "The image is a screenshot of a mobile phone screen with a list of items in Vietnamese. The list is titled \"Trản Den Sạo Cao Nguyen\" which translates to \"Topping\" in English. \n\nAt the top of the screen, there is a menu bar with options such as \"Size M\", \"Size L\", and \"Completed\". Below the menu bar, there are two buttons - \"Pick 1\" and \"Optional, max 6\". The \"Add to Basket - 25,000\" button is highlighted, indicating that the user can add a basket to the list.\n\nThe background of the image is white, and the items are arranged in a grid-like pattern. The items are listed in black text on a white background.",
+  "s": 1.168
+ },
+ "<OCR>": {
+  "text": "13:58 @83X Trá Den Síra Cao NguyenSize MSize L+8.000CHON LUØNG DACompletedBinh ThuongIt DaKhong DaDa RiengCHON LUØONG DUÖNG (*)Pick 1Binhh Thuếngit DuongNgon Hon Khi ThémOptional, max 6ToppingTrán Chau èlong+9.000Add to Basket - 25.000",
+  "s": 0.46
+ },
+ "unlabeled_regions": [
+  {
+   "node": 9,
+   "box_img": [
+    0,
+    0,
+    1280,
+    2772
+   ],
+   "caption": "a screenshot of a cell phone with a list of items on the screen",
+   "s": 0.129
+  },
+  {
+   "node": 11,
+   "box_img": [
+    52,
+    195,
+    182,
+    327
+   ],
+   "caption": "a black and white photo of a woman in a pink dress",
+   "s": 0.131
+  },
+  {
+   "node": 13,
+   "box_img": [
+    1098,
+    195,
+    1228,
+    327
+   ],
+   "caption": "a black fidgetr on a white background",
+   "s": 0.124
+  },
+  {
+   "node": 15,
+   "box_img": [
+    0,
+    340,
+    1280,
+    460
+   ],
+   "caption": "a green and white logo with the word size m on it",
+   "s": 0.129
+  },
+  {
+   "node": 16,
+   "box_img": [
+    39,
+    340,
+    195,
+    460
+   ],
+   "caption": "a green washer on a white background",
+   "s": 0.12
+  },
+  {
+   "node": 18,
+   "box_img": [
+    0,
+    460,
+    1280,
+    658
+   ],
+   "caption": "a white background with the word size l on it",
+   "s": 0.131
+  },
+  {
+   "node": 19,
+   "box_img": [
+    39,
+    460,
+    195,
+    619
+   ],
+   "caption": "a black and white photo of a man in a suit and tie",
+   "s": 0.137
+  },
+  {
+   "node": 22,
+   "box_img": [
+    52,
+    714,
+    529,
+    837
+   ],
+   "caption": "the logo for chon luong da",
+   "s": 0.13
+  },
+  {
+   "node": 25,
+   "box_img": [
+    0,
+    837,
+    1280,
+    982
+   ],
+   "caption": "a green and white logo with the words bihh thuring",
+   "s": 0.134
+  },
+  {
+   "node": 26,
+   "box_img": [
+    39,
+    837,
+    195,
+    982
+   ],
+   "caption": "a green washer on a white background",
+   "s": 0.12
+  },
+  {
+   "node": 28,
+   "box_img": [
+    0,
+    982,
+    1280,
+    1128
+   ],
+   "caption": "a black and white photo of a man in a suit and tie",
+   "s": 0.135
+  },
+  {
+   "node": 29,
+   "box_img": [
+    39,
+    982,
+    195,
+    1128
+   ],
+   "caption": "a black and white photo of a man in a suit and tie",
+   "s": 0.138
+  }
+ ],
+ "vram_peak_mb": 618
+}

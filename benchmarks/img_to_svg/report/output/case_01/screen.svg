@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<rect width="1280" height="2772" fill="#949494"/>
+<line x1="0" y1="338" x2="1280" y2="338" stroke="#ffffff" stroke-width="4"/>
+<line x1="0" y1="493" x2="1280" y2="493" stroke="#f9f9f9" stroke-width="2"/>
+<line x1="0" y1="650" x2="1280" y2="650" stroke="#fefefe" stroke-width="2"/>
+<line x1="0" y1="804" x2="1280" y2="804" stroke="#eeeeee" stroke-width="1"/>
+<line x1="0" y1="806" x2="1280" y2="806" stroke="#fefefe" stroke-width="2"/>
+<line x1="0" y1="962" x2="1280" y2="962" stroke="#ffffff" stroke-width="4"/>
+<line x1="178" y1="187" x2="1103" y2="187" stroke="#ca99a4" stroke-width="3"/>
+<line x1="178" y1="300" x2="1103" y2="300" stroke="#cb9aa0" stroke-width="3"/>
+<line x1="0" y1="336" x2="1280" y2="336" stroke="#e9e9e9" stroke-width="2"/>
+<line x1="0" y1="648" x2="1280" y2="648" stroke="#e9e9e9" stroke-width="2"/>
+<line x1="0" y1="960" x2="1280" y2="960" stroke="#e9e9e9" stroke-width="2"/>
+<line x1="124" y1="1363" x2="245" y2="1363" stroke="#91776d" stroke-width="1"/>
+<line x1="26" y1="1723" x2="380" y2="1723" stroke="#60748f" stroke-width="2"/>
+<line x1="773" y1="1799" x2="901" y2="1799" stroke="#5d6881" stroke-width="2"/>
+<line x1="27" y1="1799" x2="153" y2="1799" stroke="#2d4e73" stroke-width="1"/>
+<line x1="54" y1="2023" x2="173" y2="2023" stroke="#8b7243" stroke-width="2"/>
+<line x1="54" y1="2073" x2="173" y2="2073" stroke="#8b7343" stroke-width="2"/>
+<line x1="681" y1="2095" x2="800" y2="2095" stroke="#867541" stroke-width="2"/>
+<line x1="681" y1="2145" x2="800" y2="2145" stroke="#867541" stroke-width="2"/>
+<line x1="393" y1="2742" x2="887" y2="2742" stroke="#ababab" stroke-width="13"/>
+<rect data-kind="image" data-i="21" x="85" y="1365" width="143" height="228" rx="6" fill="#86817f"/>
+<rect data-kind="image" x="753" y="1555" width="170" height="170" rx="6" fill="#636363"/>
+<rect data-kind="image" data-i="20" x="882" y="1308" width="142" height="200" rx="6" fill="#5d5d5e"/>
+<rect data-kind="block" x="0" y="94" width="1280" height="1022" rx="0" fill="#fcfbfc"/>
+<rect data-kind="block" x="28" y="1202" width="600" height="519" rx="18" fill="#989898"/>
+<rect data-kind="block" x="28" y="2206" width="600" height="514" rx="18" fill="#989898"/>
+<rect data-kind="block" x="656" y="1803" width="599" height="435" rx="12" fill="#949494"/>
+<rect data-kind="block" x="28" y="1803" width="600" height="377" rx="0" fill="#949393"/>
+<rect data-kind="block" x="0" y="1116" width="1280" height="50" rx="0" fill="#979797"/>
+<rect data-kind="block" x="0" y="2722" width="1280" height="50" rx="0" fill="#f5f5f5"/>
+<rect data-kind="block" x="910" y="2508" width="61" height="214" rx="50" fill="#989898"/>
+<rect data-kind="patch" x="0" y="0" width="1280" height="92" rx="0" fill="#ffffff"/>
+<rect data-kind="patch" x="1052" y="1701" width="210" height="90" rx="10" fill="#917e2f"/>
+<rect data-kind="patch" x="645" y="1206" width="238" height="67" rx="10" fill="#947e2f"/>
+<rect data-kind="patch" x="930" y="2008" width="204" height="58" rx="10" fill="#833624"/>
+<rect data-kind="patch" x="80" y="48" width="153" height="66" rx="10" fill="#ffffff"/>
+<rect data-kind="patch" x="94" y="1496" width="190" height="48" rx="10" fill="#999999"/>
+<rect data-kind="patch" x="20" y="1744" width="143" height="54" rx="10" fill="#10285a"/>
+<rect data-kind="patch" x="767" y="1744" width="142" height="54" rx="10" fill="#12295c"/>
+<rect data-kind="patch" x="659" y="1817" width="126" height="59" rx="10" fill="#611f23"/>
+<rect data-kind="patch" x="213" y="1732" width="108" height="51" rx="10" fill="#275e83"/>
+<rect data-kind="patch" x="667" y="1750" width="94" height="46" rx="10" fill="#8c6b26"/>
+<path data-kind="shape" d="M1278 2722l-174-2 -4-4 9-83 -1-41 -11-64 -18-53 2-20 -13-23 4-23 -39-73 -7-9 -9-2 -5-5 -9-18 5 11 -2 11 -25 0 -14-24 -7 4 0 5 11 20 -2 18 44 85 18 5 16 29 0 7 11 2 3 17 -10 2 -9-10 0-8 -6 0 -28-23 -23-7 -80 4 -18-7 -25 0 -12 3 -20 13 -14 16 -18 32 -14 58 -2 61 4 34 12 48 -2 12 -259 2 -4-13 -16-1 -5-13 -11 0 -3-3 0-8 -22-1 -3-9 -18 0 -5-6 0-5 -16 2 -2-9 -11 2 2 10 14 2 11 7 9 0 7 7 34 16 12 11 0 9 -35 2 -2-13 -18 0 -2-9 -21 0 -2-8 -7 0 0 7 -3 3 14 2 7 7 0 9 -39 2 0-32 -6-2 0-14 6-2 0-46 -6-2 4-16 -5-2 0-10 9-11 -8-4 0-16 8-9 -4-7 2-42 14-4 -28-2 0 125 -18 0 -2 16 -27 2 -1-6 -9 6 -16 0 -4-4 -9 5 -12 0 -4-3 -9 7 11 3 43-1 35 3 4 18 -16 7 -11 0 -3-7 -9 5 -13 0 -2-5 -12 7 -9 0 -2-7 -17 12 19 2 2-3 11 0 3 3 20-2 33 4 4 4 0 14 -14 7 -14 0 -2-5 -7 5 -11 0 -2-7 -14 9 -9 0 -2-7 -16 14 -23 0 -2-34 4-4 -4-3 0-11 4-2 -4-16 4-3 -4-5 0-13 4-2 -4-3 0-13 4-3 -4-2 0-12 4-4 -4-5 0-11 4-2 -4-18 4-1 -4-6 0-10 4-2 -4-16 4-2 -2-14 13-4 -29 0 0 128 -26 13 8 2 0 8 -5 8 -19-2 -2-13 -7 9 -6 0 0 6 7 1 -1 11 -9 0 -2-4 -5 6 -13 0 -2 10 -19 2 0 7 -4 4 -14 0 0 11 -16 3 -5 11 -98 0zM187 2711l9-3 17 0 2 12 -27 2zM1051 2692l30-6 14 23 0 11 -35 2 -9-18zM220 2679l0 9 -7 9 -9 0 -5-4 -5 11 -16 0 -6 7 -8 0 -4 11 -34-2 0-9 13-11 19-10 13 0 1 3 0-10 11-2 2-7 11 2 0 8 -6 2 6 0 0-12 7-4 9 0 1 7zM926 2508l9 0 16 27 13 37 7 36 1 68 -8 44 -31-2 -12-28 -9-32 -5-39 0-38 7-42z" fill="#404040" fill-rule="evenodd"/>
+<rect data-kind="outline" x="652" y="1198" width="604" height="604" rx="8" fill="none" stroke="#848283" stroke-width="2"/>
+<path data-kind="shape" d="M558 1390l-37-2 0-32 -4 25 -37 2 2 68 7 12 0 45 7 7 0 161 -9 4 0 5 -7 6 0 7 -5 3 -4 23 -439-1 -5 1 0 75 601 0 0-75 -32 0 -9-33 -7-4 0-5 -8-4 -3-7 -7 0 -6-7 -7 0 -5-9 2-137 5-3 0-47 7-12zM37 1751l107-2 2 41 -107 2zM229 1739l73-2 2 39 -73 2zM352 1748l21-2 2 10 7 0 2-28 73 0 2 39 -34 4 -32-2 -13 2 -1 3 -20 0 -3-12 -4-2zM555 1700l21 0 4 10 0 20 -4 3 -23 0 -2-23zM492 1700l18-2 9 9 0 17 -3 4 3 4 -2 12 -23 2 -3-4 -6-26zM514 1678l12-2 4 9 5 0 4-9 10 0 2 18 -16 4 -19-2zM514 1515l9 0 7 5 -2 140 -16-1z" fill="#3a536a" fill-rule="evenodd"/>
+<rect data-kind="outline" data-i="2" data-label="cáp sạc Type C" x="155" y="185" width="971" height="119" rx="8" fill="none" stroke="#ce98b2" stroke-width="2"/>
+<path data-kind="shape" d="M1253 1500l-140 139 131 0 2 64 -181 2 -2-16 -108 110 297 2 3-4zM1068 1708l173-1 2 26 3 2 0 48 -160 2 -2-41 -16-2z" fill="#947f34" fill-rule="evenodd"/>
+<g data-kind="switch" data-i="47" data-state="off" data-label="4.9"><rect x="51" y="2021" width="125" height="55" rx="28" fill="#868379" stroke="#888" stroke-width="2"/><circle cx="78" cy="2048" r="19" fill="#948152"/></g>
+<g data-kind="switch" data-i="53" data-state="off" data-label="Thoả tóc"><rect x="678" y="2094" width="125" height="53" rx="26" fill="#858378" stroke="#888" stroke-width="2"/><circle cx="704" cy="2120" r="19" fill="#948255"/></g>
+<g data-kind="icon" data-i="60"><path d="M433 2289l1 62 3 1 0-63zM388 2288l-22 1 0 61 -8 3 0 148 13 0 2-2 -2-145 8-4 0-60 13-1zM286 2288l1 63 2 1 2-2 0-60zM281 2288l-51 0 -1-2 -9 0 -2 3 0 61 -8 2 0 148 2 1 14-2 -2-27 -1-119 2-2 5 0 1-2 0-59 4-2z" fill="#6b6b6b" fill-rule="evenodd"/><path d="M214 2355l-2 144 4 0zM360 2354l-1 146 5 0 -1-145zM435 2289l2 2 -2 2 0 58 2-1 0-60zM373 2289l-1 61 3 1 1-61zM373 2289l3 1 -1 61 -3-1zM288 2289l1 61 1-60zM228 2289l1 59 -4 2 4-1zM222 2288l-2 0 -1 3 0 58 2-2 -1-52z" fill="#4e4e4e" fill-rule="evenodd"/><path d="M373 2290l0 60 2 0 0-60zM226 2289l-1 59 2 1z" fill="#272727" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="59"><path d="M286 2288l1 63 2 1 1-63zM281 2288l-51 0 -1-2 -9 0 -2 3 0 61 -8 2 0 148 16-1 -2-27 -1-119 2-2 5 0 1-2 0-59 4-2z" fill="#545454" fill-rule="evenodd"/><path d="M281 2288l-51 0 -1-2 -9 0 -2 3 0 61 -8 2 0 123 1-122 2-2 6 2 -1 147 8-1 -2-27 -1-119 2-2 5 0 1-2 0-59 4-2zM224 2287l6 1 -1 63 -4 0 -3-3 0-57zM222 2287l0 63 -3 2 -1-63z" fill="#707070" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="19"><path d="M191 1385l-2 3 1 2 5 0 1-3zM150 1382l-1 4 3 0 1-2zM208 1378l-3 4 0 5 3 4 4-4 0-6zM100 1389l0 7 2 1 1 9 4 7 9 8 8 3 130 0 10-5 11-14 0-20 -3-8 -12-10 -9-2 -1-2 -125 0 -17 11 -5 8 -1 6zM131 1392l3-1 1 2 -3 1zM135 1391l3-1 1 2 -3 1zM137 1387l2-1 1 3 -2 1zM170 1386l2-1 1 2 -2 1zM225 1378l2-1 3 8 2 0 2-8 5-1 2 7 3 3 2-9 3-1 1 3 -4 13 -3 1 -3-3 -2-8 -4 9 -4 2 -2-2zM192 1376l2 1 -1 4 6 4 0 5 -5 4 -3 0 -5-4 0-6zM149 1376l5 2 4 11 -1 3 -4-3 -5 0 -3 4 -2-1zM207 1375l5 1 3 4 0 9 -6 5 -4-1 -4-7 2-8zM133 1375l5 1 -2 5 2 3 -1 2 -5-3z" fill="#865c3e" fill-rule="evenodd"/><path d="M112 1373l-7 10 -2 8 1 11 5 10 5 5 10 5 30 0 -2-2 5-4 -2 2 -2-1 1-2 -4-4 0-8 6-6 -5 2 -1-3 3-2 -5 2 -18 0 -3-2 -1-5 4-3 -4-11 2-2 12 0 2 2 0 4 -3 2 3 4 3-10 4-3 4 0 -1-2 3-1 1-3 -30 0z" fill="#7a3525" fill-rule="evenodd"/><path d="M225 1406l-5-3 -2 2 -6 0 -1 6 2-5 5 5 3-4 4 2zM183 1404l7 7 5-1 0-3 3-1 1 4 9 2 0-6 -4-1 2 2 -2 3 -4-1 -1-3 -8-3 -1 4 -2 0 -3-4zM102 1400l5 13 6 6 9 4 -6-2 -6-5 -6-8zM191 1385l-2 3 1 2 5 0 1-3zM190 1389l1-3 4 1 -2 3zM150 1382l-1 4 3 0 1-2zM154 1379l4 12 -2 1 -3-3 -5 0 -3 4 -2-3 0 4 6-5 3 0 5 5 2-1zM208 1378l-3 4 0 5 3 4 4-4 0-6zM208 1379l3 2 0 7 -2 2 -3-2 0-7zM175 1375l-3 2 -4 14 1 3 2-1 4-11zM170 1386l2-1 1 2 -2 1zM152 1375l-4 1 -4 12 4-11 5 0zM129 1375l0 3 3 1 -1 5 4 1 2 4 -2 2 -7 0 3 3 5 0 4-4 0-4 -4-4 3-6zM131 1392l3-1 1 2 -3 1zM135 1391l3-1 1 2 -3 1zM137 1387l2-1 1 3 -2 1zM133 1375l5 1 -2 5 2 3 -1 2 -5-3zM224 1376l5 18 4 0 4-8 2 1 2 7 4 1 2-2 4-18 -5 0 -1 5 -3 1 -2-6 -4-1 -4 8 -3-2 -1-5zM225 1378l2-1 3 8 2 0 2-8 5-1 2 7 3 3 2-9 3-1 1 3 -4 13 -3 1 -3-3 -2-8 -4 9 -4 2 -2-2zM215 1378l-7-4 -5 3 -3 6 -2 0 -4-3 1-4 -3-1 -7 11 1 5 3 3 7 0 5-4 4 4 7 0 4-5zM192 1376l2 1 -1 4 6 4 0 5 -5 4 -3 0 -5-4 0-6zM207 1375l5 1 3 4 0 9 -6 5 -4-1 -4-7 2-8zM123 1365l-6 2 -9 7 -5 8 -1 6 -2 1 0 7 2-11 4-8 8-8zM125 1363l126 2 9 3 10 9 5 12 0 11 -2 8 -8 9 -11 6 -6 1 -49 0 55 0 10-5 11-14 0-20 -3-8 -12-10 -9-2 -1-2z" fill="#907866" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M918 2681l0 32 13 0zM941 2516l13 28 8 30 0-58zM922 2516l-4 0 0 9z" fill="#292929" fill-rule="evenodd"/><path d="M918 2681l0 5 2 1 -2 2 2 5 -2 1 5 6 3 11 5 1zM941 2516l13 28 8 30 -5-23zM922 2516l-4 5 0 4z" fill="#5f5f5f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="11"><path d="M958 1081l0 34 6 1 0 15 4 0 -1-13 2-3 8 1 0 15 3 0 0-15 4-1 1 11 7 6 6-1 3-3 -3-1 -1 2 -6 0 -3-6 13-1 1-7 4 1 0 15 4-1 -1-13 2-2 8 1 0 15 3 0 0-15 9-1 1 16 3 0 0-15 7-1 0-34zM988 1117l2-2 7 0 1 4 -9 1z" fill="#ffffff" fill-rule="evenodd"/><path d="M1033 1116l-1 14 2 1zM1022 1116l-2 0 0 15zM1009 1116l-2 0 0 15 2-1zM987 1116l-2 3 2 9 5 3 6-1 2-2 -9 2 -3-3 -1-5 14-1 -1-5 -2 4 -10 0zM965 1116l0 14 2 1 0-15z" fill="#363636" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="3"><path d="M219 234l-7 6 -2 12 5 8 12 3 9-5 3-6 0-7 -7-10zM221 239l7 0 6 6 -1 8 -6 5 -7-1 -5-6 0-6zM191 229l0 41 5 5 57 0 3-3 1-31 -5 1 0 27 -3 2 -49 0 -3-2 0-38 3-3 12 0 5-6 12 0 0-5 -14 0 -6 6 -11 0zM246 211l-4 9 -9 5 9 6 3 7 6-9 7-3 0-2 -9-5z" fill="#777777" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="1"><path d="M73 214l-29 29 0 3 27 26 4 1 2-3 -20-20 1-3 54 0 0-5 -55 0 -1-2 21-21 -2-5z" fill="#cb614a" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="22"><path d="M185 1453l-1 2 -4 0 -11 7 -8 14 0 9 2 1 4 10 8 7 5 2 17 0 9-5 6-8 1-21 -3-6 -9-8 -8-2 -1-2z" fill="#345b73" fill-rule="evenodd"/><path d="M169 1479l1 5 5 3 27 0 3-1 3-5 -4-7 -30 0zM171 1479l3-4 29 0 3 3 0 5 -4 3 -27 0 -4-4zM163 1473l-2 3 0 9 4 7 -3-7z" fill="#648292" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="6"><path d="M1239 397l-3-2 -34 35 -19-18 -6 3 20 20 7 1 33-32z" fill="#c9624b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="12"><path d="M1044 1091l0 24 5 0 2 2 -1 14 4 0 -1-5 2-3 2 0 6 8 4 0 -8-10 4-6 6 0 2 13 3 3 6 1 6-4 -10 1 -3-6 13-1 0-6 6-1 1 15 3 2 4-1 -4-3 0-12 12-1 0-24zM1073 1117l2-2 8 1 -3 4 -5 0z" fill="#ffffff" fill-rule="evenodd"/><path d="M1093 1116l0 12 3 3 3 0 -4-3 0-12zM1071 1116l-1 8 2 4 4 3 7-1 2-2 -4 2 -6-1 -3-6 2-2 12 0 -1-5 -2 4 -10 0 0-4zM1051 1116l0 15 2 0 0-7 2-2 2 0 8 9 -7-10 2-5 -5 4 -2-1 0-3z" fill="#373737" fill-rule="evenodd"/><path d="M1085 1127l-2 1 1 2 2-2z" fill="#5b5b5b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="58"><path d="M432 2288l2 3 0 61 3 0 0-64z" fill="#474747" fill-rule="evenodd"/><path d="M432 2288l2 3 0 61 3 0 -3-1 0-61 3-2z" fill="#6f6f6f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="57"><path d="M284 2287l2 2 0 61 4 1 0-62 -1-2z" fill="#606060" fill-rule="evenodd"/><path d="M288 2289l1 61 1-59z" fill="#454545" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="0"><path d="M1215 227l-1 36 -2 1 -7-5 -2 5 12 12 4 0 12-12 0-3 -3-2 -5 5 -3-1 0-35zM1186 212l-14 15 5 3 6-6 2 1 0 36 5 1 1-37 2-1 5 6 4-2 0-3 -12-13z" fill="#cc5f48" fill-rule="evenodd"/><path d="M1215 227l5 1 1 38 7-7 3 2 -3-2 -5 5 -3-1 0-35z" fill="#fdd7ca" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="4"><path d="M1215 226l-1 37 -2 1 -7-5 -3 2 0 3 13 12 4 0 12-12 0-3 -3-2 -5 5 -3-1 0-35 -1-2z" fill="#cd5e47" fill-rule="evenodd"/><path d="M1215 226l5 2 0 37 2 0 6-6 3 2 -3-2 -5 5 -3-1 0-35 -1-2z" fill="#fdd8c9" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="13"><path d="M1108 1109l0 6 6 1 1 12 5 4 6-1 1 8 4-1 -1-21 2-2 4 1 1 13 5 3 10-1 1-16 16 0 0 4 -7 1 -4 3 0 5 6 4 5-2 5 1 -1-14 2-2 6 0 0-6zM1161 1127l0-3 4-3 4 0 2 2 -4 6 -4 0zM1141 1115l8 1 0 10 -3 3 -4 0 -3-4 0-8zM1119 1115l8 1 0 10 -2 3 -5 0 -3-4 0-8z" fill="#fefefe" fill-rule="evenodd"/><path d="M1173 1116l-2 0 -1 4 -9 1 -2 2 0 5 4 3 6-2 4 2zM1160 1124l3-3 7 0 1 6 -7 3 -3-2zM1137 1116l1 13 3 2 8-2 2 2 0-15 -2 11 -4 3 -3 0 -3-3 0-11zM1115 1116l0 11 5 4 7-2 1 9 2 0 0-22 -2 0 0 10 -4 4 -7-3 0-11z" fill="#373737" fill-rule="evenodd"/><path d="M1126 1128l-2 3 3-1z" fill="#575757" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="18"><path d="M402 1353l0 26 2 2 0 13 2 0 0-26 2-3 -5-1zM369 1379l3 0 1-29 30 0 0-2 -32 0 -2 3z" fill="#7b7b7b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="17"><path d="M402 1353l0 26 2 2 0 13 2 0 1-30 -4 0zM369 1379l3 0 1-29 30 0 0-2 -32 0 -2 3z" fill="#7b7b7b" fill-rule="evenodd"/></g>
+<text data-kind="text" data-i="9"><tspan x="35" y="899" font-size="44" fill="#2a2a2a" textLength="646" lengthAdjust="spacingAndGlyphs">Sắp xếp theo giá: Cao đến Thấp</tspan></text>
+<text data-kind="text" data-i="10"><tspan x="38" y="1054" font-size="39" fill="#232323" textLength="643" lengthAdjust="spacingAndGlyphs">Sắp xếp theo giá: Thấp đến Cao</tspan></text>
+<text data-kind="text" data-i="40"><tspan x="680" y="1909" font-size="35" fill="#1c1c1c" textLength="529" lengthAdjust="spacingAndGlyphs">Type C 60W/100W cho Sams</tspan></text>
+<text data-kind="text" data-i="39"><tspan x="49" y="1907" font-size="34" fill="#1b1b1b" textLength="527" lengthAdjust="spacingAndGlyphs">3A 60W 1HORA dài 1m Cáp t..</tspan></text>
+<text data-kind="text" data-i="36"><tspan x="124" y="1863" font-size="35" fill="#201718" textLength="459" lengthAdjust="spacingAndGlyphs">Cáp sạc type c sạc nhanh</tspan></text>
+<text data-kind="text" data-i="38"><tspan x="754" y="1863" font-size="35" fill="#1d1717" textLength="419" lengthAdjust="spacingAndGlyphs">Cáp sạc nhanh Essager</tspan></text>
+<text data-kind="text"><tspan x="286" y="262" font-size="40" fill="#0c0c0c" textLength="312" lengthAdjust="spacingAndGlyphs">cáp sạc Type C</tspan></text>
+<text data-kind="text" data-i="52" data-state="low-contrast"><tspan x="224" y="2139" font-size="34" fill="#59615f" textLength="330" lengthAdjust="spacingAndGlyphs">4 Giờ 1 T Trành phố</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="33" y="745" font-size="49" fill="#333333" textLength="197" lengthAdjust="spacingAndGlyphs">Bán chạy</tspan></text>
+<text data-kind="text" data-i="5"><tspan x="34" y="433" font-size="43" fill="#c26956" textLength="208" lengthAdjust="spacingAndGlyphs">Liên quan</tspan></text>
+<text data-kind="text" data-i="56"><tspan x="659" y="2323" font-size="51" font-weight="bold" fill="#050505" textLength="165" lengthAdjust="spacingAndGlyphs">hoco.</tspan></text>
+<text data-kind="text" data-i="7"><tspan x="34" y="585" font-size="44" fill="#272727" textLength="189" lengthAdjust="spacingAndGlyphs">Mới nhất</tspan></text>
+<text data-kind="text" data-i="26"><tspan x="1067" y="1689" font-size="45" fill="#080201" textLength="175" lengthAdjust="spacingAndGlyphs">100W</tspan></text>
+<text data-kind="text" data-i="41"><tspan x="54" y="1979" font-size="42" fill="#793628" textLength="185" lengthAdjust="spacingAndGlyphs">35.000d</tspan></text>
+<text data-kind="text" data-i="44"><tspan x="682" y="1979" font-size="42" fill="#793628" textLength="184" lengthAdjust="spacingAndGlyphs">54.450d</tspan></text>
+<text data-kind="text" data-i="55"><tspan x="677" y="2206" font-size="36" fill="#565656" textLength="209" lengthAdjust="spacingAndGlyphs">0 Nước ngoài</tspan></text>
+<text data-kind="text" data-i="15"><tspan x="666" y="1254" font-size="36" font-weight="bold" fill="#0f0600" textLength="196" lengthAdjust="spacingAndGlyphs">ESSAGER</tspan></text>
+<text data-kind="text" data-i="51" data-state="low-contrast"><tspan x="53" y="2137" font-size="36" font-weight="bold" fill="#2f6259" textLength="167" lengthAdjust="spacingAndGlyphs">Thoả tóc</tspan></text>
+<text data-kind="text" data-i="42" data-state="strikethrough"><tspan x="246" y="1979" font-size="42" fill="#6e6d6d" textLength="144" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">58.000d</tspan></text>
+<text data-kind="text" data-i="45" data-state="strikethrough"><tspan x="873" y="1979" font-size="42" fill="#6e6e6e" textLength="144" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">57.1984</tspan></text>
+<text data-kind="text" data-i="48"><tspan x="198" y="2062" font-size="31" fill="#212121" textLength="193" lengthAdjust="spacingAndGlyphs">10k+ đã bán</tspan></text>
+<text data-kind="text" data-i="54"><tspan x="830" y="2133" font-size="26" fill="#171717" textLength="205" lengthAdjust="spacingAndGlyphs">100k+ đã bán</tspan></text>
+<text data-kind="text" data-i="14"><tspan x="256" y="1260" font-size="37" font-weight="bold" fill="#364c61" textLength="142" lengthAdjust="spacingAndGlyphs">HORA</tspan></text>
+<text data-kind="text" data-i="34"><tspan x="1088" y="1772" font-size="33" fill="#47380e" textLength="153" lengthAdjust="spacingAndGlyphs">3MCable</tspan></text>
+<text data-kind="text" data-i="49"><tspan x="951" y="2048" font-size="29" fill="#ab8e85" textLength="162" lengthAdjust="spacingAndGlyphs">SPayLater</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="101" y="95" font-size="35" fill="#3e3e3e" textLength="111" lengthAdjust="spacingAndGlyphs">11:33</tspan></text>
+<text data-kind="text" data-i="29" data-state="low-contrast"><tspan x="1073" y="1733" font-size="21" fill="#59490e" textLength="165" lengthAdjust="spacingAndGlyphs">Soft Light 20V/5A</tspan></text>
+<text data-kind="text" data-i="23" data-state="low-contrast"><tspan x="115" y="1528" font-size="21" fill="#5a5a5a" textLength="148" lengthAdjust="spacingAndGlyphs">Type C sang Type C</tspan></text>
+<text data-kind="text" data-i="43" data-state="low-contrast"><tspan x="412" y="1979" font-size="42" fill="#794c44" textLength="70" lengthAdjust="spacingAndGlyphs">-40%</tspan></text>
+<text data-kind="text" data-i="24" data-state="low-contrast"><tspan x="111" y="1622" font-size="18" fill="#585859" textLength="149" lengthAdjust="spacingAndGlyphs">3. Áp dụng cho tất cả</tspan></text>
+<text data-kind="text" data-i="30"><tspan x="41" y="1781" font-size="26" font-weight="bold" fill="#898e42" textLength="101" lengthAdjust="spacingAndGlyphs">SIÊU R</tspan></text>
+<text data-kind="text" data-i="33"><tspan x="788" y="1781" font-size="26" font-weight="bold" fill="#898d41" textLength="100" lengthAdjust="spacingAndGlyphs">SIÊU R</tspan></text>
+<text data-kind="text" data-i="37"><tspan x="680" y="1858" font-size="30" fill="#a7918f" textLength="84" lengthAdjust="spacingAndGlyphs">Mall</tspan></text>
+<text data-kind="text" data-i="46" data-state="low-contrast"><tspan x="1048" y="1979" font-size="42" fill="#795048" textLength="51" lengthAdjust="spacingAndGlyphs">5%</tspan></text>
+<text data-kind="text" data-i="35"><tspan x="55" y="1856" font-size="27" fill="#aa8a88" textLength="78" lengthAdjust="spacingAndGlyphs">Mall</tspan></text>
+<text data-kind="text" data-i="28" data-state="low-contrast"><tspan x="668" y="1755" font-size="18" font-weight="bold" fill="#7b4a16" textLength="92" lengthAdjust="spacingAndGlyphs">VOUCHER</tspan></text>
+<text data-kind="text" data-i="27" data-state="low-contrast"><tspan x="387" y="1758" font-size="24" font-weight="bold" fill="#80969d" textLength="68" lengthAdjust="spacingAndGlyphs">FREE</tspan></text>
+<text data-kind="text"><tspan x="106" y="2058" font-size="28" fill="#2c2a22" textLength="58" lengthAdjust="spacingAndGlyphs">4.9</tspan></text>
+<text data-kind="text" data-i="31" data-state="low-contrast"><tspan x="234" y="1767" font-size="24" fill="#76939b" textLength="66" lengthAdjust="spacingAndGlyphs">24/7</tspan></text>
+<text data-kind="text"><tspan x="735" y="2130" font-size="28" fill="#2a271f" textLength="56" lengthAdjust="spacingAndGlyphs">4.9</tspan></text>
+<text data-kind="text" data-i="50"><tspan x="1125" y="2048" font-size="29" fill="#704541" textLength="51" lengthAdjust="spacingAndGlyphs">0%</tspan></text>
+<text data-kind="text" data-i="25" data-state="low-contrast"><tspan x="148" y="1637" font-size="17" fill="#585858" textLength="80" lengthAdjust="spacingAndGlyphs">các thiết bị</tspan></text>
+<text data-kind="text" data-i="16" data-state="low-contrast"><tspan x="295" y="1291" font-size="19" fill="#7a6d6f" textLength="65" lengthAdjust="spacingAndGlyphs">CAB252)</tspan></text>
+<text data-kind="text" data-i="32" data-state="low-contrast"><tspan x="688" y="1781" font-size="20" font-weight="bold" fill="#9b8c88" textLength="52" lengthAdjust="spacingAndGlyphs">XTRA</tspan></text>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<rect width="720" height="1280" fill="#fcfcfc"/>
+<line x1="0" y1="1138" x2="720" y2="1138" stroke="#fefefe" stroke-width="2"/>
+<line x1="144" y1="327" x2="306" y2="327" stroke="#bdd7e5" stroke-width="1"/>
+<line x1="154" y1="349" x2="557" y2="349" stroke="#9ca1a5" stroke-width="2"/>
+<line x1="411" y1="906" x2="478" y2="906" stroke="#b19097" stroke-width="2"/>
+<line x1="204" y1="1006" x2="254" y2="1006" stroke="#fcdbba" stroke-width="1"/>
+<line x1="253" y1="1256" x2="469" y2="1256" stroke="#656565" stroke-width="2"/>
+<rect data-kind="image" data-i="22" x="0" y="704" width="720" height="384" rx="6" fill="#654d51"/>
+<rect data-kind="image" data-i="14" x="0" y="416" width="96" height="80" rx="6" fill="#9c9c9d"/>
+<rect data-kind="image" data-i="6" x="44" y="133" width="70" height="70" rx="6" fill="#303030"/>
+<rect data-kind="block" data-i="21" data-label="Install" x="25" y="570" width="672" height="72" rx="36" fill="#121212"/>
+<rect data-kind="block" x="113" y="65" width="320" height="64" rx="32" fill="#efefef"/>
+<rect data-kind="block" data-i="9" data-label="Unwatched" x="277" y="161" width="189" height="64" rx="14" fill="#efefef"/>
+<rect data-kind="block" data-i="10" data-label="Videos" x="482" y="161" width="134" height="64" rx="17" fill="#eeeeee"/>
+<rect data-kind="block" data-i="8" data-label="Shorts" x="130" y="161" width="131" height="64" rx="17" fill="#f0f0f0"/>
+<rect data-kind="block" data-i="11" data-label="Rece" x="632" y="161" width="88" height="64" rx="17" fill="#ededed"/>
+<rect data-kind="block" data-i="7" data-label="AII" x="33" y="161" width="81" height="64" rx="21" fill="#151515"/>
+<rect data-kind="block" data-i="16" x="25" y="425" width="71" height="71" rx="35" fill="#070708"/>
+<rect data-kind="block" data-i="3" x="465" y="65" width="64" height="64" rx="32" fill="#efefef"/>
+<rect data-kind="patch" x="43" y="173" width="64" height="43" rx="10" fill="#0f0f0f"/>
+<rect data-kind="patch" x="652" y="336" width="51" height="38" rx="10" fill="#1c0405"/>
+<rect data-kind="outline" x="142" y="239" width="425" height="90" rx="8" fill="none" stroke="#374363" stroke-width="2"/>
+<g data-kind="icon" data-i="27"><path d="M624 1160l-1 2 -2 0 -5 3 -5 5 -3 5 0 2 -2 1 0 13 2 1 0 2 3 5 5 5 5 3 18 0 3-1 8-7 3-5 0-19 -3-5 -5-5 -7-3 -1-2zM625 1175l11 0 1 1 -1 2 -4 0 0 16 -1 1 -2-1 0-16 -4 0 -1-1z" fill="#5030a1" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="25"><path d="M449 1176l0 7 -1 1 -7 0 0 3 7 0 1 1 0 7 3 0 0-7 1-1 7 0 0-3 -7 0 -1-1 0-7zM445 1163l-1 2 -5 1 -7 7 -2 6 -2 1 0 11 2 1 2 6 6 6 4 2 17 0 7-4 5-8 0-17 -2-4 -6-6 -6-2 -1-2zM450 1167l6 1 4 2 3 4 3 2 3 9 -1 6 -2 4 -6 6 -9 3 -6-1 -4-2 -6-6 -3-9 1-6 2-4 6-6z" fill="#111111" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="23"><path d="M68 1178l0 3 4 0 1 1 0 22 1 1 12 0 0-15 1-1 7 0 1 1 0 15 12 0 1-1 0-22 3-1 0-4 -18-10 -1-2 -3 0 -1 2 -8 4 -5 4z" fill="#0f0f0f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="24"><path d="M267 1178l0 13 1 0 2-2 5-2 1-2 -6-3zM282 1162l-7 0 -1 2 -15 8 -7 6 0 8 1 0 3 4 -2 4 -2 1 0 7 1 0 4 5 11 0 14-8 5-4 0-11 -2-2 0-2 2-2 0-11 -4-3zM279 1166l2 1 4 5 -1 3 -6 5 0 2 5 3 1 2 0 5 -18 12 -4 1 -5-4 -1-3 1-2 6-5 0-2 -6-4 -1-4 4-5z" fill="#101010" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="4"><path d="M571 109l0 4 5 0 -1-3zM571 101l0 3 5 2 3 3 1 4 4 0 0-3 -5-7 -4-2zM571 93l0 3 1 1 4 0 4 2 6 6 2 4 0 4 4 0 0-4 -3-7 -6-6 -7-3zM572 78l-1 2 0 8 3 1 0-6 1-1 34 0 2 2 0 25 -2 2 -13 0 1 2 16 0 0-35z" fill="#101010" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M492 73l0 2 -5 5 0 16 -2 1 8 7 8 0 3-2 2 3 -5 3 -9 0 -4-2 -2-3 -4-3 -2 1 0 3 1 0 2 3 -3 1 2 1 0 2 0-2 2-1 6 4 4 0 1 1 0 5 3 0 0-5 1-1 4 0 2-2 2 0 1-2 3 1 -1-2 1-6 -1-1 -3 3 -3-1 2-4 0-18 -5-5 0-2 -1 2 -3 0 -1-2 -1 2 -2 0z" fill="#0f0f0f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="0"><path d="M53 80l-10 11 -2-1 1 2 -5 4 0 1 5 4 -1 2 2-1 9 9 4 0 0-2 -9-9 1-2 25 0 0-3 -25 0 -1-2 9-9 0-4z" fill="#111111" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="5"><path d="M672 106l0 5 7 0 0-6 -5 0zM672 94l0 5 2 1 5 0 0-7 -5 0zM674 80l0 1 -2 1 0 5 2 1 5 0 0-8z" fill="#101010" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M589 11l-1 2 -6 1 -6 4 0 2 6 5 8 11 2 0 13-15 0-4 -4-3 -6-1 -1-2z" fill="#666666" fill-rule="evenodd"/><path d="M590 11l0 1 3 0 0-1z" fill="#b1b1b1" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M633 12l0 1 -24 23 24 0z" fill="#676767" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M107 26l0 1 3 0 3 5 2 1 11 0 2-2 -1-1 -2 0 -2 2 -5 0 -4-3 2-3 -3-2 -1-2zM113 17l1 2 3-2 7 0 3 3 -2 3 4 3 1 0 2-3 0-2 -1 0 -5-6 -2 0 -1-2 -5 0 -1 2 -2 0z" fill="#666666" fill-rule="evenodd"/><path d="M109 27l1 0 4 5 2 1 2-1 -3-1 -2-4 -1 1zM124 15l0 2 5 2 0 1 -3 2 1 2 0-2 3-1 -1-2z" fill="#858585" fill-rule="evenodd"/><path d="M119 13l0 1 3 0 0-1z" fill="#b0b0b0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="26"><path d="M449 1176l0 7 -1 1 -7 0 0 3 7 0 1 1 0 7 3 0 0-7 1-1 7 0 0-3 -7 0 -1-1 0-7zM445 1163l-1 2 -5 1 -7 7 -2 6 -2 1 0 11 2 1 2 6 6 6 4 2 17 0 7-4 5-8 0-17 -2-4 -6-6 -6-2 -1-2zM450 1167l6 1 4 2 3 4 3 2 3 9 -1 6 -2 4 -6 6 -9 3 -6-1 -4-2 -6-6 -3-9 1-6 2-4 6-6z" fill="#111111" fill-rule="evenodd"/></g>
+<text data-kind="text" data-i="12"><tspan x="349" y="305" font-size="92" fill="#0d0a15" textLength="241" lengthAdjust="spacingAndGlyphs">1000</tspan></text>
+<text data-kind="text" data-i="1"><tspan x="138" y="108" font-size="29" fill="#202020" textLength="206" lengthAdjust="spacingAndGlyphs">môn đăng hộ</tspan></text>
+<text data-kind="text" data-i="17"><tspan x="120" y="497" font-size="20" fill="#656565" textLength="296" lengthAdjust="spacingAndGlyphs">Mùa giải bóng đá đã đến rồi</tspan></text>
+<text data-kind="text"><tspan x="299" y="202" font-size="22" fill="#0e0e0e" textLength="145" lengthAdjust="spacingAndGlyphs">Unwatched</tspan></text>
+<text data-kind="text" data-i="18"><tspan x="121" y="539" font-size="24" fill="#111111" textLength="131" lengthAdjust="spacingAndGlyphs">Sponsored</tspan></text>
+<text data-kind="text" data-i="15"><tspan x="117" y="455" font-size="26" fill="#0e0e0e" textLength="105" lengthAdjust="spacingAndGlyphs">Tiktok</tspan></text>
+<text data-kind="text"><tspan x="501" y="202" font-size="24" fill="#0e0e0e" textLength="94" lengthAdjust="spacingAndGlyphs">Videos</tspan></text>
+<text data-kind="text"><tspan x="153" y="203" font-size="23" fill="#0e0e0e" textLength="88" lengthAdjust="spacingAndGlyphs">Shorts</tspan></text>
+<text data-kind="text"><tspan x="318" y="615" font-size="24" fill="#f2f2f2" textLength="83" lengthAdjust="spacingAndGlyphs">Install</tspan></text>
+<text data-kind="text"><tspan x="652" y="203" font-size="25" fill="#101010" textLength="67" lengthAdjust="spacingAndGlyphs">Rece</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="16" y="34" font-size="21" fill="#727272" textLength="75" lengthAdjust="spacingAndGlyphs">11:05</tspan></text>
+<text data-kind="text" data-i="19"><tspan x="261" y="539" font-size="24" fill="#656565" textLength="56" lengthAdjust="spacingAndGlyphs">4.44</tspan></text>
+<text data-kind="text" data-i="20"><tspan x="339" y="539" font-size="24" fill="#636363" textLength="53" lengthAdjust="spacingAndGlyphs">FREE</tspan></text>
+<text data-kind="text"><tspan x="55" y="204" font-size="24" fill="#fefefe" textLength="40" lengthAdjust="spacingAndGlyphs">AII</tspan></text>
+<text data-kind="text" data-i="2"><tspan x="385" y="108" font-size="29" fill="#181818" textLength="22" lengthAdjust="spacingAndGlyphs">X</tspan></text>
+<text data-kind="text" data-i="13"><tspan x="664" y="363" font-size="20" fill="#f9f5f6" textLength="27" lengthAdjust="spacingAndGlyphs">7</tspan></text>
+</svg>

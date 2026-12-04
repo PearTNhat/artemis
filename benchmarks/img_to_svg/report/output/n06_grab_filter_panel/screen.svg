@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<rect width="1280" height="2772" fill="#fcfcfc"/>
+<line x1="0" y1="1159" x2="1280" y2="1159" stroke="#ffffff" stroke-width="4"/>
+<line x1="0" y1="2347" x2="1280" y2="2347" stroke="#f3f3f3" stroke-width="1"/>
+<line x1="0" y1="2349" x2="1280" y2="2349" stroke="#fefefe" stroke-width="2"/>
+<line x1="393" y1="2746" x2="887" y2="2746" stroke="#afafaf" stroke-width="13"/>
+<rect data-kind="block" data-i="25" data-label="Đặt lại" x="80" y="2462" width="535" height="178" rx="85" fill="#f0fbfb"/>
+<rect data-kind="block" data-i="26" x="814" y="2462" width="390" height="182" rx="5" fill="#f5f5f5"/>
+<g data-kind="checkbox" data-i="22" data-state="unchecked" data-label="Gần đây"><rect x="1130" y="2039" width="68" height="68" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
+<g data-kind="checkbox" data-i="18" data-state="checked" data-label="Khuyến mãi"><rect x="1130" y="1779" width="68" height="68" rx="4" fill="#4db056" stroke="#4db056" stroke-width="3"/><polyline points="1145,1814 1159,1828 1183,1799" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g data-kind="checkbox" data-i="14" data-state="unchecked" data-label="Dưới 30 phút"><rect x="1130" y="1519" width="68" height="68" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
+<g data-kind="radio" data-i="3" data-state="checked" data-label="Được đề xuất"><circle cx="1164" cy="624" r="32" fill="none" stroke="#49ad55" stroke-width="3"/><circle cx="1164" cy="624" r="15" fill="#49ad55"/></g>
+<g data-kind="checkbox" data-i="24" data-state="unchecked" data-label="Có thể xuất hóa đơn"><rect x="1130" y="2170" width="68" height="67" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
+<g data-kind="checkbox" data-i="20" data-state="unchecked" data-label="Bán chạy"><rect x="1130" y="1909" width="68" height="67" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
+<g data-kind="checkbox" data-i="16" data-state="unchecked" data-label="Từ 4.4"><rect x="1130" y="1650" width="68" height="67" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
+<g data-kind="checkbox" data-i="12" data-state="unchecked" data-label="Dưới 18.000đ"><rect x="1130" y="1389" width="68" height="67" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
+<g data-kind="radio" data-i="9" data-state="unchecked" data-label="Thời gian giao hàng"><circle cx="1164" cy="1014" r="31" fill="none" stroke="#b9b9b9" stroke-width="3"/></g>
+<g data-kind="radio" data-i="7" data-state="unchecked" data-label="Phí giao hàng"><circle cx="1164" cy="884" r="31" fill="none" stroke="#b9b9b9" stroke-width="3"/></g>
+<g data-kind="radio" data-i="5" data-state="unchecked" data-label="Đánh giá"><circle cx="1164" cy="754" r="31" fill="none" stroke="#b8b8b8" stroke-width="3"/></g>
+<g data-kind="icon" data-i="23"><path d="M130 2205l-2 4 4 1 1-4zM85 2209l0 16 27 0 0-16 -4-1 -5-7 -7-1 -4 3 -2 5zM97 2206l2-1 1 2 -2 1zM95 2178l-4 6 0 5 4 5 36 0 8 7 -1 16 -4 4 -15 0 -1 4 19 0 5-4 1-24 -10-9 -1-5 -5-5zM96 2186l2-2 27 0 3 4 -30 1z" fill="#1b1b1b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="0"><path d="M94 230l-3 3 0 3 21 21 -21 20 0 3 7 1 17-18 3-1 19 19 5 0 0-5 -19-19 19-20 -1-7 -2 0 -20 21 -10-7 -12-14z" fill="#1a1a1a" fill-rule="evenodd"/><path d="M91 233l0 2 22 21 -22 22 1 2 0-2 21-22zM94 230l23 22 22-21 2 0 -2-1 -22 22 -21-22z" fill="#323232" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="8"><path d="M116 998l-1 17 7 5 5 1 1-3 -8-7 0-12zM112 986l-1 2 -10 4 -5 5 -4 11 -2 1 0 9 2 1 4 11 12 9 18 0 8-4 7-8 2-5 0-18 -4-7 -8-7 -8-2 -1-2zM115 992l9 1 6 3 7 8 2 7 -1 9 -3 6 -5 5 -10 4 -10-1 -5-3 -7-8 -2-7 1-9 3-6 8-7z" fill="#1b1b1b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="17"><path d="M125 1797l-2 7 3 3 6-1 1-7 -2-2zM139 1785l-20 0 -29 28 0 4 21 21 8 0 24-24 0-25zM137 1791l2 2 -1 18 -22 22 -2 0 -17-17 0-2 22-22z" fill="#1c1c1c" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="15"><path d="M90 1674l0 3 11 12 -1 16 8 0 8-4 11 4 8 0 -1-16 8-9 1-6 -15-4 -9-15 -3 0 -9 15zM117 1665l7 9 11 4 -6 8 -1 13 -10-4 -10 4 -2-1 1-9 -7-11 11-4z" fill="#1b1b1b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="4"><path d="M90 745l0 3 11 11 -1 17 7 0 9-4 12 4 7 0 -1-16 8-9 1-6 -15-4 -9-15 -3 0 -9 15zM117 736l7 9 11 4 -6 9 -1 12 -10-4 -10 4 -2-1 1-9 -7-11 11-4z" fill="#1b1b1b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="19"><path d="M107 1936l4 5 0 7 5-2 6 2 3-1 -1-6 4-5 -5-1 -5-6 -6 6zM113 1915l-1 2 -10 4 -9 12 0 13 11 14 1 10 7 0 5-3 6 3 7 0 1-10 9-11 0-18 -4-7 -6-5 -7-2 -1-2zM115 1921l11 2 7 6 3 6 0 10 -4 7 -5 4 -9 3 -13-5 -6-10 0-9 3-6 5-5z" fill="#1b1b1b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="2"><path d="M93 616l0 30 6 0 0-28 -1-2zM116 597l-14 19 0 29 29 1 9-9 2-20 -4-4 -11 0 -1-11 -4-5zM120 603l1 6 -2 5 3 4 14 0 2 2 -2 13 -9 9 -19 0 -1-23 8-12z" fill="#1b1b1b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="13"><path d="M119 1522l-24 32 0 3 4 3 11 1 0 18 2 2 7-1 19-27 0-6 -2-2 -11-1 0-18zM119 1532l1 15 3 3 8 0 1 2 -16 21 -1-15 -3-3 -8 0 -1-2z" fill="#3e3e3e" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M252 65l-19 19 0 3 17 17 7 0 15-16 0-5 -17-18zM252 100l2-1 1 2 -2 1zM246 94l6-1 1 6 -2 1zM258 88l2 1 -1 3 -3-1zM250 87l2-1 1 2 -2 1zM239 87l6-1 2 7 -2 1zM267 85l2-1 1 2 -2 1zM237 85l2-1 1 2 -2 1zM254 83l2-1 1 2 -2 1zM247 80l3-1 1 2 -3 1zM261 79l2-1 5 6 -6 1zM254 72l2-1 6 7 -7 0zM252 70l2-1 1 2 -2 1z" fill="#d2d2d2" fill-rule="evenodd"/><path d="M248 88l0 3 3 0zM264 87l-2 0 0 3zM255 89l3-2 -3 0zM256 80l3 3 0-3zM252 74l-3 3 3 0zM252 67l-17 17 0 3 17 17 3 0 17-17 0-3 -17-17zM252 68l3 0 16 16 0 3 -16 16 -3 0 -16-16 0-3z" fill="#464646" fill-rule="evenodd"/><path d="M253 81l-4 4 3 0zM250 83l2-1 1 2 -2 1zM252 69l-2-1 0 3 -5 5 -2-1 1 2 -7 7z" fill="#717171" fill-rule="evenodd"/><path d="M253 78l-7 7 8 8 7-7zM252 80l3 0 4 4 0 3 -4 4 -3 0 -4-4 0-3z" fill="#929292" fill-rule="evenodd"/></g>
+<text data-kind="text"><tspan x="219" y="1034" font-size="49" fill="#222222" textLength="481" lengthAdjust="spacingAndGlyphs">Thời gian giao hàng</tspan></text>
+<text data-kind="text"><tspan x="216" y="2216" font-size="46" fill="#232323" textLength="506" lengthAdjust="spacingAndGlyphs">Có thể xuất hóa đơn</tspan></text>
+<text data-kind="text" data-i="10"><tspan x="51" y="1296" font-size="54" font-weight="bold" fill="#181818" textLength="430" lengthAdjust="spacingAndGlyphs">Tùy chọn quán</tspan></text>
+<text data-kind="text"><tspan x="217" y="904" font-size="50" fill="#222222" textLength="336" lengthAdjust="spacingAndGlyphs">Phí giao hàng</tspan></text>
+<text data-kind="text"><tspan x="219" y="1571" font-size="49" fill="#232323" textLength="325" lengthAdjust="spacingAndGlyphs">Dưới 30 phút</tspan></text>
+<text data-kind="text"><tspan x="219" y="1438" font-size="46" fill="#1a1a1a" textLength="329" lengthAdjust="spacingAndGlyphs">Dưới 18.000đ</tspan></text>
+<text data-kind="text"><tspan x="216" y="640" font-size="43" fill="#1a1a1a" textLength="335" lengthAdjust="spacingAndGlyphs">Được đề xuất</tspan></text>
+<text data-kind="text"><tspan x="219" y="1829" font-size="47" fill="#1d1d1d" textLength="289" lengthAdjust="spacingAndGlyphs">Khuyến mãi</tspan></text>
+<text data-kind="text"><tspan x="215" y="1964" font-size="57" fill="#373737" textLength="236" lengthAdjust="spacingAndGlyphs">Bán chạy</tspan></text>
+<text data-kind="text"><tspan x="213" y="2095" font-size="62" fill="#3e3e3e" textLength="217" lengthAdjust="spacingAndGlyphs">Gần đây</tspan></text>
+<text data-kind="text" data-i="1"><tspan x="46" y="495" font-size="51" font-weight="bold" fill="#181818" textLength="257" lengthAdjust="spacingAndGlyphs">Lọc theo</tspan></text>
+<text data-kind="text"><tspan x="212" y="775" font-size="54" fill="#282828" textLength="229" lengthAdjust="spacingAndGlyphs">Đánh giá</tspan></text>
+<text data-kind="text"><tspan x="259" y="2572" font-size="53" fill="#25403e" textLength="175" lengthAdjust="spacingAndGlyphs">Đặt lại</tspan></text>
+<text data-kind="text"><tspan x="216" y="1698" font-size="49" fill="#3c3c3c" textLength="166" lengthAdjust="spacingAndGlyphs">Từ 4.4</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="96" y="99" font-size="34" fill="#3f3f3f" textLength="124" lengthAdjust="spacingAndGlyphs">17:12</tspan></text>
+<text data-kind="text" data-i="21"><tspan x="91" y="2085" font-size="45" fill="#181818" textLength="53" lengthAdjust="spacingAndGlyphs">0</tspan></text>
+<text data-kind="text" data-i="11" data-state="strikethrough"><tspan x="89" y="1439" font-size="41" fill="#171717" textLength="57" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">3</tspan></text>
+<text data-kind="text" data-i="6" data-state="strikethrough"><tspan x="91" y="899" font-size="35" fill="#171717" textLength="52" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">52</tspan></text>
+</svg>

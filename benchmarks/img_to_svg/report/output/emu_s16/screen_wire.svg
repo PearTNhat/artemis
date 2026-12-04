@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<rect width="720" height="1280" fill="#fff"/>
+<line x1="0" y1="1137" x2="720" y2="1137" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="0" y1="1138" x2="720" y2="1138" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="38" y1="222" x2="124" y2="222" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="294" y1="370" x2="390" y2="370" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="0" y1="532" x2="62" y2="532" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="230" y1="536" x2="297" y2="536" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="630" y1="559" x2="698" y2="559" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="593" y1="811" x2="649" y2="811" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="627" y1="822" x2="679" y2="822" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="311" y1="865" x2="393" y2="865" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="311" y1="873" x2="393" y2="873" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="0" y1="933" x2="61" y2="933" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="0" y1="957" x2="88" y2="957" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="253" y1="1256" x2="469" y2="1256" stroke="#d0d0d0" stroke-width="2"/>
+<g data-kind="image"><rect x="0" y="240" width="720" height="720" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 240l720 720zM720 240l-720 720z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="11"><rect x="608" y="464" width="112" height="160" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M608 464l112 160zM720 464l-112 160z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="tile" data-i="14"><rect x="31" y="1048" width="74" height="73" rx="18" fill="none" stroke="#000" stroke-width="2"/><path d="M76 1056l-9 0 0 37 -4 6 -5 1 -4-3 1-6 5-4 4 0 0-9 -3-3 -12 3 -7 10 2 13 11 10 10 1 7-3 7-11 0-20 12 2 0-9 -9-4z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="9"><circle cx="664" cy="294" r="39" fill="#fff" stroke="#000" stroke-width="2"/><path d="M668 287l6 11 -2-9zM668 280l0 2 6 2 5 7 0 13 2-13 -7-9zM663 280l-4 4 2 0 2 4zM647 278l7 10 -2 2 -6 0 0 11 5 0 12 10 1-14 4 7 2-1 3 3 -2 3 -3 0 0 2 7-3 5 5 1-1zM648 291l8-2 6 6 -1 12 -8-7 -6-1z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="10"><circle cx="664" cy="392" r="39" fill="#fff" stroke="#000" stroke-width="2"/><path d="M670 384l-4 5 0 5 4 5 4 0 3-4 -5 1 -3-6 3-3 4 2 1-3zM654 384l-4 5 0 5 4 5 4 0 3-4 -5 1 -3-6 3-3 4 2 1-3zM642 376l0 31 2 2 39 0 2-2 0-31 -2-2 -39 0zM645 378l36-1 1 28 -36 1z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="3" d="M665 76l-13 13 0 11 11 11 13 1 6-3 6 6 3 0 0-3 -6-6 3-6 -2-15 -11-9zM670 80l9 3 6 10 -3 10 -11 6 -9-3 -5-7 0-9 5-7z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-i="0"><path d="M32 84l0 25 5 6 49 0 3-3 0-31 -7-5 -41 0zM55 90l3-1 11 8 -13 6z" fill="none" stroke="#000" stroke-width="2"/><path d="M89 105l-1 6 -8 4 4 0 4-3zM34 105l0 5 3 4 8 1 -9-2zM81 78l7 3 1 7 0-5 -3-4zM45 78l-8 1 -3 4 0 5 2-8z" fill="#000" fill-rule="evenodd"/><path d="" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="21" d="M625 1176l-9 5 -10 13 0 13 5 8 11 8 17 0 6-3 8-11 0-17 -3-6 -13-10zM625 1191l13 1 -1 2 -5 0 -1 17 -2-1 0-16 -4 0z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="19" d="M449 1191l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM445 1178l-13 10 -4 7 0 11 4 7 10 8 17 0 4-2 8-10 0-17 -8-10 -7-4zM450 1182l10 3 7 7 2 6 -2 11 -7 7 -8 3 -11-3 -8-10 0-11 8-10z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="17" d="M68 1193l0 3 5 1 0 22 13 0 1-15 8 1 0 14 13-1 0-21 3-1 0-4 -19-12 -3 0z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="2" d="M572 74l-9 10 0 13 -6 8 0 3 3 2 8 0 4 7 9 0 4-7 9-1 0-6 -4-6 0-13 -3-5 -6-5zM573 111l6-1 1 3 -4 2zM571 80l6-2 8 5 4 24 -26-1 3-6 0-12z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-i="18"><path d="M267 1195l0 11 9-5zM282 1177l-7 0 -23 16 0 7 4 4 -4 6 0 7 5 5 11 0 18-11 1-12 -2-4 2-2 0-11zM281 1182l4 6 -7 9 6 4 0 6 -15 10 -9 2 -3-3 0-5 6-7 -6-4 0-6 21-13z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="15" d="M677 1080l-2 6 6 1 -1-7zM667 1080l-2 6 6 1 1-4 -2-3zM657 1080l-3 6 7 1 1-4 -2-3z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 8 14 16 3 0 12-14 0-4 -11-6z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-state="status-bar" d="M633 12l-23 24 23 0zM631 20l1 14 -5 1 -1-11z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-state="status-bar"><path d="M653 11l-1 3 -4 1 0 21 15 0 0-22 -2 0 -1-3z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="20" d="M449 1191l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM445 1178l-13 10 -4 7 0 11 4 7 10 8 17 0 4-2 8-10 0-17 -8-10 -7-4zM450 1182l10 3 7 7 2 6 -2 11 -7 7 -8 3 -11-3 -8-10 0-11 8-10z" fill="#000" fill-rule="evenodd"/>
+<text data-kind="text" data-i="12"><tspan x="34" y="1015" font-size="22" fill="#000" textLength="420" lengthAdjust="spacingAndGlyphs">Video bài học TikTok [ Tiktok</tspan></text>
+<text data-kind="text" data-i="1"><tspan x="96" y="110" font-size="35" fill="#000" textLength="126" lengthAdjust="spacingAndGlyphs">Youtube</tspan></text>
+<text data-kind="text" data-i="13"><tspan x="117" y="1076" font-size="20" fill="#000" textLength="169" lengthAdjust="spacingAndGlyphs">TikTok Pte. Ltd.</tspan></text>
+<text data-kind="text" data-i="16"><tspan x="117" y="1110" font-size="21" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Sponsored</tspan></text>
+<text data-kind="text" data-i="4"><tspan x="33" y="205" font-size="28" fill="#000" textLength="95" lengthAdjust="spacingAndGlyphs">Home</tspan></text>
+<text data-kind="text" data-i="6"><tspan x="294" y="204" font-size="26" fill="#000" textLength="93" lengthAdjust="spacingAndGlyphs">Music</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="559" y="205" font-size="29" fill="#000" textLength="83" lengthAdjust="spacingAndGlyphs">More</tspan></text>
+<text data-kind="text" data-i="5"><tspan x="172" y="204" font-size="26" fill="#000" textLength="79" lengthAdjust="spacingAndGlyphs">Subs</tspan></text>
+<text data-kind="text" data-i="7"><tspan x="438" y="205" font-size="27" fill="#000" textLength="68" lengthAdjust="spacingAndGlyphs">Live</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="13" y="34" font-size="24" fill="#000" textLength="66" lengthAdjust="spacingAndGlyphs">2:25</tspan></text>
+</svg>

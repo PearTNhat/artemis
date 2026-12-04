@@ -38,6 +38,7 @@ MODE_INFO = [  # (mode, short chip, label, group)
     ("center2_rel", "Không ảnh + Nhãn&Tâm + QH", "Không ảnh: Nhãn & Tâm + Gợi ý quan hệ không gian (hàng, cột, vùng)", "Có cây UI, không ảnh"),
     ("center2_near", "Không ảnh + Nhãn&Tâm + Gần", "Không ảnh: Nhãn & Tâm + Gợi ý “gần chữ nào”", "Có cây UI, không ảnh"),
     ("center2", "Không ảnh + Nhãn&Tâm", "Không ảnh: Nhãn & Tâm (giữ loại/trạng thái)", "Có cây UI, không ảnh"),
+    ("svg_only", "SVG từ XML (không ảnh)", "SVG từ XML (chỉ gửi mã SVG, KHÔNG gửi ảnh thật hay list)", "Có cây UI, không ảnh"),
     ("list_center", "Không ảnh + Nhãn&Tâm (cũ)", "Không ảnh: Nhãn & Tâm (bản cũ, mất loại)", "Có cây UI, không ảnh"),
     ("list_label", "Không ảnh + Chỉ Nhãn", "Không ảnh: Chỉ có nhãn chữ", "Có cây UI, không ảnh"),
     ("xml_ocr", "Không ảnh + XML&OCR", "Không ảnh: Cây XML gộp OCR", "Có cây UI, không ảnh"),
@@ -56,6 +57,7 @@ MODE_INFO = [  # (mode, short chip, label, group)
 TAG_INFO = {
     "orig": "Bài gốc (đích có chữ)", "hard": "Bài khó viết tay", "icon": "Icon", "unlabeled": "Không nhãn",
     "spatial": "Vị trí", "relation": "Quan hệ", "not_in_tree": "Không có trong cây", "toggle": "Công tắc", "dup_label": "Chữ trùng", "labeled": "Có nhãn",
+    "emu": "Máy ảo (non-Grab)", "grab": "Grab (máy ảo)",
 }
 
 
@@ -137,6 +139,7 @@ def main():
     ap.add_argument("--results", nargs="+", required=True)
     ap.add_argument("--out", default=os.path.join(HERE, "gallery"))
     ap.add_argument("--all-modes", action="store_true", help="also show retired modes")
+    ap.add_argument("--modes", default=None, help="comma list of modes to include in report")
     ap.add_argument("--compare", nargs="*", default=[], help="result files of other models for the comparison table")
     args = ap.parse_args()
     out = args.out
@@ -157,15 +160,19 @@ def main():
         pe = next((e for e in pels if e["index"] == idx), None)
         pb = [pe["bounds"][0] / c["w"], pe["bounds"][1] / c["h"], pe["bounds"][2] / c["w"], pe["bounds"][3] / c["h"]] if pe else None
         res[(r["step"], r["mode"])] = dict(ok=ok, idx=idx, picked=lab, pb=pb, wall=r["wall"],
-                                           tok=r["in_tok"] + r.get("s1_in", 0), ocr=r.get("ocr_ms", 0) / 1000)
+                                           tok=r["in_tok"] + r.get("s1_in", 0), ocr=r.get("ocr_ms", 0) / 1000,
+                                           svg_ms=r.get("svg_ms", 0))
     # retired from the page (still runnable): ocr_only, ocr_clean, ocr2_near (no-image OCR lists),
     # xml_ocr_somU, fused_icons_somU (full OCR fusion adds noise; gapfill_somU merges only what the tree lacks)
-    keep = None if args.all_modes else (set(B.CORE_MODES) | {"wire_text", "center2", "somU_near",
-                                                            "ocr_icons_som", "ocr2_shot", "ocr2_crops",
-                                                            "compact_crops", "wire2_near", "wire_near",
-                                                            "wire_hybrid", "ocr_hybrid", "xml_ocr_somU",
-                                                            "gapfill_somU", "gapfill_somU2", "compact_somU2",
-                                                            "gapfill_rel_somU2", "center2_rel"}) - {"ocr_only", "ocr_clean", "ocr2_near"}
+    if args.modes:
+        keep = {m.strip() for m in args.modes.split(",") if m.strip()}
+    else:
+        keep = None if args.all_modes else (set(B.CORE_MODES) | {"wire_text", "center2", "somU_near",
+                                                                "ocr_icons_som", "ocr2_shot", "ocr2_crops",
+                                                                "compact_crops", "wire2_near", "wire_near",
+                                                                "wire_hybrid", "ocr_hybrid", "xml_ocr_somU",
+                                                                "gapfill_somU", "gapfill_somU2", "compact_somU2",
+                                                                "gapfill_rel_somU2", "center2_rel", "svg_only", "list_compact"}) - {"ocr_only", "ocr_clean", "ocr2_near"}
     modes = [m for m in MODE_INFO if (keep is None or m[0] in keep) and any((c["id"], m[0]) in res for c in cases)]
 
     # images per screen
@@ -176,38 +183,32 @@ def main():
         s = c["screen"]
         thumb(c["img"], os.path.join(out, "img", f"{s}_real.jpg"))
         _, els_c = B.listing("list_compact", c)
-        save_b64(B.wire_text_image_v2(c, 768), os.path.join(out, "img", f"{s}_wiretext.jpg"))
-        save_b64(B.crop_sheet(c["img"], [e for e in els_c if not e.get("text")]), os.path.join(out, "img", f"{s}_crops.jpg"))
-        save_b64(B.wire_text_image_v2(c, 768, paste_real=True), os.path.join(out, "img", f"{s}_hybrid.jpg"))
-        _, els_oh = B.listing("ocr_hybrid", c)
-        save_b64(B.ocr_hybrid_image(c, els_oh, 768), os.path.join(out, "img", f"{s}_ocrhybrid.jpg"))
-        save_b64(B.som_image(c["img"], [e for e in els_c if not e.get("text")], 540),
-                 os.path.join(out, "img", f"{s}_somU.jpg"))
-        _, els_g = B.listing("gapfill_somU2", c)
-        save_b64(B.som_image_v2(c["img"], [e for e in els_g if not e.get("text")], 768),
-                 os.path.join(out, "img", f"{s}_gapfill.jpg"))
-        _, els_o = B.listing("ocr2_somU", c)
-        save_b64(B.som_image(c["img"], [e for e in els_o if not e.get("text")], 540),
-                 os.path.join(out, "img", f"{s}_ocr_icons.jpg"))
-        screens[s] = dict(id=s, w=c["w"], h=c["h"],
+        svg_p = B.svg_payload(c)
+        open(os.path.join(out, "img", f"{s}_svg.svg"), "w", encoding="utf-8").write(svg_p["svg"])
+        screens[s] = dict(id=s, w=c["w"], h=c["h"], app=c.get("app", ""),
                           list_compact=B.listing("list_compact", c)[0],
                           list_center=B.listing("center2_near", c)[0],
                           ocr_icons=B.listing("ocr2_somU", c)[0],
                           list_gapfill=B.listing("gapfill_somU2", c)[0], n_compact=len(els_c),
+                          svg_ms=svg_p["ms"], svg_chars=svg_p["chars"], svg_els=len(svg_p["els"]),
                           n_elements=len(els_c), n_unlabeled=sum(1 for e in els_c if not e.get("text")),
                           ocr_compare=compare_ocr(c))
 
     # summary per mode and per tag
     summary = []
     tags = ["orig", "hard", "icon", "unlabeled", "spatial", "relation", "not_in_tree"]
+    for extra_t in ("emu", "grab"):
+        if any(extra_t in c["tags"] for c in cases):
+            tags.append(extra_t)
     for m, short, label, group in modes:
         X = [res[(c["id"], m)] for c in cases if (c["id"], m) in res]
         cov = sum(1 for c in cases if (c["id"], m) in res and covered(m, c))
         row = dict(mode=m, short=short, label=label, group=group, n=len(X), ok=sum(x["ok"] for x in X), cov=cov,
                    wall=round(statistics.median(x["wall"] for x in X), 2),
                    ocr=round(statistics.median(x["ocr"] for x in X), 2),
-                   total=round(statistics.median(x["wall"] + x["ocr"] for x in X), 2),
-                   total_mean=round(statistics.mean(x["wall"] + x["ocr"] for x in X), 2),
+                   svg_ms=round(statistics.median(x.get("svg_ms", 0) for x in X), 3),
+                   total=round(statistics.median(x["wall"] + x["ocr"] + x.get("svg_ms", 0) / 1000 for x in X), 2),
+                   total_mean=round(statistics.mean(x["wall"] + x["ocr"] + x.get("svg_ms", 0) / 1000 for x in X), 2),
                    tok=round(statistics.median(x["tok"] for x in X)), by_tag={})
         for t in tags:
             T = [res[(c["id"], m)] for c in cases if t in c["tags"] and (c["id"], m) in res]

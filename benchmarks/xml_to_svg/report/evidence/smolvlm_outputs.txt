@@ -1,0 +1,10 @@
+# Ảnh: benchmarks/payload_grounding/data/case_02/screen.jpg (thu nhỏ còn 1024px), GPU RTX 3050, bf16
+# Prompt: "Describe this mobile app screen as a markdown list. For every button, option and icon write its label and its state: selected or not selected, enabled or disabled (greyed out)."
+
+## HuggingFaceTB/SmolVLM-256M-Instruct  {"gen_s": 2.32, "vram_mb": 1745}
+ 1. No selected, 2. Yes selected, 3. No selected, 4. Yes selected, 5. Yes selected, 6. Yes selected, 7. Yes selected, 8. Yes selected, 9. Yes selected, 10. Yes selected, 11. Yes selected, 12. Yes selected, 13. Yes selected, 14. Yes selected, 15. Yes selected, 16. Yes selected, 17. Yes selected, 18. Yes selected, 19. Yes selected, 20. Yes selected.
+
+## HuggingFaceTB/SmolVLM-500M-Instruct  {"gen_s": 1.48, "vram_mb": 2238}
+ | Button  | Label  | Enabled/Disabled | State |
+|--------|-------|---------------|--------|
+| Chon Luong Dà  | completed | Yes      | Selected   |.

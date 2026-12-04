@@ -1,0 +1,148 @@
+{
+ "image": "benchmarks/payload_grounding/data/case_02/screen.jpg",
+ "device": "cuda",
+ "load_s": 5.37,
+ "<MORE_DETAILED_CAPTION>": {
+  "text": "The option to Add to Basket - 25,000.",
+  "s": 0.446
+ },
+ "<OCR>": {
+  "text": "DeleteDelete",
+  "s": 0.107
+ },
+ "unlabeled_regions": [
+  {
+   "node": 9,
+   "box_img": [
+    0,
+    0,
+    1280,
+    2772
+   ],
+   "caption": "Add to basket",
+   "s": 0.102
+  },
+  {
+   "node": 11,
+   "box_img": [
+    52,
+    195,
+    182,
+    327
+   ],
+   "caption": "a close or delete function.",
+   "s": 0.108
+  },
+  {
+   "node": 13,
+   "box_img": [
+    1098,
+    195,
+    1228,
+    327
+   ],
+   "caption": "a symbol or symbol related to a user profile or account.",
+   "s": 0.132
+  },
+  {
+   "node": 15,
+   "box_img": [
+    0,
+    340,
+    1280,
+    460
+   ],
+   "caption": "a leaf or leaf-like symbol, typically used for programming or programming-related services.",
+   "s": 0.153
+  },
+  {
+   "node": 16,
+   "box_img": [
+    39,
+    340,
+    195,
+    460
+   ],
+   "caption": "a green circle.",
+   "s": 0.108
+  },
+  {
+   "node": 18,
+   "box_img": [
+    0,
+    460,
+    1280,
+    658
+   ],
+   "caption": "Sizes measurement tool.",
+   "s": 0.111
+  },
+  {
+   "node": 19,
+   "box_img": [
+    39,
+    460,
+    195,
+    619
+   ],
+   "caption": "a loading or buffering indicator.",
+   "s": 0.113
+  },
+  {
+   "node": 22,
+   "box_img": [
+    52,
+    714,
+    529,
+    837
+   ],
+   "caption": "An error message or alert.",
+   "s": 0.112
+  },
+  {
+   "node": 25,
+   "box_img": [
+    0,
+    837,
+    1280,
+    982
+   ],
+   "caption": "A tool for writing or editing.",
+   "s": 0.119
+  },
+  {
+   "node": 26,
+   "box_img": [
+    39,
+    837,
+    195,
+    982
+   ],
+   "caption": "a green circle.",
+   "s": 0.126
+  },
+  {
+   "node": 28,
+   "box_img": [
+    0,
+    982,
+    1280,
+    1128
+   ],
+   "caption": "Draw tool for drawing or painting.",
+   "s": 0.114
+  },
+  {
+   "node": 29,
+   "box_img": [
+    39,
+    982,
+    195,
+    1128
+   ],
+   "caption": "a loading or buffering indicator.",
+   "s": 0.118
+  }
+ ],
+ "vram_peak_mb": 618
+}

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<rect width="1280" height="2772" fill="#fcfcfc"/>
+<line x1="53" y1="2506" x2="1230" y2="2506" stroke="#ffffff" stroke-width="3"/>
+<line x1="145" y1="932" x2="301" y2="932" stroke="#bdceb4" stroke-width="2"/>
+<line x1="498" y1="1622" x2="1015" y2="1622" stroke="#dbdbdb" stroke-width="4"/>
+<line x1="498" y1="1781" x2="1016" y2="1781" stroke="#dbdbdb" stroke-width="4"/>
+<line x1="1102" y1="2105" x2="1227" y2="2105" stroke="#dab69c" stroke-width="2"/>
+<line x1="389" y1="2742" x2="883" y2="2742" stroke="#b0b0b0" stroke-width="13"/>
+<rect data-kind="image" data-i="6" data-state="pictorial" x="0" y="106" width="1275" height="765" rx="6" fill="#749e5e"/>
+<rect data-kind="image" data-i="32" x="455" y="1849" width="370" height="341" rx="6" fill="#c49c7a"/>
+<rect data-kind="image" data-i="33" x="853" y="1877" width="399" height="313" rx="6" fill="#d3af90"/>
+<rect data-kind="image" data-i="29" x="1097" y="1634" width="139" height="128" rx="6" fill="#bbdec1"/>
+<rect data-kind="image" data-i="28" x="1077" y="1621" width="96" height="164" rx="6" fill="#ebebeb"/>
+<rect data-kind="block" data-i="10" data-state="selected" data-label="Đi Ăn Nhà Hàng" x="681" y="1008" width="546" height="100" rx="50" fill="#eaf5f5"/>
+<rect data-kind="block" data-i="8" data-state="unselected" data-label="Giao hàng" x="57" y="1008" width="508" height="100" rx="50" fill="#244240"/>
+<rect data-kind="block" data-i="35" data-label="Giảm 20.000" x="873" y="2108" width="354" height="72" rx="5" fill="#e57132"/>
+<rect data-kind="block" data-i="34" data-label="Giảm 10%" x="464" y="2108" width="356" height="70" rx="12" fill="#e57031"/>
+<rect data-kind="patch" x="0" y="0" width="1280" height="92" rx="0" fill="#3f7727"/>
+<rect data-kind="patch" x="185" y="189" width="593" height="139" rx="10" fill="#437e26"/>
+<rect data-kind="patch" x="30" y="733" width="568" height="134" rx="10" fill="#3e7022"/>
+<rect data-kind="patch" x="184" y="417" width="605" height="73" rx="10" fill="#ffffff"/>
+<rect data-kind="patch" x="247" y="1403" width="171" height="100" rx="10" fill="#efd6e0"/>
+<rect data-kind="patch" x="70" y="48" width="167" height="69" rx="10" fill="#3f7b22"/>
+<rect data-kind="patch" x="766" y="248" width="141" height="80" rx="10" fill="#579e36"/>
+<rect data-kind="patch" x="61" y="1391" width="148" height="55" rx="10" fill="#ecd8e2"/>
+<rect data-kind="outline" data-i="5" data-label="Bạn đang thèm gì nào?" x="52" y="360" width="1177" height="183" rx="8" fill="none" stroke="#abca99" stroke-width="2"/>
+<rect data-kind="outline" x="51" y="1390" width="363" height="363" rx="8" fill="none" stroke="#d4a8b8" stroke-width="2"/>
+<rect data-kind="outline" x="51" y="1821" width="360" height="360" rx="8" fill="none" stroke="#dfb1a9" stroke-width="2"/>
+<rect data-kind="outline" data-i="26" data-label="Giảm 6.000d Đơn hàng từ 80.000" x="463" y="1619" width="588" height="165" rx="8" fill="none" stroke="#dbdbdb" stroke-width="2"/>
+<path data-kind="shape" d="M466 1668l0 69 5 18 18 19 27 9 483 0 21-5 11-7 11-13 7-21 0-69 -4-15 -7-12 -14-13 -23-7 -487 0 -20 6 -10 7 -11 12zM468 1664l7-18 16-16 19-7 494 0 27 13 14 21 2 83 -7 18 -14 14 -22 9 -492 0 -23-9 -18-21 -3-11z" fill="#ebebeb" fill-rule="evenodd"/>
+<g data-kind="tile" data-i="27"><rect x="502" y="1649" width="107" height="107" rx="26" fill="#4ba855"/><path d="M555 1739l0 4 20 0 -1-2 -4 0 -2 2 -2-2 -4 0 -2 2 -3 0 -1-2 4-2zM525 1743l2 0 2-3 4 0 -6-1zM583 1738l-2 3 -3 0 -1 2 7 0zM553 1742l-3-2 -1 1 -1-3 -2 0 -1 4 -3-2 -12 3zM596 1693l-10-2 -1 1 -2-2 3-2 -1-1 -6 0 -10 7 -2 0 -3 4 -15 1 -2-3 -26 2 -3 2 -2 27 4 4 6 0 6-3 9 1 5-3 11 1 9-5 7 2 8-1 4-7 10-7 1-2 -6 0 -2-3 2-3 6-2zM562 1676l-2 0 0 3 2-1zM544 1676l-3 1 0 4 4-2zM587 1666l-7-1 -51 6 -6 5 -2 4 0 11 3 2 -1-2 2-1 1 2 -1-2 3-3 7 1 0-2 6 1 1-2 21 0 -3-1 9 0 0-2 6 1 9-6 1-10zM552 1674l4 1 0 3 -4 1 4 2 -2 2 -4 0 -2-3 1-4zM563 1673l2 2 0 5 -6 2 -2-2 0-4 3-3zM539 1674l6-1 3 3 0 4 -3 3 -6 1zM567 1669l2 1 1 9 -2 2 -2-2z" fill="#e4d69d" fill-rule="evenodd"/></g>
+<g data-kind="radio" data-i="7" data-state="checked" data-label="Truy tìm TOP 1 Quán Trứ Danh TP.HCM"><circle cx="708" cy="802" r="24" fill="none" stroke="#ffffff" stroke-width="3"/><circle cx="708" cy="802" r="12" fill="#ffffff"/></g>
+<g data-kind="icon" data-i="4"><circle cx="122" cy="448" r="93" fill="#fefefe"/><path d="M123 426l-6 6 -4 11 2 12 5 8 7 5 6 2 12-1 7-4 15 14 3 0 1-4 -14-14 5-12 -1-11 -3-6 -6-6 -7-4 -14 0zM130 429l13-1 4 2 8 10 0 12 -3 5 -8 6 -13 0 -7-5 -4-7 1-13zM51 414l-6 16 -2 14 1 18 7 21z" fill="#32402a" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="1"><path d="M1178 263l-1 12 9 4 2-4 -5-5 0-5zM1149 263l-2 4 5 2 2-3 -2-3zM1173 254l-7 4 -5 8 0 14 3 5 8 6 16 0 8-7 3-6 -1-13 -2-4 -9-7zM1176 260l8 0 7 6 2 5 -3 10 -9 5 -8-2 -6-7 1-10zM1147 253l2 3 11-1 -2-5 -9 0zM1147 241l2 2 29 0 2-4 -2-2 -29 0z" fill="#fafef7" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="24"><path d="M859 1563l3 4 14 7 7 0 16-9 0-2 -3-1 -18 8 -15-8zM923 1555l-3 1 0 3 2 1zM859 1550l0 2 20 10 20-10 0-2 -3-1 -18 8 -15-8zM859 1538l18 10 5 0 17-10 -1-2 -3 0 -13 8 -5 0 -13-8z" fill="#c8e8c9" fill-rule="evenodd"/><path d="M861 1550l1 3 16 8 20-9 0-2 -19 8z" fill="#98cc9b" fill-rule="evenodd"/><path d="M861 1563l1 3 16 8 20-9 0-2 -3 0 -16 8zM921 1556l-1 2 3 1 0-3z" fill="#5ba567" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="50"><path d="M651 2589l-4 5 0 4 4 4 5 0 4-4 0-4 -4-5zM666 2575l-23 0 -7 5 -29 30 0 4 26 26 8 0 31-31 0-28zM664 2582l3 3 -1 21 -28 28 -2 0 -21-21 0-2 28-28z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="51"><path d="M1113 2581l0 3 3 2 6 0 3 3 7 30 7 7 -1 2 -7 2 -1 7 2 3 8 0 2-2 1-5 -3-4 1-2 28 1 0 10 2 2 8 0 2-2 0-7 -3-3 -5-1 8-12 2-9 0-12 -4-4 -47-1 -2-5 -6-6 -8 0zM1134 2596l40-1 3 3 -5 20 -6 4 -23-1 -5-5z" fill="#717171" fill-rule="evenodd"/><path d="M1173 2626l-5 2 2 2z" fill="#d9d9d9" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="48"><path d="M143 2575l-6 5 -4 7 -1 13 3 7 8 6 -1 26 8 1 0-28 10-9 0-15 -3-6 -7-7zM99 2575l-2 6 0 15 -2 3 2 1 2 7 8 6 -1 25 1 2 7 0 0-27 10-9 0-24 -2-5 -3 0 -2 3 0 13 -2 1 -1-14 -2-3 -3 0 -2 9 1 4 -3 4 -1-15z" fill="#51ad5d" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="49"><path d="M381 2596l-6 6 0 6 3 5 9 2 5-3 2-10 -6-6zM379 2575l-17 11 -5 8 -3 14 2 1 0 5 10 17 13 11 9 1 9-6 11-13 5-10 0-17 -6-11 -7-6 -9-3 -1-2zM383 2582l14 4 7 7 3 6 0 12 -4 9 -14 15 -4 2 -6-3 -10-10 -7-13 0-12 3-6 7-7z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="47"><path d="M915 2631l-6 0 -2 5 6 1 3-3zM879 2630l-2 4 3 3 5 0 1-4zM924 2619l-3 0 -3 4 0 3 3 2 4-3 1-4zM869 2619l-2 3 5 6 3-2 0-3 -3-4zM863 2607l0 4 3 2 4-1 -1-6 -2-1zM863 2578l0 19 4 2 19-1 0-5 -8-2 3-4 13-5 9 1 13 8 5 8 2 11 3 2 2-1 0-12 -2-5 -13-14 -10-3 -1-2 -11 0 -1 2 -8 2 -11 7 -3-11z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="21"><path d="M515 1485l-15-2 -6-12 -4-3 -9 15 -15 2 -2 3 12 11 -2 16 6 0 10-6 11 6 5 0 1-5 -3-11 11-9z" fill="#f7db4e" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="31"><path d="M369 1903l0 2 2 0 0-2zM369 1877l0 21 2 2 0-21zM375 1861l0 35 2 1 0-30 2-1 4 4 -2 12 3 4 0 3 -3 3 0 5 2 1 -2 2 0 5 8 0 1-4 -2-3 2-2 -3-10 3-5 -2-8 2-4 0-8 -9 0 -2 3zM401 1844l0 3 5 7 4 16 -1 20 2 15 0-61zM366 1857l6 1 6-3 6 0 1 2 5-3 -1-10 -13 0 -7 6 0 4zM369 1851l2-1 1 2 -2 1zM375 1847l2-1 1 2 -2 1z" fill="#c16862" fill-rule="evenodd"/><path d="M401 1844l6 12 3 12 1 37 0-61z" fill="#fdfbf9" fill-rule="evenodd"/><path d="M382 1901l0 4 7 0 0-4 -2 2zM383 1891l-1 5 3 2 3-1 -5-2 1-3 4-1zM383 1881l3 6 2-6 -2 2zM385 1871l-3 7 7 0zM384 1874l2-1 1 2 -2 1zM382 1862l0 6 8-1 -1-5 -3 3zM390 1852l-4-1 0-2 3-1 -2-4 -1 3 -5 3 0-6 -4 7 -7 3 3 2 4-2 11 0z" fill="#a62e26" fill-rule="evenodd"/><path d="M388 1880l-2 2 -4-1 6 2 -2 5 -3-4 2 4 -1 2 3 0zM381 1861l0 7 3 2 -1 2 3-2 2 3 -1-3 3-1 0-7 -3-1 -2 2zM381 1862l2-1 2 4 4-4 1 7 -8 1zM375 1856l-2 0 -1-3 -1 2 -3 0 2 3zM377 1844l1 2 3-1 1 4 0-5z" fill="#b64e47" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="11"><path d="M719 1033l-8 5 -9 12 0 13 5 8 9 7 19 0 5-3 7-9 0-19 -7-9 -8-5z" fill="#e17838" fill-rule="evenodd"/><path d="M735 1060l-3-1 -3 2 -1 3 2 3 4 0 2-2zM732 1060l3 2 -2 4 -3-1zM721 1046l-4 0 -2 2 1 5 3 1 3-2 1-3zM716 1048l4-1 1 4 -4 1z" fill="#fddec0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="9"><path d="M201 1067l-2 1 0 3 3 0zM167 1064l14 1 0-9 -8 0z" fill="#28423f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="15"><path d="M1198 1437l0 5 7 1 0-7zM1198 1422l0 5 7 1 0-7zM1202 1404l-4 3 0 5 7 1 0-7z" fill="#a3a3a3" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="52"><path d="M892 2636l1 4 8-1 -1-4zM914 2629l-3 0 -4 4 2 5 6-3zM879 2629l-3 5 8 4 2-5 -4-4z" fill="#717171" fill-rule="evenodd"/></g>
+<text data-kind="text"><tspan x="52" y="786" font-size="42" fill="#edf8e6" textLength="525" lengthAdjust="spacingAndGlyphs">Truy tìm TOP 1 Quán Trứ</tspan><tspan x="51" y="848" font-size="35" fill="#f9fef4" textLength="303" lengthAdjust="spacingAndGlyphs">Danh TP.HCM</tspan></text>
+<text data-kind="text" data-i="12"><tspan x="52" y="1282" font-size="57" font-weight="bold" fill="#181818" textLength="546" lengthAdjust="spacingAndGlyphs">Nhà hàng nổi tiếng</tspan></text>
+<text data-kind="text" data-i="2"><tspan x="206" y="306" font-size="46" font-weight="bold" fill="#fcfefa" textLength="551" lengthAdjust="spacingAndGlyphs">Công Ty Cp Xử Lý Môi</tspan></text>
+<text data-kind="text"><tspan x="205" y="469" font-size="41" fill="#6f6f6f" textLength="563" lengthAdjust="spacingAndGlyphs">Bạn đang thèm gì nào?</tspan></text>
+<text data-kind="text"><tspan x="772" y="1075" font-size="49" fill="#284240" textLength="348" lengthAdjust="spacingAndGlyphs">Đi Ăn Nhà Hàng</tspan></text>
+<text data-kind="text" data-i="14"><tspan x="463" y="1441" font-size="39" font-weight="bold" fill="#181818" textLength="360" lengthAdjust="spacingAndGlyphs">Trà Sữa MayCha</tspan></text>
+<text data-kind="text"><tspan x="615" y="1745" font-size="34" fill="#727272" textLength="397" lengthAdjust="spacingAndGlyphs">Đơn hàng từ 80.000</tspan></text>
+<text data-kind="text" data-i="45"><tspan x="460" y="2394" font-size="38" fill="#1b1b1b" textLength="346" lengthAdjust="spacingAndGlyphs">SIGNATURE M..</tspan></text>
+<text data-kind="text" data-i="16" data-state="low-contrast"><tspan x="77" y="1485" font-size="53" fill="#d59dad" textLength="209" lengthAdjust="spacingAndGlyphs">Mày muan</tspan></text>
+<text data-kind="text" data-i="46"><tspan x="867" y="2394" font-size="38" fill="#1a1a1a" textLength="294" lengthAdjust="spacingAndGlyphs">BEST SELLER</tspan></text>
+<text data-kind="text"><tspan x="231" y="1075" font-size="45" font-weight="bold" fill="#f9fefe" textLength="231" lengthAdjust="spacingAndGlyphs">Giao hàng</tspan></text>
+<text data-kind="text"><tspan x="616" y="1690" font-size="38" fill="#3c3c3c" textLength="252" lengthAdjust="spacingAndGlyphs">Giảm 6.000d</tspan></text>
+<text data-kind="text" data-i="42"><tspan x="463" y="2329" font-size="32" fill="#191919" textLength="276" lengthAdjust="spacingAndGlyphs">COMBO 3 LY</tspan></text>
+<text data-kind="text" data-i="43"><tspan x="871" y="2329" font-size="32" fill="#191919" textLength="276" lengthAdjust="spacingAndGlyphs">COMBO 5 LY</tspan></text>
+<text data-kind="text" data-i="41"><tspan x="51" y="2330" font-size="37" fill="#1f1f1f" textLength="234" lengthAdjust="spacingAndGlyphs">Trà Lựu Đỏ</tspan></text>
+<text data-kind="text" data-i="25"><tspan x="941" y="1569" font-size="32" fill="#727272" textLength="265" lengthAdjust="spacingAndGlyphs">22 phút trở lên</tspan></text>
+<text data-kind="text" data-i="44"><tspan x="51" y="2396" font-size="36" fill="#1a1a1a" textLength="233" lengthAdjust="spacingAndGlyphs">Thạch Dừa</tspan></text>
+<text data-kind="text" data-i="17" data-state="low-contrast"><tspan x="268" y="1477" font-size="62" fill="#da7496" textLength="129" lengthAdjust="spacingAndGlyphs">119K</tspan></text>
+<text data-kind="text"><tspan x="937" y="2155" font-size="34" font-weight="bold" fill="#fefaf1" textLength="225" lengthAdjust="spacingAndGlyphs">Giảm 20.000</tspan></text>
+<text data-kind="text" data-i="18"><tspan x="529" y="1506" font-size="32" fill="#4b4b4b" textLength="222" lengthAdjust="spacingAndGlyphs">4.5 (2K+) - S</tspan></text>
+<text data-kind="text" data-i="22"><tspan x="464" y="1569" font-size="32" fill="#d6845a" textLength="221" lengthAdjust="spacingAndGlyphs">Do Miễn phí</tspan></text>
+<text data-kind="text" data-i="0"><tspan x="206" y="233" font-size="32" fill="#f5fef0" textLength="213" lengthAdjust="spacingAndGlyphs">GIAO NGAY</tspan></text>
+<text data-kind="text" data-i="36"><tspan x="51" y="2252" font-size="37" font-weight="bold" fill="#181818" textLength="164" lengthAdjust="spacingAndGlyphs">35.000</tspan></text>
+<text data-kind="text" data-i="39"><tspan x="872" y="2251" font-size="32" font-weight="bold" fill="#e27030" textLength="178" lengthAdjust="spacingAndGlyphs">130.000</tspan></text>
+<text data-kind="text" data-i="37"><tspan x="463" y="2251" font-size="35" font-weight="bold" fill="#e17030" textLength="155" lengthAdjust="spacingAndGlyphs">95.000</tspan></text>
+<text data-kind="text" data-i="53"><tspan x="48" y="2698" font-size="32" font-weight="bold" fill="#54a961" textLength="164" lengthAdjust="spacingAndGlyphs">Khám phá</tspan></text>
+<text data-kind="text" data-i="38" data-state="strikethrough"><tspan x="632" y="2251" font-size="35" fill="#707070" textLength="147" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">105.000</tspan></text>
+<text data-kind="text" data-i="57"><tspan x="1078" y="2698" font-size="35" fill="#808080" textLength="146" lengthAdjust="spacingAndGlyphs">Giỏ hàng</tspan></text>
+<text data-kind="text"><tspan x="561" y="2156" font-size="32" font-weight="bold" fill="#fef9ee" textLength="157" lengthAdjust="spacingAndGlyphs">Giảm 10%</tspan></text>
+<text data-kind="text" data-i="23" data-state="strikethrough"><tspan x="695" y="1569" font-size="32" fill="#6f6f6f" textLength="147" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">10.0004</tspan></text>
+<text data-kind="text" data-i="40" data-state="strikethrough"><tspan x="1065" y="2251" font-size="32" fill="#6f6f6f" textLength="147" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">150.000</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="91" y="97" font-size="38" font-weight="bold" fill="#e8f5e3" textLength="125" lengthAdjust="spacingAndGlyphs">17:10</tspan></text>
+<text data-kind="text" data-i="3" data-state="low-contrast"><tspan x="787" y="306" font-size="46" fill="#c3dcb5" textLength="99" lengthAdjust="spacingAndGlyphs">T...</tspan></text>
+<text data-kind="text" data-i="20"><tspan x="863" y="1506" font-size="32" fill="#3e3e3e" textLength="137" lengthAdjust="spacingAndGlyphs">Trà Sữa</tspan></text>
+<text data-kind="text" data-i="54"><tspan x="328" y="2695" font-size="30" fill="#777777" textLength="117" lengthAdjust="spacingAndGlyphs">Gần tôi</tspan></text>
+<text data-kind="text" data-i="56"><tspan x="841" y="2698" font-size="32" fill="#797979" textLength="107" lengthAdjust="spacingAndGlyphs">Đặt lại</tspan></text>
+<text data-kind="text" data-i="19" data-state="low-contrast"><tspan x="755" y="1506" font-size="32" fill="#bbbbbb" textLength="92" lengthAdjust="spacingAndGlyphs">555</tspan></text>
+<text data-kind="text" data-i="13" data-state="low-contrast"><tspan x="82" y="1429" font-size="27" fill="#cd8ea5" textLength="106" lengthAdjust="spacingAndGlyphs">COMBO TÚI</tspan></text>
+<text data-kind="text" data-i="55"><tspan x="587" y="2695" font-size="27" fill="#737373" textLength="106" lengthAdjust="spacingAndGlyphs">Ưu đãi</tspan></text>
+<text data-kind="text" data-i="30" data-state="low-contrast"><tspan x="1129" y="1750" font-size="14" fill="#ebfef1" textLength="68" lengthAdjust="spacingAndGlyphs">Grobfoodgid</tspan></text>
+</svg>

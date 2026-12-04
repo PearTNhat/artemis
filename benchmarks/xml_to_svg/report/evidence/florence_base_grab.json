@@ -1,0 +1,38 @@
+{
+ "image": "/tmp/claude-1000/s/744093465777/scratchpad/svg/grab_live.png",
+ "device": "cuda",
+ "load_s": 5.3,
+ "<MORE_DETAILED_CAPTION>": {
+  "text": "The image is a screenshot of the Grab app on an iPhone. The background of the screen is a green landscape with palm trees and a green car. On the right side of the image, there is a person riding a green scooter with a box on the back. The person is wearing a green shirt and a helmet. At the bottom of the screenshot, there are two buttons - \"Log In\" and \"New to Grab? Sign up!\"",
+  "s": 0.756
+ },
+ "<OCR>": {
+  "text": "12:48 GGrabYour everyday everything appLog InNew to Grab? Sign up!",
+  "s": 0.145
+ },
+ "unlabeled_regions": [
+  {
+   "node": 12,
+   "box_img": [
+    32,
+    948,
+    688,
+    1058
+   ],
+   "caption": "a green button with the word log in on it",
+   "s": 0.114
+  },
+  {
+   "node": 19,
+   "box_img": [
+    32,
+    1090,
+    688,
+    1200
+   ],
+   "caption": "new to grab? sign up",
+   "s": 0.107
+  }
+ ],
+ "vram_peak_mb": 618
+}

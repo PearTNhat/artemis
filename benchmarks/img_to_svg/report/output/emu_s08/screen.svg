@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<rect width="720" height="1280" fill="#14141c"/>
+<line x1="253" y1="1256" x2="469" y2="1256" stroke="#eeedeb" stroke-width="2"/>
+<rect data-kind="block" data-i="8" data-label="5m Timer 05:00" x="369" y="185" width="344" height="576" rx="55" fill="#20232c"/>
+<rect data-kind="block" data-i="6" data-label="1m Timer 01:00" x="9" y="185" width="344" height="576" rx="55" fill="#20232c"/>
+<rect data-kind="block" x="0" y="1097" width="720" height="183" rx="0" fill="#1f2025"/>
+<rect data-kind="block" data-i="4" data-label="01:00" x="58" y="298" width="246" height="246" rx="123" fill="#20232c"/>
+<rect data-kind="block" data-i="5" data-label="05:00" x="418" y="298" width="246" height="246" rx="123" fill="#20232c"/>
+<rect data-kind="block" data-i="10" x="530" y="907" width="158" height="156" rx="55" fill="#5a3d59"/>
+<rect data-kind="block" data-i="13" x="306" y="1112" width="110" height="61" rx="30" fill="#42475a"/>
+<path data-kind="shape" d="M167 286l-25 5 -23 9 -23 15 -21 21 -11 16 -13 30 -5 25 0 27 5 25 13 30 16 22 16 15 23 15 26 10 22 4 27 0 22-4 15-5 18-9 22-16 15-16 11-16 13-30 5-25 0-27 -4-22 -14-33 -16-22 -16-15 -16-11 -18-9 -15-5 -22-4zM171 295l19 0 23 4 31 13 17 12 16 16 12 17 13 31 4 23 0 19 -4 23 -13 31 -12 17 -16 16 -17 12 -31 13 -23 4 -19 0 -23-4 -31-13 -17-12 -16-16 -12-17 -12-27 -5-27 0-19 5-27 12-27 12-17 16-16 17-12 31-13z" fill="#9fafe0" fill-rule="evenodd"/>
+<path data-kind="shape" d="M527 286l-22 4 -15 5 -18 9 -22 16 -15 16 -11 16 -14 33 -4 22 0 27 5 25 13 30 16 22 16 15 16 11 18 9 15 5 22 4 27 0 22-4 26-10 23-15 21-21 11-16 14-33 4-22 0-27 -5-25 -13-30 -16-22 -16-15 -23-15 -23-9 -25-5zM531 295l19 0 23 4 31 13 17 12 16 16 12 17 12 27 5 27 0 19 -5 27 -12 27 -12 17 -16 16 -17 12 -31 13 -23 4 -19 0 -23-4 -31-13 -17-12 -16-16 -12-17 -13-31 -4-23 0-19 4-23 13-31 12-17 16-16 17-12 31-13z" fill="#9fafdf" fill-rule="evenodd"/>
+<g data-kind="icon" data-i="15"><path d="M635 1131l-3 3 0 5 3 3 5 0 3-3 0-5 -3-3zM637 1134l3 2 -2 3 -3-2zM625 1124l0 29 4 0 0-4 1-1 35 0 1 1 0 4 2 0 0-21 -4-3 -18 0 0 15 -1 1 -15 0 -1-1 0-20zM649 1133l1-1 12 0 2 1 2 3 0 8 -1 1 -15 0 -1-1z" fill="#c6c6ce" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="7"><path d="M167 461l0 1 -3 2 0 45 2 1 6 0 5-4 25-15 2-2 0-5 -33-21 -1-2z" fill="#e3e2e8" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="9"><path d="M527 461l0 1 -3 2 0 45 2 1 6 0 5-4 25-15 2-2 0-5 -33-21 -1-2z" fill="#e3e2e8" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M606 963l0 18 -1 1 -18 0 0 5 18 0 1 1 0 16 5 0 0-16 1-1 16 0 0-5 -16 0 -1-1 0-18z" fill="#fbd8f8" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="11"><path d="M71 1133l0 11 6 6 2 0 1-3 -6-6 0-8zM60 1120l0 1 -9 8 0 1 6 3 -2 5 0 9 2 5 8 7 15 0 2-1 6-6 2-5 0-9 -4-8 2-1 3 3 1-1 0-3 -6-6 -3 1 4 5 -1 2 -9-5 -9 0 -5 2zM72 1128l8 2 6 7 0 3 1 1 0 3 -3 7 -3 3 -8 3 -8-2 -5-5 -2-6 0-3 3-7 3-2 1-2z" fill="#c6c6ce" fill-rule="evenodd"/><path d="M60 1120l2 3 0 2 -7 7 2 1 -1-2 3-1 0-2 2-2 2 1z" fill="#42424a" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="12"><path d="M212 1120l-1 2 -6 2 -5 5 -2 6 -2 1 0 9 2 1 2 6 5 5 4 2 15 0 4-2 5-5 2-4 0-15 -2-4 -5-5 -6-2 -1-2zM223 1153l2-5 3 0 1 1 0 2 -4 3zM213 1149l1-1 5 0 1 3 -1 2 -3 2 -2-2zM204 1149l1-1 3 0 2 5 -1 1 -3-1 -2-2zM226 1136l5 0 1 1 1 5 -2 3 -5 0 -1-1 0-7zM211 1138l2-2 7 0 2 2 0 5 -2 2 -7 0 -2-2zM202 1136l5 0 1 1 0 7 -1 1 -5 0 -1-1 -1-5zM223 1128l1-1 3 1 2 2 0 2 -1 1 -3 0zM209 1127l1 1 -1 4 -1 1 -3 0 -1-3zM216 1126l1 0 3 4 -1 3 -5 0 -1-1 0-2z" fill="#c6c6cf" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="14"><path d="M503 1133l0 11 3 0 0-11zM497 1126l-8 7 -1 4 -2 1 0 9 2 1 1 4 8 7 15 0 3-2 6-7 0-15 -2-3 2-4 -2-2 -4 2 -5-3 -10 0zM504 1128l6 1 3 2 5 6 0 4 1 1 -1 6 -5 6 -8 3 -9-3 -5-6 0-3 -1-1 0-3 3-7 6-5 4 0zM499 1118l0 4 11 0 0-4z" fill="#c6c6ce" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M345 1121l0 3 3 0 1 1 0 9 4 6 -4 7 0 9 -1 1 -3 0 0 3 31 0 0-3 -3 0 -1-1 0-9 -4-6 4-7 0-9 1-1 3 0 0-3zM352 1125l1-1 15 0 1 1 -1 9 -4 4 -3 1 -4-1 -4-4z" fill="#dde2f7" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="1"><path d="M664 122l0 5 7 0 0-6 -5 0zM664 111l0 3 3 2 4 0 0-7 -4 0zM666 96l0 1 -2 1 0 5 2 1 5 0 0-8z" fill="#c1c1c9" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="2"><path d="M290 221l-3 4 1 0 10 11 -11 10 0 1 5 1 10-9 9 9 3 0 0-3 -9-9 9-10 -1-5 -1 0 -10 11z" fill="#c4c7d0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="3"><path d="M650 221l-3 4 1 0 10 11 -11 10 0 1 5 1 10-9 9 9 3 0 0-3 -9-9 9-10 -1-5 -1 0 -10 11z" fill="#c5c7d0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M588 11l-1 2 -5 1 -6 4 0 1 2 1 12 15 3 0 12-14 0-4 -4-3 -5-1 -1-2z" fill="#fdfdfd" fill-rule="evenodd"/><path d="M589 11l0 1 5 0 0-1z" fill="#76777a" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M102 11l-1 2 -2 0 -4 3 -2 3 0 2 -2 1 0 5 2 1 0 2 2 3 4 3 11 0 2-1 3-4 0-9 -10 0 0 5 5 0 1 1 -3 4 -6 0 -2-1 -3-4 0-5 3-4 2-1 8 1 2-2 0-1 -2-2 -2 0 -1-2z" fill="#fbfcfd" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M633 13l-24 23 24 0z" fill="#fefefe" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M653 11l-1 3 -4 1 0 21 15 0 0-22 -2 0 -1-3z" fill="#fefefe" fill-rule="evenodd"/><path d="M648 16l0 19 1 0 0-19z" fill="#c4c4c6" fill-rule="evenodd"/></g>
+<text data-kind="text"><tspan x="100" y="440" font-size="48" fill="#e0e0e8" textLength="162" lengthAdjust="spacingAndGlyphs">01:00</tspan></text>
+<text data-kind="text"><tspan x="461" y="440" font-size="48" fill="#e2e2e9" textLength="162" lengthAdjust="spacingAndGlyphs">05:00</tspan></text>
+<text data-kind="text" data-i="16"><tspan x="14" y="1210" font-size="27" fill="#c3c3cc" textLength="269" lengthAdjust="spacingAndGlyphs">Alarms World...</tspan></text>
+<text data-kind="text" data-i="0"><tspan x="44" y="128" font-size="39" fill="#dadbe0" textLength="141" lengthAdjust="spacingAndGlyphs">Timers</tspan></text>
+<text data-kind="text" data-i="19"><tspan x="581" y="1213" font-size="31" fill="#c6c6cf" textLength="134" lengthAdjust="spacingAndGlyphs">Bedtime</tspan></text>
+<text data-kind="text"><tspan x="386" y="245" font-size="28" fill="#d8d9e1" textLength="140" lengthAdjust="spacingAndGlyphs">5m Timer</tspan></text>
+<text data-kind="text" data-i="18"><tspan x="433" y="1213" font-size="31" fill="#c2c2ca" textLength="125" lengthAdjust="spacingAndGlyphs">Stopw...</tspan></text>
+<text data-kind="text"><tspan x="26" y="246" font-size="28" fill="#d5d6de" textLength="137" lengthAdjust="spacingAndGlyphs">1m Timer</tspan></text>
+<text data-kind="text" data-i="17"><tspan x="305" y="1213" font-size="31" fill="#c0c4d5" textLength="108" lengthAdjust="spacingAndGlyphs">Timers</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="12" y="35" font-size="24" fill="#eff0f2" textLength="65" lengthAdjust="spacingAndGlyphs">2:24</tspan></text>
+</svg>

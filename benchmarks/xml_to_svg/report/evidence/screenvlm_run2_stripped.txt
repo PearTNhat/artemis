@@ -1,0 +1,5 @@
+# Lần 2: ảnh thu nhỏ 1024px, repetition_penalty=1.15, max_new_tokens=900 (đã bỏ thẻ <loc_N> cho dễ đọc)
+## case_02  {"gen_s": 238.42, "tokens": 900, "vram_mb": 865}
+<screentag><Text></Text><Utility_Button></Utility_Button><Logo></Logo><Image></Image><Link></Link><App_Icon></App_Icon><File_Icon></File_Icon><List_Item></List_Item><Avatar></Avatar><Badge></Badge><Rating_Indicator></Rating_Indicator><Radiobox></Radiobox><Checkbox></Checkbox><Progress_Bar></Progress_Bar><Slider></Slider><Steppers></Steppers><Page_Control></Page_Control><Heading>+8.000</Heading><Image></Image> ... (lặp <Image></Image> đến hết 900 token)
+## grab  {"gen_s": 58.82, "tokens": 164, "vram_mb": 971}
+<screentag><Text></Text><Logo></Logo><Image></Image><Button>Log In</Button><Link>New to Grab? Sign up!</Link><Utility_Button></Utility_Button><List>Home About Us Products Contact us Privacy Policy Terms of Service © 2026 Cara-Scooter. All Rights Reserved.</List></screentag>

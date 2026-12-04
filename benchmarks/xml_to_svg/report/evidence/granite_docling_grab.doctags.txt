@@ -1,0 +1,6 @@
+<doctag><text><loc_11><loc_3><loc_92><loc_16>12:48 G</text>
+<text><loc_91><loc_87><loc_409><loc_104>Your everyday everything app</text>
+<picture><loc_0><loc_129><loc_500><loc_329><screenshot></picture>
+<text><loc_217><loc_384><loc_282><loc_400>Log In</text>
+<text><loc_130><loc_439><loc_369><loc_455>New to Grab? Sign up!</text>
+</doctag><|end_of_text|>

@@ -1,0 +1,18 @@
+<doctag><text><loc_36><loc_9><loc_128><loc_20>13:58 8</text>
+<text><loc_36><loc_40><loc_361><loc_53>Trà Đen Sửa Cao Nguyên</text>
+<text><loc_36><loc_62><loc_150><loc_74>Size M</text>
+<text><loc_36><loc_89><loc_143><loc_101>Size L</text>
+<section_header_level_1><loc_20><loc_129><loc_207><loc_144>CHQN LƯỚNG ĐÁ</section_header_level_1>
+<text><loc_36><loc_155><loc_208><loc_168>Bình Thường</text>
+<text><loc_36><loc_181><loc_131><loc_194>Ít Đá</text>
+<text><loc_36><loc_207><loc_180><loc_220>Không Đá</text>
+<text><loc_36><loc_233><loc_171><loc_245>Đá Riêng</text>
+<section_header_level_1><loc_20><loc_273><loc_292><loc_288>CHQN LƯỚNG ĐƯỚNG (*)</section_header_level_1>
+<text><loc_36><loc_300><loc_208><loc_313>Bình Thường</text>
+<text><loc_36><loc_326><loc_168><loc_339>Ít Đường</text>
+<section_header_level_1><loc_20><loc_368><loc_261><loc_402>Ngao Hơn Khi Thêm Topping</section_header_level_1>
+<text><loc_36><loc_413><loc_247><loc_426>Trân Châu Ôlong</text>
+<text><loc_151><loc_460><loc_349><loc_470>Add to Basket - 25.000</text>
+<text><loc_356><loc_370><loc_468><loc_380>Optional, max 6</text>
+<text><loc_356><loc_414><loc_468><loc_424>+9.000</text>
+</doctag><|end_of_text|>

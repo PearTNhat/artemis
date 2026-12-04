@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<rect width="1280" height="2772" fill="#fcfcfc"/>
+<line x1="91" y1="399" x2="1193" y2="399" stroke="#daeff4" stroke-width="2"/>
+<line x1="350" y1="703" x2="1234" y2="703" stroke="#000000" stroke-width="2"/>
+<line x1="350" y1="794" x2="1234" y2="794" stroke="#000000" stroke-width="2"/>
+<line x1="0" y1="1503" x2="1280" y2="1503" stroke="#cccccc" stroke-width="2"/>
+<line x1="0" y1="1507" x2="1280" y2="1507" stroke="#fdfdfd" stroke-width="2"/>
+<line x1="76" y1="401" x2="1204" y2="401" stroke="#c6e7f2" stroke-width="4"/>
+<line x1="77" y1="631" x2="1203" y2="631" stroke="#c9e7f0" stroke-width="4"/>
+<line x1="347" y1="790" x2="1233" y2="790" stroke="#fefefe" stroke-width="4"/>
+<line x1="84" y1="1704" x2="1196" y2="1704" stroke="#b04a3b" stroke-width="4"/>
+<line x1="84" y1="2311" x2="1196" y2="2311" stroke="#a84c3d" stroke-width="4"/>
+<line x1="84" y1="2367" x2="1196" y2="2367" stroke="#ac4b40" stroke-width="4"/>
+<line x1="389" y1="2742" x2="883" y2="2742" stroke="#b0b0b0" stroke-width="13"/>
+<rect data-kind="block" data-i="2" data-label="Paying by cash? For a speedy delivery, tell your driver where to meet you." x="53" y="402" width="1177" height="234" rx="37" fill="#edf9fd"/>
+<rect data-kind="block" data-i="5" data-state="low-contrast" data-label="N/A" x="55" y="1092" width="1173" height="179" rx="50" fill="#f4f4f4"/>
+<rect data-kind="block" x="350" y="704" width="884" height="228" rx="0" fill="#050505"/>
+<rect data-kind="block" data-i="14" data-label="Confirm address" x="84" y="2519" width="1118" height="173" rx="85" fill="#4fae5a"/>
+<rect data-kind="block" data-i="3" x="28" y="668" width="313" height="288" rx="0" fill="#020202"/>
+<rect data-kind="outline" data-i="10" data-state="error" data-label="Delivery instructions" x="51" y="1701" width="1179" height="614" rx="8" fill="none" stroke="#a64b3c" stroke-width="5"/>
+<path data-kind="shape" d="M55 1737l-2 537 11 21 23 16 1102 2 23-13 15-21 1-535 -12-25 -21-14 -1103-2 -23 13zM62 1732l14-16 20-9 1090 0 10 3 20 16 9 20 0 524 -4 11 -16 19 -19 9 -1097-1 -25-20 -7-18 0-524z" fill="#cf968c" fill-rule="evenodd"/>
+<path data-kind="shape" d="M27 667l1 289 308 0 -306 0 0-288 310 0 1 287 2-23 891 0 0-230 -891 0 -2-35zM350 795l882-2 2 137 -882 2zM350 706l882-2 2 84 -882 1z" fill="#696969" fill-rule="evenodd"/>
+<path data-kind="shape" d="M78 2612l6 24 14 25 21 20 29 11 -15-4 -25-16 -14-16 -10-21 0-59 5-12 19-25 18-13 18-7 994 0 14 5 21 15 20 25 7 21 -11-29 -21-23 -23-12 -14-4 -980 0 -28 11 -25 21 -14 25z" fill="#58b063" fill-rule="evenodd"/>
+<rect data-kind="outline" x="346" y="791" width="888" height="142" rx="8" fill="none" stroke="#000000" stroke-width="2"/>
+<g data-kind="switch" data-i="7" data-state="on" data-label="Not applicable to this address"><rect x="1104" y="1326" width="120" height="68" rx="34" fill="#a0d3a6" stroke="#888" stroke-width="2"/><circle cx="1190" cy="1360" r="24" fill="#fefefe"/></g>
+<g data-kind="radio" data-i="12" data-state="unchecked" data-label="Other"><circle cx="1112" cy="2197" r="31" fill="none" stroke="#b5b5b5" stroke-width="3"/></g>
+<g data-kind="radio" data-i="11" data-state="unchecked" data-label="Meet at lobby"><circle cx="1112" cy="2042" r="30" fill="none" stroke="#b6b6b6" stroke-width="3"/></g>
+<g data-kind="icon" data-i="9"><path d="M122 1770l-2 8 6 24 -5 10 -2 12 -2 1 0 15 2 1 4 17 8 14 15 14 23 10 27 0 28-12 16-19 4-9 2-11 -1-30 -7-16 -6-8 -16-14 -19-7 -8-7 -13-4 -1-2 -15 0 -1 2 -12 3 -13 7 -6-1z" fill="#5bb265" fill-rule="evenodd"/><path d="M197 1781l-6 3 -7 8 14-1zM193 1767l10 9 3 14 19 1 8 56 10 4 1 5 -9 16 -13 13 -6 3 -13-1 -7-4 -9 0 -3-3 -8 1 -6-4 -14 1 -21-5 -1-8 10-63 -13 4 -5-4 -1-5 1 5 -5 10 -2 12 -2 1 0 15 2 1 4 17 8 14 10 10 10 7 18 7 27 0 28-12 12-13 8-15 2-11 0-25 -8-21 -19-20zM157 1759l18-2 -15 0z" fill="#c1e8f3" fill-rule="evenodd"/><path d="M171 1877l5 3 8-1 3 3 9 0 7 4 13 1 6-3 12-12 9-16 0-4 -11-5 -22-1 -3-3 -18-2 -3 3 2 5 15 4 2 3zM141 1795l0 6 3 0 2-5zM134 1769l6 22 10-1 8-4 10-9 17 2 -1 2 -5 1 -1 5 4 3 -4 2 6-1 7-8 5-2 -1-3 -8-1 0-7 4-2 3 1 -2-3 -15-7 -17 0zM176 1766l3-1 1 2 -3 1zM171 1765l3-1 1 2 -3 1z" fill="#db9861" fill-rule="evenodd"/><path d="M186 1769l3 4 -2 4 8 0 4 5 1 9 4 0 0-8 -4-9 -6-4zM128 1769l-5 2 -2 3 7 28 6 2 6-4 1-6 4 0 2 2 -2 3 -9 73 23 4 -7-79 2-2 22-2 2-3 5 0 -4-1 -2-5 3-4 6 1 -2-2 -16-1 -10 9 -11 5 -7 0 -6-20zM160 1765l11 0 13 3 -10-3z" fill="#427347" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="0"><path d="M109 230l-25 25 0 2 24 24 6 0 0-3 -10-10 1-2 -2 1 -5-5 1-2 48 0 2-1 0-5 -50-1 -1-2 5-5 2 1 -1-2 10-10 -1-5z" fill="#1a1a1a" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="13"><path d="M159 2437l52 0 -18-5 -1-2 -18 0 -1 2 -11 2 0 2z" fill="#ebd8be" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M279 61l-18 19 0 3 17 17 7 0 15-15 0-7 -17-17zM280 96l2-1 1 2 -2 1zM274 90l6-1 1 6 -2 1zM286 84l2 1 -1 3 -3-1zM278 83l2-1 1 2 -2 1zM267 83l6-1 1 6 -2 1zM295 81l2-1 1 2 -2 1zM265 81l2-1 1 2 -2 1zM282 79l3-1 1 2 -3 1zM275 76l2-1 1 2 -2 1zM282 68l2-1 12 13 -6 1 -1-5 -7-3zM280 66l2-1 1 2 -2 1z" fill="#d1d1d1" fill-rule="evenodd"/><path d="M286 89l-3 0 0 4zM284 76l3 3 0-3zM280 70l-2 2 2 2zM281 63l-17 16 -1 4 17 17 3 0 17-17 0-3 -17-17zM280 64l3 0 16 16 0 3 -16 16 -3 0 -16-16 0-3z" fill="#454545" fill-rule="evenodd"/><path d="M281 74l-7 7 8 7 6-7zM280 76l3 0 4 4 0 3 -4 4 -3 0 -4-4 0-3z" fill="#959595" fill-rule="evenodd"/><path d="M274 77l-4 4 3 0zM271 79l2-1 1 2 -2 1z" fill="#727272" fill-rule="evenodd"/></g>
+<text data-kind="text"><tspan x="103" y="504" font-size="42" fill="#15191b" textLength="1029" lengthAdjust="spacingAndGlyphs">Paying by cash? For a speedy delivery, tell your</tspan><tspan x="102" y="567" font-size="39" fill="#15191b" textLength="560" lengthAdjust="spacingAndGlyphs">driver where to meet you.</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="53" y="1638" font-size="49" fill="#171717" textLength="600" lengthAdjust="spacingAndGlyphs">Delivery instructions</tspan></text>
+<text data-kind="text" data-i="6"><tspan x="53" y="1382" font-size="39" fill="#3e3e3e" textLength="638" lengthAdjust="spacingAndGlyphs">Not applicable to this address</tspan></text>
+<text data-kind="text" data-i="4"><tspan x="56" y="1047" font-size="45" fill="#565656" textLength="449" lengthAdjust="spacingAndGlyphs">Block / floor / unit no</tspan></text>
+<text data-kind="text" data-i="1"><tspan x="211" y="272" font-size="40" fill="#161616" textLength="448" lengthAdjust="spacingAndGlyphs">Address details</tspan></text>
+<text data-kind="text"><tspan x="431" y="2621" font-size="41" fill="#f7fdf8" textLength="420" lengthAdjust="spacingAndGlyphs">Confirm address</tspan></text>
+<text data-kind="text"><tspan x="100" y="2061" font-size="50" fill="#444444" textLength="341" lengthAdjust="spacingAndGlyphs">Meet at lobby</tspan></text>
+<text data-kind="text"><tspan x="296" y="1850" font-size="43" fill="#181818" textLength="341" lengthAdjust="spacingAndGlyphs">Hand it to me</tspan></text>
+<text data-kind="text"><tspan x="100" y="2214" font-size="42" fill="#3d3d3d" textLength="149" lengthAdjust="spacingAndGlyphs">Other</tspan></text>
+<text data-kind="text" data-state="low-contrast"><tspan x="88" y="1199" font-size="46" fill="#a3a3a3" textLength="99" lengthAdjust="spacingAndGlyphs">N/A</tspan></text>
+</svg>

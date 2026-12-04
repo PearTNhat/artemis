@@ -1,0 +1,32 @@
+A new version of the following files was downloaded from https://huggingface.co/microsoft/Florence-2-base:
+- configuration_florence2.py
+. Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.
+A new version of the following files was downloaded from https://huggingface.co/microsoft/Florence-2-base:
+- modeling_florence2.py
+. Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.
+A new version of the following files was downloaded from https://huggingface.co/microsoft/Florence-2-base:
+- processing_florence2.py
+. Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.
+	Command being timed: "/tmp/claude-1000/s/744093465777/scratchpad/flo/.venv/bin/python benchmarks/xml_to_svg/florence_describe.py --case-dir benchmarks/payload_grounding/data/case_02 --out /tmp/claude-1000/s/744093465777/scratchpad/flo/out/case_02.json"
+	User time (seconds): 11.07
+	System time (seconds): 2.18
+	Percent of CPU this job got: 30%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:44.15
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1884072
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 777
+	Minor (reclaiming a frame) page faults: 442162
+	Voluntary context switches: 35152
+	Involuntary context switches: 1656
+	Swaps: 0
+	File system inputs: 920376
+	File system outputs: 997128
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

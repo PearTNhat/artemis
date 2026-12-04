@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<rect width="1280" height="2772" fill="#fff"/>
+<line x1="91" y1="970" x2="1193" y2="970" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="89" y1="2687" x2="1195" y2="2687" stroke="#d0d0d0" stroke-width="2"/>
+<line x1="389" y1="2746" x2="883" y2="2746" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="block" x="41" y="1847" width="1202" height="839" rx="50" fill="none" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="block" x="41" y="971" width="1202" height="723" rx="50" fill="none" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="block" data-i="3" data-label="Định dạng 24 giờ" x="41" y="640" width="1202" height="178" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
+<g data-kind="switch" data-i="20" data-state="on" data-label="Dùng thông tin vị trí để xác định múi giờ"><rect x="1034" y="2246" width="159" height="92" rx="46" fill="#e6e6e6" stroke="#000" stroke-width="3"/><circle cx="1147" cy="2292" r="29" fill="#000" stroke="#000" stroke-width="3"/></g>
+<g data-kind="switch" data-i="17" data-state="on" data-label="Tự động đặt dựa trên các mạng di động gần bạn"><rect x="1035" y="1938" width="158" height="92" rx="46" fill="#e6e6e6" stroke="#000" stroke-width="3"/><circle cx="1147" cy="1984" r="29" fill="#000" stroke="#000" stroke-width="3"/></g>
+<g data-kind="switch" data-i="7" data-state="on" data-label="Tự động đặt dựa trên tín hiệu không dây và mạng của bạn"><rect x="1034" y="1061" width="158" height="92" rx="46" fill="#e6e6e6" stroke="#000" stroke-width="3"/><circle cx="1146" cy="1107" r="29" fill="#000" stroke="#000" stroke-width="3"/></g>
+<g data-kind="switch" data-i="4" data-state="on" data-label="Định dạng 24 giờ"><rect x="1034" y="681" width="158" height="92" rx="46" fill="#e6e6e6" stroke="#000" stroke-width="3"/><circle cx="1146" cy="727" r="29" fill="#000" stroke="#000" stroke-width="3"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M1157 66l2 38 9 0 11-13 0-12 -9-12z" fill="#000" fill-rule="evenodd"/><path d="M1137 74l-7 1 -5 7 1 10 7 4 7-5 -1-8 -7-3zM1132 84l4 3 -2 5 -4-2zM1151 73l-8 6 1 7 8 3 -5 6 6-1 5-8 -1-9zM1150 77l2 8 -4-1z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="0" d="M90 240l25 27 5-1 -17-22 61 0 0-5 -61 0 17-20 -2-5z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-state="status-bar"><path d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z" fill="none" stroke="#000" stroke-width="2"/><path d="M254 94l-3-1 0 4zM244 88l0 3 3 0zM261 87l-3 0 0 3zM254 87l-3 0 0 3zM248 81l-3 3 3 0zM252 80l3 3 0-3zM248 67l-17 20 20 17 17-20zM248 68l19 16 -16 19 -19-16z" fill="#000" fill-rule="evenodd"/><path d="" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="26" d="M90 2767l0 4 26 0 0-4zM121 2765l-1 6 6 0 0-5z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="24" d="M1165 2552l-2 3 19 18 -17 19 4 2 18-18 0-4z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="10" d="M1164 1335l0 4 18 17 -18 19 5 2 18-18 0-4z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="13" d="M1164 1559l0 4 18 17 -18 19 5 2 18-18 0-4z" fill="#000" fill-rule="evenodd"/>
+<text data-kind="text" data-i="19"><tspan x="88" y="2226" font-size="49" fill="#000" textLength="873" lengthAdjust="spacingAndGlyphs">Dùng thông tin vị trí để xác định múi</tspan><tspan x="84" y="2292" font-size="49" fill="#000" textLength="91" lengthAdjust="spacingAndGlyphs">giờ</tspan></text>
+<text data-kind="text" data-i="21"><tspan x="85" y="2353" font-size="43" fill="#000" textLength="926" lengthAdjust="spacingAndGlyphs">Thông tin vị trí thiết bị của bạn (nếu có) có thể</tspan><tspan x="88" y="2404" font-size="38" fill="#000" textLength="517" lengthAdjust="spacingAndGlyphs">được dùng để đặt múi giờ</tspan></text>
+<text data-kind="text" data-i="18"><tspan x="88" y="2013" font-size="39" fill="#000" textLength="877" lengthAdjust="spacingAndGlyphs">Tự động đặt dựa trên các mạng di động gần</tspan><tspan x="82" y="2066" font-size="41" fill="#000" textLength="89" lengthAdjust="spacingAndGlyphs">bạn</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="88" y="1135" font-size="39" fill="#000" textLength="854" lengthAdjust="spacingAndGlyphs">Tự động đặt dựa trên tín hiệu không dây và</tspan><tspan x="86" y="1188" font-size="35" fill="#000" textLength="289" lengthAdjust="spacingAndGlyphs">mạng của bạn</tspan></text>
+<text data-kind="text" data-i="1"><tspan x="84" y="454" font-size="81" fill="#000" textLength="531" lengthAdjust="spacingAndGlyphs">Ngày và giờ</tspan></text>
+<text data-kind="text" data-i="16"><tspan x="84" y="1951" font-size="52" fill="#000" textLength="485" lengthAdjust="spacingAndGlyphs">Đặt múi giờ tự động</tspan></text>
+<text data-kind="text" data-i="6"><tspan x="86" y="1074" font-size="49" fill="#000" textLength="489" lengthAdjust="spacingAndGlyphs">Ngày và giờ tự động</tspan></text>
+<text data-kind="text"><tspan x="88" y="750" font-size="46" fill="#000" textLength="411" lengthAdjust="spacingAndGlyphs">Định dạng 24 giờ</tspan></text>
+<text data-kind="text" data-i="2"><tspan x="85" y="600" font-size="42" font-weight="bold" fill="#000" textLength="397" lengthAdjust="spacingAndGlyphs">Định dạng thời gian</tspan></text>
+<text data-kind="text" data-i="22"><tspan x="86" y="2567" font-size="49" fill="#000" textLength="327" lengthAdjust="spacingAndGlyphs">Chọn múi giờ</tspan></text>
+<text data-kind="text" data-i="25"><tspan x="86" y="2631" font-size="43" fill="#000" textLength="337" lengthAdjust="spacingAndGlyphs">Giờ Đông Dương</tspan></text>
+<text data-kind="text" data-i="11"><tspan x="85" y="1412" font-size="42" fill="#000" textLength="338" lengthAdjust="spacingAndGlyphs">4 tháng 12, 2026</tspan></text>
+<text data-kind="text" data-i="5"><tspan x="82" y="934" font-size="49" fill="#000" textLength="236" lengthAdjust="spacingAndGlyphs">Ngày &amp; giờ</tspan></text>
+<text data-kind="text" data-i="23"><tspan x="899" y="2589" font-size="35" fill="#000" textLength="238" lengthAdjust="spacingAndGlyphs">GMT+07:00</tspan></text>
+<text data-kind="text" data-i="9"><tspan x="80" y="1354" font-size="57" fill="#000" textLength="142" lengthAdjust="spacingAndGlyphs">Ngày</tspan></text>
+<text data-kind="text" data-i="15"><tspan x="82" y="1809" font-size="47" fill="#000" textLength="166" lengthAdjust="spacingAndGlyphs">Múi giờ</tspan></text>
+<text data-kind="text" data-state="status-bar"><tspan x="91" y="101" font-size="38" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">17:17</tspan></text>
+<text data-kind="text" data-i="14" data-state="low-contrast"><tspan x="85" y="1634" font-size="38" fill="#9e9e9e" textLength="120" lengthAdjust="spacingAndGlyphs">17:17</tspan></text>
+<text data-kind="text" data-i="12"><tspan x="85" y="1569" font-size="46" fill="#000" textLength="95" lengthAdjust="spacingAndGlyphs">Giờ</tspan></text>
+</svg>

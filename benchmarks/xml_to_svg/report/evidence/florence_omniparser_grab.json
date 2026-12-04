@@ -1,0 +1,38 @@
+{
+ "image": "/tmp/claude-1000/s/744093465777/scratchpad/svg/grab_live.png",
+ "device": "cuda",
+ "load_s": 4.41,
+ "<MORE_DETAILED_CAPTION>": {
+  "text": "A log in or sign up application. The app is for the user 'Grab' app.",
+  "s": 0.484
+ },
+ "<OCR>": {
+  "text": "GrabYour everydayEverything AppLog In",
+  "s": 0.121
+ },
+ "unlabeled_regions": [
+  {
+   "node": 12,
+   "box_img": [
+    32,
+    948,
+    688,
+    1058
+   ],
+   "caption": "A logout or logout function.",
+   "s": 0.114
+  },
+  {
+   "node": 19,
+   "box_img": [
+    32,
+    1090,
+    688,
+    1200
+   ],
+   "caption": "New to grab? Sign Up!",
+   "s": 0.112
+  }
+ ],
+ "vram_peak_mb": 618
+}
