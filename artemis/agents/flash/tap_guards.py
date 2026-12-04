@@ -273,6 +273,8 @@ class TapGuardsMixin:
                 "list). Check the screenshot before tapping it again."
             )
         new_list = getattr(state, "indexed_elements", None) or []
+        if name == "click_sequence":
+            return self._lifted_sequence_note(args, new_list)
         new_label = None
         if label:
             cands = [e for e in new_list if isinstance(e, dict) and str(e.get("text") or "").strip() == label]
@@ -300,6 +302,40 @@ class TapGuardsMixin:
             else " Tap it by the NEW index."
         )
         return f"{where} " + "; ".join(parts) + "." + tail
+
+    def _lifted_sequence_note(self, args: dict, new_list: list) -> str:
+        """L-104: a refused click_sequence sent none of its taps; name every one.
+
+        Run ec488adf turn 9: three picks were sent in one sequence, the third was
+        under the bar, the whole sequence was refused and the page lifted; the
+        note spoke of "the row" only, and the model re-tapped two of the three.
+        """
+        from artemis.mcp.action_executor import _fold
+
+        descs = [str(d or "").strip() for d in (args.get("target_descriptions") or [])]
+        n = len(args.get("targets") or []) + len(args.get("sequence") or []) or len(descs)
+        head = (
+            f"Tap not sent: none of the {n} taps of this sequence was sent, because one lies under the "
+            "bar pinned to the bottom; the system scrolled the page up a little, so all indices changed."
+        )
+        if not descs:
+            return head + " Find each target on the new screen and tap it again by its NEW index."
+        labeled = [
+            (e, _fold(self._strip_price_suffix(str(e.get("text") or ""))).strip())
+            for e in new_list
+            if isinstance(e, dict) and str(e.get("text") or "").strip() and not e.get("is_ocr")
+        ]
+        parts = []
+        for d in descs:
+            fd = _fold(d)
+            hits = [(e, t) for e, t in labeled if len(t) >= 3 and t in fd]
+            if hits:
+                e = max(hits, key=lambda h: len(h[1]))[0]
+                where = " (still under the bar)" if e.get("under_bar") else ""
+                parts.append(f"'{d}' → row [{e.get('index')}] '{e.get('text')}'{where}")
+            else:
+                parts.append(f"'{d}' → not on this screen now (scroll to find it)")
+        return head + " Tap ALL of them again: " + "; ".join(parts) + "."
 
     def _under_bar_target(self, name: str, args: dict, listed: list[dict] | None) -> dict | None:
         """The listed element marked ``under_bar`` that this tap would hit, if any."""

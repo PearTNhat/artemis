@@ -1201,6 +1201,8 @@ def find_pinned_bar_cover(
         if best is None:
             cluster = _pinned_bar_content_cluster(nodes, boxes, s, end, width, height)
             if cluster is None:
+                cluster = _pinned_bar_inset_button(nodes, boxes, s, end, width, height)
+            if cluster is None:
                 continue
             list_end, best = cluster
         bar_top = best if bar_top is None else min(bar_top, best)
@@ -1210,6 +1212,76 @@ def find_pinned_bar_cover(
             if qb and (qb[1] + qb[3]) / 2 >= edge:
                 covered.add(id(nodes[q]))
     return covered, bar_top
+
+
+def _pinned_bar_inset_button(
+    nodes: list[dict[str, Any]],
+    boxes: list[Any],
+    s: int,
+    end: int,
+    width: int,
+    height: int,
+) -> tuple[int, int] | None:
+    """A bar listed only as its inset button, inside the list's last row (L-104).
+
+    Run 6c8abf4c: the bar is one clickable button 88% wide (with its label
+    node) listed after the last row and lying inside that row's box, so neither
+    a full-width node nor an upward jump exists. It still differs from the
+    list: the rows are clickable nodes spanning the container's full width,
+    the button is clearly inset from both sides, sits at the container's
+    bottom, and nothing after it but its own content is listed. Returns
+    ``(button index, bar top)`` or ``None``.
+    """
+    sbox = boxes[s]
+    s_w = sbox[2] - sbox[0]
+    for k in range(end - 1, s, -1):
+        b = boxes[k]
+        node = nodes[k]
+        if not b or not isinstance(node, dict):
+            continue
+        if not _is_truthy(node.get("clickable")) or _is_truthy(node.get("scrollable")):
+            continue
+        bw, bh = b[2] - b[0], b[3] - b[1]
+        if bw < width * 0.8 or not (height * 0.03 <= bh <= height * 0.12):
+            continue
+        inset = min(b[0] - sbox[0], sbox[2] - b[2])
+        if inset < width * 0.03 or abs(b[3] - sbox[3]) > height * 0.04:
+            continue
+        tail = [boxes[q] for q in range(k + 1, end) if boxes[q]]
+        if any(not (t[0] >= b[0] - 2 and t[1] >= b[1] - 2 and t[2] <= b[2] + 2 and t[3] <= b[3] + 2) for t in tail):
+            continue  # only the button's own content may follow it
+        if not any(str((nodes[q] or {}).get("text") or "").strip() for q in range(k + 1, end) if isinstance(nodes[q], dict)):
+            continue
+        rows = [
+            q
+            for q in range(s + 1, k)
+            if boxes[q]
+            and isinstance(nodes[q], dict)
+            and _is_truthy(nodes[q].get("clickable"))
+            and boxes[q][2] - boxes[q][0] >= s_w * 0.98
+        ]
+        if len(rows) < 3:
+            return None
+        # A list item repeats its width: an earlier clickable card with the
+        # same left and right edges means this is the next card, cut off.
+        if any(
+            boxes[q]
+            and isinstance(nodes[q], dict)
+            and _is_truthy(nodes[q].get("clickable"))
+            and abs(boxes[q][0] - b[0]) <= 4
+            and abs(boxes[q][2] - b[2]) <= 4
+            for q in range(s + 1, k)
+        ):
+            continue
+        # Drawn over a row: the button lies on a full-width row listed before
+        # it. List content at the end of a page (a note box, a last card) sits
+        # below the rows instead.
+        if not any(
+            min(b[3], boxes[q][3]) - max(b[1], boxes[q][1]) >= bh * 0.5 for q in rows
+        ):
+            return None
+        return k, max(sbox[1], int(b[1] - height * _PINNED_BAR_CONTENT_PAD))
+    return None
 
 
 def _pinned_bar_content_cluster(

@@ -76,3 +76,27 @@ def test_chain_carries_earlier_requests_without_nesting():
 
 def test_split_goal_without_context():
     assert split_goal("just a task") == ("just a task", [])
+
+
+def test_retried_request_is_listed_once_and_bare_steps_are_dropped():
+    """Run ec488adf: the same request retried 4 times was listed 4 times, and the
+    last steps were bare tool names ('- click')."""
+    req = "vào app grab tìm món trà sữa đi đến place order thì dừng"
+    first = build_followup_goal(req, {"initial_goal": "mở grab", "status": "failed"}, [])
+    goal = first
+    for _ in range(3):
+        goal = build_followup_goal(req, {"initial_goal": goal, "status": "failed"}, [])
+    steps = [
+        _step(1, {"action": "click", "args": {"target": 21, "target_description": "Select size L radio button"}}),
+        _step(2, {"action": "click_sequence", "args": {"target_descriptions": ["Select size M", "Select 50% ice"]}}),
+        _step(3, {"action": "ask_user_choice", "args": {"question": "Chọn món?"}, "answer_summary": "Size -> M"}),
+        _step(4, {"action": "wait"}),
+    ]
+    out = build_followup_goal(req, {"initial_goal": goal, "status": "failed"}, steps)
+    context = out.split(CONTEXT_MARKER, 1)[1]
+    assert context.count(req) == 1  # only as "Previous request"
+    assert "mở grab" in context
+    assert "click(Select size L radio button)" in context
+    assert "click_sequence(Select size M, Select 50% ice)" in context
+    assert "ask_user_choice(Size -> M)" in context
+    assert "\n- wait" not in context

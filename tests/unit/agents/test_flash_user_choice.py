@@ -2208,6 +2208,9 @@ def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
     ]
     msg = runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els))
     assert msg is not None and "Reviewaddress" in msg
+    # L-104: a second report on the same screen is refused again, more firmly (run ec488adf).
+    msg2 = runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els))
+    assert msg2 is not None and "second time" in msg2
     assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els)) is None
 
     final_els = [_el("Total", (60, 819, 154, 845)), _el("Place Order", (344, 912, 656, 930))]
@@ -2349,6 +2352,31 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
     )
     assert runner._turn_rec["actions"][-1]["guard"]["guard"] == "unasked_comparable_item"
     assert runner._turn_rec["actions"][-1]["guard"]["matched_index"] == 14
+
+    # L-106: a tap a local guard refused never reached the device; LoopGuard must
+    # not count it (its STOP_AT=3 stopped runs before a guard's own cap released).
+    noted: list = []
+    runner._loop_guard = SimpleNamespace(note=lambda *a, **k: noted.append(a), stop_reason=None)
+    runner.ctx.last_raw_observation = {"elements": []}
+    runner._mis_aimed_tap = lambda *a, **k: "Tap not sent: test refusal."
+    for i in range(3):
+        await runner._execute_and_record_action(
+            "click",
+            {"target": 37, "target_description": "Add button"},
+            f"tc_guard_{i}",
+            state,
+            msgs,
+            "",
+            {},
+            b"IMG",
+            "[]",
+            0,
+            _TurnRecord(),
+            index_elements=menu_els,
+        )
+    assert noted == []
+    runner._loop_guard = None
+    del runner._mis_aimed_tap
 
     # Guard refusal on intermediate report_task_status logs into _turn_rec and ai_io.log
     state.indexed_elements = [
@@ -2615,14 +2643,15 @@ def test_pending_form_selections_verify_tick_and_block_unselected_cta_once():
         "click", {"target": 25, "target_description": "Add to Basket"}, SimpleNamespace(indexed_elements=post_els_after_sugar), context="cta"
     )
     assert guard_msg is not None and "Không Đá" in guard_msg and "Thạch Chocolate" in guard_msg
-    # L-100: 'Thạch Chocolate' was never seen, so resending the CTA on the same
-    # screen is refused again; once the screen changed between refusals it passes.
+    # L-104: 'Thạch Chocolate' was never seen, so the CTA stays refused even after
+    # the screen moved; only the hard cap releases it.
     st_same = SimpleNamespace(indexed_elements=post_els_after_sugar)
     assert runner._check_pending_form_selections_guard("click", {"target": 25}, st_same, context="cta") is not None
     moved = post_els_after_sugar + [_el("Thêm ghi chú", (40, 700, 400, 730), index=40)]
-    assert runner._check_pending_form_selections_guard(
-        "click", {"target": 25}, SimpleNamespace(indexed_elements=moved), context="cta"
-    ) is None
+    st_moved = SimpleNamespace(indexed_elements=moved)
+    assert runner._check_pending_form_selections_guard("click", {"target": 25}, st_moved, context="cta") is not None
+    released = [runner._check_pending_form_selections_guard("click", {"target": 25}, st_moved, context="cta") for _ in range(3)]
+    assert None in released
 
 
 # --- L-096 follow-up: form-selection evidence, overlay note, custom pick matching ---
@@ -2958,7 +2987,7 @@ def test_form_reask_matches_by_options_and_shows_card_for_empty_or_disabled():
     )
 
 
-def test_unseen_pick_blocks_cta_twice_and_releases_only_after_screen_change():
+def test_unseen_pick_blocks_cta_until_the_hard_cap():
     runner = _drink_form_runner()
     st = SimpleNamespace(indexed_elements=_top_of_form())
     first = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
@@ -2970,11 +2999,12 @@ def test_unseen_pick_blocks_cta_twice_and_releases_only_after_screen_change():
     assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
     assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
 
+    # L-104: moving the screen does not release it (run ec488adf scrolled the wrong way).
     runner = _drink_form_runner()
     for _ in range(2):
         assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is not None
     moved = SimpleNamespace(indexed_elements=_top_of_form()[2:])
-    assert runner._check_pending_form_selections_guard("click", {"target": 5}, moved, context="cta") is None
+    assert runner._check_pending_form_selections_guard("click", {"target": 5}, moved, context="cta") is not None
 
 
 def test_click_sequence_through_learned_clipped_row_is_refused():
@@ -3240,3 +3270,56 @@ def test_row_whose_group_title_scrolled_off_belongs_to_the_group_before_the_next
     assert runner._owning_form_group(els[2], els) == runner._label_fold("Chọn Topping ly 2")
     runner._update_form_selection_evidence(els, els, "swipe", {"direction": "down"}, _ok("Scrolled."), SimpleNamespace())
     assert runner._pending_form_selections[1]["seen"]  # only via the row under cup 2's title
+
+
+def test_refused_sequence_lift_names_every_unsent_tap():
+    """L-104, run ec488adf turn 9: three picks in one sequence, the third under the bar."""
+    runner = _sel_runner()
+    new_list = [
+        _el("Trà Nho Mẫu Đơn Giã Tay L", (172, 90, 640, 118), index=4),
+        _el("Sợi Pha Lê", (172, 440, 374, 468), index=12),
+        _el("Pudding Trứng Sữa", (172, 600, 539, 628), index=15),
+    ]
+    note = runner._lifted_sequence_note(
+        {
+            "sequence": [[90, 339], [90, 689], [90, 843]],
+            "target_descriptions": ["Trà Nho Mẫu Đơn Giã Tay L", "Sợi Pha Lê checkbox", "Hạt Nổ Phô Mai"],
+        },
+        new_list,
+    )
+    assert "none of the 3 taps" in note
+    assert "[4]" in note and "[12]" in note
+    assert "'Hạt Nổ Phô Mai' → not on this screen now" in note
+
+
+# --- L-105: run 6f8514ba — a 538‰ model swipe skipped the pick 'Trà Lựu Đỏ Thạch Dừa M' ---
+
+
+def test_model_swipe_is_anchored_while_form_picks_are_pending():
+    runner = _two_topping_groups()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    els = [
+        _el("Chọn Topping ly 1", (40, 260, 435, 303), index=7),
+        _el("Sợi Pha Lê", (172, 317, 374, 345), index=9),
+        _el("Trân Châu Trắng", (172, 520, 490, 548), index=13),
+        _el("Sợi Pha Lê", (172, 880, 374, 908), index=20, under_bar=True),
+    ]
+    ov = runner._form_swipe_override("swipe", {"direction": "down"}, els)
+    # Anchor = lowest clear form row (520), may rise to the top form row (260): 260 - 40 margin.
+    assert ov["max_span_norm"] == 220 and ov["anchor_text"] == "Trân Châu Trắng"
+    assert runner._form_swipe_override("click", {"target": 3}, els) is None
+    assert runner._form_swipe_override("swipe", {"direction": "down", "start": [500, 800], "end": [500, 200]}, els) is None
+    # The anchor still on screen: fine; gone: rows may have been skipped.
+    assert runner._form_swipe_overshoot_note(ov, [_el("Trân Châu Trắng", (172, 290, 490, 318))]) is None
+    note = runner._form_swipe_overshoot_note(ov, [_el("Phô Mai Tươi", (172, 290, 490, 318))])
+    assert note and "'Trân Châu Trắng'" in note and "direction='up'" in note
+    for sel in runner._pending_form_selections:
+        sel["verified"] = True
+    assert runner._form_swipe_override("swipe", {"direction": "down"}, els) is None
+
+
+def test_name_in_several_groups_without_a_title_on_screen_is_no_evidence():
+    runner = _two_topping_groups()
+    els = [_el("Trân Châu Trắng", (172, 420, 490, 448), index=13)]
+    runner._update_form_selection_evidence(els, els, "swipe", {"direction": "down"}, _ok("Scrolled."), SimpleNamespace())
+    assert not runner._pending_form_selections[1]["seen"]

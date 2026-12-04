@@ -354,6 +354,9 @@ _action_had_no_effect = action_had_no_effect
 class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbeMixin):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
+    #: Silent turns in a row that still get the progress-note reminder.
+    _SILENT_REMINDER_MAX = 2
+
     def __init__(self, ctx: ArtemisContext, goal: str, max_turns: int | None = None):
         self.ctx = ctx
         self.goal = goal
@@ -512,7 +515,7 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
         #: Comparable lists whose system pick card the user answered "AI chọn / bỏ qua".
         self._pick_escape_screens: set[frozenset[str]] = set()
         self._pick_escape_request: dict[str, Any] | None = None
-        self._intermediate_stop_refused: set = set()
+        self._intermediate_stop_refused: dict = {}
         # A pick question the user answered without picking ("show me more"):
         # the goal's choice is still open until a later question is answered.
         self._open_choice_kind: str | None = None
@@ -1527,10 +1530,22 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
                     metadata={"guard": guard_info},
                 )
             else:
-                exec_result = await self.executor.execute(
-                    name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
-                    verify_live_target=verify_live_target,
-                )
+                form_swipe = self._form_swipe_override(name, args, index_elements)
+                if form_swipe:
+                    self.ctx._form_probe_swipe_override = form_swipe
+                try:
+                    exec_result = await self.executor.execute(
+                        name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
+                        verify_live_target=verify_live_target,
+                    )
+                finally:
+                    if form_swipe:
+                        self.ctx._form_probe_swipe_override = None
+                overshoot = self._form_swipe_overshoot_note(
+                    form_swipe, getattr(state, "indexed_elements", None)
+                ) if form_swipe and getattr(exec_result, "status", "") == "success" else None
+                if overshoot:
+                    exec_result.text_summary = f"{exec_result.text_summary or ''}\n{overshoot}".strip()
             if name == "input_text" and getattr(exec_result, "status", "") == "success":
                 self._record_typed_field_entry(
                     args,
@@ -1574,7 +1589,12 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
                         rec_pre.get("seq"),
                     )
                 wf_hook.after_action(name, args, action_dict, exec_result, wf_pre)
-            if loop_guard is not None and name in action_names:
+            # A tap a local guard refused never reached the device: it is not a
+            # repeated action on the screen. Each guard caps its own refusals;
+            # counting them here stopped runs before the pending-picks guard's
+            # cap of 4 could release the CTA (L-106, run 6c8abf4c).
+            declined_locally = bool(declined_note)  # executor guards (commitment block) still count
+            if loop_guard is not None and name in action_names and not declined_locally:
                 loop_guard.note(
                     name,
                     args,
@@ -2654,12 +2674,17 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
         bottom_labels = [txt for _, _, txt in candidates]
 
         sig = "|".join(sorted(set(bottom_labels))).lower()
+        # L-104: refused twice per screen, not once (run ec488adf: the model
+        # resent the same report on the basket and stopped before the order
+        # screen). The forbidden final tap stays blocked by the commitment gate,
+        # so going one step further is safe.
         refused = getattr(self, "_intermediate_stop_refused", None)
-        if not isinstance(refused, set):
-            refused = self._intermediate_stop_refused = set()
-        if sig in refused:
+        if not isinstance(refused, dict):
+            refused = self._intermediate_stop_refused = {}
+        count = refused.get(sig, 0)
+        if count >= 2:
             return None
-        refused.add(sig)
+        refused[sig] = count + 1
         cta = bottom_labels[0]
         self._last_guard_event = {
             "guard": "intermediate_commitment_stop",
@@ -2667,12 +2692,20 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
             "bottom_cta": cta,
             "bottom_candidates": bottom_labels[:4],
         }
+        if count == 0:
+            return (
+                "Report not accepted yet: this run asks to stop at the final screen where the "
+                "forbidden commitment step (place order, pay, confirm, submit) could be taken, "
+                f"but no final commitment button is visible here — the bottom primary control is '{cta}'. "
+                f"If '{cta}' only leads to address/checkout/payment steps, tap it first to reach the "
+                "final screen before stopping; if this is already the intended stop screen, report again."
+            )
+        stop_when = [str(x) for x in (getattr(getattr(self, "user_rules", None), "stop_when", None) or []) if str(x).strip()]
+        wanted = f" The user's stop condition: '{'; '.join(stop_when)}'." if stop_when else ""
         return (
-            "Report not accepted yet: this run asks to stop at the final screen where the "
-            "forbidden commitment step (place order, pay, confirm, submit) could be taken, "
-            f"but no final commitment button is visible here — the bottom primary control is '{cta}'. "
-            f"If '{cta}' only leads to address/checkout/payment steps, tap it first to reach the "
-            "final screen before stopping; if this is already the intended stop screen, report again."
+            f"Report not accepted (second time on this screen): you reported again without tapping '{cta}'.{wanted} "
+            f"'{cta}' is not that final step, and tapping it is safe: the final commitment button itself "
+            f"stays blocked. Tap '{cta}' and continue until the final commitment button is on screen."
         )
 
     def _record_typed_field_entry(
@@ -3692,6 +3725,13 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
             is_final = limit is not None and (counted_turns + 1) == limit
             current_tools = report_only_tools if is_final else tools_declaration
             previous_turn_silent = bool(getattr(ledger, "last_turn_silent", False))
+            # The note reminder is shown for the first silent turns in a row only:
+            # a model that calls tools without notes (flash-lite) got the same
+            # line on every turn (run ec488adf: 25 of 26 turns). A turn with a
+            # note resets the count.
+            self._silent_streak = (getattr(self, "_silent_streak", 0) + 1) if previous_turn_silent else 0
+            if self._silent_streak > self._SILENT_REMINDER_MAX:
+                previous_turn_silent = False
             injected: str | None = None
             injected_texts: list[str] = []
             guidance = None

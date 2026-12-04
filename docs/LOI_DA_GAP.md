@@ -1167,3 +1167,38 @@ Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiế
 - Còn mở: thẻ form chưa có ô nhập chữ cho trường input (ví dụ "Block / floor / unit no." ở turn 23); hiện người dùng chỉ ghi qua "Yêu cầu khác…".
 - Test: `test_visible_but_untapped_selection_blocks_cta_once` (sửa theo luật mới), `test_tapped_pick_without_tick_blocks_cta_once`, `test_unseen_refusal_does_not_use_up_the_no_tick_refusal` (sửa), `test_pick_of_another_group_is_refused_once_in_this_group`, `test_label_under_another_group_title_is_not_counted_for_this_pick`, `test_typed_answer_naming_no_item_keeps_the_list_guarded` (`tests/unit/agents/test_flash_user_choice.py`); hồi quy **1309 passed, 1 skipped**.
 - Bài học: một lựa chọn form = (nhóm, tên), không phải tên; và "đã thấy" khác "đã bấm".
+
+### [L-104] Hàng bị che một nửa không được nhận; chuỗi 3 tap bị từ chối mà chỉ báo "the row"; CTA qua được khi model cuộn sai chiều; dừng sớm ở giỏ hàng (`6c8abf4c`, `ec488adf`) — ĐÃ SỬA (03/12)
+- Triệu chứng:
+  - `6c8abf4c` turn 3–6: `click_sequence` size M / 50% đường / "50 Đá"; "50 Đá" bị thanh "Add to Basket" che một nửa, không được gắn "under bottom bar". Tap cuối (y 869‰) rơi vào dải CTA nên guard form chặn 4 lần, rồi chốt vòng lặp dừng phiên.
+  - `ec488adf` turn 9: chuỗi 3 tap (Ly Mua, Sợi Pha Lê, Pudding), tap thứ 3 dưới thanh → cả chuỗi không gửi, hệ thống nâng trang nhưng chỉ báo "find the row"; model bấm lại 2 món, bỏ sót "Trà Nho Mẫu Đơn Giã Tay L".
+  - `ec488adf` turn 16–22: topping ly 2 chưa hề thấy/bấm; model cuộn LÊN, guard nhả vì "màn đã đổi", món vào giỏ thiếu 3 topping.
+  - `ec488adf` turn 25–26: người dùng dặn dừng ở Place Order; model báo xong ở giỏ hàng ("Review address"), bị từ chối 1 lần, gửi lại là qua.
+- Nguyên nhân gốc:
+  - Thanh chỉ có một nút rộng 88% nằm GỌN trong hàng cuối, bắt đầu thấp hơn hàng trước chỉ 36px: không có node rộng toàn màn (L-099), không có cú nhảy ngược ≥ 2% và cả dải nằm trong một hàng (L-101).
+  - Thông báo nâng hàng chỉ xử lý tap đơn.
+  - Luật nhả của guard form: lần thứ 3 qua nếu màn đổi, bất kể đổi theo chiều nào.
+  - Guard dừng sớm chỉ từ chối 1 lần.
+- Cách sửa:
+  - `_pinned_bar_inset_button` (`utils/visualization.py` ~1217): trong vùng cuộn có ≥ 3 hàng clickable rộng toàn vùng, node clickable cuối rộng ≥ 80%, lùi vào ≥ 3% mỗi bên, cao 3–12%, sát đáy vùng cuộn, nằm đè lên một hàng, chỉ có nội dung của chính nó theo sau (có chữ), và không trùng mép trái/phải với card clickable nào trước nó → là thanh đáy; mép = đỉnh nút − 2.5%. Hàng có tâm từ mép trở xuống (tức bị che từ một nửa) = bị che. Quét 3352 cây UI: 7 lần kích hoạt, đều là thanh "Add to Basket"; 3 dạng bắt nhầm đã loại (ô ghi chú cuối form, card quán cuối danh sách, card món bị cắt).
+  - `_lifted_sequence_note` (`agents/flash/tap_guards.py` ~306): chuỗi bị từ chối → nêu rõ không tap nào được gửi, liệt kê từng mô tả kèm index MỚI hoặc "not on this screen now".
+  - `form_memory.py` ~278: lựa chọn chưa thấy/chưa bấm chỉ nhả khi chạm trần 4 lần; màn đổi không còn là lý do nhả.
+  - `_check_intermediate_commitment_stop` (`runner.py` ~2582): từ chối 2 lần mỗi màn; lần 2 trích điều kiện dừng của người dùng và nói rõ bấm tiếp là an toàn vì nút cam kết cuối vẫn bị chặn.
+- Còn mở: món "Unavailable" (hết hàng) vẫn có trong thẻ chọn; cây UI không có `enabled=false` cho hàng đó, chỉ có chữ, nên chưa có cách nhận tổng quát.
+- Test: `test_bar_listed_only_as_an_inset_button_covers_half_hidden_row` (fixture `grab_item_bar_inset_button.json`), `test_refused_sequence_lift_names_every_unsent_tap`, sửa `test_unasked_comparable_item_tap_and_intermediate_stop_guards`, `test_pending_form_selections_verify_tick_and_block_unselected_cta_once`, `test_unseen_pick_blocks_cta_until_the_hard_cap`; hồi quy **1312 passed, 1 skipped**.
+- Bài học: "màn đã đổi" không có nghĩa là model đã đi tìm đúng chỗ; luật nhả phải dựa vào bằng chứng (thấy/bấm) hoặc trần cứng.
+
+### [L-105] Một cú vuốt dài nhảy cóc qua lựa chọn của người dùng (`6f8514ba`) — ĐÃ SỬA (03/12)
+- Triệu chứng: người dùng chọn "Chọn Ly Tặng" = "Trà Lựu Đỏ Thạch Dừa M". Turn 14 model vuốt `down` dài 538‰ (800→262): màn trước kết thúc ở đầu nhóm Ly Tặng ("Trà Sữa Trân Châu Phô Mai M"), màn sau bắt đầu ở "Choco Mint The-Mát M" — không còn hàng nào chung, đoạn giữa (có món đã chọn) không bao giờ hiện ra. Guard CTA chặn 3 lần nhưng model không biết quay lại đâu, phải hỏi người dùng.
+- Nguyên nhân gốc: vuốt của model dùng dải mặc định; chỉ đợt quét form (form probe) mới giới hạn 360‰ và luôn còn 6–12 hàng gối đầu.
+- Cách sửa: `_form_swipe_override` (`agents/flash/form_memory.py` ~446, áp trong `runner.py` ~1533): khi còn lựa chọn chưa áp dụng, vuốt theo hướng được neo — điểm neo là hàng form thấp nhất còn nhìn rõ (không bị thanh đáy che); quãng vuốt tối đa = khoảng từ neo tới hàng form cao nhất trên màn trừ 4%, kẹp trong 150–400‰, chậm 550ms. Sau khi vuốt, nếu neo không còn trên màn (vuốt lố do quán tính) thì `_form_swipe_overshoot_note` báo model vuốt `up` một lần để kiểm tra đoạn có thể bị bỏ qua. Kèm: tên lựa chọn có trong nhiều nhóm mà trên màn không có tiêu đề nhóm nào thì không được tính là "đã thấy" cho nhóm nào.
+- Còn mở: món "Unavailable" (Trân Châu Matcha Phô Mai) vẫn vào thẻ chọn, sau đó bị chặn mãi ở "chưa bấm" (xem L-104).
+- Test: `test_model_swipe_is_anchored_while_form_picks_are_pending`, `test_name_in_several_groups_without_a_title_on_screen_is_no_evidence`; hồi quy + admin_console **1450 passed, 7 skipped** (4 skip mới là test cần thiết bị thật, máy đang không kết nối).
+- Bài học: kiểm "gối đầu" bằng chính hàng neo thay vì tin vào độ dài vuốt — quán tính cuộn khác nhau giữa app/máy.
+
+### [L-106] LoopGuard đếm cả tap bị guard cục bộ từ chối, dừng phiên trước khi guard kịp nhả (`6c8abf4c`; phát hiện qua review) — ĐÃ SỬA (04/12)
+- Triệu chứng: model gửi lại cùng một tap (`click_sequence` hay CTA) bị guard form chặn; tới lần thứ 4 `LoopGuard` (`STOP_AT = 3`) dừng phiên với "Loop detected", trong khi guard form chỉ nhả ở trần 4 (L-104).
+- Nguyên nhân gốc: `loop_guard.note` trong `_execute_and_record_action` chạy cho mọi hành động, kể cả hành động bị guard trong runner từ chối (không chạm tới thiết bị, màn hình không đổi → cùng khóa).
+- Cách sửa: `runner.py` ~1596: không ghi vào LoopGuard khi `declined_note` (từ chối cục bộ). Mỗi guard cục bộ đã có trần riêng (1 lần, 2 lần, hoặc 4). Các lần chặn của executor (`commitment_block`, `repeated_tap`, …) vẫn được đếm, để model không bấm nút cam kết mãi.
+- Test: phần L-106 trong `test_form_probe_writes_trace_snapshots_and_guard_telemetry` (3 lần từ chối liên tiếp → LoopGuard không được gọi; đã xác nhận test fail khi bỏ bản sửa); hồi quy **1450 passed, 7 skipped**.
+- Bài học: khi thêm trần cho một guard, kiểm xem chốt chặn chung (LoopGuard) có cắt ngang trước trần đó không.

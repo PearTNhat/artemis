@@ -52,6 +52,10 @@ def split_goal(goal: str) -> tuple[str, list[str]]:
     return request.strip(), earlier
 
 
+def _fold_request(text: str) -> str:
+    return " ".join(str(text or "").lower().split())
+
+
 def _step_line(step: dict[str, Any]) -> tuple[str | None, str | None]:
     """Returns (step summary line, final explanation if it is the report step)."""
     try:
@@ -62,16 +66,23 @@ def _step_line(step: dict[str, Any]) -> tuple[str | None, str | None]:
     args = action.get("args") or {}
     if name == "report_task_status":
         return None, args.get("explanation")
+    descs = args.get("target_descriptions") if isinstance(args.get("target_descriptions"), list) else []
     target = (
         action.get("target_text")
         or action.get("target_description")
+        or args.get("target_description")
+        or ", ".join(str(d) for d in descs if str(d or "").strip())
         or args.get("text")
         or args.get("app_name")
+        or args.get("key")
         or args.get("direction")
         or ""
     )
+    if name == "ask_user_choice":
+        # The question and the user's answer are what a follow-up refers to.
+        target = action.get("answer_summary") or action.get("question") or args.get("question") or ""
     thought = _clip(step.get("operator_raw_thinking") or "", MAX_LINE_CHARS)
-    head = f"{name}({_clip(str(target), 60)})" if target else name
+    head = f"{name}({_clip(str(target), 120)})" if target else name
     return (f"{head}: {thought}" if thought else head), None
 
 
@@ -86,7 +97,16 @@ def build_followup_goal(
         return new_request
 
     prev_request, earlier = split_goal(str(previous_session.get("initial_goal") or ""))
-    earlier = [_clip(r, MAX_REQUEST_CHARS) for r in earlier][-MAX_EARLIER_REQUESTS:]
+    # A retried request repeats itself: keep each request once (its latest
+    # place), and drop those equal to the previous request shown below it.
+    seen = {_fold_request(prev_request), _fold_request(new_request)}
+    unique: list[str] = []
+    for r in reversed(earlier):
+        key = _fold_request(r)
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(r)
+    earlier = [_clip(r, MAX_REQUEST_CHARS) for r in reversed(unique)][-MAX_EARLIER_REQUESTS:]
 
     lines: list[str] = []
     explanation = None
@@ -96,6 +116,9 @@ def build_followup_goal(
             explanation = final
         if line:
             lines.append(line)
+    # A bare tool name ("- click") says nothing about what was done; only steps
+    # with a target or a thought are worth carrying.
+    lines = [ln for ln in lines if "(" in ln or ":" in ln]
 
     status = str(previous_session.get("status") or "unknown")
     outcome = status + (f" — {_clip(explanation, 400)}" if explanation else "")

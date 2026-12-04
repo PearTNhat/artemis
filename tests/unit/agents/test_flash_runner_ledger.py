@@ -987,3 +987,29 @@ def test_swipe_step_records_the_coordinates_actually_sent(mock_context):
     assert rec["normalized_coordinates"] == [200, 722, 200, 254]
     assert rec["normalized_start_coordinates"] == [200, 722]
     assert rec["coordinates"] == [200, 722, 200, 254]
+
+
+@pytest.mark.asyncio
+async def test_reminder_stops_after_two_silent_turns_in_a_row(mock_context):
+    """Run ec488adf: flash-lite never writes notes and got the reminder on 25 of 26
+    turns. Only the first two silent turns in a row are reminded."""
+    responses = [
+        AIMessage(content="", tool_calls=[{"name": "click", "args": {"target": 1}, "id": f"tc{i}"}])
+        for i in range(4)
+    ] + [_report()]
+    with (
+        patch("artemis.controllers.unified_controller.get_driver"),
+        patch(
+            "artemis.agents.flash.runner.capture_screenshot_and_parse_ui",
+            AsyncMock(return_value=_INITIAL_OBSERVATION),
+        ),
+        patch.object(TranscriptLedger, "last_turn_silent", new_callable=PropertyMock) as silent,
+    ):
+        silent.side_effect = lambda: silent.call_count > 1
+        runner = _make_runner(mock_context, responses, max_turns=0)
+        await runner.run(State(initial_goal="Open Settings"))
+
+    reminded = [
+        REASONING_REMINDER in [b.get("text") for b in call["messages"][-1].content] for call in runner.calls
+    ]
+    assert reminded[:5] == [False, True, True, False, False]

@@ -404,3 +404,15 @@ def test_bar_whose_text_fits_inside_one_row_still_covers_rows():
     assert box.get("under_bar") is True
     assert not by_text["Sợi Pha Lê"].get("under_bar")
     assert not by_text["Add to Basket - 57.000"].get("under_bar")
+
+
+def test_bar_listed_only_as_an_inset_button_covers_half_hidden_row():
+    """Run 6c8abf4c turn 3: the bar is one 88%-wide button inside the last row; '50 Đá' is
+    half under it and 'Đá Riêng' fully. A half-hidden row counts as covered."""
+    data = json.loads((COMBO.parent / "grab_item_bar_inset_button.json").read_text(encoding="utf-8"))
+    _text, elements, _ = format_minimal_list_with_elements(data["ui_tree"], W, H, compact=True)
+    by_text = {e.get("text"): e for e in elements if e.get("text")}
+    assert by_text["50 Đá"].get("under_bar") is True
+    assert by_text["Đá Riêng"].get("under_bar") is True
+    assert not by_text["Không Đá"].get("under_bar")
+    assert not by_text["Add to Basket - 42.000"].get("under_bar")

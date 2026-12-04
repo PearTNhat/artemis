@@ -155,12 +155,23 @@ class FormMemoryMixin:
             # L-103: the same option name may sit in several groups (a topping
             # list per cup); a row under another group's visible title is not
             # this pick.
-            label_els = [
-                e
-                for e in post_list
-                if _txt(e) == lbl_fold
-                and (not want_group or self._owning_form_group(e, post_list) in (None, want_group))
-            ]
+            # With no group title on screen, a name listed in several groups
+            # cannot be placed: it is not evidence for any one of them.
+            ambiguous = sum(
+                1
+                for g in ((getattr(self, "_form_memory", None) or {}).get("groups") or [])
+                if lbl_fold in {self._label_fold(o) for o in g.get("options") or []}
+            ) > 1
+            label_els = []
+            for e in post_list:
+                if _txt(e) != lbl_fold:
+                    continue
+                owner = self._owning_form_group(e, post_list) if want_group else None
+                if want_group and owner not in (None, want_group):
+                    continue
+                if want_group and owner is None and ambiguous:
+                    continue
+                label_els.append(e)
             if not label_els:
                 continue
             sel["seen"] = True
@@ -275,19 +286,17 @@ class FormMemoryMixin:
         untapped = [sel for sel in missing if sel.get("seen") and not sel.get("tapped")]
         unseen_now = unseen_now + untapped
         if unseen_now:
-            # L-100 step 2: a pick never seen on screen is refused up to twice; the
-            # third try passes only when the screen changed between refusals (the
-            # model looked for it), so resending the CTA alone cannot skip it. A
-            # hard cap keeps a form whose rows are never readable from trapping.
+            # L-100/L-104: a pick never seen or never tapped is refused until the
+            # hard cap. Moving the screen no longer releases it: in run ec488adf
+            # the model scrolled UP (away from cup 2's toppings, which lay below)
+            # and the CTA then passed with three picks never applied. The cap
+            # keeps a form whose rows are never readable from trapping the run.
             hist = getattr(self, "_form_unseen_refusals", None)
             if not isinstance(hist, list):
                 hist = self._form_unseen_refusals = []
-            keys = frozenset(self._screen_text_keys(listed))
-            if len(hist) >= 2:
-                moved = any(k != hist[0] for k in [*hist[1:], keys])
-                if moved or len(hist) >= self._FORM_UNSEEN_MAX_REFUSALS:
-                    return None
-            hist.append(keys)
+            if len(hist) >= self._FORM_UNSEEN_MAX_REFUSALS:
+                return None
+            hist.append(frozenset(self._screen_text_keys(listed)))
         elif sig in refused:
             return None
         else:
@@ -405,6 +414,92 @@ class FormMemoryMixin:
             unpicked |= {self._label_fold(o) for o in g.get("options") or []} - chosen
         unpicked.discard("")
         return len(unpicked & texts) >= 2
+
+    #: Bounds (0-1000 of the height) of one anchored form swipe.
+    _FORM_SWIPE_MIN_NORM = 150
+    _FORM_SWIPE_MAX_NORM = 400
+    #: Room kept above the anchor after the swipe (0-1000 of the height).
+    _FORM_SWIPE_ANCHOR_MARGIN_NORM = 40
+
+    def _form_swipe_anchor(self, elements: list[dict] | None) -> dict | None:
+        """The lowest labeled row still clearly visible (not under a bottom bar)."""
+        mem = getattr(self, "_form_memory", None)
+        names: set[str] = set()
+        if isinstance(mem, dict):
+            for g in mem.get("groups") or []:
+                names.add(self._label_fold(g.get("title")))
+                names |= {self._label_fold(o) for o in g.get("options") or []}
+        names.discard("")
+        best = None
+        for e in elements or []:
+            if not isinstance(e, dict) or e.get("is_keyboard") or e.get("is_ocr") or e.get("under_bar"):
+                continue
+            b = e.get("bounds")
+            if not (isinstance(b, (list, tuple)) and len(b) == 4):
+                continue
+            if self._label_fold(e.get("text")) not in names:
+                continue
+            if best is None or b[1] > best["bounds"][1]:
+                best = e
+        return best
+
+    def _form_swipe_override(self, name: str, args: dict, elements: list[dict] | None = None) -> dict | None:
+        """L-105: an anchored swipe while the user's picks are not all applied.
+
+        A model swipe of 538\u2030 (run 6f8514ba turn 14) left no row in common
+        between the two screens and skipped the pick 'Trà Lựu Đỏ Thạch Dừa M'.
+        The anchor is the lowest form row still clearly visible; the swipe may
+        carry it up to the topmost form row on screen, never past it, so the
+        anchor stays on the next screen and nothing between is skipped. The
+        anchor is returned with the override for the after-swipe check.
+        """
+        if name != "swipe" or not isinstance(args, dict) or args.get("direction") not in ("down", "up"):
+            return None
+        if any(args.get(k) is not None for k in ("start", "end", "coordinates", "from", "to")):
+            return None
+        pending = getattr(self, "_pending_form_selections", None) or []
+        if not any(isinstance(sel, dict) and not sel.get("verified") for sel in pending):
+            return None
+        span = self._FORM_SWIPE_MAX_NORM
+        anchor = None
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        sh = int(getattr(dev, "device_height", 0) or 0)
+        if args.get("direction") == "down" and sh > 0:
+            anchor = self._form_swipe_anchor(elements)
+            mem_names = set()
+            mem = getattr(self, "_form_memory", None) or {}
+            for g in mem.get("groups") or []:
+                mem_names.add(self._label_fold(g.get("title")))
+                mem_names |= {self._label_fold(o) for o in g.get("options") or []}
+            tops = [
+                e["bounds"][1]
+                for e in elements or []
+                if isinstance(e, dict)
+                and isinstance(e.get("bounds"), (list, tuple))
+                and len(e["bounds"]) == 4
+                and self._label_fold(e.get("text")) in mem_names - {""}
+            ]
+            if anchor is not None and tops:
+                room = (anchor["bounds"][1] - min(tops)) * 1000.0 / sh - self._FORM_SWIPE_ANCHOR_MARGIN_NORM
+                span = int(max(self._FORM_SWIPE_MIN_NORM, min(self._FORM_SWIPE_MAX_NORM, room)))
+        ov: dict = {"max_span_norm": span, "duration": 550}
+        if anchor is not None:
+            ov["anchor_text"] = str(anchor.get("text") or "")
+        return ov
+
+    def _form_swipe_overshoot_note(self, override: dict | None, post_elements: list[dict] | None) -> str | None:
+        """After an anchored swipe: the anchor row gone means rows were skipped."""
+        text = (override or {}).get("anchor_text")
+        if not text or not isinstance(post_elements, list) or not post_elements:
+            return None
+        want = self._label_fold(text)
+        if any(isinstance(e, dict) and self._label_fold(e.get("text")) == want for e in post_elements):
+            return None
+        return (
+            f"Note: this scroll went further than planned: '{text}', the last row seen before it, is no longer "
+            "on screen, so rows between may have been skipped. Swipe direction='up' once to check them before "
+            "going on."
+        )
 
     def _owning_form_group(self, el: dict, elements: list[dict]) -> str | None:
         """Folded title of the remembered form group that ``el`` belongs to.
