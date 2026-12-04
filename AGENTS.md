@@ -141,6 +141,9 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
 | `flash/choice_handler.py` | `ChoiceHandlerMixin`: xử lý `ask_user_choice`, định dạng câu trả lời, ghi bước user choice |
 | `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ |
+| `flash/dimmed_options.py` | Hàm thuần: nhận lựa chọn vẽ mờ (hết hàng) từ ảnh, gắn cờ `unavailable` (L-107) |
+| `flash/completion_evidence.py` | `CompletionEvidenceMixin`: bằng chứng hệ thống tự ghi (nhãn đã bấm, màn đã thao tác, lựa chọn form đã áp) cho kiểm PHẢI LÀM (L-109) |
+| `flash/tick_pixels.py` | Hàm thuần: tick của ô chọn không có `checked`, đo độ lấp trên ảnh trước/sau cú bấm (L-111) |
 | `flash/user_choice.py` | Kiểm tra/chuẩn hoá `ask_user_choice`, thẻ chờ người dùng, trích nhóm form, tìm danh sách món |
 | `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
 | `flash/loop_guard.py` | Chốt chặn vòng lặp |

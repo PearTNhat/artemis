@@ -56,6 +56,7 @@ from langchain_core.messages import (
 )
 
 from artemis.core.tool_declaration import ToolDeclaration
+from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
 from artemis.agents.flash.form_memory import FormMemoryMixin
 from artemis.agents.flash.form_probe import FormProbeMixin
@@ -351,7 +352,9 @@ def _jaccard(a: set[str], b: set[str]) -> float:
 _action_had_no_effect = action_had_no_effect
 
 
-class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbeMixin):
+class FlashRunner(
+    ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbeMixin, CompletionEvidenceMixin
+):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
     #: Silent turns in a row that still get the progress-note reminder.
@@ -1727,9 +1730,13 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
                 )
                 if overlay_note:
                     content = f"{content} {overlay_note}"
+                # L-109: record what this action proves before the form memory may clear.
+                self._record_action_evidence(pre_elements_snapshot, name, args, exec_result)
                 form_sel_note = self._update_form_selection_evidence(
-                    pre_elements_snapshot, post_elements_snapshot, name, args, exec_result, state
+                    pre_elements_snapshot, post_elements_snapshot, name, args, exec_result, state,
+                    pre_shot=shot_before_action, post_shot=post_img_bytes,
                 )
+                self._record_form_pick_evidence()
                 self._track_clipped_bottom_tap(
                     name, exec_result, meta, pre_elements_snapshot, post_elements_snapshot, state
                 )
@@ -2895,6 +2902,9 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
         typed_items.extend(
             str(e.get("text") or "") for e in getattr(self, "_typed_field_history", []) or []
         )
+        if quoted:
+            # A quoted control label the agent already tapped is not missing (L-109).
+            typed_items.extend(getattr(self, "_tapped_labels", None) or ())
         wf_hook = getattr(self, "_wf", None)
         ap = getattr(wf_hook, "_autopilot", None) if wf_hook is not None else None
         if ap is not None and getattr(wf_hook, "slot_values", None):
@@ -3429,6 +3439,7 @@ class FlashRunner(ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbe
             raw_obs=raw_obs,
             typed_history=getattr(self, "_typed_field_history", None),
             executor=getattr(self, "executor", None),
+            past_evidence=self._completion_evidence(),
         )
         if verdict is None:
             self._completion_verified = True

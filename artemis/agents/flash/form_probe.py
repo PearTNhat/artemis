@@ -19,6 +19,11 @@ from pathlib import Path
 import re
 from typing import Any
 
+from artemis.agents.flash.dimmed_options import (
+    apply_unavailable_to_options,
+    flag_dimmed_options,
+    screenshot_of,
+)
 from artemis.agents.flash.user_choice import (
     build_option_groups,
     extract_form_groups,
@@ -53,15 +58,27 @@ class FormProbeMixin:
         self._form_probe_note = None
         if norm_args.get("kind") != "form_options":
             return
-        if getattr(state, "screen_scrollable", None) is not True:
-            return
-        executor = getattr(self, "executor", None)
-        if executor is None or not hasattr(executor, "execute"):
-            return
-
         device = getattr(self.ctx, "device", None)
         dev_w = getattr(device, "device_width", None)
         dev_h = getattr(device, "device_height", None)
+        executor = getattr(self, "executor", None)
+        if (
+            getattr(state, "screen_scrollable", None) is not True
+            or executor is None
+            or not hasattr(executor, "execute")
+        ):
+            # No probe: still lock the options drawn dimmed on this screen (L-107).
+            els = getattr(state, "indexed_elements", None)
+            dimmed = flag_dimmed_options(
+                els,
+                extract_form_groups(els, width=dev_w, height=dev_h),
+                getattr(state, "latest_screenshot", None),
+                width=dev_w,
+                height=dev_h,
+            )
+            if dimmed:
+                apply_unavailable_to_options(norm_args.get("options") or [], dimmed)
+            return
 
         accum: list[dict[str, Any]] = []
         seen_by_key: dict[tuple[str, str], dict[str, Any]] = {}
@@ -188,6 +205,11 @@ class FormProbeMixin:
                     for o in g.get("options") or []:
                         lbl = str(o.get("label") or "").strip()
                         nl = normalize_choice_label(lbl)
+                        if o.get("unavailable") and nl in existing_labels:
+                            # Seen under the bar first, measured dimmed now (L-107).
+                            for prev_o in target["options"]:
+                                if normalize_choice_label(prev_o.get("label", "")) == nl:
+                                    prev_o["unavailable"] = True
                         if lbl and nl not in existing_labels:
                             existing_labels.add(nl)
                             target["options"].append(dict(o))
@@ -225,7 +247,7 @@ class FormProbeMixin:
         def _compact_els(els: Any) -> list[dict[str, Any]]:
             if not isinstance(els, list):
                 return []
-            keep_keys = ("index", "text", "bounds", "class", "is_icon", "is_ocr", "ocr_label", "checked", "checkable", "selected", "is_hint")
+            keep_keys = ("index", "text", "bounds", "class", "is_icon", "is_ocr", "ocr_label", "checked", "checkable", "selected", "is_hint", "under_bar")
             return [
                 {k: e[k] for k in keep_keys if k in e and e[k] not in (None, False)}
                 for e in els
@@ -270,6 +292,9 @@ class FormProbeMixin:
 
         init_els = getattr(state, "indexed_elements", None)
         init_batch = extract_form_groups(init_els, width=dev_w, height=dev_h)
+        init_dimmed = flag_dimmed_options(
+            init_els, init_batch, getattr(state, "latest_screenshot", None), width=dev_w, height=dev_h
+        )
         init_decisions: list[dict[str, Any]] = []
         _merge_batch(init_batch, init_decisions)
         probe_steps: list[dict[str, Any]] = [
@@ -281,6 +306,7 @@ class FormProbeMixin:
                 "msg": "initial_screen",
                 "screenshot_path": _snapshot_shot("initial", None),
                 "groups": _batch_summary(init_batch),
+                **({"dimmed": [list(d) for d in init_dimmed]} if init_dimmed else {}),
                 "merge_decisions": init_decisions,
                 "elements": _compact_els(init_els),
             }
@@ -374,6 +400,9 @@ class FormProbeMixin:
                 )
             ]
             batch = extract_form_groups(probe_els, width=dev_w, height=dev_h)
+            step_dimmed = flag_dimmed_options(
+                probe_els, batch, screenshot_of(res, state), width=dev_w, height=dev_h
+            )
             step_decisions: list[dict[str, Any]] = []
             added = _merge_batch(batch, step_decisions)
             probe_steps.append(
@@ -386,6 +415,7 @@ class FormProbeMixin:
                     **({"swipe_debug": swipe_dbg} if swipe_dbg else {}),
                     "screenshot_path": shot_ref,
                     "groups": _batch_summary(batch),
+                    **({"dimmed": [list(d) for d in step_dimmed]} if step_dimmed else {}),
                     "merge_decisions": step_decisions,
                     "added_options": added,
                     "elements": _compact_els(curr_els),
@@ -423,6 +453,7 @@ class FormProbeMixin:
                 "msg": str(s.get("msg") or "")[:120],
                 **({"swipe_debug": s["swipe_debug"]} if s.get("swipe_debug") else {}),
                 **({"merge_decisions": s["merge_decisions"]} if s.get("merge_decisions") else {}),
+                **({"dimmed": s["dimmed"]} if s.get("dimmed") else {}),
                 "groups": [
                     {"title": g["title"], "rule": g["rule"], "n": len(g["options"])}
                     for g in (s.get("groups") or [])
@@ -474,6 +505,7 @@ class FormProbeMixin:
                     else ""
                 )
                 + (f" | groups={[g['title'] or '<none>' for g in s['groups']]}" if s.get("groups") else "")
+                + (f" | dimmed={[d[1] for d in s['dimmed']]}" if s.get("dimmed") else "")
                 + (
                     f" | merge={[d['action'] + ':' + (d.get('target_title') or '<none>') + '(+' + str(d['added']) + ')' for d in s['merge_decisions']]}"
                     if s.get("merge_decisions")

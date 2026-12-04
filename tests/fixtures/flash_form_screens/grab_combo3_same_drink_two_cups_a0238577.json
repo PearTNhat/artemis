@@ -1,0 +1,1651 @@
+{
+ "source": "trace a0238577 (Grab COMBO 3 LY), ai_io.log element lists before/after the turn-10 tap, bounds 0-1000; turn5_both_rows = screen at turn 5 (cup 2 row visible above \"Chọn Ly 3\", cup 3 row under the bar)",
+ "groups": {
+  "Chọn Ly 1": [
+   "Triple Luck Choco L",
+   "Triple Luck Matcha M",
+   "Choco Mint The-Mát M",
+   "Choco Mint The-Mát L",
+   "Oreo Mint (Đá Đập) The Mát M",
+   "Oreo Mint (Đá Đập) The Mát L",
+   "Triple Luck Matcha L"
+  ],
+  "Chọn Ly 2": [
+   "Triple Luck Choco M",
+   "Triple Luck Choco L",
+   "Triple Luck Matcha M",
+   "Triple Luck Matcha L",
+   "Choco Mint The-Mát M",
+   "Choco Mint The-Mát L",
+   "Oreo Mint (Đá Đập) The Mát M",
+   "Oreo Mint (Đá Đập) The Mát L"
+  ],
+  "Chọn Ly 3": [
+   "Triple Luck Choco M",
+   "Triple Luck Choco L",
+   "Triple Luck Matcha M",
+   "Triple Luck Matcha L",
+   "Choco Mint The-Mát M",
+   "Choco Mint The-Mát L",
+   "Oreo Mint (Đá Đập) The Mát M",
+   "Oreo Mint (Đá Đập) The Mát L"
+  ],
+  "Chọn topping": [
+   "Sợi Pha Lê",
+   "Hạt Nổ Củ Năng",
+   "Trân Châu Trắng",
+   "Pudding Trứng Sữa",
+   "Sương Sáo",
+   "Trân Châu Dừa",
+   "Trân Châu Tươi Hổ Phách",
+   "Trân Châu Hoàng Kim",
+   "Thạch Củ Năng",
+   "Thạch Dừa",
+   "Khoai Môn Nghiền",
+   "Bánh Flan",
+   "Phô Mai Tươi",
+   "Mochi Phô Mai",
+   "Cheese Ball",
+   "Trân Châu Phô Mai",
+   "Triple Cheese",
+   "Full Topping",
+   "Viên Matcha Tươi",
+   "Trân Châu Matcha Phô Mai",
+   "Hạt Nổ Phô Mai",
+   "Kem Trứng Khè"
+  ]
+ },
+ "before_tap": [
+  {
+   "index": 1,
+   "text": "Tiết kiệm hơn khi mua combo 3 Ly Signature Maycha tuỳ chọn.",
+   "bounds": [
+    0,
+    54,
+    1000,
+    101
+   ]
+  },
+  {
+   "index": 2,
+   "text": "COMBO 3 LY SIGNATURE MAYCHA",
+   "bounds": [
+    162,
+    75,
+    837,
+    109
+   ]
+  },
+  {
+   "index": 3,
+   "text": "Choco Mint The-Mát M",
+   "bounds": [
+    172,
+    144,
+    617,
+    172
+   ]
+  },
+  {
+   "index": 4,
+   "text": "Choco Mint The-Mát L",
+   "bounds": [
+    172,
+    196,
+    604,
+    224
+   ]
+  },
+  {
+   "index": 5,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    196,
+    939,
+    223
+   ]
+  },
+  {
+   "index": 6,
+   "text": "Oreo Mint (Đá Đập) The Mát M",
+   "bounds": [
+    172,
+    247,
+    760,
+    275
+   ]
+  },
+  {
+   "index": 7,
+   "text": "Oreo Mint (Đá Đập) The Mát L",
+   "bounds": [
+    172,
+    299,
+    746,
+    327
+   ]
+  },
+  {
+   "index": 8,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    300,
+    939,
+    326
+   ]
+  },
+  {
+   "index": 9,
+   "text": "Chọn topping",
+   "bounds": [
+    40,
+    375,
+    347,
+    418
+   ]
+  },
+  {
+   "index": 10,
+   "text": "Optional, max 20",
+   "bounds": [
+    689,
+    384,
+    939,
+    405
+   ]
+  },
+  {
+   "index": 11,
+   "text": "checkbox_tick",
+   "bounds": [
+    71,
+    437,
+    111,
+    456
+   ]
+  },
+  {
+   "index": 12,
+   "text": "Sợi Pha Lê",
+   "bounds": [
+    172,
+    432,
+    374,
+    461
+   ]
+  },
+  {
+   "index": 13,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    433,
+    939,
+    460
+   ]
+  },
+  {
+   "index": 14,
+   "text": "Hạt Nổ Củ Năng",
+   "bounds": [
+    172,
+    484,
+    484,
+    512
+   ]
+  },
+  {
+   "index": 15,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    485,
+    939,
+    511
+   ]
+  },
+  {
+   "index": 16,
+   "text": "Trân Châu Trắng",
+   "bounds": [
+    172,
+    536,
+    490,
+    564
+   ]
+  },
+  {
+   "index": 17,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    536,
+    939,
+    563
+   ]
+  },
+  {
+   "index": 18,
+   "text": "Pudding Trứng Sữa",
+   "bounds": [
+    172,
+    587,
+    539,
+    615
+   ]
+  },
+  {
+   "index": 19,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    588,
+    939,
+    615
+   ]
+  },
+  {
+   "index": 20,
+   "text": "Sương Sáo",
+   "bounds": [
+    172,
+    639,
+    380,
+    667
+   ]
+  },
+  {
+   "index": 21,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    639,
+    939,
+    666
+   ]
+  },
+  {
+   "index": 22,
+   "text": "Trân Châu Dừa",
+   "bounds": [
+    172,
+    690,
+    457,
+    718
+   ]
+  },
+  {
+   "index": 23,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    691,
+    939,
+    718
+   ]
+  },
+  {
+   "index": 24,
+   "text": "Trân Châu Tươi Hổ Phách",
+   "bounds": [
+    172,
+    742,
+    659,
+    770
+   ]
+  },
+  {
+   "index": 25,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    743,
+    939,
+    769
+   ]
+  },
+  {
+   "index": 26,
+   "text": "Trân Châu Hoàng Kim",
+   "bounds": [
+    172,
+    794,
+    589,
+    822
+   ]
+  },
+  {
+   "index": 27,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    794,
+    939,
+    821
+   ]
+  },
+  {
+   "index": 28,
+   "text": "Thạch Củ Năng",
+   "bounds": [
+    172,
+    845,
+    470,
+    873
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 29,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    846,
+    939,
+    873
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 30,
+   "text": "Thạch Dừa",
+   "bounds": [
+    172,
+    897,
+    380,
+    925
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 31,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    897,
+    939,
+    924
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 32,
+   "text": "Khoai Môn Nghiền",
+   "bounds": [
+    172,
+    948,
+    522,
+    970
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 33,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    949,
+    939,
+    970
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 34,
+   "text": "You'll save 10.000₫ after the discount.",
+   "bounds": [
+    60,
+    868,
+    715,
+    892
+   ]
+  },
+  {
+   "index": 35,
+   "text": "Add to Basket - 119.000",
+   "bounds": [
+    296,
+    918,
+    703,
+    941
+   ]
+  },
+  {
+   "index": 36,
+   "text": "",
+   "bounds": [
+    40,
+    68,
+    142,
+    115
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 37,
+   "text": "",
+   "bounds": [
+    857,
+    68,
+    959,
+    115
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 38,
+   "text": "",
+   "bounds": [
+    30,
+    120,
+    152,
+    130
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 39,
+   "text": "",
+   "bounds": [
+    30,
+    130,
+    152,
+    182
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 40,
+   "text": "",
+   "bounds": [
+    30,
+    182,
+    152,
+    233
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 41,
+   "text": "",
+   "bounds": [
+    30,
+    233,
+    152,
+    285
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 42,
+   "text": "",
+   "bounds": [
+    30,
+    285,
+    152,
+    341
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 43,
+   "text": "",
+   "bounds": [
+    30,
+    470,
+    152,
+    522
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 44,
+   "text": "",
+   "bounds": [
+    30,
+    522,
+    152,
+    573
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 45,
+   "text": "",
+   "bounds": [
+    30,
+    573,
+    152,
+    625
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 46,
+   "text": "",
+   "bounds": [
+    30,
+    625,
+    152,
+    676
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 47,
+   "text": "",
+   "bounds": [
+    30,
+    676,
+    152,
+    728
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 48,
+   "text": "",
+   "bounds": [
+    30,
+    728,
+    152,
+    779
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 49,
+   "text": "",
+   "bounds": [
+    30,
+    779,
+    152,
+    831
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 50,
+   "text": "",
+   "bounds": [
+    30,
+    831,
+    152,
+    883
+   ],
+   "class": "android.widget.Button",
+   "under_bar": true
+  },
+  {
+   "index": 51,
+   "text": "",
+   "bounds": [
+    30,
+    883,
+    152,
+    934
+   ],
+   "class": "android.widget.Button",
+   "under_bar": true
+  },
+  {
+   "index": 52,
+   "text": "",
+   "bounds": [
+    30,
+    934,
+    152,
+    970
+   ],
+   "class": "android.widget.Button",
+   "under_bar": true
+  }
+ ],
+ "after_tap": [
+  {
+   "index": 1,
+   "text": "Tiết kiệm hơn khi mua combo 3 Ly Signature Maycha tuỳ chọn.",
+   "bounds": [
+    0,
+    54,
+    1000,
+    101
+   ]
+  },
+  {
+   "index": 2,
+   "text": "COMBO 3 LY SIGNATURE MAYCHA",
+   "bounds": [
+    162,
+    75,
+    837,
+    109
+   ]
+  },
+  {
+   "index": 3,
+   "text": "Choco Mint The-Mát M",
+   "bounds": [
+    172,
+    144,
+    617,
+    172
+   ]
+  },
+  {
+   "index": 4,
+   "text": "Choco Mint The-Mát L",
+   "bounds": [
+    172,
+    196,
+    604,
+    224
+   ]
+  },
+  {
+   "index": 5,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    196,
+    939,
+    223
+   ]
+  },
+  {
+   "index": 6,
+   "text": "Oreo Mint (Đá Đập) The Mát M",
+   "bounds": [
+    172,
+    247,
+    760,
+    275
+   ]
+  },
+  {
+   "index": 7,
+   "text": "Oreo Mint (Đá Đập) The Mát L",
+   "bounds": [
+    172,
+    299,
+    746,
+    327
+   ]
+  },
+  {
+   "index": 8,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    300,
+    939,
+    326
+   ]
+  },
+  {
+   "index": 9,
+   "text": "Chọn topping",
+   "bounds": [
+    40,
+    375,
+    347,
+    418
+   ]
+  },
+  {
+   "index": 10,
+   "text": "Optional, max 20",
+   "bounds": [
+    689,
+    384,
+    939,
+    405
+   ]
+  },
+  {
+   "index": 11,
+   "text": "checkbox_tick",
+   "bounds": [
+    71,
+    437,
+    111,
+    456
+   ]
+  },
+  {
+   "index": 12,
+   "text": "Sợi Pha Lê",
+   "bounds": [
+    172,
+    432,
+    374,
+    461
+   ]
+  },
+  {
+   "index": 13,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    433,
+    939,
+    460
+   ]
+  },
+  {
+   "index": 14,
+   "text": "Hạt Nổ Củ Năng",
+   "bounds": [
+    172,
+    484,
+    484,
+    512
+   ]
+  },
+  {
+   "index": 15,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    485,
+    939,
+    511
+   ]
+  },
+  {
+   "index": 16,
+   "text": "Trân Châu Trắng",
+   "bounds": [
+    172,
+    536,
+    490,
+    564
+   ]
+  },
+  {
+   "index": 17,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    536,
+    939,
+    563
+   ]
+  },
+  {
+   "index": 18,
+   "text": "Pudding Trứng Sữa",
+   "bounds": [
+    172,
+    587,
+    539,
+    615
+   ]
+  },
+  {
+   "index": 19,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    588,
+    939,
+    615
+   ]
+  },
+  {
+   "index": 20,
+   "text": "Sương Sáo",
+   "bounds": [
+    172,
+    639,
+    380,
+    667
+   ]
+  },
+  {
+   "index": 21,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    639,
+    939,
+    666
+   ]
+  },
+  {
+   "index": 22,
+   "text": "Trân Châu Dừa",
+   "bounds": [
+    172,
+    690,
+    457,
+    718
+   ]
+  },
+  {
+   "index": 23,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    691,
+    939,
+    718
+   ]
+  },
+  {
+   "index": 24,
+   "text": "Trân Châu Tươi Hổ Phách",
+   "bounds": [
+    172,
+    742,
+    659,
+    770
+   ]
+  },
+  {
+   "index": 25,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    743,
+    939,
+    769
+   ]
+  },
+  {
+   "index": 26,
+   "text": "Trân Châu Hoàng Kim",
+   "bounds": [
+    172,
+    794,
+    589,
+    822
+   ]
+  },
+  {
+   "index": 27,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    794,
+    939,
+    821
+   ]
+  },
+  {
+   "index": 28,
+   "text": "Thạch Củ Năng",
+   "bounds": [
+    172,
+    845,
+    470,
+    873
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 29,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    846,
+    939,
+    873
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 30,
+   "text": "Thạch Dừa",
+   "bounds": [
+    172,
+    897,
+    380,
+    925
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 31,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    897,
+    939,
+    924
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 32,
+   "text": "Khoai Môn Nghiền",
+   "bounds": [
+    172,
+    948,
+    522,
+    970
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 33,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    949,
+    939,
+    970
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 34,
+   "text": "You'll save 10.000₫ after the discount.",
+   "bounds": [
+    60,
+    868,
+    715,
+    892
+   ]
+  },
+  {
+   "index": 35,
+   "text": "Add to Basket - 126.000",
+   "bounds": [
+    293,
+    918,
+    705,
+    941
+   ]
+  },
+  {
+   "index": 36,
+   "text": "",
+   "bounds": [
+    40,
+    68,
+    142,
+    115
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 37,
+   "text": "",
+   "bounds": [
+    857,
+    68,
+    959,
+    115
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 38,
+   "text": "",
+   "bounds": [
+    30,
+    120,
+    152,
+    130
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 39,
+   "text": "",
+   "bounds": [
+    30,
+    130,
+    152,
+    182
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 40,
+   "text": "",
+   "bounds": [
+    30,
+    182,
+    152,
+    233
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 41,
+   "text": "",
+   "bounds": [
+    30,
+    233,
+    152,
+    285
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 42,
+   "text": "",
+   "bounds": [
+    30,
+    285,
+    152,
+    341
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 43,
+   "text": "",
+   "bounds": [
+    30,
+    470,
+    152,
+    522
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 44,
+   "text": "",
+   "bounds": [
+    30,
+    522,
+    152,
+    573
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 45,
+   "text": "",
+   "bounds": [
+    30,
+    573,
+    152,
+    625
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 46,
+   "text": "",
+   "bounds": [
+    30,
+    625,
+    152,
+    676
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 47,
+   "text": "",
+   "bounds": [
+    30,
+    676,
+    152,
+    728
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 48,
+   "text": "",
+   "bounds": [
+    30,
+    728,
+    152,
+    779
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 49,
+   "text": "",
+   "bounds": [
+    30,
+    779,
+    152,
+    831
+   ],
+   "class": "android.widget.Button"
+  },
+  {
+   "index": 50,
+   "text": "",
+   "bounds": [
+    30,
+    831,
+    152,
+    883
+   ],
+   "class": "android.widget.Button",
+   "under_bar": true
+  },
+  {
+   "index": 51,
+   "text": "",
+   "bounds": [
+    30,
+    883,
+    152,
+    934
+   ],
+   "class": "android.widget.Button",
+   "under_bar": true
+  },
+  {
+   "index": 52,
+   "text": "",
+   "bounds": [
+    30,
+    934,
+    152,
+    970
+   ],
+   "class": "android.widget.Button",
+   "under_bar": true
+  }
+ ],
+ "turn5_both_rows": [
+  {
+   "index": 1,
+   "text": "Tiết kiệm hơn khi mua combo 3 Ly Signature Maycha tuỳ chọn.",
+   "bounds": [
+    0,
+    54,
+    1000,
+    101
+   ]
+  },
+  {
+   "index": 2,
+   "text": "COMBO 3 LY SIGNATURE MAYCHA",
+   "bounds": [
+    162,
+    75,
+    837,
+    109
+   ]
+  },
+  {
+   "index": 3,
+   "text": "Triple Luck Choco L",
+   "bounds": [
+    172,
+    120,
+    552,
+    144
+   ]
+  },
+  {
+   "index": 4,
+   "text": "+9.000",
+   "bounds": [
+    800,
+    120,
+    939,
+    143
+   ]
+  },
+  {
+   "index": 5,
+   "text": "Triple Luck Matcha M",
+   "bounds": [
+    172,
+    168,
+    582,
+    196
+   ]
+  },
+  {
+   "index": 6,
+   "text": "+11.000",
+   "bounds": [
+    789,
+    168,
+    939,
+    195
+   ]
+  },
+  {
+   "index": 7,
+   "text": "Triple Luck Matcha L",
+   "bounds": [
+    172,
+    219,
+    569,
+    247
+   ]
+  },
+  {
+   "index": 8,
+   "text": "+17.000",
+   "bounds": [
+    787,
+    220,
+    939,
+    247
+   ]
+  },
+  {
+   "index": 9,
+   "text": "Choco Mint The-Mát M",
+   "bounds": [
+    172,
+    271,
+    617,
+    299
+   ]
+  },
+  {
+   "index": 10,
+   "text": "Choco Mint The-Mát L",
+   "bounds": [
+    172,
+    322,
+    604,
+    351
+   ]
+  },
+  {
+   "index": 11,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    323,
+    939,
+    350
+   ]
+  },
+  {
+   "index": 12,
+   "text": "Oreo Mint (Đá Đập) The Mát M",
+   "bounds": [
+    172,
+    374,
+    760,
+    402
+   ]
+  },
+  {
+   "index": 13,
+   "text": "Oreo Mint (Đá Đập) The Mát L",
+   "bounds": [
+    172,
+    426,
+    746,
+    454
+   ]
+  },
+  {
+   "index": 14,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    426,
+    939,
+    453
+   ]
+  },
+  {
+   "index": 15,
+   "text": "Chọn Ly 3",
+   "bounds": [
+    40,
+    502,
+    255,
+    545
+   ]
+  },
+  {
+   "index": 16,
+   "text": "Pick 1",
+   "bounds": [
+    853,
+    511,
+    939,
+    531
+   ]
+  },
+  {
+   "index": 17,
+   "text": "Triple Luck Choco M",
+   "bounds": [
+    172,
+    559,
+    565,
+    587
+   ]
+  },
+  {
+   "index": 18,
+   "text": "+2.000",
+   "bounds": [
+    802,
+    560,
+    939,
+    586
+   ]
+  },
+  {
+   "index": 19,
+   "text": "Triple Luck Choco L",
+   "bounds": [
+    172,
+    611,
+    552,
+    639
+   ]
+  },
+  {
+   "index": 20,
+   "text": "+9.000",
+   "bounds": [
+    800,
+    611,
+    939,
+    638
+   ]
+  },
+  {
+   "index": 21,
+   "text": "Triple Luck Matcha M",
+   "bounds": [
+    172,
+    662,
+    582,
+    690
+   ]
+  },
+  {
+   "index": 22,
+   "text": "+11.000",
+   "bounds": [
+    789,
+    663,
+    939,
+    690
+   ]
+  },
+  {
+   "index": 23,
+   "text": "Triple Luck Matcha L",
+   "bounds": [
+    172,
+    714,
+    569,
+    742
+   ]
+  },
+  {
+   "index": 24,
+   "text": "+17.000",
+   "bounds": [
+    787,
+    715,
+    939,
+    741
+   ]
+  },
+  {
+   "index": 25,
+   "text": "Choco Mint The-Mát M",
+   "bounds": [
+    172,
+    765,
+    617,
+    794
+   ]
+  },
+  {
+   "index": 26,
+   "text": "Choco Mint The-Mát L",
+   "bounds": [
+    172,
+    817,
+    604,
+    845
+   ]
+  },
+  {
+   "index": 27,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    818,
+    939,
+    844
+   ]
+  },
+  {
+   "index": 28,
+   "text": "Oreo Mint (Đá Đập) The Mát M",
+   "bounds": [
+    172,
+    869,
+    760,
+    897
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 29,
+   "text": "Oreo Mint (Đá Đập) The Mát L",
+   "bounds": [
+    172,
+    920,
+    746,
+    948
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 30,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    921,
+    939,
+    948
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 31,
+   "text": "You'll save 10.000₫ after the discount.",
+   "bounds": [
+    60,
+    868,
+    715,
+    892
+   ]
+  },
+  {
+   "index": 32,
+   "text": "Add to Basket - 112.000",
+   "bounds": [
+    296,
+    918,
+    703,
+    941
+   ]
+  },
+  {
+   "index": 33,
+   "text": "",
+   "bounds": [
+    40,
+    68,
+    142,
+    115
+   ]
+  },
+  {
+   "index": 34,
+   "text": "",
+   "bounds": [
+    857,
+    68,
+    959,
+    115
+   ]
+  },
+  {
+   "index": 35,
+   "text": "",
+   "bounds": [
+    30,
+    120,
+    152,
+    154
+   ]
+  },
+  {
+   "index": 36,
+   "text": "",
+   "bounds": [
+    30,
+    154,
+    152,
+    205
+   ]
+  },
+  {
+   "index": 37,
+   "text": "",
+   "bounds": [
+    30,
+    205,
+    152,
+    257
+   ]
+  },
+  {
+   "index": 38,
+   "text": "",
+   "bounds": [
+    30,
+    257,
+    152,
+    308
+   ]
+  },
+  {
+   "index": 39,
+   "text": "",
+   "bounds": [
+    30,
+    308,
+    152,
+    360
+   ]
+  },
+  {
+   "index": 40,
+   "text": "",
+   "bounds": [
+    30,
+    360,
+    152,
+    411
+   ]
+  },
+  {
+   "index": 41,
+   "text": "",
+   "bounds": [
+    30,
+    411,
+    152,
+    468
+   ]
+  },
+  {
+   "index": 42,
+   "text": "",
+   "bounds": [
+    30,
+    545,
+    152,
+    597
+   ]
+  },
+  {
+   "index": 43,
+   "text": "",
+   "bounds": [
+    30,
+    597,
+    152,
+    648
+   ]
+  },
+  {
+   "index": 44,
+   "text": "",
+   "bounds": [
+    30,
+    648,
+    152,
+    700
+   ]
+  },
+  {
+   "index": 45,
+   "text": "",
+   "bounds": [
+    30,
+    700,
+    152,
+    751
+   ]
+  },
+  {
+   "index": 46,
+   "text": "",
+   "bounds": [
+    30,
+    751,
+    152,
+    803
+   ]
+  },
+  {
+   "index": 47,
+   "text": "",
+   "bounds": [
+    30,
+    803,
+    152,
+    854
+   ]
+  },
+  {
+   "index": 48,
+   "text": "",
+   "bounds": [
+    30,
+    854,
+    152,
+    906
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 49,
+   "text": "",
+   "bounds": [
+    30,
+    906,
+    152,
+    962
+   ],
+   "under_bar": true
+  }
+ ]
+}

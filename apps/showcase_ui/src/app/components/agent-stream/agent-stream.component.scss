@@ -4747,6 +4747,12 @@ $stream-row-height: 25px;
       color: #64748b;
     }
 
+    &.is-unavailable {
+      background: #f8fafc;
+      color: #94a3b8;
+      opacity: 0.5;
+    }
+
     &.is-chosen {
       border-color: #10b981;
       background: #ecfdf5;
@@ -5070,6 +5076,12 @@ $stream-row-height: 25px;
     &.is-sys {
       background: #f8fafc;
       color: #64748b;
+    }
+
+    &.is-unavailable {
+      background: #f8fafc;
+      color: #94a3b8;
+      opacity: 0.5;
     }
 
     &.is-chosen {

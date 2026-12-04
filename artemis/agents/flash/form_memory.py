@@ -16,7 +16,50 @@
 
 from typing import Any
 
+from artemis.agents.flash.tick_pixels import control_boxes, tick_change
+
 from artemis.mcp.screen_effect import action_had_no_effect
+
+
+_MIN_SHIFT_MATCHES = 2  # texts that must agree on one content shift
+
+
+def _content_shift(
+    pre_list: list[dict], post_list: list[dict], fold: Any, direction: Any = None
+) -> int | None:
+    """Vertical shift of the scrolled content between two screens, or ``None``.
+
+    Proven by at least ``_MIN_SHIFT_MATCHES`` texts that appear once on each
+    screen, contain a letter (prices like "+7.000" repeat on every row) and
+    all moved by the same non-zero amount, in the swipe's direction. A list
+    repeated across groups (the same toppings per cup) can only line up by
+    chance after a jump of a whole group, and then the next group's title
+    would have been on one of the two screens: with no title on either, a
+    consistent shift means the same rows moved (review of L-110).
+    """
+
+    def _unique(els: list[dict]) -> dict[str, tuple]:
+        seen: dict[str, list[tuple]] = {}
+        for e in els:
+            b = e.get("bounds") if isinstance(e, dict) else None
+            t = fold(e.get("text") or e.get("content_desc")) if isinstance(e, dict) else ""
+            if t and any(c.isalpha() for c in t) and isinstance(b, (list, tuple)) and len(b) == 4:
+                seen.setdefault(t, []).append(tuple(int(v) for v in b))
+        return {t: bs[0] for t, bs in seen.items() if len(bs) == 1}
+
+    pre, post = _unique(pre_list), _unique(post_list)
+    shifts = [post[t][1] - pre[t][1] for t in pre.keys() & post.keys() if post[t][1] != pre[t][1]]
+    if len(shifts) < _MIN_SHIFT_MATCHES:
+        return None
+    shifts.sort()
+    mid = shifts[len(shifts) // 2]
+    agree = [d for d in shifts if abs(d - mid) <= 4]
+    if len(agree) < _MIN_SHIFT_MATCHES or len(agree) * 2 < len(shifts):
+        return None
+    d = str(direction or "").lower()
+    if (d == "down" and mid > 0) or (d == "up" and mid < 0):
+        return None  # rows moved against the swipe: not the same rows
+    return mid
 
 
 class FormMemoryMixin:
@@ -57,8 +100,16 @@ class FormMemoryMixin:
         args: dict,
         exec_result: Any,
         state: Any,
+        *,
+        pre_shot: Any = None,
+        post_shot: Any = None,
     ) -> str | None:
-        """Track whether user-selected form options appear checked after actions."""
+        """Track whether user-selected form options appear checked after actions.
+
+        ``pre_shot`` / ``post_shot`` (screenshots around the action) let a tap
+        on a row whose control exposes no checked state count as ticked when
+        the control visibly fills (L-111).
+        """
         pending = getattr(self, "_pending_form_selections", None)
         if not pending or not isinstance(post_elements, list):
             return None
@@ -146,7 +197,10 @@ class FormMemoryMixin:
         for d in args.get("target_descriptions") or []:
             tap_desc += " " + _fold(str(d or ""))
 
+        # L-110: the group filling a screen that shows no group title.
+        carried = self._carry_form_scroll_group(pre_list, post_list, name, args)
         bottom_note: str | None = None
+        other_group_taps: list[tuple[dict, str]] = []  # (pick, group the tapped row is in)
         for sel in pending:
             lbl_fold = _fold(self._strip_price_suffix(sel.get("label", ""))).strip()
             if not lbl_fold:
@@ -167,7 +221,20 @@ class FormMemoryMixin:
                 if _txt(e) != lbl_fold:
                     continue
                 owner = self._owning_form_group(e, post_list) if want_group else None
+                if want_group and owner is None and carried:
+                    owner = carried
                 if want_group and owner not in (None, want_group):
+                    if (
+                        tap_action
+                        and action_ok
+                        and not sel.get("tapped")
+                        and (
+                            any(self._elements_share_row(t, e) or t is e for t in target_els)
+                            if target_els
+                            else lbl_fold in tap_desc
+                        )
+                    ):
+                        other_group_taps.append((sel, owner))
                     continue
                 if want_group and owner is None and ambiguous:
                     continue
@@ -195,6 +262,25 @@ class FormMemoryMixin:
                     else lbl_fold in tap_desc
                 ):
                     sel["tapped"] = True
+                    if pre_shot is not None and post_shot is not None:
+                        # L-111: no checked state in the tree; the control's pixels decide.
+                        row_boxes = [
+                            rb for rc in row_els
+                            if not _txt(rc) and not rc.get("is_ocr") and (rb := _box(rc)) is not None
+                        ]
+                        # The label may sit a few pixels off on the screen before (within tol):
+                        # crop the screenshot before at the row's old place.
+                        old_lb = min(
+                            pre_label_boxes.get(lbl_fold, []) or [lb], key=lambda pb: abs(pb[1] - lb[1])
+                        )
+                        dy = old_lb[1] - lb[1]
+                        post_boxes = control_boxes(lb, row_boxes, sw)
+                        pre_boxes = [(b[0], b[1] + dy, b[2], b[3] + dy) for b in post_boxes]
+                        change = tick_change(pre_shot, post_shot, post_boxes, sw, pre_boxes=pre_boxes)
+                        if change == "filled":
+                            sel["verified"] = True
+                        elif change == "cleared":
+                            sel["verified"] = False
                 if tap_action and action_ok and label_still:
                     row_top, row_bot = lb[1] - int(sh * 0.015), lb[3] + int(sh * 0.015)
                     for rc in row_els:
@@ -219,7 +305,26 @@ class FormMemoryMixin:
                             f"Note: '{sel['label']}' sits close to the bottom bar where taps can be clipped; "
                             "scroll gently (direction='down') to lift it clear of the bottom bar before tapping again."
                         )
+        mis_note = self._other_group_tap_note(other_group_taps, post_list)
+        if mis_note:
+            return f"{bottom_note} {mis_note}" if bottom_note else mis_note
         return bottom_note
+
+    def _other_group_tap_note(self, taps: list[tuple[dict, str]], elements: list[dict]) -> str | None:
+        """The tapped row has a picked name but sits in another group (L-112)."""
+        mem = getattr(self, "_form_memory", None) or {}
+        names = {self._label_fold(g.get("title")): str(g.get("title") or "") for g in mem.get("groups") or []}
+        notes = []
+        for sel, owner in taps:
+            if sel.get("tapped") or sel.get("verified"):
+                continue
+            where = self._form_group_direction(str(sel.get("group") or ""), elements)
+            hint = {"above": " Its rows are above: swipe direction='up'.", "below": " Its rows are below: swipe direction='down'."}.get(where or "", "")
+            notes.append(
+                f"Note: that tap was on '{sel['label']}' of group '{names.get(owner, owner)}' (the rows under that title), "
+                f"not of '{sel.get('group')}'. '{sel.get('group')}' → '{sel['label']}' is still to tap.{hint}"
+            )
+        return " ".join(notes[:2]) or None
 
     def _check_pending_form_selections_guard(
         self,
@@ -310,7 +415,11 @@ class FormMemoryMixin:
             "reasons": [
                 "no_effect_near_bottom"
                 if sel.get("no_effect_near_bottom")
-                else ("seen_not_confirmed" if sel.get("seen") else "not_seen_yet")
+                else (
+                    ("seen_not_confirmed" if sel.get("tapped") else "seen_not_tapped")
+                    if sel.get("seen")
+                    else "not_seen_yet"
+                )
                 for sel in missing
             ],
         }
@@ -346,6 +455,7 @@ class FormMemoryMixin:
         self._form_selection_refused = set()
         self._form_memory = None
         self._form_unseen_refusals = []
+        self._form_scroll_group = None
 
     def _label_fold(self, text: Any) -> str:
         from artemis.mcp.action_executor import _fold
@@ -537,6 +647,61 @@ class FormMemoryMixin:
             return order[pos - 1] or None if pos > 0 else None
         return None
 
+    def _carry_form_scroll_group(
+        self, pre_list: list[dict], post_list: list[dict], name: str, args: dict
+    ) -> str | None:
+        """Folded title of the group filling a screen that shows no group title (L-110).
+
+        A long group fills the whole screen once its title scrolls off the top;
+        an option listed in several groups (a topping per cup) then has no
+        owner. The group is carried from the screen before: the lowest title
+        it showed after a swipe ``down``, the group before its topmost title
+        after a swipe ``up``, unchanged when neither screen shows a title.
+        Carried only when the content provably scrolled less than a screen
+        (``_content_shift``); a swipe that may have jumped past a title drops
+        it. Taps keep it.
+        """
+        mem = getattr(self, "_form_memory", None)
+        if not isinstance(mem, dict):
+            self._form_scroll_group = None
+            return None
+        order = [self._label_fold(g.get("title")) for g in mem.get("groups") or []]
+        titles = set(order) - {""}
+        old = getattr(self, "_form_scroll_group", None)
+
+        def _titles_on(els: list[dict]) -> list[tuple[int, str]]:
+            out = []
+            for e in els:
+                b = e.get("bounds") if isinstance(e, dict) else None
+                t = self._label_fold(e.get("text") or e.get("content_desc")) if isinstance(e, dict) else ""
+                if t in titles and isinstance(b, (list, tuple)) and len(b) == 4:
+                    out.append((int(b[1]), t))
+            return sorted(out)
+
+        post_titles = _titles_on(post_list)
+        if post_titles:
+            # The rows below the lowest title belong to it; a later swipe down carries it.
+            self._form_scroll_group = post_titles[-1][1]
+            return self._form_scroll_group
+        if name != "swipe":
+            return old
+        if _content_shift(pre_list, post_list, self._label_fold, (args or {}).get("direction")) is None:
+            self._form_scroll_group = None
+            return None
+        pre_titles = _titles_on(pre_list)
+        direction = str((args or {}).get("direction") or "").lower()
+        if not pre_titles:
+            new = old
+        elif direction == "down":
+            new = pre_titles[-1][1]
+        elif direction == "up":
+            pos = order.index(pre_titles[0][1])
+            new = (order[pos - 1] or None) if pos > 0 else None
+        else:
+            new = None
+        self._form_scroll_group = new
+        return new
+
     def _form_group_direction(self, group_title: str, elements: list[dict] | None) -> str | None:
         """'below' / 'above' when ``group_title`` lies past the groups on screen."""
         mem = getattr(self, "_form_memory", None)
@@ -548,12 +713,31 @@ class FormMemoryMixin:
         if pos is None:
             return None
         texts = self._visible_text_folds(elements)
-        visible = [
-            i
-            for i, g in enumerate(groups)
-            if (self._label_fold(g.get("title")) in texts)
-            or ({self._label_fold(o) for o in g.get("options") or []} & texts)
-        ]
+        # An option listed in several groups (the same drinks per cup) does not
+        # tell which of them is on screen (run a0238577): only options of one
+        # group count, plus the groups the visible rows are placed in.
+        option_groups: dict[str, set[int]] = {}
+        for i, g in enumerate(groups):
+            for o in g.get("options") or []:
+                option_groups.setdefault(self._label_fold(o), set()).add(i)
+        unique = {o for o, gs in option_groups.items() if len(gs) == 1}
+        titles = [self._label_fold(g.get("title")) for g in groups]
+        owners: set[int] = set()
+        for e in elements or []:
+            t = self._label_fold(e.get("text") or e.get("content_desc")) if isinstance(e, dict) else ""
+            if t in option_groups and t not in unique:
+                owner = self._owning_form_group(e, elements or [])
+                if owner in titles:
+                    owners.add(titles.index(owner))
+        visible = sorted(
+            {
+                i
+                for i, g in enumerate(groups)
+                if (titles[i] in texts)
+                or ({self._label_fold(o) for o in g.get("options") or []} & texts & unique)
+            }
+            | owners
+        )
         if not visible or pos in visible:
             return None
         if pos > max(visible):
@@ -573,6 +757,50 @@ class FormMemoryMixin:
                 text += " (above: swipe direction='up')"
         return text
 
+    def _form_pick_row_hint(self, sel: dict, elements: list[dict] | None) -> str:
+        """Where the pick's own row is on this screen, when exactly one row is in its group (L-113).
+
+        The same name can sit in several groups on one screen (a drink per cup):
+        naming the row by index keeps the model from skipping it or tapping the
+        other group's row. Rows of another group, or with no decidable group,
+        are never pointed at.
+        """
+        els = [e for e in elements or [] if isinstance(e, dict) and not e.get("is_keyboard")]
+        want = self._label_fold(sel.get("group"))
+        name = self._label_fold(sel.get("label"))
+        if not want or not name:
+            return ""
+        carried = getattr(self, "_form_scroll_group", None)
+        rows = []
+        for e in els:
+            if self._label_fold(e.get("text") or e.get("content_desc")) != name:
+                continue
+            owner = self._owning_form_group(e, els) or carried
+            if owner == want:
+                rows.append(e)
+        if len(rows) != 1 or not isinstance(rows[0].get("index"), int):
+            return ""
+        row = rows[0]
+        if row.get("under_bar"):
+            return f" is [{row['index']}] under the bottom bar: scroll down a little, then tap it"
+        lb = row.get("bounds")
+        control = next(
+            (
+                e
+                for e in els
+                if e is not row
+                and isinstance(e.get("index"), int)
+                and not (e.get("text") or e.get("content_desc"))
+                and isinstance(e.get("bounds"), (list, tuple))
+                and isinstance(lb, (list, tuple))
+                and e["bounds"][2] <= lb[0] + 20
+                and self._elements_share_row(e, row)
+            ),
+            None,
+        )
+        tail = f" (its control [{control['index']}])" if control is not None else ""
+        return f" is [{row['index']}] on this screen{tail}"
+
     def _form_choice_reminder(self, elements: list[dict] | None) -> str | None:
         """Per-turn tail line: the user's form picks not confirmed on screen yet."""
         pending = getattr(self, "_pending_form_selections", None) or []
@@ -589,7 +817,8 @@ class FormMemoryMixin:
         # Direction only for picks never seen: a seen row the model did not tick
         # gets no scroll-back hint (it may already be ticked without a signal).
         items = "; ".join(
-            self._form_pick_phrase(s, elements, with_direction=not s.get("seen")) for s in todo[:6]
+            self._form_pick_phrase(s, elements, with_direction=not s.get("seen")) + self._form_pick_row_hint(s, elements)
+            for s in todo[:6]
         )
         return (
             f"User's form choices still to apply: {items}. Check the screenshot first: "

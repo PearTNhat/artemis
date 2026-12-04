@@ -398,6 +398,19 @@ public final class HierarchyDumper {
         List<RawRootEntry> rawRoots = Collections.emptyList();
         long[] retryBackoff = new long[]{40L, 80L, 120L, 160L, 220L, 300L};
 
+        // The service connection caches nodes and only drops them on accessibility
+        // events. Some apps scroll without sending TYPE_VIEW_SCROLLED, so the cache
+        // kept the pre-scroll tree while the screen moved (L-108: Grab combo form,
+        // every probe swipe returned identical bounds; `uiautomator dump`, a fresh
+        // process, was correct). Drop the cache so every dump reads live nodes.
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                service.clearCache();
+            } catch (Throwable t) {
+                Log.w(TAG, "clearCache failed; dump may be stale", t);
+            }
+        }
+
         for (int attempt = 0; attempt <= retryBackoff.length; attempt++) {
             rawRoots = getActiveRawRoots(service);
             if (!rawRoots.isEmpty()) {

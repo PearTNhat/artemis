@@ -122,12 +122,14 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                           <label
                             class="uc-option-row"
                             [class.is-selected]="isGroupItemSelected(grp.id, opt.id)"
+                            [class.is-unavailable]="opt.unavailable"
                           >
                             @if (grp.multi_select) {
                               <input
                                 type="checkbox"
                                 [value]="opt.id"
                                 [checked]="isGroupItemSelected(grp.id, opt.id)"
+                                [disabled]="!!opt.unavailable"
                                 (change)="toggleGroupItem(grp.id, opt.id, grp.max_select)"
                               />
                             } @else {
@@ -136,6 +138,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                                 [name]="'uc-opt-' + choice.choice_id + '-' + grp.id"
                                 [value]="opt.id"
                                 [checked]="isGroupItemSelected(grp.id, opt.id)"
+                                [disabled]="!!opt.unavailable"
                                 (change)="selectGroupRadio(grp.id, opt.id)"
                               />
                             }
@@ -160,12 +163,14 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                     <label
                       class="uc-option-row"
                       [class.is-selected]="isMulti() ? selectedItems().includes(opt.id) : selectedOption() === opt.id"
+                      [class.is-unavailable]="opt.unavailable"
                     >
                       @if (isMulti()) {
                         <input
                           type="checkbox"
                           [value]="opt.id"
                           [checked]="selectedItems().includes(opt.id)"
+                          [disabled]="!!opt.unavailable"
                           (change)="toggleItem(opt.id)"
                         />
                       } @else {
@@ -174,6 +179,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                           [name]="'uc-opt-' + choice.choice_id"
                           [value]="opt.id"
                           [checked]="selectedOption() === opt.id"
+                          [disabled]="!!opt.unavailable"
                           (change)="selectOption(opt.id)"
                         />
                       }
@@ -377,6 +383,10 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
       .uc-option-row:hover {
         border-color: #93c5fd;
         background: #f8fbff;
+      }
+      .uc-option-row.is-unavailable {
+        opacity: 0.5;
+        cursor: not-allowed;
       }
       .uc-option-row.is-selected {
         border-color: #3b66f5;

@@ -1,0 +1,1774 @@
+{
+ "source": "trace 7dafe7fe (Grab combo form), ai_io.log element lists, bounds normalized 0-1000",
+ "width": 1000,
+ "height": 1000,
+ "before_swipe": [
+  {
+   "index": 1,
+   "text": "TẶNG 1 LY BEST SELLER TUỲ CHỌN khi mua combo MUA 1 TẶNG 1. Lưu ý: Số lượng khuyến mãi có hạn. Nếu giá combo hiển thị giá gốc 75K tức ... See more",
+   "bounds": [
+    0,
+    54,
+    1000,
+    101
+   ]
+  },
+  {
+   "index": 2,
+   "text": "MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER",
+   "bounds": [
+    162,
+    75,
+    837,
+    109
+   ]
+  },
+  {
+   "index": 3,
+   "text": "Chọn Ly Mua",
+   "bounds": [
+    40,
+    121,
+    330,
+    165
+   ]
+  },
+  {
+   "index": 4,
+   "text": "Completed",
+   "bounds": [
+    776,
+    131,
+    939,
+    151
+   ]
+  },
+  {
+   "index": 5,
+   "text": "Choco Mint The-Mát L",
+   "bounds": [
+    172,
+    179,
+    604,
+    207
+   ]
+  },
+  {
+   "index": 6,
+   "text": "Trà Nho Mẫu Đơn Giã Tay L",
+   "bounds": [
+    172,
+    230,
+    695,
+    259
+   ]
+  },
+  {
+   "index": 7,
+   "text": "Triple Luck Choco L",
+   "bounds": [
+    172,
+    282,
+    552,
+    310
+   ]
+  },
+  {
+   "index": 8,
+   "text": "+2.000",
+   "bounds": [
+    802,
+    283,
+    939,
+    309
+   ]
+  },
+  {
+   "index": 9,
+   "text": "Trà Thơm Mật Giã Tay L",
+   "bounds": [
+    172,
+    334,
+    628,
+    362
+   ]
+  },
+  {
+   "index": 10,
+   "text": "Trà Nho Mẫu Đơn Đá Xay L",
+   "bounds": [
+    172,
+    385,
+    686,
+    413
+   ]
+  },
+  {
+   "index": 11,
+   "text": "+4.000",
+   "bounds": [
+    800,
+    386,
+    939,
+    413
+   ]
+  },
+  {
+   "index": 12,
+   "text": "Trà Lựu Nho Mẫu Đơn Đá Xay L",
+   "bounds": [
+    172,
+    427,
+    760,
+    484
+   ]
+  },
+  {
+   "index": 13,
+   "text": "+4.000",
+   "bounds": [
+    800,
+    442,
+    939,
+    469
+   ]
+  },
+  {
+   "index": 14,
+   "text": "Chọn Topping ly 1",
+   "bounds": [
+    40,
+    522,
+    435,
+    566
+   ]
+  },
+  {
+   "index": 15,
+   "text": "Optional, max 20",
+   "bounds": [
+    689,
+    532,
+    939,
+    552
+   ]
+  },
+  {
+   "index": 16,
+   "text": "Sợi Pha Lê",
+   "bounds": [
+    172,
+    580,
+    374,
+    608
+   ]
+  },
+  {
+   "index": 17,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    580,
+    939,
+    607
+   ]
+  },
+  {
+   "index": 18,
+   "text": "Hạt Nổ Củ Năng",
+   "bounds": [
+    172,
+    631,
+    484,
+    659
+   ]
+  },
+  {
+   "index": 19,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    632,
+    939,
+    659
+   ]
+  },
+  {
+   "index": 20,
+   "text": "Trân Châu Trắng",
+   "bounds": [
+    172,
+    683,
+    490,
+    711
+   ]
+  },
+  {
+   "index": 21,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    683,
+    939,
+    710
+   ]
+  },
+  {
+   "index": 22,
+   "text": "Pudding Trứng Sữa",
+   "bounds": [
+    172,
+    734,
+    539,
+    762
+   ]
+  },
+  {
+   "index": 23,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    735,
+    939,
+    762
+   ]
+  },
+  {
+   "index": 24,
+   "text": "Sương Sáo",
+   "bounds": [
+    172,
+    786,
+    380,
+    814
+   ]
+  },
+  {
+   "index": 25,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    787,
+    939,
+    813
+   ]
+  },
+  {
+   "index": 26,
+   "text": "Trân Châu Dừa",
+   "bounds": [
+    172,
+    838,
+    457,
+    866
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 27,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    838,
+    939,
+    865
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 28,
+   "text": "Trân Châu Tươi Hổ Phách",
+   "bounds": [
+    172,
+    889,
+    659,
+    917
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 29,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    890,
+    939,
+    917
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 30,
+   "text": "Trân Châu Hoàng Kim",
+   "bounds": [
+    172,
+    941,
+    589,
+    969
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 31,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    941,
+    939,
+    968
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 32,
+   "text": "You'll save 33.000₫ after the discount.",
+   "bounds": [
+    60,
+    868,
+    721,
+    892
+   ]
+  },
+  {
+   "index": 33,
+   "text": "Add to Basket - 42.000",
+   "bounds": [
+    301,
+    918,
+    697,
+    941
+   ]
+  },
+  {
+   "index": 34,
+   "text": "",
+   "bounds": [
+    40,
+    68,
+    142,
+    115
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 35,
+   "text": "",
+   "bounds": [
+    857,
+    68,
+    959,
+    115
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 36,
+   "text": "",
+   "bounds": [
+    30,
+    165,
+    152,
+    216
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 37,
+   "text": "",
+   "bounds": [
+    30,
+    216,
+    152,
+    268
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 38,
+   "text": "",
+   "bounds": [
+    30,
+    268,
+    152,
+    319
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 39,
+   "text": "",
+   "bounds": [
+    30,
+    319,
+    152,
+    371
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 40,
+   "text": "",
+   "bounds": [
+    30,
+    371,
+    152,
+    423
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 41,
+   "text": "",
+   "bounds": [
+    30,
+    427,
+    152,
+    484
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 42,
+   "text": "",
+   "bounds": [
+    30,
+    566,
+    152,
+    617
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 43,
+   "text": "",
+   "bounds": [
+    30,
+    617,
+    152,
+    669
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 44,
+   "text": "",
+   "bounds": [
+    30,
+    669,
+    152,
+    720
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 45,
+   "text": "",
+   "bounds": [
+    30,
+    720,
+    152,
+    772
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 46,
+   "text": "",
+   "bounds": [
+    30,
+    772,
+    152,
+    823
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 47,
+   "text": "",
+   "bounds": [
+    30,
+    823,
+    152,
+    875
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  },
+  {
+   "index": 48,
+   "text": "",
+   "bounds": [
+    30,
+    875,
+    152,
+    927
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  },
+  {
+   "index": 49,
+   "text": "",
+   "bounds": [
+    30,
+    927,
+    152,
+    970
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  }
+ ],
+ "after_swipe_before_tap": [
+  {
+   "index": 1,
+   "text": "TẶNG 1 LY BEST SELLER TUỲ CHỌN khi mua combo MUA 1 TẶNG 1. Lưu ý: Số lượng khuyến mãi có hạn. Nếu giá combo hiển thị giá gốc 75K tức ... See more",
+   "bounds": [
+    0,
+    54,
+    1000,
+    101
+   ]
+  },
+  {
+   "index": 2,
+   "text": "MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER",
+   "bounds": [
+    162,
+    75,
+    837,
+    109
+   ]
+  },
+  {
+   "index": 3,
+   "text": "Trân Châu Dừa",
+   "bounds": [
+    172,
+    122,
+    457,
+    150
+   ]
+  },
+  {
+   "index": 4,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    123,
+    939,
+    150
+   ]
+  },
+  {
+   "index": 5,
+   "text": "Trân Châu Tươi Hổ Phách",
+   "bounds": [
+    172,
+    174,
+    659,
+    202
+   ]
+  },
+  {
+   "index": 6,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    174,
+    939,
+    201
+   ]
+  },
+  {
+   "index": 7,
+   "text": "Trân Châu Hoàng Kim",
+   "bounds": [
+    172,
+    225,
+    589,
+    253
+   ]
+  },
+  {
+   "index": 8,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    226,
+    939,
+    253
+   ]
+  },
+  {
+   "index": 9,
+   "text": "Thạch Củ Năng",
+   "bounds": [
+    172,
+    277,
+    470,
+    305
+   ]
+  },
+  {
+   "index": 10,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    278,
+    939,
+    304
+   ]
+  },
+  {
+   "index": 11,
+   "text": "Thạch Dừa",
+   "bounds": [
+    172,
+    329,
+    380,
+    357
+   ]
+  },
+  {
+   "index": 12,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    329,
+    939,
+    356
+   ]
+  },
+  {
+   "index": 13,
+   "text": "Khoai Môn Nghiền",
+   "bounds": [
+    172,
+    380,
+    522,
+    408
+   ]
+  },
+  {
+   "index": 14,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    381,
+    939,
+    408
+   ]
+  },
+  {
+   "index": 15,
+   "text": "Bánh Flan",
+   "bounds": [
+    172,
+    432,
+    360,
+    460
+   ]
+  },
+  {
+   "index": 16,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    432,
+    939,
+    459
+   ]
+  },
+  {
+   "index": 17,
+   "text": "Phô Mai Tươi",
+   "bounds": [
+    172,
+    483,
+    420,
+    511
+   ]
+  },
+  {
+   "index": 18,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    484,
+    939,
+    510
+   ]
+  },
+  {
+   "index": 19,
+   "text": "Mochi Phô Mai",
+   "bounds": [
+    172,
+    534,
+    454,
+    563
+   ]
+  },
+  {
+   "index": 20,
+   "text": "+9.000",
+   "bounds": [
+    800,
+    535,
+    939,
+    562
+   ]
+  },
+  {
+   "index": 21,
+   "text": "Cheese Ball",
+   "bounds": [
+    172,
+    586,
+    397,
+    614
+   ]
+  },
+  {
+   "index": 22,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    586,
+    939,
+    613
+   ]
+  },
+  {
+   "index": 23,
+   "text": "Hạt Nổ Phô Mai",
+   "bounds": [
+    172,
+    637,
+    471,
+    665
+   ]
+  },
+  {
+   "index": 24,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    638,
+    939,
+    665
+   ]
+  },
+  {
+   "index": 25,
+   "text": "Kem Trứng Khè",
+   "bounds": [
+    172,
+    689,
+    465,
+    717
+   ]
+  },
+  {
+   "index": 26,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    689,
+    939,
+    716
+   ]
+  },
+  {
+   "index": 27,
+   "text": "Trân Châu Phô Mai",
+   "bounds": [
+    172,
+    740,
+    535,
+    768
+   ]
+  },
+  {
+   "index": 28,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    741,
+    939,
+    768
+   ]
+  },
+  {
+   "index": 29,
+   "text": "Triple Cheese",
+   "bounds": [
+    172,
+    791,
+    435,
+    819
+   ]
+  },
+  {
+   "index": 30,
+   "text": "+13.000",
+   "bounds": [
+    781,
+    792,
+    939,
+    819
+   ]
+  },
+  {
+   "index": 31,
+   "text": "Full Topping",
+   "bounds": [
+    172,
+    843,
+    404,
+    871
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 32,
+   "text": "+13.000",
+   "bounds": [
+    781,
+    844,
+    939,
+    870
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 33,
+   "text": "Viên Matcha Tươi",
+   "bounds": [
+    172,
+    894,
+    503,
+    922
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 34,
+   "text": "+13.000",
+   "bounds": [
+    781,
+    895,
+    939,
+    922
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 35,
+   "text": "Trân Châu Matcha Phô Mai",
+   "bounds": [
+    172,
+    936,
+    689,
+    965
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 36,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    949,
+    939,
+    970
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 37,
+   "text": "You'll save 33.000₫ after the discount.",
+   "bounds": [
+    60,
+    868,
+    721,
+    892
+   ]
+  },
+  {
+   "index": 38,
+   "text": "Add to Basket - 42.000",
+   "bounds": [
+    301,
+    918,
+    697,
+    941
+   ]
+  },
+  {
+   "index": 39,
+   "text": "",
+   "bounds": [
+    40,
+    68,
+    142,
+    115
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 40,
+   "text": "",
+   "bounds": [
+    857,
+    68,
+    959,
+    115
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 41,
+   "text": "",
+   "bounds": [
+    30,
+    120,
+    152,
+    160
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 42,
+   "text": "",
+   "bounds": [
+    30,
+    160,
+    152,
+    211
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 43,
+   "text": "",
+   "bounds": [
+    30,
+    211,
+    152,
+    263
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 44,
+   "text": "",
+   "bounds": [
+    30,
+    263,
+    152,
+    314
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 45,
+   "text": "",
+   "bounds": [
+    30,
+    314,
+    152,
+    366
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 46,
+   "text": "",
+   "bounds": [
+    30,
+    366,
+    152,
+    418
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 47,
+   "text": "",
+   "bounds": [
+    30,
+    417,
+    152,
+    469
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 48,
+   "text": "",
+   "bounds": [
+    30,
+    469,
+    152,
+    520
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 49,
+   "text": "",
+   "bounds": [
+    30,
+    520,
+    152,
+    572
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 50,
+   "text": "",
+   "bounds": [
+    30,
+    572,
+    152,
+    623
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 51,
+   "text": "",
+   "bounds": [
+    30,
+    623,
+    152,
+    675
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 52,
+   "text": "",
+   "bounds": [
+    30,
+    674,
+    152,
+    726
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 53,
+   "text": "",
+   "bounds": [
+    30,
+    726,
+    152,
+    778
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 54,
+   "text": "",
+   "bounds": [
+    30,
+    777,
+    152,
+    829
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 55,
+   "text": "",
+   "bounds": [
+    30,
+    829,
+    152,
+    880
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  },
+  {
+   "index": 56,
+   "text": "",
+   "bounds": [
+    30,
+    880,
+    152,
+    932
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  },
+  {
+   "index": 57,
+   "text": "",
+   "bounds": [
+    30,
+    934,
+    152,
+    970
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  }
+ ],
+ "after_tap": [
+  {
+   "index": 1,
+   "text": "TẶNG 1 LY BEST SELLER TUỲ CHỌN khi mua combo MUA 1 TẶNG 1. Lưu ý: Số lượng khuyến mãi có hạn. Nếu giá combo hiển thị giá gốc 75K tức ... See more",
+   "bounds": [
+    0,
+    54,
+    1000,
+    101
+   ]
+  },
+  {
+   "index": 2,
+   "text": "MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER",
+   "bounds": [
+    162,
+    75,
+    837,
+    109
+   ]
+  },
+  {
+   "index": 3,
+   "text": "Trân Châu Dừa",
+   "bounds": [
+    172,
+    120,
+    457,
+    148
+   ]
+  },
+  {
+   "index": 4,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    120,
+    939,
+    147
+   ]
+  },
+  {
+   "index": 5,
+   "text": "Trân Châu Tươi Hổ Phách",
+   "bounds": [
+    172,
+    171,
+    659,
+    199
+   ]
+  },
+  {
+   "index": 6,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    172,
+    939,
+    199
+   ]
+  },
+  {
+   "index": 7,
+   "text": "checkbox_tick",
+   "bounds": [
+    71,
+    227,
+    111,
+    246
+   ]
+  },
+  {
+   "index": 8,
+   "text": "Trân Châu Hoàng Kim",
+   "bounds": [
+    172,
+    223,
+    589,
+    251
+   ]
+  },
+  {
+   "index": 9,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    224,
+    939,
+    250
+   ]
+  },
+  {
+   "index": 10,
+   "text": "Thạch Củ Năng",
+   "bounds": [
+    172,
+    274,
+    470,
+    303
+   ]
+  },
+  {
+   "index": 11,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    275,
+    939,
+    302
+   ]
+  },
+  {
+   "index": 12,
+   "text": "Thạch Dừa",
+   "bounds": [
+    172,
+    326,
+    380,
+    354
+   ]
+  },
+  {
+   "index": 13,
+   "text": "+7.000",
+   "bounds": [
+    807,
+    327,
+    939,
+    353
+   ]
+  },
+  {
+   "index": 14,
+   "text": "Khoai Môn Nghiền",
+   "bounds": [
+    172,
+    378,
+    522,
+    406
+   ]
+  },
+  {
+   "index": 15,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    378,
+    939,
+    405
+   ]
+  },
+  {
+   "index": 16,
+   "text": "Bánh Flan",
+   "bounds": [
+    172,
+    429,
+    360,
+    457
+   ]
+  },
+  {
+   "index": 17,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    430,
+    939,
+    457
+   ]
+  },
+  {
+   "index": 18,
+   "text": "Phô Mai Tươi",
+   "bounds": [
+    172,
+    481,
+    420,
+    509
+   ]
+  },
+  {
+   "index": 19,
+   "text": "+8.000",
+   "bounds": [
+    800,
+    481,
+    939,
+    508
+   ]
+  },
+  {
+   "index": 20,
+   "text": "Mochi Phô Mai",
+   "bounds": [
+    172,
+    532,
+    454,
+    560
+   ]
+  },
+  {
+   "index": 21,
+   "text": "+9.000",
+   "bounds": [
+    800,
+    533,
+    939,
+    560
+   ]
+  },
+  {
+   "index": 22,
+   "text": "Cheese Ball",
+   "bounds": [
+    172,
+    584,
+    397,
+    612
+   ]
+  },
+  {
+   "index": 23,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    585,
+    939,
+    611
+   ]
+  },
+  {
+   "index": 24,
+   "text": "Hạt Nổ Phô Mai",
+   "bounds": [
+    172,
+    636,
+    471,
+    664
+   ]
+  },
+  {
+   "index": 25,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    636,
+    939,
+    663
+   ]
+  },
+  {
+   "index": 26,
+   "text": "Kem Trứng Khè",
+   "bounds": [
+    172,
+    687,
+    465,
+    715
+   ]
+  },
+  {
+   "index": 27,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    688,
+    939,
+    715
+   ]
+  },
+  {
+   "index": 28,
+   "text": "Trân Châu Phô Mai",
+   "bounds": [
+    172,
+    739,
+    535,
+    767
+   ]
+  },
+  {
+   "index": 29,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    739,
+    939,
+    766
+   ]
+  },
+  {
+   "index": 30,
+   "text": "Triple Cheese",
+   "bounds": [
+    172,
+    790,
+    435,
+    818
+   ]
+  },
+  {
+   "index": 31,
+   "text": "+13.000",
+   "bounds": [
+    781,
+    791,
+    939,
+    818
+   ]
+  },
+  {
+   "index": 32,
+   "text": "Full Topping",
+   "bounds": [
+    172,
+    842,
+    404,
+    870
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 33,
+   "text": "+13.000",
+   "bounds": [
+    781,
+    843,
+    939,
+    869
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 34,
+   "text": "Viên Matcha Tươi",
+   "bounds": [
+    172,
+    893,
+    503,
+    922
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 35,
+   "text": "+13.000",
+   "bounds": [
+    781,
+    894,
+    939,
+    921
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 36,
+   "text": "Trân Châu Matcha Phô Mai",
+   "bounds": [
+    172,
+    936,
+    689,
+    964
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 37,
+   "text": "+10.000",
+   "bounds": [
+    781,
+    948,
+    939,
+    970
+   ],
+   "under_bar": true
+  },
+  {
+   "index": 38,
+   "text": "You'll save 33.000₫ after the discount.",
+   "bounds": [
+    60,
+    868,
+    721,
+    892
+   ]
+  },
+  {
+   "index": 39,
+   "text": "Add to Basket - 49.000",
+   "bounds": [
+    301,
+    918,
+    697,
+    941
+   ]
+  },
+  {
+   "index": 40,
+   "text": "",
+   "bounds": [
+    40,
+    68,
+    142,
+    115
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 41,
+   "text": "",
+   "bounds": [
+    857,
+    68,
+    959,
+    115
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 42,
+   "text": "",
+   "bounds": [
+    30,
+    120,
+    152,
+    157
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 43,
+   "text": "",
+   "bounds": [
+    30,
+    157,
+    152,
+    209
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 44,
+   "text": "",
+   "bounds": [
+    30,
+    260,
+    152,
+    312
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 45,
+   "text": "",
+   "bounds": [
+    30,
+    312,
+    152,
+    363
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 46,
+   "text": "",
+   "bounds": [
+    30,
+    363,
+    152,
+    415
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 47,
+   "text": "",
+   "bounds": [
+    30,
+    415,
+    152,
+    467
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 48,
+   "text": "",
+   "bounds": [
+    30,
+    467,
+    152,
+    518
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 49,
+   "text": "",
+   "bounds": [
+    30,
+    518,
+    152,
+    570
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 50,
+   "text": "",
+   "bounds": [
+    30,
+    570,
+    152,
+    621
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 51,
+   "text": "",
+   "bounds": [
+    30,
+    621,
+    152,
+    673
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 52,
+   "text": "",
+   "bounds": [
+    30,
+    673,
+    152,
+    725
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 53,
+   "text": "",
+   "bounds": [
+    30,
+    725,
+    152,
+    776
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 54,
+   "text": "",
+   "bounds": [
+    30,
+    776,
+    152,
+    828
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true
+  },
+  {
+   "index": 55,
+   "text": "",
+   "bounds": [
+    30,
+    828,
+    152,
+    879
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  },
+  {
+   "index": 56,
+   "text": "",
+   "bounds": [
+    30,
+    879,
+    152,
+    931
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  },
+  {
+   "index": 57,
+   "text": "",
+   "bounds": [
+    30,
+    933,
+    152,
+    970
+   ],
+   "class": "android.widget.Button",
+   "is_icon": true,
+   "under_bar": true
+  }
+ ]
+}

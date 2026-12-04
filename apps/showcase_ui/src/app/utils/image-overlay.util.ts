@@ -287,21 +287,25 @@ export function drawActionCoordinatesOnOverlay(
       const dirStr = String(rawDir).toLowerCase().trim();
 
       if (dirStr) {
+        // A direction-only swipe (no recorded points) names the SCROLL direction,
+        // as the executor reports it ("down" = the page moved toward its bottom),
+        // so the finger travels the opposite way. Draw the finger's path, the same
+        // as swipes that recorded real points.
         let sx = 500, sy = 750, ex = 500, ey = 250;
         let label = 'SWIPE';
 
         if (dirStr.includes('up') || dirStr.includes('top') || actionName.includes('up')) {
-          sx = 500; sy = 750; ex = 500; ey = 250;
-          label = 'SWIPE UP';
-        } else if (dirStr.includes('down') || dirStr.includes('bottom') || actionName.includes('down')) {
           sx = 500; sy = 250; ex = 500; ey = 750;
-          label = 'SWIPE DOWN';
+          label = 'SCROLL UP';
+        } else if (dirStr.includes('down') || dirStr.includes('bottom') || actionName.includes('down')) {
+          sx = 500; sy = 750; ex = 500; ey = 250;
+          label = 'SCROLL DOWN';
         } else if (dirStr.includes('left') || actionName.includes('left')) {
-          sx = 800; sy = 500; ex = 200; ey = 500;
-          label = 'SWIPE LEFT';
-        } else if (dirStr.includes('right') || actionName.includes('right')) {
           sx = 200; sy = 500; ex = 800; ey = 500;
-          label = 'SWIPE RIGHT';
+          label = 'SCROLL LEFT';
+        } else if (dirStr.includes('right') || actionName.includes('right')) {
+          sx = 800; sy = 500; ex = 200; ey = 500;
+          label = 'SCROLL RIGHT';
         }
 
         createLineMarker(sx, sy, ex, ey, naturalWidth, naturalHeight, overlay, true, label);

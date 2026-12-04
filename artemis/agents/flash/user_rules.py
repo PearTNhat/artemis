@@ -601,26 +601,90 @@ def _ocr_line_matches(on_screen: str, ocr_text: str, *, min_ratio: float = 0.88)
     return False
 
 
+# A comma that lists items ("A, B, C"), never the separator inside "100,000".
+_LIST_SPLIT_RE = re.compile(r",\s+|;\s*")
+# Evidence must make up this share of the segment it covers: "Chọn Topping ly 1"
+# covers itself, "MUA 1 MÓN MỚI…" covers "Trang MUA 1 MÓN MỚI…", but a short
+# "2 vé" seen somewhere never covers the request "mua 2 vé".
+_EVIDENCE_MIN_SHARE = 0.6
+_EVIDENCE_MIN_CHARS = 4
+
+
+def must_do_segments(item: str) -> list[str]:
+    """Splits one MUST DO item into its listed parts."""
+    parts = [p.strip() for p in _LIST_SPLIT_RE.split(item or "")]
+    return [p for p in parts if p]
+
+
+def segment_covered_by_evidence(segment: str, evidence: list[str] | None) -> bool:
+    """True when a step the system recorded in this run names ``segment`` (L-109).
+
+    ``evidence`` holds texts the system itself recorded: labels the agent
+    tapped, texts of screens it acted on, the groups and options of form picks
+    it applied. An item naming a past step ("Chọn Topping ly 1") cannot be
+    quoted from the final screen; it is covered when one recorded text is
+    contained in the segment, carries every number of the segment, and is at
+    least ``_EVIDENCE_MIN_SHARE`` of its length. App-agnostic: no words matched.
+    """
+    seg = _compact_alnum(_fold_text(segment))
+    if not seg:
+        return False
+    seg_digits = re.findall(r"\d+", _fold_text(segment))
+    for raw in evidence or ():
+        ev = _compact_alnum(_fold_text(str(raw or "")))
+        if len(ev) < _EVIDENCE_MIN_CHARS or ev not in seg:
+            continue
+        if len(ev) < len(seg) * _EVIDENCE_MIN_SHARE:
+            continue
+        ev_digits = re.findall(r"\d+", _fold_text(str(raw or "")))
+        if all(d in ev_digits for d in seg_digits):
+            return True
+    return False
+
+
 def _missing_concrete_must_do(
-    must_do: list[str], checks: list[dict[str, Any]]
+    must_do: list[str],
+    checks: list[dict[str, Any]],
+    past_evidence: list[str] | None = None,
 ) -> str | None:
-    """Ensures every MUST DO item with digits or quoted literals is covered in ``checks``."""
+    """Ensures every MUST DO item with digits or quoted literals is covered.
+
+    Covered by ``checks`` (values read on the final screen) or, part by part,
+    by ``past_evidence`` for parts that name an earlier step (L-109).
+    """
     covered_spaced = _fold_text(" ".join(c["wanted"] for c in checks))
     covered_compact = _compact_alnum(covered_spaced)
+
+    def _in_checks(text: str) -> bool:
+        digits_ok = all(d in covered_spaced for d in re.findall(r"\d+", text))
+        quotes_ok = all(
+            (q in covered_spaced or _compact_alnum(q) in covered_compact)
+            for q in (_fold_text(x) for x in _QUOTED_RE.findall(text))
+            if q
+        )
+        return digits_ok and quotes_ok
+
     for item in must_do:
         if not _requires_visible_evidence(item):
             continue
-        item_digits = re.findall(r"\d+", item)
-        item_quotes = [_fold_text(q) for q in _QUOTED_RE.findall(item)]
-        digits_ok = all(d in covered_spaced for d in item_digits)
-        quotes_ok = all(
-            (q in covered_spaced or _compact_alnum(q) in covered_compact)
-            for q in item_quotes
-            if q
-        )
-        if not (digits_ok and quotes_ok):
+        if _in_checks(item):
+            continue
+        if not past_evidence:
             return item
+        for seg in must_do_segments(item):
+            if not _requires_visible_evidence(seg) or _in_checks(seg):
+                continue
+            if not segment_covered_by_evidence(seg, past_evidence):
+                return item
     return None
+
+
+def covered_by_past_steps(text: str, past_evidence: list[str] | None) -> bool:
+    """Every part of ``text`` that needs a visible value names a recorded past step (L-109)."""
+    if not past_evidence:
+        return False
+    parts = [seg for seg in must_do_segments(text) if _requires_visible_evidence(seg)]
+    return bool(parts) and all(segment_covered_by_evidence(seg, past_evidence) for seg in parts)
 
 
 def verify_completion_checks(
@@ -632,6 +696,7 @@ def verify_completion_checks(
     raw_obs: Any = None,
     typed_history: list[dict[str, Any]] | None = None,
     executor: Any = None,
+    past_evidence: list[str] | None = None,
 ) -> tuple[str, str] | None:
     """Validates ``report_task_status(checks=...)`` against MUST DO and visible state.
 
@@ -647,7 +712,7 @@ def verify_completion_checks(
             "screen (including values and units), fill checks accurately, and report again.",
         )
 
-    uncovered = _missing_concrete_must_do(must_do, parsed)
+    uncovered = _missing_concrete_must_do(must_do, parsed, past_evidence)
     if uncovered is not None:
         return (
             "missing_schema",
@@ -663,7 +728,8 @@ def verify_completion_checks(
         wanted = entry["wanted"]
         on_screen = entry["on_screen"]
         if on_screen.strip().casefold() == "not_on_screen":
-            if _requires_visible_evidence(wanted):
+            # A past step ("Chọn Topping ly 1") is honestly not on the final screen.
+            if _requires_visible_evidence(wanted) and not covered_by_past_steps(wanted, past_evidence):
                 return (
                     "ungrounded",
                     f"Completion refused: for '{wanted}', you cannot use on_screen='not_on_screen' "

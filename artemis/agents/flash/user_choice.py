@@ -186,10 +186,33 @@ def _safe_unlink(path: Path) -> None:
         pass
 
 
+# Card note on an option drawn dimmed on screen (sold out / disabled, L-107).
+UNAVAILABLE_NOTE = "không chọn được"
+
+
 def normalize_choice_label(label: str) -> str:
     """Normalize an option label for anti-repeat comparison."""
     text = str(label or "").replace("…", "").replace("...", "")
     return " ".join(text.strip().lower().split())
+
+
+_PRICE_TAIL = re.compile(
+    r"(?:\s*[(\[]\s*(?:[+-][\d.,]+|\d{1,3}(?:[.,]\d{3})+)\s*[^\W\d_]{0,3}[^\w()\[\]%]*\s*[)\]]"
+    r"|\s*[,\-–]?\s*[+-][\d.,]+\s*[^\W\d_]{0,3}[^\w\s%]*)\s*$"
+)
+
+
+def choice_label_core(label: str) -> str:
+    """``normalize_choice_label`` without a trailing price/extra-cost fragment.
+
+    The model often copies the price beside a row into its label
+    ("Triple Luck Choco L (+2.000)") while the screen extraction keeps the
+    price as detail ("Triple Luck Choco L"); both must name one option.
+    Only a digits-only tail is removed, never words (AGENTS §2.7).
+    """
+    text = normalize_choice_label(label)
+    core = _PRICE_TAIL.sub("", text).strip()
+    return core or text
 
 
 def choice_signature(kind: str, options: list[dict[str, Any]]) -> tuple[str, frozenset[str]]:
@@ -846,6 +869,8 @@ def validate_choice_selection(
         opt_id = str(answer.get("option_id") or "").strip()
         for opt in pending.get("options") or []:
             if isinstance(opt, dict) and str(opt.get("id")) == opt_id and "kind" not in opt:
+                if opt.get("unavailable"):
+                    return None, f"'{opt.get('label', '')}' đang mờ trên màn hình (không chọn được)."
                 out = {
                     "choice_id": expected_id,
                     "type": "option",
@@ -909,6 +934,8 @@ def _validate_multi_answer_with_reason(
         sid = str(rid).strip()
         if sid not in by_id:
             return None, "option_ids không hợp lệ."
+        if by_id[sid].get("unavailable"):
+            return None, f"'{by_id[sid].get('label', '')}' đang mờ trên màn hình (không chọn được)."
         if sid not in ids:
             ids.append(sid)
     if not ids:
@@ -1853,9 +1880,9 @@ def merge_form_options_across_screens(
     for o in base_options:
         if not isinstance(o, dict) or not o.get("label"):
             continue
-        nl = normalize_choice_label(str(o.get("label") or ""))
+        nl = choice_label_core(str(o.get("label") or ""))
         ng = normalize_choice_label(str(o.get("group") or ""))
-        base_by_group_label[(ng, nl)] = o
+        base_by_group_label.setdefault((ng, nl), o)
         base_by_label.setdefault(nl, o)
 
     merged_flat: list[dict[str, Any]] = []
@@ -1869,7 +1896,7 @@ def merge_form_options_across_screens(
             label = str(opt.get("label") or "").strip()
             if not label:
                 continue
-            nl = normalize_choice_label(label)
+            nl = choice_label_core(label)
             ng = normalize_choice_label(title)
             matched = base_by_group_label.get((ng, nl)) or base_by_label.get(nl)
             detail = str(opt.get("detail") or "").strip()
@@ -1878,6 +1905,10 @@ def merge_form_options_across_screens(
                 if not detail:
                     detail = str(matched.get("detail") or "").strip()
             item: dict[str, Any] = {"label": label}
+            if opt.get("unavailable"):
+                item["unavailable"] = True
+                if UNAVAILABLE_NOTE not in detail:
+                    detail = f"{detail}, {UNAVAILABLE_NOTE}" if detail else UNAVAILABLE_NOTE
             if detail:
                 item["detail"] = detail
             if title:
@@ -1895,12 +1926,20 @@ def merge_form_options_across_screens(
         for g in extracted_groups
         if str(g.get("title") or "").strip()
     }
+    extracted_cores = {
+        choice_label_core(str(opt.get("label") or ""))
+        for g in extracted_groups
+        for opt in (g.get("options") or [])
+        if str(opt.get("label") or "").strip()
+    }
     for o in base_options:
         if not isinstance(o, dict) or id(o) in consumed_base_ids:
             continue
         nl = normalize_choice_label(str(o.get("label") or ""))
         if nl and nl in extracted_titles:
             continue  # Never carry an AI fake option that duplicates a real extracted group header
+        if choice_label_core(nl) in extracted_cores:
+            continue  # Same option as an extracted one, the model only added its price
         copy = {k: v for k, v in o.items() if k not in ("id", "index")}
         merged_flat.append(copy)
 

@@ -25,6 +25,8 @@ export interface PendingChoiceOption {
   id: string;
   label: string;
   detail?: string;
+  /** Drawn dimmed on the phone (sold out / disabled): shown but not selectable. */
+  unavailable?: boolean;
   group?: string;
   group_rule?: string;
   group_multi_select?: boolean;

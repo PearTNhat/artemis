@@ -926,9 +926,9 @@ limitations under the License.
                                                 </div>
                                                 <div class="uch-options">
                                                   @for (opt of grp.options; track opt.id || $index) {
-                                                    <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-sys]="!!opt.kind">
+                                                    <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-unavailable]="!!opt.unavailable" [class.is-sys]="!!opt.kind">
                                                       <span class="material-symbols-outlined uch-opt-icon">
-                                                        {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (grp.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked') }}
+                                                        {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (opt.unavailable ? 'block' : (grp.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked')) }}
                                                       </span>
                                                       <div class="uch-opt-content">
                                                         <span class="uch-opt-label">
@@ -947,9 +947,9 @@ limitations under the License.
                                         } @else {
                                           <div class="uch-options">
                                             @for (opt of block.data.options; track opt.id || $index) {
-                                              <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-sys]="!!opt.kind">
+                                              <div class="uch-option-row" [class.is-chosen]="isUserChoiceOptionSelected(block.data, opt)" [class.is-unavailable]="!!opt.unavailable" [class.is-sys]="!!opt.kind">
                                                 <span class="material-symbols-outlined uch-opt-icon">
-                                                  {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (block.data.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked') }}
+                                                  {{ isUserChoiceOptionSelected(block.data, opt) ? 'check_circle' : (opt.unavailable ? 'block' : (block.data.multi_select && !opt.kind ? 'check_box_outline_blank' : 'radio_button_unchecked')) }}
                                                 </span>
                                                 <div class="uch-opt-content">
                                                   <span class="uch-opt-label">
