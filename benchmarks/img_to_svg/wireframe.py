@@ -69,6 +69,11 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                 style = f'fill="{SEL}" stroke="{INK}" stroke-width="3"'
             elif e.state == "low-contrast":
                 style = f'fill="none" stroke="{SOFT}" stroke-width="2" stroke-dasharray="10,6"'
+            elif not e.label and e.h <= 18 * W / 360 and e.w >= 5 * e.h and e.color:
+                # khối dẹt dài = thanh tiến trình / track (pin, bộ nhớ, tải xuống): tô theo độ đậm thật để thấy mức đầy
+                lum = _lum(e.color)
+                fill = INK if lum < 0.35 else SOFT if lum < 0.8 else "none"
+                style = f'fill="{fill}" stroke="{SOFT}" stroke-width="1.5"'
             elif e.label or e.i >= 0:
                 style = f'fill="none" stroke="{INK}" stroke-width="2.5"'
             else:  # thẻ/khung chứa
@@ -147,6 +152,12 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
     eps = 0.7 * W / 360.0
     svg = re.sub(r' d="([^"]*)"', lambda m: f' d="{compact_path(_absolute(m.group(1)), eps)}"', svg)
     return svg
+
+
+def _lum(hx: str) -> float:
+    """Độ sáng 0..1 của màu "#rrggbb"."""
+    r, g, b = (int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
 def _right_limits(texts) -> dict:

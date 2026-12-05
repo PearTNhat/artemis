@@ -14,38 +14,35 @@
 <line x1="54" y1="600" x2="321" y2="600" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="54" y1="678" x2="321" y2="678" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="253" y1="1256" x2="469" y2="1256" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-i="20" data-state="pictorial"><rect x="0" y="972" width="720" height="288" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 972l720 288zM720 972l-720 288z" stroke="#d0d0d0" stroke-width="2"/></g>
-<g data-kind="image" data-i="6"><rect x="32" y="448" width="128" height="96" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M32 448l128 96zM160 448l-128 96z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="18" data-state="pictorial"><rect x="0" y="972" width="720" height="288" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 972l720 288zM720 972l-720 288z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="4"><rect x="32" y="448" width="128" height="96" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M32 448l128 96zM160 448l-128 96z" stroke="#d0d0d0" stroke-width="2"/></g>
 <rect data-kind="block" x="0" y="53" width="720" height="275" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="0" y="1226" width="720" height="54" rx="27" fill="none" stroke="#d0d0d0" stroke-width="2"/>
-<rect data-kind="block" data-i="18" data-label="Can I upload my own videos directly from mym" x="51" y="954" width="644" height="60" rx="28" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="13" data-state="selected" data-label="Open" x="377" y="602" width="316" height="76" rx="38" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
-<rect data-kind="block" data-i="7" x="53" y="465" width="90" height="62" rx="31" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="outline" data-i="12" data-state="unselected" data-label="Update" x="24" y="598" width="325" height="83" rx="8" fill="none" stroke="#000" stroke-width="2"/>
-<g data-kind="icon"><path d="M86 481l-1 27 2 3 25-14 -2-5 -20-11z" fill="none" stroke="#000" stroke-width="2"/><path d="M86 481l-1 27 2 3 25-14 -2-5 -20-11zM86 482l3-1 23 15 -25 14z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="14"><path d="M58 765l-5 10 2 7 9 7 7-4 2 4 8 6 3-6 -2 1 -7-7 0-8 -2-1 -5 7 -6 1 -4-3 0-6 3-1 0-3 9-2 10 9 3-5 3 1 -1-2 2-1 -2-4 -6-5 -3 6 -3-1 0 3 -8-4z" fill="none" stroke="#000" stroke-width="2"/><path d="M75 779l-1 3 10 10 0-3 -2 1 -7-7zM72 776l3-1 -2-1zM69 766l-1 2 2-1 3 3z" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" data-i="3" d="M565 351l0 5 7 0 -1-6zM566 338l-2 8 9 0 -1-7zM565 327l1 6 6-1 0-5z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="4" d="M650 330l11 11 -9 12 4 0 8-8 9 8 4 0 -9-11 9-10 0-4 -3 0 -9 10 -10-10z" fill="#000" fill-rule="evenodd"/>
+<rect data-kind="block" data-i="16" data-label="Can I upload my own videos directly from mym" x="51" y="954" width="644" height="60" rx="28" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="11" data-state="selected" data-label="Open" x="377" y="602" width="316" height="76" rx="38" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<rect data-kind="block" data-i="5" x="53" y="465" width="90" height="62" rx="31" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="outline" data-i="10" data-state="unselected" data-label="Update" x="24" y="598" width="325" height="83" rx="8" fill="none" stroke="#000" stroke-width="2"/>
+<g data-kind="icon" data-i="12"><path d="M58 765l-5 10 2 7 9 7 7-4 2 4 8 6 3-6 -2 1 -7-7 0-8 -2-1 -5 7 -6 1 -4-3 0-6 3-1 0-3 9-2 10 9 3-5 3 1 -1-2 2-1 -2-4 -6-5 -3 6 -3-1 0 3 -8-4z" fill="none" stroke="#000" stroke-width="2"/><path d="M75 779l-1 3 10 10 0-3 -2 1 -7-7zM72 776l3-1 -2-1zM69 766l-1 2 2-1 3 3zM81 763l6 6 -2-4z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="1" d="M565 351l0 5 7 0 -1-6zM566 338l-2 8 9 0 -1-7zM565 327l1 6 6-1 0-5z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="2" d="M650 330l11 11 -9 12 4 0 8-8 9 8 4 0 -9-11 9-10 0-4 -3 0 -9 10 -10-10z" fill="#000" fill-rule="evenodd"/>
 <g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 7 0 2 14 16 2 0 13-15 0-4 -11-6z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-state="status-bar" d="M633 12l-23 24 23 0zM631 20l1 14 -5 1 -1-11z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="17" d="M58 968l-3 9 -3 1 3 7 0 14 7 0 1-2 2 2 0-31z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" data-i="15" d="M58 968l-3 9 -3 1 3 7 0 14 7 0 1-2 2 2 0-31z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" data-state="status-bar" d="M150 26l2 4 25 0 -2-7 -11-8 -6 2 -3 6z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="0"><path d="M5 289l0 26 27 0 0-26z" fill="none" stroke="#000" stroke-width="2"/><path d="M5 315l16-19 11-7 -27 0z" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" data-i="1" d="M689 291l0 24 25 0 -10-14z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="23"><path d="M646 1230l27 1 -5-6 1-2 -2 1 -5-6 -3 0 -1 4 3 4 -3 4zM661 1226l2 1 -1 3 -3-1z" fill="none" stroke="#000" stroke-width="2"/><path d="M667 1229l-7-7 6 6 -1 2 -17 1 18 0z" fill="#000" fill-rule="evenodd"/><path d="M660 1223l1 3 -2 2 3-2 4 3z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="22"><path d="M239 1207l-4 5 0 8 -2 1 16 0 0-11 -3-3z" fill="none" stroke="#000" stroke-width="2"/><path d="M241 1207l-5 5 -1 5 4 5 7 0 3-3 0-7 -5-5zM241 1209l4 0 4 4 -1 6 -4 3 -5-1 -3-4 0-4z" fill="#000" fill-rule="evenodd"/></g>
-<text data-kind="text" data-i="19"><tspan x="76" y="1091" font-size="30" fill="#000" textLength="623" lengthAdjust="spacingAndGlyphs">How does the app protect my privacy and pers</tspan></text>
+<g data-kind="icon" data-i="21"><path d="M646 1230l27 1 -5-6 1-2 -2 1 -5-6 -3 0 -1 4 3 4 -3 4zM661 1226l2 1 -1 3 -3-1z" fill="none" stroke="#000" stroke-width="2"/><path d="M660 1223l1 3 -2 2 3-2 4 3z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="20"><path d="M239 1207l-4 5 0 8 -2 1 16 0 0-11 -3-3z" fill="none" stroke="#000" stroke-width="2"/><path d="M241 1207l-5 5 -1 5 4 5 7 0 3-3 0-7 -5-5zM241 1209l4 0 4 4 -1 6 -4 3 -5-1 -3-4 0-4z" fill="#000" fill-rule="evenodd"/></g>
+<text data-kind="text" data-i="17"><tspan x="76" y="1091" font-size="30" fill="#000" textLength="623" lengthAdjust="spacingAndGlyphs">How does the app protect my privacy and pers</tspan></text>
 <text data-kind="text"><tspan x="79" y="993" font-size="26" fill="#000" textLength="617" lengthAdjust="spacingAndGlyphs">Can I upload my own videos directly from mym</tspan></text>
-<text data-kind="text" data-i="16"><tspan x="78" y="882" font-size="28" fill="#000" textLength="378" lengthAdjust="spacingAndGlyphs">Ask a question about this app</tspan></text>
-<text data-kind="text" data-i="15"><tspan x="96" y="791" font-size="33" fill="#000" textLength="307" lengthAdjust="spacingAndGlyphs">Ask Play about this app</tspan></text>
-<text data-kind="text" data-i="2"><tspan x="28" y="359" font-size="39" fill="#000" textLength="217" lengthAdjust="spacingAndGlyphs">Google Play</tspan></text>
-<text data-kind="text" data-i="5"><tspan x="214" y="469" font-size="38" fill="#000" textLength="196" lengthAdjust="spacingAndGlyphs">YouTube</tspan></text>
-<text data-kind="text" data-i="21"><tspan x="22" y="1226" font-size="28" fill="#000" textLength="198" lengthAdjust="spacingAndGlyphs">What&#x27;s new</tspan></text>
-<text data-kind="text" data-i="8"><tspan x="213" y="518" font-size="29" fill="#000" textLength="160" lengthAdjust="spacingAndGlyphs">Google LLC</tspan></text>
-<text data-kind="text" data-i="11"><tspan x="425" y="552" font-size="23" fill="#000" textLength="161" lengthAdjust="spacingAndGlyphs">app purchases</tspan></text>
-<text data-kind="text" data-i="9"><tspan x="217" y="552" font-size="23" fill="#000" textLength="142" lengthAdjust="spacingAndGlyphs">Contains ads</tspan></text>
+<text data-kind="text" data-i="14"><tspan x="78" y="882" font-size="28" fill="#000" textLength="378" lengthAdjust="spacingAndGlyphs">Ask a question about this app</tspan></text>
+<text data-kind="text" data-i="13"><tspan x="96" y="791" font-size="33" fill="#000" textLength="307" lengthAdjust="spacingAndGlyphs">Ask Play about this app</tspan></text>
+<text data-kind="text" data-i="0"><tspan x="28" y="359" font-size="39" fill="#000" textLength="217" lengthAdjust="spacingAndGlyphs">Google Play</tspan></text>
+<text data-kind="text" data-i="3"><tspan x="214" y="469" font-size="38" fill="#000" textLength="196" lengthAdjust="spacingAndGlyphs">YouTube</tspan></text>
+<text data-kind="text" data-i="19"><tspan x="22" y="1226" font-size="28" fill="#000" textLength="198" lengthAdjust="spacingAndGlyphs">What&#x27;s new</tspan></text>
+<text data-kind="text" data-i="6"><tspan x="213" y="518" font-size="29" fill="#000" textLength="160" lengthAdjust="spacingAndGlyphs">Google LLC</tspan></text>
+<text data-kind="text" data-i="9"><tspan x="425" y="552" font-size="23" fill="#000" textLength="161" lengthAdjust="spacingAndGlyphs">app purchases</tspan></text>
+<text data-kind="text" data-i="7"><tspan x="217" y="552" font-size="23" fill="#000" textLength="142" lengthAdjust="spacingAndGlyphs">Contains ads</tspan></text>
 <text data-kind="text"><tspan x="135" y="650" font-size="29" fill="#000" textLength="104" lengthAdjust="spacingAndGlyphs">Update</tspan></text>
 <text data-kind="text"><tspan x="495" y="652" font-size="30" fill="#000" textLength="81" lengthAdjust="spacingAndGlyphs">Open</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="18" y="33" font-size="22" fill="#000" textLength="68" lengthAdjust="spacingAndGlyphs">10:15</tspan></text>
-<text data-kind="text" data-i="10"><tspan x="374" y="552" font-size="23" fill="#000" textLength="37" lengthAdjust="spacingAndGlyphs">- In</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="374" y="552" font-size="23" fill="#000" textLength="37" lengthAdjust="spacingAndGlyphs">- In</tspan></text>
 </svg>

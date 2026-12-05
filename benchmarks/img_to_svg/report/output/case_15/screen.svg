@@ -9,7 +9,6 @@
 <rect data-kind="block" x="0" y="1233" width="720" height="47" rx="0" fill="#fefefe"/>
 <rect data-kind="block" data-i="1" x="300" y="116" width="146" height="139" rx="52" fill="#adbcc4"/>
 <rect data-kind="block" data-i="5" data-label="UPDATE" x="244" y="1051" width="234" height="76" rx="3" fill="#4185f4"/>
-<g data-kind="icon"><path d="M332 208l0 7 2 4 4 4 5 2 9 1 1 1 7 0 1 1 5 0 7 2 11 0 4-2 5-5 1-5 -3 0 -1-1 -18-2 -1-1 -5 0 -6-2 -5 0 -1-1 -6 0 -1-1zM364 145l-2 2 -2-1 -5 3 -2 0 0 1 -7 6 0 2 -2 1 -2 7 -2 2 -1 11 2 3 0 3 2 2 0 2 3 2 -1 2 2-1 1 1 -1 2 1 0 2 3 5 3 4 1 2 2 13 1 6-2 2-2 2 0 1-2 2 0 1-2 4-2 6-11 0-3 1-1 0-11 -3-6 0-2 -4-4 0-2 -8-6 -2 1 -1-3 -3 0 -4-2 -3 0 -1 1zM378 200l3-1 1 2 -3 1zM352 197l2-1 1 2 -2 1z" fill="#526168" fill-rule="evenodd"/><path d="M363 149l-7 3 -8 7 -5 11 0 9 5 12 4 4 7 4 -3-2 -3-7 0-3 2-5 7-6 8 0 4 2 5 7 0 8 -1 2 -5 5 -3 1 4 0 10-4 7-7 4-9 0-13 -3-7 -4-5 -7-5 -6-2z" fill="#fafdfc" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M588 11l-1 2 -5 1 -6 4 0 1 2 1 12 16 2 0 13-15 0-4 -6-4 -3 0 -1-2z" fill="#fcfcfc" fill-rule="evenodd"/><path d="M589 11l0 1 5 0 0-1z" fill="#89898d" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M633 12l0 1 -24 23 24 0z" fill="#fcfdfd" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M150 26l0 3 2 1 25 0 0-4 -2-3 -3-2 -2 0 -5-4 -1-2 -4 0 0 1 -5 4 0 2z" fill="#fbfcfc" fill-rule="evenodd"/></g>

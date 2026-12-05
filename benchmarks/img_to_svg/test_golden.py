@@ -20,7 +20,8 @@ sys.path.insert(0, str(HERE))
 from img_to_svg import _overlap_frac, convert  # noqa: E402
 
 DATA = [HERE / "data", HERE.parent / "payload_grounding" / "data"]
-SCREENS = ["n02_grab_home", "case_00", "case_01", "case_04", "emu_s01", "emu_s03", "n04_grab_results", "n11_shopee_home"]
+SCREENS = ["n02_grab_home", "case_00", "case_01", "case_04", "case_09", "case_13", "case_14", "case_16",
+           "emu_s01", "emu_s03", "emu_s10", "grab_s02", "n04_grab_results", "n11_shopee_home", "n14_launcher_home"]
 
 
 def _image(sid: str) -> Path:
@@ -138,3 +139,109 @@ def test_pill_button_corners_not_icons():
         b = tuple(int(v) for v in e["box"])
         if e["kind"] == "icon" and _overlap_frac(b, pb) > 0.8:
             assert not (b[0] - pb[0] <= tol or pb[2] - b[2] <= tol), f"icon {b} dính mép nút {pb}"
+
+
+# --------------------------------------------------------------------------- #
+# Ảnh: khung giữ chỗ gọn, không mảnh chồng mảnh, không vẽ hình bên trong ảnh
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("sid", SCREENS)
+def test_images_do_not_overlap(sid):
+    imgs = [tuple(int(v) for v in e["box"]) for e in _els(sid) if e["kind"] == "image" and e.get("state") != "pictorial"]
+    for i, a in enumerate(imgs):
+        for b in imgs[i + 1:]:
+            small, big = (a, b) if (a[2] - a[0]) * (a[3] - a[1]) <= (b[2] - b[0]) * (b[3] - b[1]) else (b, a)
+            assert _overlap_frac(small, big) <= 0.3, f"{sid}: ảnh {small} chồng lên ảnh {big}"
+
+
+@pytest.mark.parametrize("sid", SCREENS)
+def test_no_plain_icon_inside_image(sid):
+    """Icon trong ảnh = hình vẽ của ảnh (bát phở, logo): không vẽ. Chỉ giữ nút nổi trên ảnh (có `track`)."""
+    imgs = [tuple(int(v) for v in e["box"]) for e in _els(sid) if e["kind"] == "image" and e.get("state") != "pictorial"]
+    for e in _els(sid):
+        if e["kind"] != "icon" or e.get("track"):
+            continue
+        b = tuple(int(v) for v in e["box"])
+        area = (b[2] - b[0]) * (b[3] - b[1])
+        for im in imgs:
+            if (im[2] - im[0]) * (im[3] - im[1]) > 1.5 * area:
+                assert _overlap_frac(b, im) <= 0.6, f"{sid}: icon {b} nằm trong ảnh {im}"
+
+
+def test_share_button_on_header_image():
+    """case_09: ảnh đầu trang có nút ✕ (trái) và nút chia sẻ (phải) nổi trên ảnh: cả hai phải là nút bấm được."""
+    btns = [e for e in _els("case_09") if e["kind"] == "icon" and e.get("track") and e["box"][1] < 400]
+    xs = sorted((e["box"][0] + e["box"][2]) / 2 for e in btns)
+    assert any(x < 300 for x in xs) and any(x > 1000 for x in xs), xs
+
+
+def test_identical_chips_not_selected():
+    """case_14: chip lọc cùng màu xám, không chip nào được chọn -> không chip nào vẽ thành "đang chọn"."""
+    sel = [e["label"] for e in _els("case_14") if e.get("state") == "selected"]
+    assert not sel, sel
+
+
+def test_launcher_app_icons_kept():
+    """Màn hình chính: icon app có tên bên dưới vẫn là ảnh bấm được (bước icon có nhãn vẫn chạy cho launcher)."""
+    imgs = [e for e in _els("n14_launcher_home") if e["kind"] == "image"]
+    assert len(imgs) >= 4, len(imgs)
+
+
+@pytest.mark.parametrize("sid,on,off", [("case_13", "Delivery", "Dine Out"), ("n02_grab_home", "Giao hàng", "Đi Ăn")])
+def test_dark_pill_is_selected(sid, on, off):
+    """Cặp tab dạng viên thuốc: tab nền tối/đậm là tab đang chọn, tab nền nhạt là chưa chọn."""
+    def state_of(part):
+        t = _find(sid, part)
+        tb = tuple(int(v) for v in t["box"])
+        blk = [e for e in _els(sid) if e["kind"] == "block" and _overlap_frac(tb, tuple(int(v) for v in e["box"])) > 0.9]
+        return blk[0]["state"] if blk else None
+    assert state_of(on) == "selected" and state_of(off) == "unselected", (state_of(on), state_of(off))
+
+
+# --------------------------------------------------------------------------- #
+# Góc bo sheet, thanh tiến trình
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("sid", ["case_06", "n05_grab_sort_sheet"])
+def test_sheet_corners_not_icons(sid):
+    """Góc bo của bottom sheet trên lớp phủ mờ không được thành "icon" tam giác đen ở mép màn."""
+    W = 720 if sid.startswith(("case_06",)) else 1280
+    unit = W / 360
+    for e in _els(sid):
+        if e["kind"] != "icon":
+            continue
+        b = tuple(int(v) for v in e["box"])
+        small = max(b[2] - b[0], b[3] - b[1]) <= 20 * unit
+        assert not (small and (b[0] <= 6 * unit or b[2] >= W - 6 * unit) and e.get("paths")), f"{sid}: icon góc {b}"
+
+
+@pytest.mark.parametrize("sid", ["emu_s06", "emu_s12"])
+def test_progress_bar_drawn_filled(sid):
+    """Thanh pin 100% / bộ nhớ 7.3 GB: khối dẹt tối phải được tô (thấy mức đầy), không vẽ thành khung rỗng."""
+    from img_to_svg import convert as _c
+    svg = _c(_image(sid).read_bytes(), output="wire")["svg_wire"]
+    import re
+    bars = [m for m in re.finditer(r'<rect data-kind="block"[^>]*height="(\d+)"[^>]*fill="#000"', svg) if int(m.group(1)) <= 40]
+    assert bars, "không có thanh tiến trình được tô"
+
+
+def test_colored_outline_chip_selected():
+    """n09: chip size "37" viền đỏ là chip đang chọn; "36" nền xám như các chip khác là chưa chọn."""
+    st = {e["label"][:2]: e["state"] for e in _els("n09_shopee_variant_sheet")
+          if e["kind"] in ("block", "outline") and e["label"][:2] in ("36", "37")}
+    assert st.get("37") == "selected" and st.get("36") != "selected", st
+
+
+# --------------------------------------------------------------------------- #
+# Ảnh sản phẩm bo góc, vùng "tranh" giả
+# --------------------------------------------------------------------------- #
+def test_rounded_product_photos_found():
+    """case_13: hai ảnh món ăn bo góc bên trái (~ x 50–412) phải là hai khung ảnh khít, không vỡ mảnh."""
+    imgs = [tuple(int(v) for v in e["box"]) for e in _els("case_13") if e["kind"] == "image"]
+    for top in (1388, 1915):
+        hit = [b for b in imgs if abs(b[0] - 50) < 25 and abs(b[1] - top) < 25 and abs(b[2] - 412) < 25]
+        assert hit, f"không thấy ảnh tại y~{top}: {imgs}"
+
+
+@pytest.mark.parametrize("sid", ["emu_s10", "grab_s02"])
+def test_no_fake_pictorial_over_ui(sid):
+    """Trang cài đặt (xám) / nền màu có nút đăng nhập không được thành một ảnh "tranh" lớn đè lên giao diện."""
+    assert not [e for e in _els(sid) if e["kind"] == "image" and e.get("state") == "pictorial"]

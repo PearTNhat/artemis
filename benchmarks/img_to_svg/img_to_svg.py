@@ -726,13 +726,42 @@ def detect_overlay_buttons(img, images: list[El]) -> list[El]:
         grey = cv2.medianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), 3 if f < 1 else 5)
         cs = cv2.HoughCircles(grey, cv2.HOUGH_GRADIENT, dp=1.2, minDist=int(20 * su), param1=90, param2=P2 if f < 1 else 32,
                               minRadius=int(11 * su), maxRadius=int(44 * su))
-        if cs is None:
-            continue
-        for cx, cy, r in cs[0]:
-            cx, cy, r = cx / f + x1, cy / f + y1, float(r) / f
+        cands = [(cx / f + x1, cy / f + y1, float(r) / f) for cx, cy, r in (cs[0] if cs is not None else [])]
+        cands += _flat_disc_candidates(small, f, x1, y1, su)
+        for cx, cy, r in cands:
             el = _check_disc(img, cx, cy, r, unit)
             if el is not None and not any(_iou(el.box, o.box) > 0.3 for o in out):
                 out.append(el)
+    return out
+
+
+def _flat_disc_candidates(small, f: float, ox: int, oy: int, su: float) -> list:
+    """Ứng viên nút tròn mà Hough bỏ sót trên nền nhiều vân (lá cây, ảnh chụp): vùng màu phẳng đều, liền một
+    khối, hình gần tròn (lấp >= 70% hộp bao, rộng ~ cao), bán kính 11–44 dp. Icon ở giữa làm thủng vùng phẳng,
+    nên lấp đầy lỗ trước khi đo. Toạ độ trả về theo ảnh gốc; bộ kiểm _check_disc quyết định cuối."""
+    g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    k = max(3, int(1.5 * su) | 1)
+    mu = cv2.blur(g, (k, k))
+    sd = np.sqrt(np.maximum(cv2.blur(g * g, (k, k)) - mu * mu, 0))
+    flat = (sd < 6).astype(np.uint8)
+    e = max(1, int(1.5 * su))  # bào mỏng mép để đĩa không dính vào vùng phẳng sát bên (nhãn, nền trời)
+    flat = cv2.erode(flat, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(flat, 8)
+    out = []
+    for i in range(1, n):
+        x, y, w, h, a = st[i]
+        x, y, w, h = x - e, y - e, w + 2 * e, h + 2 * e
+        r = (w + h) / 4
+        if not (11 * su <= r <= 44 * su) or not 0.8 <= w / max(1, h) <= 1.25:
+            continue
+        comp = (lab[y + e:y + h - e, x + e:x + w - e] == i).astype(np.uint8)
+        filled = comp.copy()
+        cnts, _ = cv2.findContours(comp, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(filled, cnts, -1, 1, -1)
+        cw, ch = w - 2 * e, h - 2 * e
+        if not 0.7 * cw * ch <= filled.sum() <= 0.86 * cw * ch:  # hình tròn lấp ~78.5% hộp bao
+            continue
+        out.append(((x + w / 2) / f + ox, (y + h / 2) / f + oy, r / f))
     return out
 
 
@@ -1027,7 +1056,7 @@ def _is_container(c: El, inner: list[El], unit: float) -> bool:
     return len(inner) > 3 or cols > 0 or rows > 2
 
 
-def _chip_rows(cands: list[El], unit: float) -> None:
+def _chip_rows(cands: list[El], unit: float, H: int | None = None, page_bg=None) -> None:
     """Hàng chip / tab phân đoạn: >= 2 khối có nhãn, cùng hàng, cao gần bằng nhau. Khối có màu nền khác số đông
     (hoặc là khối đặc giữa các khung viền) -> selected; còn lại -> unselected."""
     chips = [c for c in cands if c.label and 20 * unit <= c.h <= 60 * unit and c.w < 0.6 * 360 * unit]
@@ -1039,17 +1068,35 @@ def _chip_rows(cands: list[El], unit: float) -> None:
         if len(row) < 2:
             continue
         used |= {id(d) for d in row}
-        def look(d):
-            return "fill:" + d.color if d.kind == "block" else "outline"
-        kinds = [look(d) for d in row]
-        majority = max(set(kinds), key=kinds.count)
-        odd = [d for d, k in zip(row, kinds) if k != majority]
-        if 0 < len(odd) < len(row) and kinds.count(majority) >= len(row) / 2:
+        # nhóm theo kiểu: khung viền, hoặc khối đặc có màu gần nhau (lệch vài đơn vị do nén JPEG vẫn là cùng màu)
+        groups: list[list[El]] = []
+        for d in row:
+            for g in groups:
+                h = g[0]
+                if (d.kind == "block") == (h.kind == "block") and (
+                        d.kind != "block" or _dist(_bgr(d.color), _bgr(h.color)) < 25):
+                    g.append(d)
+                    break
+            else:
+                groups.append([d])
+        if len(row) == 2 and H and min(d.box[1] for d in row) > 0.85 * H:
+            continue  # cặp nút ghim đáy (Thiết lập lại | Tìm kiếm): nút hành động chính/phụ, không phải tab đang chọn
+        major = max(groups, key=lambda g: (len(g), any(d.kind != "block" for d in g)))  # hoà: khung viền là số đông
+        odd = [d for d in row if d not in major]
+        if len(row) == 2 and len(groups) == 2 and page_bg is not None:
+            # hai chip khác kiểu: chip nổi bật hơn so với nền trang (nền tối / màu đậm) là chip đang chọn
+            def pop(d):  # khối đặc: màu nền; khung viền: màu viền (viền đỏ đang chọn giữa các chip nền xám)
+                return _dist(_bgr(d.color), page_bg) if d.color else 0.0
+            odd = [max(row, key=pop)]
+        # "đang chọn" chỉ khi số đông rõ ràng (hàng 2 chip: phải khác hẳn kiểu, không chỉ lệch màu nhẹ)
+        clear = len(major) > len(row) / 2 or (len(row) == 2 and (
+            row[0].kind != row[1].kind or _dist(_bgr(row[0].color), _bgr(row[1].color)) > 60))
+        if 0 < len(odd) < len(row) and clear and len(odd) <= max(1, len(row) // 2):
             for d in row:
                 d.state = "selected" if d in odd else (d.state if d.state == "low-contrast" else "unselected")
 
 
-def assemble(texts, blocks, outlines, icons, unit) -> list[El]:
+def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg=None) -> list[El]:
     els = blocks + outlines + icons + texts
     # chữ 1–2 ký tự trùng/chạm icon (OCR đọc icon X thành "X", số trong icon đếm tab "15") -> gộp vào icon,
     # icon được vẽ lại cả phần chữ số từ pixel, bỏ chữ đoán sai
@@ -1108,7 +1155,7 @@ def assemble(texts, blocks, outlines, icons, unit) -> list[El]:
             above = [t for t in texts if 0 <= o.box[1] - t.box[3] <= 40 * unit and t.box[0] < o.box[2] and t.box[2] > o.box[0]]
             if above:
                 o.label = max(above, key=lambda t: t.box[3]).label
-    _chip_rows([c for c in blocks + outlines if c.kind in ("block", "outline")], unit)
+    _chip_rows([c for c in blocks + outlines if c.kind in ("block", "outline")], unit, H, page_bg)
     for o in outlines:  # radio/checkbox luôn có chữ nhãn cùng hàng; không có -> là icon tròn/vuông
         if o.kind in ("radio", "checkbox") and not o.label:
             o.kind, o.state = "icon", ""
@@ -1374,7 +1421,19 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
               and not any(_inside(b.box, o.box, 0.8) for o in outlines if o.kind == "switch")]  # núm công tắc
     # viền của chính một khối màu (nút có viền + nền) -> giữ khối
     outlines = [o for o in outlines if o.kind != "outline" or not any(_iou(o.box, b.box) > 0.7 for b in blocks)]
-    images = [im for im in detect_images(work, wtexts, wunit)
+    images = detect_images(work, wtexts, wunit)
+    # khung viền không nhãn bao một vùng ảnh chụp = mép bo của chính tấm ảnh (ảnh sản phẩm bo góc):
+    # giữ ảnh với đúng hộp của khung (khít hơn lưới ô 8 dp), bỏ khung
+    for o in list(outlines):
+        if o.kind != "outline" or o.label:
+            continue
+        hit = [im for im in images if _iou(im.box, o.box) > 0.2 or _inside(o.box, im.box, 0.6)]
+        if hit and _photo_inside(work, o.box):
+            for im in hit:
+                images.remove(im)
+            images.append(El("image", o.box))
+            outlines.remove(o)
+    images = [im for im in images
               if not any(_iou(im.box, o.box) > 0.2 or _inside(o.box, im.box, 0.6) and o.w * o.h > 0.3 * im.w * im.h
                          for o in outlines)]
     # "ảnh" trùng gần hết một khối màu (nút cam có ký hiệu "=") là nút, không phải ảnh
@@ -1411,6 +1470,13 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
             continue  # đã có ảnh phủ phần lớn (lưới ảnh sản phẩm)
         if sum(1 for t in texts if _inside(t.box, pb, 0.8) and _ring_clean(img, t.box, unit, 2) >= 0.85) > 8:
             continue  # nhiều chữ trên nền phẳng: là nội dung giao diện (header, danh sách), không phải bản đồ/tranh
+        reg = cv2.cvtColor(img[pb[1]:pb[3], pb[0]:pb[2]], cv2.COLOR_BGR2HSV)
+        if reg.size and (reg[..., 1] > 50).mean() < 0.1:
+            continue  # gần như toàn xám: trang giao diện (chữ, công tắc), không phải tranh/bản đồ
+        buttons = [b for b in blocks + outlines if _inside(b.box, pb, 0.8) and 28 * unit <= b.h <= 80 * unit
+                   and any(_inside(t.box, b.box, 0.8) for t in texts)]
+        if len(buttons) >= 2:
+            continue  # có nhiều nút có chữ: giao diện vẽ trên nền màu/chuyển sắc, không phải tranh
         def big_inside(e):
             return _inside(e.box, pb, 0.8) and e.w * e.h > 0.04 * area and not any(_inside(t.box, e.box) for t in texts)
         blocks = [b for b in blocks if not big_inside(b)]
@@ -1445,8 +1511,9 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     icons = [ic for ic in icons if not any(_inside(ic.box, o.box, 0.6) for o in overlay)]
     switches = [o for o in outlines if o.kind == "switch"]
     sliders = [sl for sl in sliders if not any(_iou(sl.box, sw.box) > 0.1 or _inside(sl.box, sw.box, 0.5) for sw in switches)]
-    icons = [ic for ic in icons if not any(_in_rounded_corner(ic.box, b, unit) for b in blocks)]
-    els = assemble(texts, blocks, outlines + sliders, icons + overlay, W / 360.0)
+    icons = [ic for ic in icons if not any(_in_rounded_corner(ic.box, b, unit) for b in blocks)
+             and not _corner_wedge(ic.box, blocks, W, unit)]
+    els = assemble(texts, blocks, outlines + sliders, icons + overlay, W / 360.0, H, bg)
     # thanh trạng thái: OCR đọc icon sóng/pin thành chữ rác -> chỉ giữ giờ (dạng HH:MM)
     els = [e for e in els if not (e.state == "status-bar" and e.kind == "text"
                                   and not re.fullmatch(r"\d{1,2}[:.]\d{2}", e.label.strip()))]
@@ -1465,8 +1532,12 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     els += _read_captions(img, els, unit)
     # icon đứng trên nhãn, nằm trên hình nền/ảnh: nhãn = dòng bị bỏ vì nằm trên ảnh + dòng giữ lại mà nền quanh
     # không phẳng
-    labels = [_box_of(r) for r in _DROPPED_LINES] + [e.box for e in els if e.kind == "text" and e.state != "status-bar"
-                                     and _ring_clean(img, e.box, unit, 2) < 0.6]
+    # chỉ dòng chữ đã bị bỏ vì nằm trên hình nền (tên app trên màn hình chính). Lấy cả dòng giữ lại có nền không
+    # phẳng thì mọi dòng chữ cạnh ảnh sản phẩm đều sinh ra "icon có nhãn" giả, thành hàng chục khung ảnh trôi nổi.
+    # chỉ tên app nằm trên hình nền (màn hình chính): dòng chữ bị bỏ vì nằm trên vùng tranh lớn (pictorial).
+    # Chữ in trên ảnh sản phẩm / banner không phải tên icon (sinh ra khung ảnh giả trôi nổi).
+    walls = [e.box for e in els if e.kind == "image" and e.state == "pictorial"]
+    labels = [b for b in (_box_of(r) for r in _DROPPED_LINES) if any(_overlap_frac(b, w) > 0.8 for w in walls)]
     if labels:
         for bx in find_captioned_icons(img, labels, [(0, int(26 * unit), W, H)], unit):
             if any(_iou(bx, e.box) > 0.2 or _inside(e.box, bx, 0.7) and e.w * e.h > 0.3 * (bx[2] - bx[0]) * (bx[3] - bx[1])
@@ -1478,9 +1549,85 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
             reg = img[max(0, bx[1]):bx[3], max(0, bx[0]):bx[2]].reshape(-1, 3).astype(float)
             if len(reg) and reg.std(axis=0).max() > 20:  # vùng phẳng một màu: không phải icon
                 els.append(El("image", bx, color=_hex(reg.mean(axis=0))))
+    els = _tidy_images(img, els, unit)
     if for_wire:  # wireframe không tô nền sau chữ
         return els, dividers
     return els + _text_patches(img, els, bg, unit), dividers
+
+
+def _photo_inside(img, box) -> bool:
+    """Bên trong hộp là ảnh chụp/minh hoạ (nhiều màu, nhiều chi tiết), không phải nền phẳng của thẻ/nút."""
+    H, W = img.shape[:2]
+    x1, y1, x2, y2 = max(0, box[0]), max(0, box[1]), min(W, box[2]), min(H, box[3])
+    m = max(2, int(0.1 * min(x2 - x1, y2 - y1)))
+    reg = img[y1 + m:y2 - m, x1 + m:x2 - m]
+    if reg.size == 0:
+        return False
+    q = (reg // 32).reshape(-1, 3).astype(np.int32)
+    colors = len(np.unique(q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]))
+    return float(cv2.cvtColor(reg, cv2.COLOR_BGR2GRAY).std()) > 30 and colors >= 24
+
+
+def _tidy_images(img, els: list[El], unit: float) -> list[El]:
+    """Ảnh chỉ là khung giữ chỗ, nên:
+      - các mảnh ảnh chồng nhau / lồng nhau (một ảnh sản phẩm bị dò thành nhiều mảnh) gộp thành một khung;
+      - icon nằm trong ảnh là hình vẽ của ảnh (bát phở, logo, chữ quảng cáo): bỏ, trừ nút nổi trên ảnh
+        (✕, chia sẻ, +: đĩa tròn đã nhận ra, có `track`) vì đó là thứ AI bấm được.
+    Ảnh lớn kiểu tranh/banner nền (pictorial) không gộp và vẫn giữ icon giao diện nằm trên nó (header)."""
+    for e in els:  # "icon" lớn (> 56 dp) mà bên trong là ảnh chụp: ảnh bị vẽ lại (dây cáp, hình món) -> khung ảnh
+        if e.kind == "icon" and not e.track and max(e.w, e.h) > 56 * unit and _photo_inside(img, e.box):
+            e.kind, e.paths, e.path = "image", [], ""
+    els = [e for e in els if not (e.kind == "image" and e.state == "status-bar")]  # icon thông báo trên thanh trạng thái
+    imgs = [e for e in els if e.kind == "image" and e.state != "pictorial"]
+    rest = [e for e in els if not (e.kind == "image" and e.state != "pictorial")]
+
+    def touching(A, B):  # chạm sát (< 2 dp) và chồng nhau >= 50% theo trục kia: hai mảnh của cùng một ảnh
+        gx = max(A.box[0], B.box[0]) - min(A.box[2], B.box[2])
+        gy = max(A.box[1], B.box[1]) - min(A.box[3], B.box[3])
+        if gx < 0 and 0 <= gy < 2 * unit:
+            return -gx >= 0.5 * min(A.w, B.w)
+        if gy < 0 and 0 <= gx < 2 * unit:
+            return -gy >= 0.5 * min(A.h, B.h)
+        return False
+    merged = True
+    while merged:
+        merged = False
+        for a in range(len(imgs)):
+            for b in range(a + 1, len(imgs)):
+                A, B = imgs[a], imgs[b]
+                small, big = (A, B) if A.w * A.h <= B.w * B.h else (B, A)
+                if _overlap_frac(small.box, big.box) > 0.3 or touching(A, B):
+                    big.box = (min(A.box[0], B.box[0]), min(A.box[1], B.box[1]),
+                               max(A.box[2], B.box[2]), max(A.box[3], B.box[3]))
+                    if big.i < 0:
+                        big.i = small.i
+                    imgs.pop(imgs.index(small))
+                    merged = True
+                    break
+            if merged:
+                break
+
+    def inside_image(e):
+        return any(_overlap_frac(e.box, im.box) > 0.6 and im.w * im.h > 1.5 * e.w * e.h for im in imgs)
+
+    rest = [e for e in rest if not (e.kind == "icon" and not e.track and inside_image(e))]
+    return rest + imgs
+
+
+def _corner_wedge(box, blocks: list[El], W: int, unit: float) -> bool:
+    """Mẩu "icon" nằm trọn trong ô vuông 20 dp ở góc của một khối rộng gần hết màn (vùng phủ mờ phía trên bottom
+    sheet, header): đó là góc bo của sheet/khối lộ ra, không phải icon. Icon thật ở góc (nút back 24 dp, cách mép
+    16 dp) luôn vượt ra ngoài ô này."""
+    s = 20 * unit
+    for b in blocks:
+        if b.w < 0.8 * W:
+            continue
+        for cx, cy in ((b.box[0], b.box[1]), (b.box[2], b.box[1]), (b.box[0], b.box[3]), (b.box[2], b.box[3])):
+            if (min(cx, cx - s if cx == b.box[2] else cx) - 1 <= box[0] and box[2] <= max(cx, cx + s if cx == b.box[0] else cx) + 1
+                    and min(cy, cy - s if cy == b.box[3] else cy) - 1 <= box[1]
+                    and box[3] <= max(cy, cy + s if cy == b.box[1] else cy) + 1):
+                return True
+    return False
 
 
 def _in_rounded_corner(box, b: El, unit: float) -> bool:
