@@ -2,20 +2,18 @@
 <rect width="720" height="1280" fill="#f4f4f4"/>
 <line x1="593" y1="1232" x2="675" y2="1232" stroke="#76757d" stroke-width="4"/>
 <line x1="258" y1="1256" x2="469" y2="1256" stroke="#606062" stroke-width="2"/>
-<g data-kind="radio" data-i="13" data-state="checked" data-label="Dark theme"><circle cx="604" cy="1258" r="18" fill="none" stroke="#686870" stroke-width="3"/><circle cx="604" cy="1258" r="9" fill="#686870"/></g>
-<g data-kind="icon" data-i="11"><path d="M599 1238l-1 2 -2 0 -4 2 -1 2 -2 0 0 2 -3 4 0 2 -2 1 0 11 2 1 1 4 9 8 17 0 6-4 5-9 0-11 -2-4 1-3 -2 1 -4-5 -6-2 -1-2z" fill="#76767f" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="12"><path d="M599 1238l-1 2 -2 0 -4 2 -1 2 -2 0 0 2 -3 4 0 2 -2 1 0 11 2 1 1 4 9 8 17 0 5-3 5-7 0-17 -6-8 -6-2 -1-2z" fill="#76767f" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="0"><path d="M56 88l-16 17 15 14 3 0 1-2 -9-10 1-1 20 0 0-3 -20 0 -1-2 9-9 -2-4z" fill="#201f23" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-state="status-bar"><path d="M589 11l-1 2 -6 1 -6 4 0 1 3 2 11 14 3 0 12-14 0-4 -4-3 -6-1 -1-2z" fill="#606063" fill-rule="evenodd"/><path d="M590 11l0 1 3 0 0-1z" fill="#aaa9af" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="12"><path d="M599 1238l-1 2 -2 0 -4 2 -1 2 -2 0 0 2 -3 4 0 2 -2 1 0 11 2 1 1 4 9 8 17 0 6-4 5-9 0-11 -2-4 1-3 -2 1 -4-5 -6-2 -1-2z" fill="#76767f" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="0"><path d="M56 88l-16 17 15 14 3 0 1-2 -9-10 1-1 20 0 0-3 -20 0 -1-2 9-9z" fill="#201f23" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M589 11l-1 2 -6 1 -6 4 0 1 3 2 11 14 3 0 12-14 0-4 -4-3 -6-1 -1-2z" fill="#606063" fill-rule="evenodd"/><path d="M590 11l0 1 3 0 0-1z" fill="#afaeb3" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M633 12l0 1 -24 23 24 0z" fill="#606063" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="14"><path d="M75 1276l0 2 2 0 0-2z" fill="#76757b" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="13"><path d="M75 1276l0 2 2 0 0-2z" fill="#76757b" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M653 11l-1 3 -4 1 0 21 15 0 0-22 -2 0 -1-3z" fill="#606063" fill-rule="evenodd"/><path d="M648 16l0 19 1 0 0-19z" fill="#838288" fill-rule="evenodd"/></g>
 <text data-kind="text" data-i="1"><tspan x="48" y="346" font-size="62" fill="#18191e" textLength="237" lengthAdjust="spacingAndGlyphs">Display</tspan></text>
 <text data-kind="text" data-i="3"><tspan x="48" y="583" font-size="34" fill="#1c1b21" textLength="285" lengthAdjust="spacingAndGlyphs">Brightness level</tspan></text>
 <text data-kind="text" data-i="7"><tspan x="47" y="881" font-size="23" fill="#4b4b52" textLength="357" lengthAdjust="spacingAndGlyphs">Show all notification content</tspan></text>
 <text data-kind="text" data-i="8"><tspan x="48" y="994" font-size="27" fill="#19191f" textLength="273" lengthAdjust="spacingAndGlyphs">Screen timeout</tspan></text>
 <text data-kind="text" data-i="6"><tspan x="48" y="840" font-size="33" fill="#212126" textLength="220" lengthAdjust="spacingAndGlyphs">Lock screen</tspan></text>
-<text data-kind="text"><tspan x="47" y="1254" font-size="32" fill="#1b1a20" textLength="208" lengthAdjust="spacingAndGlyphs">Dark theme</tspan></text>
+<text data-kind="text" data-i="11"><tspan x="47" y="1254" font-size="32" fill="#1b1a20" textLength="208" lengthAdjust="spacingAndGlyphs">Dark theme</tspan></text>
 <text data-kind="text" data-i="5"><tspan x="43" y="744" font-size="29" fill="#626a8c" textLength="163" lengthAdjust="spacingAndGlyphs">Lock display</tspan></text>
 <text data-kind="text" data-i="10"><tspan x="48" y="1156" font-size="23" fill="#545c7f" textLength="150" lengthAdjust="spacingAndGlyphs">Appearance</tspan></text>
 <text data-kind="text" data-i="2"><tspan x="47" y="485" font-size="25" fill="#565e82" textLength="135" lengthAdjust="spacingAndGlyphs">Brightness</tspan></text>

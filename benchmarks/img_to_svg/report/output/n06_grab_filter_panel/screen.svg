@@ -4,7 +4,8 @@
 <line x1="0" y1="2347" x2="1280" y2="2347" stroke="#f3f3f3" stroke-width="1"/>
 <line x1="0" y1="2349" x2="1280" y2="2349" stroke="#fefefe" stroke-width="2"/>
 <line x1="393" y1="2746" x2="887" y2="2746" stroke="#afafaf" stroke-width="13"/>
-<rect data-kind="block" data-i="25" data-label="Đặt lại" x="80" y="2462" width="1124" height="182" rx="85" fill="#f0fbfb"/>
+<rect data-kind="block" data-i="25" data-label="Đặt lại" x="80" y="2462" width="535" height="178" rx="85" fill="#f0fbfb"/>
+<rect data-kind="block" data-i="26" x="814" y="2462" width="390" height="182" rx="5" fill="#f5f5f5"/>
 <g data-kind="checkbox" data-i="22" data-state="unchecked" data-label="Gần đây"><rect x="1130" y="2039" width="68" height="68" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
 <g data-kind="checkbox" data-i="18" data-state="checked" data-label="Khuyến mãi"><rect x="1130" y="1779" width="68" height="68" rx="4" fill="#4db056" stroke="#4db056" stroke-width="3"/><polyline points="1145,1814 1159,1828 1183,1799" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g data-kind="checkbox" data-i="14" data-state="unchecked" data-label="Dưới 30 phút"><rect x="1130" y="1519" width="68" height="68" rx="4" fill="none" stroke="#bababa" stroke-width="3"/></g>
@@ -41,7 +42,7 @@
 <text data-kind="text"><tspan x="259" y="2572" font-size="53" fill="#25403e" textLength="175" lengthAdjust="spacingAndGlyphs">Đặt lại</tspan></text>
 <text data-kind="text"><tspan x="216" y="1698" font-size="49" fill="#3c3c3c" textLength="166" lengthAdjust="spacingAndGlyphs">Từ 4.4</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="96" y="99" font-size="34" fill="#3f3f3f" textLength="124" lengthAdjust="spacingAndGlyphs">17:12</tspan></text>
-<text data-kind="text" data-i="21"><tspan x="91" y="2085" font-size="45" fill="#181818" textLength="53" lengthAdjust="spacingAndGlyphs">0</tspan></text>
-<text data-kind="text" data-i="11" data-state="strikethrough"><tspan x="89" y="1439" font-size="41" fill="#171717" textLength="57" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">3</tspan></text>
-<text data-kind="text" data-i="6" data-state="strikethrough"><tspan x="91" y="899" font-size="35" fill="#171717" textLength="52" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">52</tspan></text>
+<text data-kind="text" data-i="21"><tspan x="118" text-anchor="middle" y="2099" font-size="74" fill="#181818">0</tspan></text>
+<text data-kind="text" data-i="11" data-state="strikethrough"><tspan x="118" text-anchor="middle" y="1446" font-size="66" fill="#171717" text-decoration="line-through">3</tspan></text>
+<text data-kind="text" data-i="6" data-state="strikethrough"><tspan x="117" text-anchor="middle" y="907" font-size="66" fill="#171717" text-decoration="line-through">52</tspan></text>
 </svg>

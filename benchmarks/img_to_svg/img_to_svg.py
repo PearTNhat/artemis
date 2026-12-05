@@ -43,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from captioned_icons import detect_pictorial, find_captioned_icons  # noqa: E402
 from icon_vector import paths_svg, vectorize  # noqa: E402
 from icon_vector import compact_path  # noqa: E402
-from wireframe import _absolute, to_wireframe  # noqa: E402
+from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
 
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
 
@@ -192,9 +192,11 @@ def _split_line(img, r) -> list[dict]:
     def color(a, b):
         if b - a < 0.3 * h:
             return None  # dấu chấm/phẩy, nét mảnh: màu đo lệch vì khử răng cưa, không dùng để so
-        d = dist[:, a:b]
+        # chỉ dải giữa thân chữ: dấu thanh, icon nằm sát trên/dưới dòng (bánh xe giỏ hàng) không làm lệch màu mực
+        r1, r2 = h // 4, max(h // 4 + 1, 3 * h // 4)
+        d = dist[r1:r2, a:b]
         m = d >= max(40.0, float(np.percentile(d, 85)))
-        return crop[:, a:b][m].mean(axis=0) if m.sum() >= 0.5 * h else None
+        return crop[r1:r2, a:b][m].mean(axis=0) if m.sum() >= 0.25 * h else None
 
     # gom cụm liền nhau (khoảng trống < 0.5h) cùng màu thành đoạn
     groups = [[0]]
@@ -289,14 +291,26 @@ def _lines_on_images(img, res) -> set[int]:
     small = cv2.resize(img, (round(W / k), round(H / k)), interpolation=cv2.INTER_AREA) if k != 1.0 else img
     boxes = {n: _box_of(r) for n, r in enumerate(res) if r.get("position")}
     stexts = [El("text", tuple(int(v / k) for v in b)) for b in boxes.values()]
-    images = [tuple(int(v * k) for v in im.box) for im in detect_images(small, stexts, small.shape[1] / 360.0)]
+    sblocks, _ = detect_blocks(small, stexts, page_background(small))
+    images = [tuple(int(v * k) for v in b) for b in
+              _clip_by_blocks([im.box for im in detect_images(small, stexts, small.shape[1] / 360.0)], sblocks,
+                              small.shape[1] / 360.0)]
+    # khối màu phẳng không nằm gọn trong ảnh nào (nút CTA bị vùng ảnh lấn vào): chữ trong đó là chữ giao diện.
+    # Mảng màu phẳng NẰM TRONG ảnh (nền banner, nhãn in trên ảnh sản phẩm) thì không tính.
+    # Chỉ khối cỡ nút (cao <= 64 dp) không chứa ảnh: thẻ sản phẩm lớn cũng là "khối phẳng" nhưng chứa ảnh có chữ in.
+    flat = [fb for fb in (tuple(int(v * k) for v in sb.box) for sb in sblocks)
+            if fb[3] - fb[1] <= 64 * unit and not any(_inside(fb, im, 0.9) or _overlap_frac(im, fb) > 0.5
+                                                      for im in images)]
     drop = set()
     for n, b in boxes.items():
         # nhãn nhỏ trên nền đặc (badge "Ad", "99+", "-40%") đè lên ảnh vẫn là thông tin -> giữ
         badge = _ring_clean(img, b, unit, 1) >= 0.85 and (b[2] - b[0]) < 90 * unit
         if badge:
             continue
-        if any(_inside(b, im, 0.6) for im in images) or _ring_clean(img, b, unit) < 0.55:
+        if _ring_clean(img, b, unit) < 0.55:
+            drop.add(n)
+        # chữ nằm gọn trong khối màu phẳng (nút CTA bị vùng ảnh lấn vào) là chữ giao diện, dù "nằm trong ảnh"
+        elif any(_inside(b, im, 0.6) for im in images) and not any(_inside(b, fb, 0.9) for fb in flat):
             drop.add(n)
     return drop
 
@@ -435,6 +449,200 @@ def text_colors(img, texts: list[El], low_contrast=2.5) -> None:
         if _strikethrough(img, (x1, y1, x2, y2)):
             t.state = "strikethrough"
     _mark_bold(texts, strokes)
+
+
+_X_HEIGHT = set("acemnorsuvwxz")
+_DESCENT = set("gjpqy")
+
+
+def fit_short_labels(img, texts: list[El], others: list[El] | None = None) -> None:
+    """Nhãn 1-2 ký tự (phím, số trên nút): hộp OCR ôm sát mực nên cỡ chữ suy từ hộp lệch theo từng ký tự ("a" thấp,
+    "t" cao, "4" hộp sát). Suy cỡ chữ từ chiều cao mực: chữ số / chữ hoa / nét lên ~0.72 cỡ chữ, chữ thường thấp
+    ~0.52, có nét xuống (g, p, q, y) ~0.72 kể cả phần xuống. Rồi dựng lại hộp dòng để đường chân chữ trùng ảnh."""
+    for t in texts:
+        lab = t.label.strip()
+        if not (1 <= len(lab) <= 2) or t.lines or not lab.isalnum():
+            continue
+        # hộp OCR có khi cắt cụt đầu/chân ký tự: đo trên vùng nới thêm 40% mỗi phía, lấy các cụm mực chạm hộp gốc
+        x1, y1, x2, y2 = t.box
+        p = int(0.4 * t.h)
+        X1, Y1, X2, Y2 = max(0, x1 - p), max(0, y1 - p), min(img.shape[1], x2 + p), min(img.shape[0], y2 + p)
+        ink = _ink(img, (X1, Y1, X2, Y2))
+        if ink is None:
+            continue
+        n, _, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), 8)
+        keep = [k for k in range(1, n) if st[k][1] < y2 - Y1 and st[k][1] + st[k][3] > y1 - Y1
+                and st[k][0] < x2 - X1 and st[k][0] + st[k][2] > x1 - X1 and st[k][4] >= 4]
+        if not keep:
+            continue
+        # cụm chạm mép vùng nới = viền nút / hình bao (phím ⌫ có chữ "x" bên trong): không phải ký tự, bỏ qua dòng
+        if any(st[k][0] == 0 or st[k][1] == 0 or st[k][0] + st[k][2] >= X2 - X1 or st[k][1] + st[k][3] >= Y2 - Y1
+               for k in keep):
+            continue
+        top = min(st[k][1] for k in keep)
+        bot = max(st[k][1] + st[k][3] for k in keep)
+        ink_h, bottom = bot - top, Y1 + bot
+        if ink_h < 4 or ink_h > 1.4 * t.h:
+            continue  # mực cao hơn hẳn hộp OCR: đã lấy phải hình khác (viền, icon bao quanh), không phải ký tự này
+        if set(lab) & _DESCENT:
+            fs = ink_h / 0.72
+            base = bottom - 0.21 * fs
+        else:
+            fs = ink_h / (0.52 if set(lab) <= _X_HEIGHT else 0.72)
+            base = bottom
+        lh = fs / 0.78
+        y2 = int(round(base + 0.2 * lh))
+        nb = (t.box[0], int(round(y2 - lh)), t.box[2], y2)
+        if any(o is not t and o.kind not in ("block", "outline", "image", "patch") and _overlap_frac(o.box, nb) > _overlap_frac(o.box, t.box) + 0.05 for o in (others or texts)):
+            continue  # hộp mới đè lên chữ/icon bên cạnh: giữ hộp OCR
+        t.box = nb
+
+
+def even_key_rows(texts: list[El]) -> None:
+    """Hàng nhãn ngắn (1-2 ký tự) như phím bàn phím / bàn số: nét đậm đo trên một ký tự không ổn định ("t", "f"
+    ra đậm, "q" ra nhạt). Cùng hàng (>= 3 nhãn ngắn) -> cùng kiểu đậm theo số đông."""
+    short = [t for t in texts if 1 <= len(t.label.strip()) <= 2 and not t.lines]
+    done = set()
+    for t in short:
+        if id(t) in done:
+            continue
+        row = [o for o in short if id(o) not in done and abs(o.cy - t.cy) < 0.5 * max(o.h, t.h)]
+        if len(row) < 3:
+            continue
+        bold = sum(o.bold for o in row) * 2 > len(row)
+        for o in row:
+            o.bold = bold
+            done.add(id(o))
+
+
+def _bar_symbol(mask: np.ndarray, line_h: int) -> str:
+    """Ký hiệu toán chỉ gồm vạch ngang: "=" (hai vạch dài bằng nhau chồng lên nhau), "-" (một vạch, ở giữa dòng)."""
+    n, _, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
+    bars = [s for s in st[1:] if s[4] >= 4]
+    if not bars or len(bars) > 2:
+        return ""
+    for x, y, w, h, area in bars:
+        if w < 2.5 * h or area < 0.75 * w * h or w > 1.2 * line_h:
+            return ""  # không phải vạch đặc nằm ngang cỡ một ký tự
+    if len(bars) == 2:
+        a, b = sorted(bars, key=lambda s: s[1])
+        ox = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+        if ox >= 0.8 * max(a[2], b[2]) and b[1] - (a[1] + a[3]) >= 0.5 * max(a[3], b[3]):
+            return "="
+        return ""
+    cy = bars[0][1] + bars[0][3] / 2
+    return "-" if 0.3 * line_h <= cy <= 0.7 * line_h else ""
+
+
+def lead_symbols(img, texts: list[El]) -> None:
+    """VietOCR bỏ sót ký hiệu chỉ có vạch ngang ở đầu dòng ("= 3.000" đọc thành "3.000"): cụm mực đầu tiên của hộp
+    chữ, cách phần sau một khoảng trống, có hình "=" / "-" mà chữ đọc được chưa bắt đầu bằng nó -> thêm vào."""
+    for t in texts:
+        x1, y1, x2, y2 = t.box
+        crop = img[y1:y2, x1:x2].astype(np.int16)
+        h = y2 - y1
+        if crop.size == 0 or h < 6 or not t.label or not t.label.lstrip()[:1].isalnum():
+            continue  # OCR đã đọc ra một ký hiệu ở đầu (dù sai): không chồng thêm
+        border = np.concatenate([crop[0], crop[-1], crop[:, 0], crop[:, -1]])
+        ink = np.linalg.norm(crop - np.median(border, axis=0), axis=2) > 60
+        cols = np.flatnonzero(ink.any(axis=0))
+        if len(cols) < 2:
+            continue
+        breaks = np.flatnonzero(np.diff(cols) > max(2, 0.2 * h))
+        if not len(breaks):
+            continue
+        a, b = cols[0], cols[breaks[0]] + 1
+        sym = _bar_symbol(ink[:, a:b], h)
+        if sym and not t.label.lstrip().startswith(sym):
+            t.label = f"{sym} {t.label.lstrip()}"
+
+
+def _ink(img, box):
+    x1, y1, x2, y2 = (max(0, int(v)) for v in box)
+    crop = img[y1:y2, x1:x2].astype(np.int16)
+    if crop.size == 0 or crop.shape[0] < 6:
+        return None
+    border = np.concatenate([crop[0], crop[-1], crop[:, 0], crop[:, -1]])
+    return np.linalg.norm(crop - np.median(border, axis=0), axis=2) > 60
+
+
+def _ink_h(mask) -> int:
+    rows = np.flatnonzero(mask.any(axis=1))
+    return int(rows[-1] - rows[0] + 1) if len(rows) else 0
+
+
+def _iconlike(mask, rest_h: int) -> bool:
+    """Cụm mực OCR đọc thành 1 ký tự nhưng thật ra là icon (kính lúp, đồng hồ, sao, tia sét): rộng >= cao
+    (chữ/số ~0.5-0.8), hoặc cao hơn hẳn chữ đứng sau (icon 24 dp cạnh chữ 14 sp)."""
+    cols = np.flatnonzero(mask.any(axis=0))
+    ih = _ink_h(mask)
+    if not len(cols) or ih < 4 or not rest_h:
+        return False
+    w = cols[-1] - cols[0] + 1
+    return w / ih >= 0.95 or ih / rest_h >= 1.15
+
+
+def lead_icons(img, texts: list[El]) -> tuple[list[El], list[tuple[int, int, int, int]]]:
+    """Icon đứng đầu nhãn bị OCR đọc thành một ký tự ("D Trà Sữa", "Q giày", "1" cạnh "Mì Cay"): bỏ ký tự đó,
+    thu hộp chữ về phần chữ thật. Trả về (chữ còn giữ, hộp các icon tách ra). Chữ thật ("4 Giờ", "4 tháng 12")
+    hẹp hơn cao và cao bằng chữ sau nên giữ nguyên. Chạy SAU bước dò hình (hộp chữ gốc vẫn che đúng chỗ khi dò ảnh)."""
+    drop, trimmed, icons = set(), [], []
+    for t in texts:
+        tok = t.label.split()
+        if t.lines or not tok or len(tok[0]) != 1 or not tok[0].isalnum():
+            continue
+        ink = _ink(img, t.box)
+        if ink is None:
+            continue
+        h = t.h
+        if len(tok) >= 2:  # icon nằm trong cùng hộp chữ
+            cols = np.flatnonzero(ink.any(axis=0))
+            br = np.flatnonzero(np.diff(cols) > max(2, 0.2 * h)) if len(cols) > 1 else []
+            if not len(br):
+                continue
+            a, b, c = cols[0], cols[br[0]] + 1, cols[br[0] + 1]
+            if _iconlike(ink[:, a:b], _ink_h(ink[:, c:])):
+                icons.append((t.box[0] + int(a), t.box[1], t.box[0] + int(b), t.box[3]))
+                t.box = (t.box[0] + int(c), t.box[1], t.box[2], t.box[3])
+                t.label = " ".join(tok[1:])
+                trimmed.append(t)
+        else:  # icon thành một "dòng chữ" riêng, sát ngay bên trái dòng chữ thật cùng hàng
+            nxt = [o for o in texts if o is not t and len(o.label) > 1 and 0 <= o.box[0] - t.box[2] <= 1.0 * h
+                   and abs(o.cy - t.cy) < 0.4 * h]
+            if not nxt:
+                continue
+            o = min(nxt, key=lambda o: o.box[0])
+            on = _ink(img, o.box)
+            if on is None or not _iconlike(ink, _ink_h(on)):
+                continue
+            if _plus_sign(ink):  # "+8.000": dấu cộng OCR đọc thành "t"/"4" -> là chữ, gộp vào dòng bên phải
+                o.label, o.box = "+" + o.label, (t.box[0], min(t.box[1], o.box[1]), o.box[2], max(t.box[3], o.box[3]))
+            else:
+                icons.append(t.box)
+            drop.add(id(t))
+    if trimmed:  # OCR có khi đọc icon thành ký tự VÀ đọc đủ chữ sau ("3 - 5 ngày" có xe tải): đọc lại phần đã cắt
+        from artemis.utils.local_ocr import local_ocr_settings, read_unread
+        rs = [{"unread": True, "position": [{"x": t.box[0], "y": t.box[1]}, {"x": t.box[2], "y": t.box[3]}]}
+              for t in trimmed]
+        read_unread(cv2.imencode(".jpg", img)[1].tobytes(), rs, local_ocr_settings())
+        for t, r in zip(trimmed, rs):
+            again = str(r.get("text") or "").strip()
+            if len(again) >= len(t.label):  # đọc lại ngắn hơn (mất chữ) thì giữ bản cắt
+                t.label = again
+    return [t for t in texts if id(t) not in drop], icons
+
+
+def _plus_sign(mask) -> bool:
+    """Dấu "+": một vạch ngang và một vạch dọc đặc cắt nhau ở giữa, phần còn lại trống."""
+    ys, xs = np.nonzero(mask)
+    if len(xs) < 8:
+        return False
+    m = mask[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = m.shape
+    if not 0.75 <= w / h <= 1.33:
+        return False
+    row, col = m[h // 2 - 1:h // 2 + 2].any(axis=0).mean(), m[:, w // 2 - 1:w // 2 + 2].any(axis=1).mean()
+    return row >= 0.85 and col >= 0.85 and m.mean() < 0.5
 
 
 def merge_paragraphs(texts: list[El], unit: float) -> list[El]:
@@ -971,7 +1179,9 @@ def _radially_uniform(img, box, bg) -> bool:
     và có vòng viền ở gần mép. Icon tròn (home, quả địa cầu, mũi tên trong hình tròn) không đối xứng như vậy."""
     prof = [_ring_profile(img, box, bg, f) for f in RADII]
     uniform = all(p <= 0.2 or p >= 0.8 for p in prof)
-    return uniform and max(prof[-2:]) >= 0.8
+    # radio luôn có một vòng màu nền giữa viền và chấm (hoặc ruột rỗng). Đĩa đặc từ tâm ra mép (nút tròn trắng có
+    # mũi tên/logo ở giữa) không có vòng nền nào: là icon/nút tròn
+    return uniform and max(prof[-2:]) >= 0.8 and min(prof) <= 0.2
 
 
 def _square_border(img, box, bg) -> bool:
@@ -1079,10 +1289,32 @@ def detect_images(img, texts: list[El], unit: float) -> list[El]:
                     if pb[2] - pb[0] >= 40 * unit and pb[3] - pb[1] >= 40 * unit:
                         sb = busy[pb[1] // cell:(pb[3] + cell - 1) // cell, pb[0] // cell:(pb[2] + cell - 1) // cell]
                         if sb.size and sb.mean() > 0.4:
+                            # co theo hàng có ô ảnh: mảnh cột có thể kéo theo thanh màu phẳng dính bên dưới (nút CTA)
+                            rows = np.flatnonzero(raw[pb[1] // cell:(pb[3] + cell - 1) // cell,
+                                                      pb[0] // cell:(pb[2] + cell - 1) // cell].mean(axis=1) >= 0.3)
+                            if len(rows):
+                                y0 = pb[1] // cell
+                                pb = (pb[0], max(pb[1], (y0 + rows[0]) * cell), pb[2],
+                                      min(pb[3], (y0 + rows[-1] + 1) * cell))
                             out.append(El("image", pb))
                 continue
         if w * cell >= 40 * unit and h * cell >= 40 * unit and area / (w * h) > 0.45:
             out.append(El("image", (x * cell, y * cell, min(W, (x + w) * cell), min(H, (y + h) * cell))))
+    return out
+
+
+def _clip_by_blocks(boxes: list, blocks: list[El], unit: float = 2.0) -> list:
+    """Ảnh không chui xuống dưới một khối màu phẳng phủ hết bề ngang của nó (nút CTA / thanh đáy dính sát đáy ảnh):
+    cắt ảnh tại mép trên khối. Ô chứa chữ trên khối bị tính là 'ô ảnh bận' nên vùng ảnh hay lan xuống đó."""
+    out = []
+    for b in boxes:
+        x1, y1, x2, y2 = b
+        for k in blocks:
+            kx1, ky1, kx2, ky2 = k.box
+            wider = x1 - kx1 >= 8 * unit or kx2 - x2 >= 8 * unit  # khối trải rộng hơn ảnh: thanh/nút riêng, không phải
+            if wider and kx1 <= x1 + 2 and kx2 >= x2 - 2 and y1 + 0.5 * (y2 - y1) < ky1 < y2 <= ky2:  # mảng của ảnh
+                y2 = ky1
+        out.append((x1, y1, x2, y2))
     return out
 
 
@@ -1146,8 +1378,16 @@ def _split_by_bg_gaps(img, box, unit: float) -> list[tuple[int, int, int, int]]:
                     out.append((start, i))
                 start = None
         return out
+    def longest(col):  # dải nền liền dài nhất trong cột
+        best = cur = 0
+        for v in col:
+            cur = cur + 1 if v else 0
+            best = max(best, cur)
+        return best
+    # cột khe: gần như toàn nền, hoặc nền liền >= 75% chiều cao (khe giữa hai ảnh bị thanh đáy cắt ở cuối)
+    gap_col = np.array([m >= 0.92 or longest(isbg[:, i]) >= 0.75 * len(isbg) for i, m in enumerate(isbg.mean(axis=0))])
     pieces = []
-    for cx1, cx2 in runs(isbg.mean(axis=0) >= 0.92, int(20 * unit)):
+    for cx1, cx2 in runs(gap_col, int(20 * unit)):
         for ry1, ry2 in runs(isbg[:, cx1:cx2].mean(axis=1) >= 0.92, int(20 * unit)):
             pieces.append((x1 + cx1, y1 + ry1, x1 + cx2, y1 + ry2))
     return pieces or [box]
@@ -1436,9 +1676,9 @@ def to_svg(W, H, bg, els: list[El], dividers: list[El], show_index: bool = False
             spans = []
             for (lx1, ly1, lx2, ly2), lab, col, st in parts:
                 lh = ly2 - ly1
-                spans.append(f'<tspan x="{lx1}" y="{ly2 - lh * 0.2:.0f}" font-size="{max(10, int(lh * 0.78))}"'
+                spans.append(f'<tspan {_text_x(lx1, lx2, lab)} y="{ly2 - lh * 0.2:.0f}" font-size="{max(10, int(lh * 0.78))}"'
                              + (' font-weight="bold"' if e.bold else "") + ' '
-                             + f'fill="{col or "#000"}" textLength="{lx2 - lx1}" lengthAdjust="spacingAndGlyphs"'
+                             + f'fill="{col or "#000"}"{_text_fit(lx1, lx2, lab)}'
                              + (' text-decoration="line-through"' if st == "strikethrough" else "") + '>'
                              f'{html.escape(lab)}</tspan>')
             out.append(f'<text{meta}>{"".join(spans)}</text>')
@@ -1543,8 +1783,23 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
     t = time.perf_counter()
     bg = page_background(img)
     text_colors(img, texts)
+    lead_symbols(img, texts)
     texts = merge_paragraphs(texts, unit)
     els, dividers = _shapes(img, texts, bg, shape_width, for_wire=output == "wire")
+    # icon đầu nhãn bị đọc thành ký tự: tách sau khi dò hình (tách trước thì ô icon lộ ra, nối vùng ảnh sang thẻ bên
+    # cạnh và làm hỏng bước dò ảnh), vẽ lại icon tại chỗ
+    kept, lead = lead_icons(img, [e for e in els if e.kind == "text"])
+    if lead:
+        kept_ids = {id(e) for e in kept}
+        els = [e for e in els if e.kind != "text" or id(e) in kept_ids]
+        for bx in lead:
+            ic = El("icon", bx)
+            ic.paths = vectorize(img, bx, unit, k=3 if output == "wire" else 4, grow=True)
+            if ic.paths:
+                els.append(ic)
+    # cỡ chữ nhãn ngắn chỉ ảnh hưởng lúc vẽ: chỉnh sau khi dò hình (chữ giả trong icon, như "x" của ⌫, đã bị loại)
+    fit_short_labels(img, [e for e in els if e.kind == "text"], els)
+    even_key_rows([e for e in els if e.kind == "text"])
     timing["shapes"] = time.perf_counter() - t
     svg = wire = ""
     if output in ("color", "both"):
@@ -1588,6 +1843,8 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     # viền của chính một khối màu (nút có viền + nền) -> giữ khối
     outlines = [o for o in outlines if o.kind != "outline" or not any(_iou(o.box, b.box) > 0.7 for b in blocks)]
     images = detect_images(work, wtexts, wunit)
+    for im, cb in zip(images, _clip_by_blocks([im.box for im in images], blocks, wunit)):
+        im.box = cb
     # khung viền không nhãn bao một vùng ảnh chụp = mép bo của chính tấm ảnh (ảnh sản phẩm bo góc):
     # giữ ảnh với đúng hộp của khung (khít hơn lưới ô 8 dp), bỏ khung
     for o in list(outlines):
@@ -1688,6 +1945,9 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
                                   and not re.fullmatch(r"\d{1,2}[:.]\d{2}", e.label.strip()))]
     for e in els:
         if e.kind == "icon" and not e.track:
+            if _indicator_bar(img, e, unit):  # vạch đánh dấu mục đang chọn (cạnh trái tab dọc): thanh màu, không phải icon
+                e.kind, e.i = "block", -1
+                continue
             if max(e.w, e.h) > 3 * max(1, min(e.w, e.h)):  # hộp dẹt = một phần của ký hiệu (vạch của "÷", "="): mở vuông
                 side = max(e.w, e.h)
                 e.box = (int(e.cx - side / 2), int(e.cy - side / 2), int(e.cx + side / 2), int(e.cy + side / 2))
@@ -1837,10 +2097,23 @@ def W_of(els: list[El]) -> int:
     return max([e.box[2] for e in els] + [1])
 
 
+def _indicator_bar(img, e: El, unit: float) -> bool:
+    """Thanh đặc một màu, mảnh (<= 6 dp) và dài (>= 20 dp, gấp >= 5 lần bề mảnh): vạch chỉ mục đang chọn."""
+    thin, long_ = min(e.w, e.h), max(e.w, e.h)
+    if thin > 6 * unit or long_ < 20 * unit or long_ < 5 * max(1, thin):
+        return False
+    x1, y1, x2, y2 = (max(0, int(v)) for v in e.box)
+    reg = img[y1:y2, x1:x2].reshape(-1, 3).astype(np.float32)
+    if len(reg) == 0:
+        return False
+    return float((np.linalg.norm(reg - np.median(reg, axis=0), axis=1) < 40).mean()) >= 0.8
+
+
 def _merge_row_blocks(img, blocks: list[El], unit: float) -> list[El]:
     """Thanh nền chuyển sắc (banner ưu đãi, thanh khuyến mãi) bị bộ dò khối cắt thành nhiều khúc nằm cùng hàng:
     gộp các khối cùng hàng (đỉnh/đáy lệch <= 3 dp), màu gần nhau (< 60), khi chúng sát nhau (khe <= 3 dp) hoặc
-    khe giữa chúng cùng màu nền (chữ nằm ở khe làm bộ dò cắt rời)."""
+    khe giữa chúng cùng màu nền (chữ nằm ở khe làm bộ dò cắt rời).
+    Khe mang màu nền xung quanh hàng (chip xám nhạt trên nền trắng) là khoảng cách giữa hai chip: không gộp."""
 
     def gap_same(a, b):
         x1, x2 = a.box[2], b.box[0]
@@ -1851,7 +2124,10 @@ def _merge_row_blocks(img, blocks: list[El], unit: float) -> list[El]:
         if strip.size == 0:
             return False
         med = np.median(strip, axis=0)
-        return _dist(med, _bgr(a.color)) < 60 and _dist(med, _bgr(b.color)) < 60
+        if not (_dist(med, _bgr(a.color)) < 60 and _dist(med, _bgr(b.color)) < 60):
+            return False
+        around = _local_bg(img, (a.box[0], min(a.box[1], b.box[1]), b.box[2], max(a.box[3], b.box[3])))
+        return _dist(med, around) > min(_dist(med, _bgr(a.color)), _dist(med, _bgr(b.color)))
     out = sorted(blocks, key=lambda b: b.box[0])
     merged = True
     while merged:
@@ -1862,6 +2138,9 @@ def _merge_row_blocks(img, blocks: list[El], unit: float) -> list[El]:
                     continue
                 same_row = abs(a.box[1] - b.box[1]) <= 3 * unit and abs(a.box[3] - b.box[3]) <= 3 * unit
                 gap = b.box[0] - a.box[2]
+                if same_row and any(c is not a and c is not b and a.box[2] <= c.cx <= b.box[0]
+                                    and c.box[1] < a.box[3] and c.box[3] > a.box[1] for c in out):
+                    continue  # chỉ gộp hai khối kề nhau: "khe" chứa khối khác ở giữa thì màu khe là màu khối đó
                 if same_row and gap >= -0.5 * min(a.w, b.w) and a.color and b.color and a.state == b.state \
                         and _dist(_bgr(a.color), _bgr(b.color)) < 60 and gap_same(a, b):
                     a.box = (a.box[0], min(a.box[1], b.box[1]), max(a.box[2], b.box[2]), max(a.box[3], b.box[3]))
@@ -1966,6 +2245,8 @@ def _button_glyphs(img, els: list[El], unit: float) -> list[El]:
     for b in els:
         if b.kind != "block" or b.label or not (12 * unit <= b.h <= 90 * unit and b.w <= 200 * unit):
             continue
+        if min(b.w, b.h) <= 6 * unit:
+            continue  # thanh mảnh (vạch chỉ mục đang chọn): không có ký hiệu bên trong
         if any(_inside(c.box, b.box, 0.6) for c in content):
             continue
         sh = max(2, int(0.15 * min(b.w, b.h)))

@@ -292,3 +292,51 @@ def test_add_buttons_on_food_photos():
     photos = [e for e in els if e["kind"] == "image" and 1440 < e["box"][1] < 1480]
     plus = [e for e in els if e["kind"] == "icon" and 1660 < e["box"][1] < 1700]
     assert len(photos) >= 3 and len(plus) >= 3, ([e["box"] for e in photos], [e["box"] for e in plus])
+
+
+def test_chips_on_white_not_merged():
+    """case_14: chip xám nhạt trên nền trắng là các khối riêng (khe trắng giữa chip không phải "cùng màu"),
+    kể cả hàng 5 chip sao (không gộp chip 1 với chip 3 qua chip 2)."""
+    stars = [e for e in _els("case_14") if e["kind"] == "block" and 1470 < e["box"][1] < 1500]
+    assert len(stars) == 5, [e["box"] for e in stars]
+    top = [e for e in _els("case_14") if e["kind"] == "block" and 340 < e["box"][1] < 360]
+    assert len(top) == 2, [e["box"] for e in top]
+
+
+def test_selected_tab_bar_not_image():
+    """case_14: vạch cam đánh dấu mục đang chọn ở tab dọc là thanh màu, không thành khung ảnh tràn ra ngoài màn."""
+    els = _els("case_14")
+    assert not [e for e in els if e["kind"] == "image" and e["box"][0] < 0]
+    assert [e for e in els if e["kind"] == "block" and e["box"][2] - e["box"][0] < 20 and e["box"][3] - e["box"][1] > 100]
+
+
+def test_filled_disc_not_radio():
+    """case_10: nút tròn trắng có mũi tên đỏ (đĩa đặc, không có vòng nền) không phải radio."""
+    assert not [e for e in _els("case_10") if e["kind"] == "radio"]
+
+
+def test_equals_sign_kept():
+    """n20: dòng kết quả "= 3.000" giữ dấu "=" (VietOCR bỏ sót, nhận bằng hình hai vạch ngang)."""
+    assert any(t["label"].startswith("= 3") for t in _texts("n20_calculator_dark"))
+
+
+def test_calculator_keys_separate():
+    """n20: phím máy tính là các khối riêng, không dính thành thanh ngang cả hàng."""
+    keys = [e for e in _els("n20_calculator_dark") if e["kind"] == "block" and 1530 < e["box"][1] < 1560]
+    assert len(keys) == 4, [e["box"] for e in keys]
+
+
+def test_footer_cta_text_and_photos():
+    """n07: ba ảnh đánh giá là ba khung riêng, không lấn xuống thanh đáy; chữ "Mua với voucher" trên nút đỏ còn."""
+    els = _els("n07_shopee_size_guide")
+    photos = [e for e in els if e["kind"] == "image" and 2190 < e["box"][1] < 2240]
+    assert len(photos) == 3 and all(e["box"][3] <= 2600 for e in photos), [e["box"] for e in photos]
+    assert any("voucher" in t["label"] for t in _texts("n07_shopee_size_guide"))
+    assert any("Giỏ hàng" in t["label"] and not t["label"].startswith("The ") for t in _texts("n07_shopee_size_guide"))
+
+
+def test_lead_icon_not_read_as_letter():
+    """n03: icon đồng hồ / mũi tên đầu chip không bị đọc thành "D", "1", "A" dính vào nhãn."""
+    labels = [t["label"] for t in _texts("n03_grab_search_keyboard") if t["box"][1] < 1350]  # vùng chip, trên bàn phím
+    assert any(l.startswith("Trà Sữa Maycha") for l in labels), labels
+    assert not [l for l in labels if l in ("D", "1", "A") or l.startswith("D Trà")], labels

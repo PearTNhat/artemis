@@ -2,98 +2,146 @@
 <rect width="1280" height="2772" fill="#fcfcfc"/>
 <line x1="393" y1="2742" x2="887" y2="2742" stroke="#676b6a" stroke-width="13"/>
 <rect data-kind="block" x="0" y="1721" width="1280" height="1051" rx="0" fill="#1c2023"/>
-<rect data-kind="block" x="18" y="2313" width="1246" height="117" rx="25" fill="#384950"/>
-<rect data-kind="block" x="18" y="2025" width="1248" height="115" rx="18" fill="#353a3d"/>
-<rect data-kind="block" x="18" y="1890" width="1248" height="110" rx="18" fill="#353a3d"/>
-<rect data-kind="block" x="18" y="2457" width="1056" height="128" rx="60" fill="#3b4c53"/>
-<rect data-kind="block" data-i="71" data-label="Tiếng Việt" x="210" y="2457" width="1056" height="128" rx="18" fill="#3c4d54"/>
 <rect data-kind="block" data-i="1" data-label="Q Bạn có muốn ăn gì không?" x="210" y="194" width="1020" height="128" rx="37" fill="#f1f1f1"/>
-<rect data-kind="block" x="80" y="2169" width="1122" height="115" rx="18" fill="#353a3d"/>
-<rect data-kind="block" x="53" y="729" width="1140" height="103" rx="51" fill="#ebebeb"/>
-<rect data-kind="block" x="53" y="1396" width="1076" height="103" rx="51" fill="#ededed"/>
-<rect data-kind="block" x="206" y="2313" width="870" height="117" rx="18" fill="#353a3d"/>
-<rect data-kind="block" x="53" y="1239" width="923" height="103" rx="51" fill="#eeeeee"/>
-<rect data-kind="block" x="53" y="885" width="770" height="103" rx="51" fill="#ededed"/>
+<rect data-kind="block" data-i="15" data-label="A Cơm Tấm Phúc Lộc Thọ" x="53" y="1396" width="651" height="103" rx="51" fill="#ededed"/>
 <rect data-kind="block" data-i="3" data-state="unselected" data-label="Đi Ăn Nhà Hàng" x="654" y="361" width="550" height="117" rx="58" fill="#effbfb"/>
+<rect data-kind="block" data-i="70" data-label="Tiếng Việt" x="459" y="2457" width="489" height="128" rx="18" fill="#373c3f"/>
 <rect data-kind="block" data-i="2" data-state="selected" data-label="Giao hàng" x="82" y="363" width="544" height="112" rx="55" fill="#244240"/>
-<rect data-kind="block" data-i="30" x="1152" y="1737" width="108" height="108" rx="54" fill="#363b3e"/>
-<g data-kind="icon" data-i="68"><path d="M1169 2355l-1 5 9 10 -9 9 0 4 5 1 10-9 9 9 4 0 2-4 -9-9 0-3 8-7 1-4 -2-2 -4 0 -8 8 -3 0 -4-4 0-3zM1133 2368l2 6 23 29 54 0 4-4 0-59 -4-5 -54 0zM1141 2369l20-26 48 0 1 52 -49 1z" fill="#d3e5ec" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="72"><path d="M383 2486l-1 2 -5 0 -9 4 -7 6 -6 10 -3 15 2 1 4 13 10 10 9 4 17 0 9-4 10-10 4-9 0-17 -4-9 -10-10 -9-4 -5 0 -1-2zM406 2532l0 4 -10 7 -1-2 3-8zM381 2532l10 1 -5 11 -6-8zM364 2533l8-1 4 10 -2 1 -5-3zM401 2513l10 1 1 8 -2 4 -10-1zM377 2515l2-2 13 0 2 2 0 9 -2 2 -13 0 -2-2zM361 2513l10 1 -1 12 -10-1 -1-7zM395 2497l2-1 5 3 5 7 -8 1zM375 2496l1 2 -3 8 -8 1 0-4zM385 2495l6 8 -1 4 -10-1z" fill="#dfe3e6" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="57"><path d="M1004 2188l0 56 7 0 0-12 4-4 3 1 9 15 7 0 -13-21 13-14 0-2 -6 0 -16 16 -1-35z" fill="#dee3e6" fill-rule="evenodd"/><path d="M1006 2188l5 2 0 34 0-34 -1-2z" fill="#82878a" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="60"><path d="M18 2321l-1 5 -2 1 0 86 2 1 3 8 6 5 150 1 5-3 6-8 0-94 -7-9 -7-2 -1-2 -140 0 -1 2 -8 3z" fill="#384950" fill-rule="evenodd"/><path d="M101 2336l-32 31 -2 8 2 2 13 1 0 21 2 3 34 1 4-3 0-22 13-1 2-2 0-5 -34-34zM101 2343l2 0 27 27 -1 3 -12 0 -1 25 -28 0 -1-25 -13-1 0-2z" fill="#d0e3ea" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="73"><path d="M1097 2492l-5 20 -2 1 0 13 2 1 0 6 5 15 15 20 17 11 9 3 76 1 10-3 12-6 12-10 10-14 5-13 1-30 -9-22 -7-9 -12-10 -12-6 -15-3 -1-2 -60 0 -1 2 -9 1 -13 5 -14 10z" fill="#384950" fill-rule="evenodd"/><path d="M1154 2489l-7 7 -4 12 1 10 6 10 13 7 10 0 11-5 24 24 3 0 1-4 -24-24 5-11 0-10 -5-11 -6-5 -10-4 -8 0zM1167 2490l13 4 8 12 0 8 -3 7 -5 5 -8 4 -11-1 -12-13 0-11 2-5 7-7z" fill="#d3e5ec" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="56"><path d="M897 2207l-5 0 0 46 -2 3 -6 0 0 5 9 0 4-4 1-4zM894 2188l-4 6 3 4 4 0 1-7z" fill="#dee3e6" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="29"><path d="M916 1759l-4 11 -4 1 -7-2 -8 10 7 9 0 3 -7 6 0 3 8 10 7-2 4 1 3 9 15 0 3-9 4-1 7 2 6-8 0-6 -5-5 0-3 5-5 0-6 -6-8 -7 2 -4-1 -5-11zM920 1779l6 0 7 7 0 7 -7 7 -7 0 -7-8 2-9z" fill="#dfe3e6" fill-rule="evenodd"/></g>
+<rect data-kind="block" data-i="5" data-label="D Trà Sữa Maycha" x="53" y="729" width="486" height="103" rx="51" fill="#ebebeb"/>
+<rect data-kind="block" data-i="13" data-label="1 Phúc Long" x="370" y="1239" width="368" height="103" rx="51" fill="#eeeeee"/>
+<rect data-kind="block" data-i="6" data-label="D Trà Sữa" x="565" y="729" width="306" height="103" rx="51" fill="#ececec"/>
+<rect data-kind="block" data-i="8" data-label="0 Pho 24" x="53" y="885" width="295" height="103" rx="51" fill="#ededed"/>
+<rect data-kind="block" data-i="7" data-label="D Phở 24" x="898" y="729" width="295" height="103" rx="51" fill="#ededed"/>
+<rect data-kind="block" data-i="9" data-label="0 phở bò" x="375" y="885" width="292" height="103" rx="50" fill="#ebebeb"/>
+<rect data-kind="block" data-i="12" data-label="1 Mi Cay" x="53" y="1239" width="290" height="103" rx="51" fill="#eeeeee"/>
+<rect data-kind="block" data-i="16" data-label="Cơm 1" x="731" y="1396" width="241" height="103" rx="50" fill="#efefee"/>
+<rect data-kind="block" data-i="14" data-label="Kfc" x="764" y="1239" width="212" height="103" rx="50" fill="#efefef"/>
+<rect data-kind="block" data-i="72" x="1093" y="2459" width="173" height="126" rx="63" fill="#384950"/>
+<rect data-kind="block" data-i="67" data-label="2123" x="18" y="2460" width="169" height="125" rx="60" fill="#3b4c53"/>
+<rect data-kind="block" data-i="65" x="1093" y="2313" width="171" height="115" rx="30" fill="#394a51"/>
+<rect data-kind="block" data-i="56" x="18" y="2313" width="169" height="114" rx="25" fill="#384950"/>
+<rect data-kind="block" data-i="69" x="332" y="2457" width="109" height="128" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="71" x="967" y="2459" width="107" height="126" rx="18" fill="#38484f"/>
+<rect data-kind="block" data-i="10" x="693" y="885" width="130" height="103" rx="50" fill="#f3f3f3"/>
+<rect data-kind="block" data-i="17" x="999" y="1396" width="130" height="103" rx="50" fill="#f2f2f2"/>
+<rect data-kind="block" data-i="68" x="210" y="2459" width="105" height="126" rx="18" fill="#3c4d54"/>
+<rect data-kind="block" data-i="64" data-label="m" x="965" y="2313" width="111" height="117" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="61" data-label="b" x="711" y="2313" width="110" height="117" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="53" x="965" y="2169" width="111" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="42" x="1029" y="2025" width="111" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="57" data-label="Z" x="206" y="2313" width="109" height="117" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="58" data-label="X" x="332" y="2313" width="109" height="117" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="62" x="839" y="2313" width="109" height="117" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="37" data-label="r" x="395" y="2025" width="110" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="38" data-label="t" x="521" y="2025" width="110" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="51" data-label="h" x="711" y="2169" width="110" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="40" data-label="u" x="775" y="2025" width="110" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="59" data-label="c" x="459" y="2313" width="108" height="117" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="60" x="585" y="2313" width="108" height="117" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="46" data-label="s" x="206" y="2169" width="109" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="36" data-label="e" x="270" y="2025" width="109" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="47" x="332" y="2169" width="109" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="52" x="839" y="2169" width="109" height="115" rx="18" fill="#363a3d"/>
+<rect data-kind="block" data-i="41" x="903" y="2025" width="109" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="55" x="1093" y="2169" width="109" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="43" x="1157" y="2025" width="109" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="34" data-label="q" x="18" y="2025" width="108" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="45" data-label="a" x="80" y="2169" width="108" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="35" data-label="W" x="144" y="2025" width="108" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="49" data-label="f" x="459" y="2169" width="108" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="50" data-label="g" x="585" y="2169" width="108" height="115" rx="18" fill="#363b3e"/>
+<rect data-kind="block" data-i="39" data-label="y" x="649" y="2025" width="108" height="115" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="32" data-label="9" x="1029" y="1890" width="111" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="27" data-label="4" x="395" y="1890" width="110" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="28" data-label="5" x="521" y="1890" width="110" height="110" rx="18" fill="#363b3e"/>
+<rect data-kind="block" data-i="30" data-label="7" x="775" y="1890" width="110" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="26" data-label="3" x="270" y="1890" width="109" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="31" data-label="8" x="903" y="1890" width="109" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="33" data-label="O" x="1157" y="1890" width="109" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="24" data-label="1" x="18" y="1890" width="108" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="25" data-label="2" x="144" y="1890" width="108" height="110" rx="18" fill="#363b3e"/>
+<rect data-kind="block" data-i="29" data-label="6" x="649" y="1890" width="108" height="110" rx="18" fill="#353a3d"/>
+<rect data-kind="block" data-i="23" x="1152" y="1737" width="108" height="108" rx="54" fill="#363b3e"/>
+<g data-kind="icon"><path d="M1169 2355l-1 5 9 10 -9 9 0 4 5 1 10-9 9 9 4 0 2-4 -9-9 0-3 8-7 1-4 -2-2 -4 0 -8 8 -3 0 -4-4 0-3zM1133 2368l2 6 23 29 54 0 4-4 0-59 -4-5 -54 0zM1141 2369l20-26 48 0 1 52 -49 1z" fill="#d3e5ec" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M383 2486l-1 2 -5 0 -9 4 -7 6 -6 10 -3 15 2 1 4 13 10 10 9 4 17 0 9-4 10-10 4-9 0-17 -4-9 -10-10 -9-4 -5 0 -1-2zM406 2532l0 4 -10 7 -1-2 3-8zM381 2532l10 1 -5 11 -6-8zM364 2533l8-1 4 10 -2 1 -5-3zM401 2513l10 1 1 8 -2 4 -10-1zM377 2515l2-2 13 0 2 2 0 9 -2 2 -13 0 -2-2zM361 2513l10 1 -1 12 -10-1 -1-7zM395 2497l2-1 5 3 5 7 -8 1zM375 2496l1 2 -3 8 -8 1 0-4zM385 2495l6 8 -1 4 -10-1z" fill="#dfe3e6" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1018 2533l-3 4 3 4 2 0 3-5z" fill="#bacbd2" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="54"><path d="M1004 2188l0 56 7 0 0-12 4-4 3 1 9 15 7 0 -13-21 13-14 0-2 -6 0 -16 16 -1-35z" fill="#dee3e6" fill-rule="evenodd"/><path d="M1006 2188l5 2 0 34 0-34 -1-2z" fill="#82878a" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M18 2321l-1 5 -2 1 0 86 2 1 3 8 6 5 150 1 5-3 6-8 0-94 -7-9 -7-2 -1-2 -140 0 -1 2 -8 3z" fill="#384950" fill-rule="evenodd"/><path d="M101 2336l-32 31 -2 8 2 2 13 1 0 21 2 3 34 1 4-3 0-22 13-1 2-2 0-5 -33-33zM101 2343l2 0 27 27 -1 3 -12 0 -1 25 -28 0 -1-25 -13-1 0-2z" fill="#d0e3ea" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1097 2492l-5 20 -2 1 0 13 2 1 0 6 5 15 15 20 17 11 9 3 76 1 10-3 12-6 12-10 10-14 5-13 1-30 -9-22 -7-9 -12-10 -12-6 -15-3 -1-2 -60 0 -1 2 -9 1 -13 5 -14 10z" fill="#384950" fill-rule="evenodd"/><path d="M1154 2489l-7 7 -4 12 2 13 5 7 13 7 10 0 11-5 24 24 3 0 1-4 -24-24 5-11 0-11 -5-10 -6-5 -10-4 -8 0zM1167 2490l13 4 8 12 0 8 -3 7 -5 5 -8 4 -11-1 -12-13 0-11 2-5 7-7z" fill="#d2e5ec" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M897 2207l-5 0 0 46 -2 3 -6 0 0 5 9 0 4-4 1-4zM894 2188l-4 6 3 4 4 0 1-7z" fill="#dee3e6" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="22"><path d="M916 1759l-4 11 -4 1 -7-2 -8 10 7 9 0 3 -7 6 0 3 8 10 7-2 4 1 3 9 15 0 3-9 4-1 7 2 6-8 0-6 -5-5 0-3 5-5 0-6 -6-8 -7 2 -4-1 -5-11zM920 1779l6 0 7 7 0 7 -7 7 -7 0 -7-8 2-9z" fill="#dfe3e6" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="0"><path d="M109 230l-25 25 0 3 24 23 6 0 0-3 -16-16 1-2 48 0 2-1 0-5 -50-1 -1-2 16-16 -1-5z" fill="#1a1a1a" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="58"><path d="M1097 2172l-7 12 0 83 2 1 3 8 4 4 8 3 80 0 5-2 6-6 2-5 0-90 -2-4 -14-10 -75 0 -1 2 -4 0z" fill="#353a3d" fill-rule="evenodd"/><path d="M1144 2190l0 55 4 0 0-55z" fill="#dfe3e6" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="48"><path d="M909 2027l-5 5 -2 7 -2 1 0 82 2 1 3 9 10 7 82 0 6-3 7-9 0-91 -7-9 -5-3 -4 0 -1-2 -74 0 -1 2z" fill="#353a3d" fill-rule="evenodd"/><path d="M955 2064l0 37 4 0 0-37zM954 2047l-1 4 2 2 4 0 1-5 -2-2z" fill="#dee3e6" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="75"><path d="M1137 2667l-1 2 -8 2 -9 8 -4 10 -2 1 0 10 2 1 3 9 8 8 7 3 16 0 8-4 8-9 2-5 0-16 -4-8 -6-6 -8-4 -4 0 -1-2zM1149 2713l3-7 6 1 -6 7zM1137 2706l8 1 -3 8 -3-1 -3-6zM1124 2707l6-1 3 7 -3 1 -6-5zM1154 2689l8 1 1 8 -2 3 -8-1zM1134 2690l13-1 1 11 -13 1zM1121 2689l8 1 -1 11 -8-1 -1-8zM1150 2677l2-1 3 2 3 5 -6 1zM1132 2676l1 2 -2 5 -6 1 -1-3zM1140 2675l3 1 3 6 -1 2 -9-1z" fill="#fdfdfd" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1097 2172l-7 12 0 83 2 1 3 8 4 4 8 3 80 0 5-2 6-6 2-5 0-90 -2-4 -14-10 -75 0 -1 2 -4 0z" fill="#353a3d" fill-rule="evenodd"/><path d="M1144 2190l0 55 4 0 0-55z" fill="#dfe3e6" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M909 2027l-5 5 -2 7 -2 1 0 82 2 1 3 9 10 7 82 0 6-3 7-9 0-91 -7-9 -5-3 -4 0 -1-2 -74 0 -1 2z" fill="#353a3d" fill-rule="evenodd"/><path d="M955 2064l0 37 4 0 0-37zM954 2047l-1 4 2 2 4 0 1-5 -2-2z" fill="#dee3e6" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="74"><path d="M1137 2667l-1 2 -8 2 -9 8 -4 10 -2 1 0 10 2 1 3 9 8 8 7 3 16 0 8-4 8-9 2-5 0-16 -4-8 -6-6 -8-4 -4 0 -1-2zM1149 2713l3-7 6 1 -6 7zM1137 2706l8 1 -3 8 -3-1 -3-6zM1124 2707l6-1 3 7 -3 1 -6-5zM1154 2689l8 1 1 8 -2 3 -8-1zM1134 2690l13-1 1 11 -13 1zM1121 2689l8 1 -1 11 -8-1 -1-8zM1150 2677l2-1 3 2 3 5 -6 1zM1132 2676l1 2 -2 5 -6 1 -1-3zM1140 2675l3 1 3 6 -1 2 -9-1z" fill="#fdfdfd" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M138 1274l-15 0 -2 3 1 2 6 1 1 2 -8 8 -9-4 -17 16 0 3 5 0 12-12 9 4 11-11 3 2 0 4 4 0z" fill="#d87640" fill-rule="evenodd"/><path d="M134 1284l-13 13 -3 0 -5-5 -13 13 12-12 9 4 11-11 2 1zM121 1277l2-2 16 1 -1-2 -15 0z" fill="#fee2c8" fill-rule="evenodd"/></g>
 <g data-kind="icon"><path d="M1201 1734l-1 2 -9 1 -14 6 -16 14 -8 15 -4 21 2 1 2 14 5 10 13 15 11 7 9 3 25 1 19-8 13-12 10-19 1-25 -3-11 -8-13 -8-8 -12-8 -12-4 -7 0 -1-2z" fill="#353a3d" fill-rule="evenodd"/><path d="M1184 1789l0 4 4 8 7 6 8 3 0 7 2 2 3-2 0-7 11-5 8-12 0-4 -3-1 -8 13 -6 3 -9 0 -9-6 -5-10zM1203 1759l-6 5 0 27 5 5 7 0 5-5 0-27 -6-5z" fill="#dee3e6" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="53"><path d="M404 2194l-6 0 -1 16 -9-4 -5 0 -6 2 -5 5 -3 6 0 14 7 11 10 3 11-5 1 3 6 0zM383 2212l9 1 6 9 -1 12 -8 7 -10-2 -4-6 0-13 3-5z" fill="#dee2e5" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="66"><path d="M902 2353l-10-2 -9 4 -1-3 -5 0 0 38 6 0 0-26 6-7 7 0 4 3 1 30 6 0 0-30z" fill="#dee3e6" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="69"><path d="M251 2498l6 5 5 0 6-5zM264 2487l-1 3 3 2 2-4zM255 2487l-4 1 2 4 3-2zM256 2475l-10 7 -5 8 0 7 5 8 5 4 14 1 6-3 4-5 1-14 -3-6 -10-7zM258 2479l9 2 6 7 1 4 -3 10 -4 4 -6 2 -9-2 -6-7 -1-4 3-10 4-4z" fill="#d3e4ec" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M257 237l-8 11 0 10 5 8 11 7 9 0 9-3 10 10 4 0 0-4 -10-10 3-9 0-8 -3-7 -7-7 -5-1 -1-2 -8 0 -1 2zM267 238l11 2 7 10 -1 9 -5 6 -6 3 -11-2 -7-10 0-7 2-4z" fill="#707070" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M454 1274l-14 0 -2 5 4 1 1 4 -6 6 -9-4 -17 16 0 3 5 0 12-12 9 4 11-11 2 1 1 5 4 0z" fill="#de7338" fill-rule="evenodd"/><path d="M450 1284l-13 13 -3 0 -5-5 -13 13 12-12 9 4 11-11 2 1 0 3zM447 1280l-7 0 3 1 0 3 -6 6 -9-4 -17 16 17-16 8 5zM440 1274l15 2 -1-2z" fill="#fee0c6" fill-rule="evenodd"/><path d="M433 1290l-5-3 -17 17 4 1 12-12 -12 12 -2-3 15-15zM438 1277l1 2 7 0 -6 0 -1-2 14-1 2 2 0 13 -4 0 0-5 0 5 4 0 -1-15z" fill="#cc845b" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M427 951l-1 3 5 2 1-3zM419 944l1 4 3 1 0-5zM416 936l2 3 3-1 -1-3zM437 926l0 12 7 5 1-3 -5-5 0-9zM416 918l0 11 13 1 1-3 -4-3 9-5 12 2 8 9 1 10 -2 5 -7 7 -10 2 -1 3 10 0 9-6 4-7 0-15 -4-7 -13-8 -8 0 -11 7 -3-4z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M106 795l-1 3 5 2 0-4zM100 787l-2 3 4 3 1-3zM100 780l-5 0 0 3 4 0zM116 770l0 12 3 4 4 1 1-3 -5-5 0-9zM95 762l0 11 12 1 2-3 -4-3 8-5 13 2 8 9 1 10 -2 5 -7 7 -10 2 -1 3 10 0 8-5 5-8 0-15 -9-11 -7-4 -9 0 -11 7 -3-4z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M106 951l-1 3 4 2 2-2 -1-2zM99 943l-1 3 4 3 1-3zM100 936l-5 0 0 3 4 0zM116 926l0 12 7 5 1-3 -5-5 0-9zM95 918l0 11 13 1 1-3 -4-3 8-5 8 0 6 3 7 8 0 13 -7 8 -6 3 -5 0 -1 3 10 0 8-5 5-8 0-15 -7-10 -8-3 -1-2 -9 0 -11 7 -3-4z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M950 795l-1 3 5 2 1-3zM942 788l1 4 3 1 0-5zM939 780l2 3 3-1 -1-3zM960 770l0 12 7 5 1-3 -5-5 0-9zM939 762l0 11 12 1 2-3 -4-3 8-5 13 2 8 9 1 10 -2 5 -7 7 -10 2 -1 3 10 0 8-5 5-8 0-15 -6-9 -10-4 -1-2 -8 0 -11 7 -3-4z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M617 795l-1 3 4 2 2-3zM609 788l1 4 3 1 0-5zM606 780l2 3 3-1 -1-3zM627 770l0 12 7 5 1-3 -5-5 0-9zM606 762l0 11 12 1 2-3 -4-3 8-5 11 1 9 8 2 5 -2 12 -7 7 -10 2 -1 3 10 0 11-9 2-4 0-15 -9-11 -7-2 -1-2 -8 0 -11 7 -3-4z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M138 1430l-15 0 -2 4 2 2 5 0 1 2 -8 8 -9-4 -17 16 0 3 5 0 12-12 9 4 11-11 3 1 0 5 4 0z" fill="#de7238" fill-rule="evenodd"/><path d="M118 1447l-6-4 -15 15 0 3 2 0 13-13 4 2 -4-2 -11 11 -4 0 15-16z" fill="#cc8157" fill-rule="evenodd"/><path d="M122 1432l17 0 -1-2 -15 0z" fill="#ffe3c9" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="48"><path d="M404 2194l-6 0 -1 16 -9-4 -5 0 -6 2 -5 5 -3 6 0 14 7 11 10 3 11-5 1 3 6 0zM383 2212l9 1 6 9 -1 12 -8 7 -10-2 -4-6 0-13 3-5z" fill="#dee2e5" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="63"><path d="M902 2353l-10-2 -9 4 -1-3 -5 0 0 38 6 0 0-26 6-7 7 0 4 3 1 30 6 0 0-30z" fill="#dee3e6" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="66"><path d="M251 2498l6 5 5 0 6-5zM264 2487l-1 3 3 2 2-4zM255 2487l-4 1 2 4 3-2zM256 2475l-10 7 -5 8 0 7 5 8 5 4 14 1 6-3 4-5 1-14 -3-6 -10-7zM258 2479l9 2 6 7 1 4 -3 10 -4 4 -6 2 -9-2 -6-7 -1-4 3-10 4-4z" fill="#d3e4ec" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M252 61l-19 19 0 3 17 17 7 0 15-16 0-5 -17-18zM252 96l2-1 1 2 -2 1zM245 89l7 0 1 6 -2 1zM256 86l3-1 1 2 -3 1zM250 83l2-1 1 2 -2 1zM239 83l6-1 1 6 -2 1zM267 81l2-1 1 2 -2 1zM237 81l2-1 1 2 -2 1zM254 79l2-1 1 2 -2 1zM247 78l1-3 3 1 -2 3zM261 75l2-1 5 6 -6 1zM254 68l2-1 5 6 -6 1zM252 66l2-1 1 2 -2 1z" fill="#d1d1d1" fill-rule="evenodd"/><path d="M257 90l-2 0 0 3zM248 84l0 3 3 0zM265 83l-3 0 0 3zM245 77l-3 3 3 0zM256 76l3 3 0-3zM252 70l-3 3 3 0zM252 63l-17 17 0 3 17 17 3 0 17-17 0-3 -17-17zM252 64l3 0 16 16 0 3 -16 16 -3 0 -16-16 0-3z" fill="#464646" fill-rule="evenodd"/><path d="M237 83l6 6 -1 2 2-1 2 2 -1 2 2 2 2-1 0 3 3 0z" fill="#727272" fill-rule="evenodd"/><path d="M255 75l-9 6 8 8 7-7zM252 76l3 0 4 4 0 3 -4 4 -3 0 -4-4 0-3z" fill="#929292" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="49"><path d="M1081 2061l-12 8 -4 7 0 13 5 8 5 4 15 1 10-9 1-19 -7-9 -7-2 -1-2zM1080 2068l7 0 4 2 5 9 -1 10 -2 4 -6 4 -9-1 -6-8 1-14z" fill="#dee2e5" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="50"><path d="M1213 2061l-4 0 -9 6 -2-1 0-3 -6 0 0 53 7 0 1-17 10 4 7-1 6-4 4-7 0-17 -5-8 -8-3zM1207 2068l9 1 6 9 -1 12 -7 7 -9-1 -6-7 0-13 3-5z" fill="#dee3e6" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="64"><path d="M622 2351l-2 2 3 3 11 33 8 0 12-32 0-6 -4 0 -11 30 -3-3 -9-27z" fill="#dee2e5" fill-rule="evenodd"/><path d="M620 2353l7-2 -5 0z" fill="#5d6265" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="74"><path d="M123 2688l15 15 4 0 13-13 -2-6 -12 13 -2 0 -12-13z" fill="#fbfcfd" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="13"><path d="M740 929l13 13 7 0 11-11 0-4 -2 0 -13 13 -12-13z" fill="#1a1a1a" fill-rule="evenodd"/><path d="M771 929l-2 0 -11 11 1 2zM742 929l12 13 1-2 -11-11z" fill="#393939" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="24"><path d="M1046 1437l0 3 13 12 7 0 11-11 0-4 -2 0 -13 13 -12-13z" fill="#1a1a1a" fill-rule="evenodd"/><path d="M1077 1439l-2 0 -11 11 1 2zM1049 1437l-1 3 12 12 1-2z" fill="#3a3a3a" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1081 2061l-12 8 -4 7 0 13 5 8 5 4 15 1 10-9 1-19 -7-9 -7-2 -1-2zM1080 2068l7 0 4 2 5 9 -1 10 -2 4 -6 4 -9-1 -6-8 1-14z" fill="#dee2e5" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="44"><path d="M1213 2061l-4 0 -9 6 -2-1 0-3 -6 0 0 53 7 0 1-17 10 4 7-1 6-4 4-7 0-17 -5-8 -8-3zM1207 2068l9 1 6 9 -1 12 -7 7 -9-1 -6-7 0-13 3-5z" fill="#dee3e6" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M622 2351l-2 2 3 3 11 33 8 0 12-32 0-6 -4 0 -11 30 -3-3 -9-27z" fill="#dee2e5" fill-rule="evenodd"/><path d="M620 2353l7-2 -5 0z" fill="#5e6265" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="73"><path d="M123 2688l15 15 4 0 13-13 -2-6 -12 13 -2 0 -12-13z" fill="#fbfcfd" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M740 929l13 13 7 0 11-11 0-4 -2 0 -13 13 -12-13z" fill="#1a1a1a" fill-rule="evenodd"/><path d="M771 929l-2 0 -11 11 1 2zM742 929l12 13 1-2 -11-11z" fill="#393939" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1046 1437l0 3 13 12 7 0 11-11 0-4 -2 0 -13 13 -12-13z" fill="#1a1a1a" fill-rule="evenodd"/><path d="M1046 1437l0 3 2 1 -1-2 3-1 11 11 -11-12z" fill="#a6a6a6" fill-rule="evenodd"/><path d="M1077 1439l-2 0 -11 11 1 2zM1048 1439l12 13 1-2 -11-11z" fill="#383838" fill-rule="evenodd"/></g>
 <text data-kind="text" data-i="4"><tspan x="48" y="638" font-size="58" font-weight="bold" fill="#181818" textLength="585" lengthAdjust="spacingAndGlyphs">Đã tìm kiếm gần đây</tspan></text>
 <text data-kind="text"><tspan x="336" y="275" font-size="44" fill="#909090" textLength="552" lengthAdjust="spacingAndGlyphs">Bạn có muốn ăn gì không?</tspan></text>
-<text data-kind="text" data-i="21"><tspan x="158" y="1461" font-size="40" fill="#454545" textLength="504" lengthAdjust="spacingAndGlyphs">Cơm Tấm Phúc Lộc Thọ</tspan></text>
-<text data-kind="text" data-i="14"><tspan x="55" y="1146" font-size="48" font-weight="bold" fill="#181818" textLength="401" lengthAdjust="spacingAndGlyphs">Gọi ý tìm kiếm</tspan></text>
-<text data-kind="text" data-i="25"><tspan x="49" y="1653" font-size="48" font-weight="bold" fill="#181818" textLength="368" lengthAdjust="spacingAndGlyphs">Được đề xuất</tspan></text>
-<text data-kind="text" data-i="5"><tspan x="93" y="797" font-size="42" fill="#484848" textLength="407" lengthAdjust="spacingAndGlyphs">D Trà Sữa Maycha</tspan></text>
+<text data-kind="text"><tspan x="158" y="1461" font-size="40" fill="#454545" textLength="504" lengthAdjust="spacingAndGlyphs">Cơm Tấm Phúc Lộc Thọ</tspan></text>
+<text data-kind="text" data-i="11"><tspan x="55" y="1146" font-size="48" font-weight="bold" fill="#181818" textLength="401" lengthAdjust="spacingAndGlyphs">Gọi ý tìm kiếm</tspan></text>
+<text data-kind="text" data-i="18"><tspan x="49" y="1653" font-size="48" font-weight="bold" fill="#181818" textLength="368" lengthAdjust="spacingAndGlyphs">Được đề xuất</tspan></text>
 <text data-kind="text"><tspan x="754" y="436" font-size="46" fill="#25403e" textLength="345" lengthAdjust="spacingAndGlyphs">Đi Ăn Nhà Hàng</tspan></text>
-<text data-kind="text" data-i="18"><tspan x="476" y="1308" font-size="46" fill="#494949" textLength="219" lengthAdjust="spacingAndGlyphs">Phúc Long</tspan></text>
+<text data-kind="text"><tspan x="158" y="797" font-size="42" fill="#414141" textLength="338" lengthAdjust="spacingAndGlyphs">Trà Sữa Maycha</tspan></text>
+<text data-kind="text"><tspan x="476" y="1308" font-size="46" fill="#494949" textLength="219" lengthAdjust="spacingAndGlyphs">Phúc Long</tspan></text>
 <text data-kind="text"><tspan x="240" y="437" font-size="45" font-weight="bold" fill="#fbfefe" textLength="226" lengthAdjust="spacingAndGlyphs">Giao hàng</tspan></text>
 <text data-kind="text"><tspan x="605" y="2539" font-size="48" fill="#cdd1d4" textLength="195" lengthAdjust="spacingAndGlyphs">Tiếng Việt</tspan></text>
-<text data-kind="text" data-i="6"><tspan x="602" y="796" font-size="40" fill="#4f4f4f" textLength="232" lengthAdjust="spacingAndGlyphs">D Trà Sữa</tspan></text>
-<text data-kind="text" data-i="16"><tspan x="160" y="1310" font-size="53" fill="#4d4d4d" textLength="141" lengthAdjust="spacingAndGlyphs">Mi Cay</tspan></text>
-<text data-kind="text" data-i="12"><tspan x="480" y="954" font-size="44" fill="#404040" textLength="144" lengthAdjust="spacingAndGlyphs">phở bò</tspan></text>
-<text data-kind="text" data-i="10"><tspan x="160" y="951" font-size="42" fill="#404040" textLength="145" lengthAdjust="spacingAndGlyphs">Pho 24</tspan></text>
-<text data-kind="text" data-i="19"><tspan x="798" y="1306" font-size="42" fill="#836553" textLength="145" lengthAdjust="spacingAndGlyphs">Kfc</tspan></text>
-<text data-kind="text" data-i="8"><tspan x="1004" y="795" font-size="41" fill="#3e3e3e" textLength="145" lengthAdjust="spacingAndGlyphs">Phở 24</tspan></text>
-<text data-kind="text" data-i="23"><tspan x="805" y="1464" font-size="44" fill="#665a53" textLength="134" lengthAdjust="spacingAndGlyphs">Cơm</tspan></text>
-<text data-kind="text" data-i="26"><tspan x="35" y="1814" font-size="63" font-weight="bold" fill="#dfe3e6" textLength="82" lengthAdjust="spacingAndGlyphs">18</tspan></text>
+<text data-kind="text"><tspan x="160" y="1310" font-size="53" fill="#4d4d4d" textLength="141" lengthAdjust="spacingAndGlyphs">Mi Cay</tspan></text>
+<text data-kind="text" data-i="19"><tspan x="76" text-anchor="middle" y="1820" font-size="85" font-weight="bold" fill="#dfe3e6">18</tspan></text>
+<text data-kind="text"><tspan x="669" y="796" font-size="40" fill="#3f3f3f" textLength="159" lengthAdjust="spacingAndGlyphs">Trà Sữa</tspan></text>
+<text data-kind="text"><tspan x="480" y="954" font-size="44" fill="#404040" textLength="144" lengthAdjust="spacingAndGlyphs">phở bò</tspan></text>
+<text data-kind="text"><tspan x="160" y="951" font-size="42" fill="#404040" textLength="145" lengthAdjust="spacingAndGlyphs">Pho 24</tspan></text>
+<text data-kind="text"><tspan x="798" y="1306" font-size="42" fill="#836553" textLength="145" lengthAdjust="spacingAndGlyphs">Kfc</tspan></text>
+<text data-kind="text"><tspan x="1004" y="795" font-size="41" fill="#3e3e3e" textLength="145" lengthAdjust="spacingAndGlyphs">Phở 24</tspan></text>
+<text data-kind="text"><tspan x="805" y="1464" font-size="44" fill="#665a53" textLength="134" lengthAdjust="spacingAndGlyphs">Cơm</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="95" y="97" font-size="38" fill="#484848" textLength="122" lengthAdjust="spacingAndGlyphs">17:11</tspan></text>
-<text data-kind="text" data-i="70"><tspan x="48" y="2534" font-size="42" fill="#d3e5ec" textLength="110" lengthAdjust="spacingAndGlyphs">2123</tspan></text>
-<text data-kind="text" data-i="32"><tspan x="165" y="1966" font-size="62" fill="#cdd1d4" textLength="62" lengthAdjust="spacingAndGlyphs">2</tspan></text>
-<text data-kind="text" data-i="27"><tspan x="314" y="1804" font-size="39" font-weight="bold" fill="#65696c" textLength="87" lengthAdjust="spacingAndGlyphs">GIF</tspan></text>
-<text data-kind="text" data-i="46"><tspan x="674" y="2110" font-size="56" fill="#d5d9dc" textLength="55" lengthAdjust="spacingAndGlyphs">y</tspan></text>
-<text data-kind="text" data-i="35"><tspan x="548" y="1965" font-size="56" fill="#dee2e5" textLength="54" lengthAdjust="spacingAndGlyphs">5</tspan></text>
-<text data-kind="text" data-i="34"><tspan x="423" y="1963" font-size="54" fill="#dee2e5" textLength="55" lengthAdjust="spacingAndGlyphs">4</tspan></text>
-<text data-kind="text" data-i="42"><tspan x="164" y="2098" font-size="44" fill="#dfe3e6" textLength="67" lengthAdjust="spacingAndGlyphs">W</tspan></text>
-<text data-kind="text" data-i="31"><tspan x="46" y="1962" font-size="56" fill="#acb1b4" textLength="51" lengthAdjust="spacingAndGlyphs">1</tspan></text>
-<text data-kind="text" data-i="33"><tspan x="297" y="1963" font-size="53" fill="#dee3e6" textLength="51" lengthAdjust="spacingAndGlyphs">3</tspan></text>
-<text data-kind="text" data-i="65"><tspan x="739" y="2382" font-size="56" fill="#dfe3e6" textLength="48" lengthAdjust="spacingAndGlyphs">b</tspan></text>
-<text data-kind="text" data-i="36"><tspan x="675" y="1962" font-size="52" fill="#dee3e6" textLength="51" lengthAdjust="spacingAndGlyphs">6</tspan></text>
-<text data-kind="text" data-i="55"><tspan x="739" y="2236" font-size="55" fill="#dfe3e6" textLength="48" lengthAdjust="spacingAndGlyphs">h</tspan></text>
-<text data-kind="text" data-i="37"><tspan x="804" y="1961" font-size="53" fill="#d7dbde" textLength="49" lengthAdjust="spacingAndGlyphs">7</tspan></text>
-<text data-kind="text" data-i="38"><tspan x="932" y="1963" font-size="53" fill="#e0e4e7" textLength="48" lengthAdjust="spacingAndGlyphs">8</tspan></text>
-<text data-kind="text" data-i="28"><tspan x="613" y="1805" font-size="46" fill="#dfe3e6" textLength="54" lengthAdjust="spacingAndGlyphs">8</tspan></text>
-<text data-kind="text" data-i="63"><tspan x="486" y="2388" font-size="46" fill="#dce1e4" textLength="53" lengthAdjust="spacingAndGlyphs">c</tspan></text>
-<text data-kind="text" data-i="62"><tspan x="360" y="2388" font-size="46" fill="#d9dee1" textLength="52" lengthAdjust="spacingAndGlyphs">X</tspan></text>
-<text data-kind="text" data-i="15" data-state="low-contrast"><tspan x="95" y="1310" font-size="53" fill="#e09061" textLength="45" lengthAdjust="spacingAndGlyphs">1</tspan></text>
-<text data-kind="text" data-i="54"><tspan x="491" y="2235" font-size="53" fill="#dbdfe2" textLength="42" lengthAdjust="spacingAndGlyphs">f</tspan></text>
-<text data-kind="text"><tspan x="249" y="275" font-size="44" fill="#6e6e6e" textLength="49" lengthAdjust="spacingAndGlyphs">Q</tspan></text>
-<text data-kind="text" data-i="45"><tspan x="555" y="2095" font-size="51" fill="#d9dde0" textLength="42" lengthAdjust="spacingAndGlyphs">t</tspan></text>
-<text data-kind="text" data-i="61"><tspan x="237" y="2387" font-size="44" fill="#dfe3e6" textLength="47" lengthAdjust="spacingAndGlyphs">Z</tspan></text>
-<text data-kind="text" data-i="67"><tspan x="991" y="2385" font-size="36" fill="#dfe4e7" textLength="57" lengthAdjust="spacingAndGlyphs">m</tspan></text>
-<text data-kind="text" data-i="17"><tspan x="411" y="1308" font-size="46" fill="#db8350" textLength="44" lengthAdjust="spacingAndGlyphs">1</tspan></text>
-<text data-kind="text" data-i="52"><tspan x="238" y="2243" font-size="46" fill="#dfe3e6" textLength="44" lengthAdjust="spacingAndGlyphs">s</tspan></text>
-<text data-kind="text" data-i="51"><tspan x="110" y="2242" font-size="42" fill="#dfe4e7" textLength="47" lengthAdjust="spacingAndGlyphs">a</tspan></text>
-<text data-kind="text" data-i="11"><tspan x="416" y="954" font-size="44" fill="#6f6f6f" textLength="44" lengthAdjust="spacingAndGlyphs">0</tspan></text>
-<text data-kind="text" data-i="47"><tspan x="805" y="2097" font-size="41" fill="#dfe3e6" textLength="47" lengthAdjust="spacingAndGlyphs">u</tspan></text>
-<text data-kind="text" data-i="43"><tspan x="300" y="2098" font-size="42" fill="#dfe4e7" textLength="46" lengthAdjust="spacingAndGlyphs">e</tspan></text>
-<text data-kind="text" data-i="9"><tspan x="95" y="951" font-size="42" fill="#6f6f6f" textLength="44" lengthAdjust="spacingAndGlyphs">0</tspan></text>
-<text data-kind="text" data-i="7"><tspan x="939" y="795" font-size="41" fill="#6e6e6e" textLength="44" lengthAdjust="spacingAndGlyphs">D</tspan></text>
-<text data-kind="text" data-i="20"><tspan x="96" y="1461" font-size="40" fill="#d77742" textLength="44" lengthAdjust="spacingAndGlyphs">A</tspan></text>
-<text data-kind="text" data-i="40"><tspan x="1188" y="1957" font-size="39" fill="#e0e5e8" textLength="40" lengthAdjust="spacingAndGlyphs">O</tspan></text>
-<text data-kind="text" data-i="41"><tspan x="51" y="2097" font-size="36" fill="#e1e5e8" textLength="40" lengthAdjust="spacingAndGlyphs">q</tspan></text>
-<text data-kind="text" data-i="59"><tspan x="620" y="2253" font-size="40" fill="#e1e5e8" textLength="33" lengthAdjust="spacingAndGlyphs">g</tspan></text>
-<text data-kind="text" data-i="22"><tspan x="775" y="1455" font-size="24" fill="#dc7337" textLength="49" lengthAdjust="spacingAndGlyphs">1</tspan></text>
-<text data-kind="text" data-i="44"><tspan x="431" y="2093" font-size="35" fill="#dfe3e6" textLength="33" lengthAdjust="spacingAndGlyphs">r</tspan></text>
-<text data-kind="text" data-i="39"><tspan x="1067" y="1947" font-size="27" font-weight="bold" fill="#313639" textLength="30" lengthAdjust="spacingAndGlyphs">9</tspan></text>
+<text data-kind="text"><tspan x="196" text-anchor="middle" y="1969" font-size="74" fill="#cdd1d4">2</tspan></text>
+<text data-kind="text"><tspan x="48" y="2534" font-size="42" fill="#d3e5ec" textLength="110" lengthAdjust="spacingAndGlyphs">2123</tspan></text>
+<text data-kind="text" data-i="21"><tspan x="640" text-anchor="middle" y="1816" font-size="83" fill="#dfe3e6">8</tspan></text>
+<text data-kind="text"><tspan x="1020" text-anchor="middle" y="2390" font-size="77" fill="#dfe4e7">m</tspan></text>
+<text data-kind="text"><tspan x="512" text-anchor="middle" y="2392" font-size="81" fill="#dce1e4">c</tspan></text>
+<text data-kind="text"><tspan x="702" text-anchor="middle" y="2101" font-size="76" fill="#d5d9dc">y</tspan></text>
+<text data-kind="text"><tspan x="575" text-anchor="middle" y="1971" font-size="74" fill="#dee2e5">5</tspan></text>
+<text data-kind="text"><tspan x="450" text-anchor="middle" y="1969" font-size="72" fill="#dee2e5">4</tspan></text>
+<text data-kind="text"><tspan x="322" text-anchor="middle" y="1971" font-size="78" fill="#dee3e6">3</tspan></text>
+<text data-kind="text"><tspan x="763" text-anchor="middle" y="2392" font-size="81" fill="#dfe3e6">b</tspan></text>
+<text data-kind="text"><tspan x="700" text-anchor="middle" y="1971" font-size="76" fill="#dee3e6">6</tspan></text>
+<text data-kind="text"><tspan x="134" text-anchor="middle" y="2247" font-size="81" fill="#dfe4e7">a</tspan></text>
+<text data-kind="text"><tspan x="763" text-anchor="middle" y="2245" font-size="78" fill="#dfe3e6">h</tspan></text>
+<text data-kind="text"><tspan x="956" text-anchor="middle" y="1971" font-size="78" fill="#e0e4e7">8</tspan></text>
+<text data-kind="text"><tspan x="323" text-anchor="middle" y="2103" font-size="81" fill="#dfe4e7">e</tspan></text>
+<text data-kind="text"><tspan x="828" text-anchor="middle" y="2103" font-size="78" fill="#dfe3e6">u</tspan></text>
+<text data-kind="text"><tspan x="72" text-anchor="middle" y="1969" font-size="72" fill="#acb1b4">1</tspan></text>
+<text data-kind="text"><tspan x="198" text-anchor="middle" y="2101" font-size="53" fill="#dfe3e6">W</tspan></text>
+<text data-kind="text"><tspan x="260" text-anchor="middle" y="2247" font-size="81" fill="#dfe3e6">s</tspan></text>
+<text data-kind="text"><tspan x="828" text-anchor="middle" y="1969" font-size="72" fill="#d7dbde">7</tspan></text>
+<text data-kind="text" data-i="20"><tspan x="314" y="1804" font-size="39" font-weight="bold" fill="#65696c" textLength="87" lengthAdjust="spacingAndGlyphs">GIF</tspan></text>
+<text data-kind="text"><tspan x="512" text-anchor="middle" y="2245" font-size="80" fill="#dbdfe2">f</tspan></text>
+<text data-kind="text"><tspan x="71" text-anchor="middle" y="2101" font-size="78" fill="#e1e5e8">q</tspan></text>
+<text data-kind="text"><tspan x="1208" text-anchor="middle" y="1971" font-size="76" fill="#e0e5e8">O</tspan></text>
+<text data-kind="text"><tspan x="576" text-anchor="middle" y="2102" font-size="69" fill="#d9dde0">t</tspan></text>
+<text data-kind="text"><tspan x="386" text-anchor="middle" y="2390" font-size="53" fill="#d9dee1">X</tspan></text>
+<text data-kind="text"><tspan x="636" text-anchor="middle" y="2246" font-size="78" fill="#e1e5e8">g</tspan></text>
+<text data-kind="text"><tspan x="448" text-anchor="middle" y="2101" font-size="77" fill="#dfe3e6">r</tspan></text>
+<text data-kind="text"><tspan x="260" text-anchor="middle" y="2390" font-size="53" fill="#dfe3e6">Z</tspan></text>
+<text data-kind="text"><tspan x="800" text-anchor="middle" y="1455" font-size="24" fill="#dc7337">1</tspan></text>
+<text data-kind="text"><tspan x="1082" text-anchor="middle" y="1947" font-size="27" fill="#313639">9</tspan></text>
 </svg>

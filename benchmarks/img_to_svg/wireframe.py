@@ -43,6 +43,16 @@ def _icon_paths(paths, meta: str) -> str:
     return f"<g{meta}>{body}</g>"
 
 
+def _text_x(x1, x2, label: str) -> str:
+    """Nhãn 1-2 ký tự (phím): đặt giữa hộp, không kéo giãn; nhãn dài: bắt đầu ở mép trái hộp."""
+    return f'x="{(x1 + x2) / 2:.0f}" text-anchor="middle"' if len(label.strip()) <= 2 else f'x="{x1}"'
+
+
+def _text_fit(x1, x2, label: str) -> str:
+    """Ép chữ dài vừa đúng bề rộng hộp (font máy vẽ khác font app); 1-2 ký tự thì ép sẽ méo chữ, bỏ."""
+    return "" if len(label.strip()) <= 2 else f' textLength="{x2 - x1}" lengthAdjust="spacingAndGlyphs"'
+
+
 def to_wireframe(W: int, H: int, els, dividers) -> str:
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
            f'font-family="sans-serif">', f'<rect width="{W}" height="{H}" fill="#fff"/>']
@@ -84,8 +94,9 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                 style = f'fill="{SEL}" stroke="{INK}" stroke-width="3"'
             elif e.state == "low-contrast":
                 style = f'fill="none" stroke="{SOFT}" stroke-width="2" stroke-dasharray="10,6"'
-            elif not e.label and e.h <= 18 * W / 360 and e.w >= 5 * e.h and e.color:
-                # khối dẹt dài = thanh tiến trình / track (pin, bộ nhớ, tải xuống): tô theo độ đậm thật để thấy mức đầy
+            elif not e.label and min(e.w, e.h) <= 18 * W / 360 and max(e.w, e.h) >= 5 * min(e.w, e.h) and e.color:
+                # khối dẹt dài = thanh tiến trình / track (pin, bộ nhớ, tải xuống), vạch dọc đánh dấu mục đang chọn:
+                # tô theo độ đậm thật để thấy mức đầy
                 lum = _lum(e.color)
                 fill = INK if lum < 0.35 else SOFT if lum < 0.8 else "none"
                 style = f'fill="{fill}" stroke="{SOFT}" stroke-width="1.5"'
@@ -155,9 +166,9 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                     lx2 = max(lx1 + lh, min(lx2, right_limit[id(e)]))
                 # mờ / gạch ngang (giá cũ, không áp dụng): xám, để không lẫn với giá thật
                 col = SOFT if {st, e.state} & {"low-contrast", "strikethrough"} else INK
-                spans.append(f'<tspan x="{lx1}" y="{ly2 - lh * 0.2:.0f}" font-size="{max(10, int(lh * 0.78))}"'
+                spans.append(f'<tspan {_text_x(lx1, lx2, lab)} y="{ly2 - lh * 0.2:.0f}" font-size="{max(10, int(lh * 0.78))}"'
                              + (' font-weight="bold"' if e.bold else "")
-                             + f' fill="{col}" textLength="{lx2 - lx1}" lengthAdjust="spacingAndGlyphs"'
+                             + f' fill="{col}"{_text_fit(lx1, lx2, lab)}'
                              + (' text-decoration="line-through"' if st == "strikethrough" else "") + '>'
                              + f'{html.escape(lab)}</tspan>')
             out.append(f'<text{meta}>{"".join(spans)}</text>')

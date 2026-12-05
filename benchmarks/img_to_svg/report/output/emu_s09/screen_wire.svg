@@ -41,9 +41,9 @@
 <text data-kind="text" data-i="25"><tspan x="544" y="1213" font-size="24" fill="#000" textLength="114" lengthAdjust="spacingAndGlyphs">Voicemail</tspan></text>
 <text data-kind="text"><tspan x="212" y="232" font-size="25" fill="#000" textLength="100" lengthAdjust="spacingAndGlyphs">Missed</tspan></text>
 <text data-kind="text" data-i="24"><tspan x="313" y="1215" font-size="26" fill="#000" textLength="94" lengthAdjust="spacingAndGlyphs">Keypad</tspan></text>
+<text data-kind="text"><tspan x="97" text-anchor="middle" y="872" font-size="44" fill="#000">0</tspan></text>
 <text data-kind="text" data-i="23"><tspan x="82" y="1214" font-size="24" fill="#000" textLength="76" lengthAdjust="spacingAndGlyphs">Home</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="17" y="34" font-size="25" fill="#000" textLength="53" lengthAdjust="spacingAndGlyphs">2:24</tspan></text>
 <text data-kind="text" data-i="19"><tspan x="69" y="954" font-size="24" fill="#000" textLength="54" lengthAdjust="spacingAndGlyphs">Add</tspan></text>
-<text data-kind="text"><tspan x="74" y="867" font-size="28" fill="#000" textLength="46" lengthAdjust="spacingAndGlyphs">0</tspan></text>
 <text data-kind="text"><tspan x="76" y="234" font-size="28" fill="#000" textLength="43" lengthAdjust="spacingAndGlyphs">AII</tspan></text>
 </svg>

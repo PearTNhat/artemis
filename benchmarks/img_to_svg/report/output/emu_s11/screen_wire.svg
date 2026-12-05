@@ -10,6 +10,7 @@
 <rect data-kind="outline" data-i="7" data-label="d Audio" x="259" y="256" width="181" height="65" rx="8" fill="none" stroke="#000" stroke-width="2"/>
 <g data-kind="checkbox" data-i="11" data-state="unchecked" data-label="Videos"><rect x="683" y="267" width="35" height="43" rx="4" fill="none" stroke="#000" stroke-width="3"/></g>
 <path data-kind="icon" data-i="10" d="M688 267l-4 3 0 37 31 1 -1-31 -8-8 -17 0zM690 272l11 0 2 2 0 9 8-1 2 2 0 19 -2 2 -21 0 -2-2 0-29z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" d="M311 270l-10 0 0 20 -7 1 -6 5 0 5 4 4 9 0 3-4 0-22 7-1zM296 294l4 2 0 5 -3 2 -4-2 0-5z" fill="#000" fill-rule="evenodd"/>
 <g data-kind="icon" data-i="0"><path d="M38 105l0 2 35 0 0-2zM38 95l0 3 35 0 0-3zM38 84l0 4 35 0 0-4z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-i="6" d="M72 270l-2 2 0 33 35 0 0-35zM76 274l25 0 2 2 0 25 -2 2 -27-1 1-5 25 1 -6-9 -6 5 -6-3 -7 6 -1-21z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" data-i="9" d="M474 274l0 29 39 0 0-31 -6 0 2 5 -1 4 -3 0 -4-9 -4 0 3 7 -1 2 -4 0 -4-9 -4 0 2 5 -1 4 -3 0 -4-9zM478 283l32 1 1 15 -2 2 -29 0 -2-2z" fill="#000" fill-rule="evenodd"/>
@@ -19,7 +20,7 @@
 <g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 8 14 16 3 0 12-14 0-4 -11-6z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z" fill="#000" fill-rule="evenodd"/>
 <g data-kind="icon" data-state="status-bar"><path d="M653 11l-1 3 -4 1 0 21 15 0 0-22 -2 0 -1-3z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="16"><path d="M445 648l-13 9 5 6 12-4z" fill="none" stroke="#000" stroke-width="2"/><path d="M449 658l-1-3 -1 4 -9 4 -3-7 -1 1 4 6zM447 653l-3-3 -6 4 5-3z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="16"><path d="M445 648l-13 9 5 6 12-4z" fill="none" stroke="#000" stroke-width="2"/><path d="M447 653l-3-3 -6 4 5-3z" fill="#000" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="15"><path d="M275 649l-6 9 10 5 5 0 2-7z" fill="none" stroke="#000" stroke-width="2"/><path d="M276 649l-4 9 5 3 -4-3 0-3 4-4z" fill="#000" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-i="14" d="M406 614l-6 13 8 2 5-10z" fill="#000" fill-rule="evenodd"/>
 <text data-kind="text" data-i="1"><tspan x="142" y="109" font-size="30" fill="#000" textLength="203" lengthAdjust="spacingAndGlyphs">Downloads</tspan></text>
@@ -29,6 +30,5 @@
 <text data-kind="text"><tspan x="124" y="300" font-size="28" fill="#000" textLength="100" lengthAdjust="spacingAndGlyphs">Images</tspan></text>
 <text data-kind="text"><tspan x="529" y="298" font-size="28" fill="#000" textLength="96" lengthAdjust="spacingAndGlyphs">Videos</tspan></text>
 <text data-kind="text"><tspan x="338" y="297" font-size="27" fill="#000" textLength="80" lengthAdjust="spacingAndGlyphs">Audio</tspan></text>
-<text data-kind="text"><tspan x="278" y="301" font-size="36" fill="#000" textLength="47" lengthAdjust="spacingAndGlyphs">d</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="17" y="34" font-size="27" fill="#000" textLength="53" lengthAdjust="spacingAndGlyphs">2:24</tspan></text>
 </svg>

@@ -10,7 +10,7 @@
 <line x1="389" y1="2746" x2="883" y2="2746" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="41" y="1636" width="1202" height="876" rx="50" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" data-i="4" data-label="Tùy chọn Chế độ nền tối" x="41" y="1307" width="1202" height="177" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="17" data-label="Bảna màu" x="41" y="2665" width="1202" height="107" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="15" data-label="Bảna màu" x="41" y="2665" width="1202" height="107" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
 <rect data-kind="block" x="708" y="866" width="476" height="138" rx="30" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="535" y="1812" width="658" height="87" rx="43" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="708" y="716" width="476" height="120" rx="12" fill="none" stroke="#d0d0d0" stroke-width="2"/>
@@ -30,36 +30,36 @@
 <rect data-kind="outline" x="56" y="568" width="560" height="560" rx="8" fill="none" stroke="#9e9e9e" stroke-width="2"/>
 <rect data-kind="outline" x="96" y="860" width="480" height="146" rx="8" fill="none" stroke="#9e9e9e" stroke-width="2"/>
 <rect data-kind="outline" x="96" y="690" width="480" height="146" rx="8" fill="none" stroke="#9e9e9e" stroke-width="2"/>
-<g data-kind="switch" data-i="14" data-state="off" data-label="Mở rộng phạm vi độ sáng và tự động điều chỉnh độ sáng trong điều kiện đủ sáng, Tính năng này sẽ khiến thiết bị của bạn nóng lên và tiêu thụ nhiều điện năng hơn"><rect x="1034" y="2275" width="158" height="92" rx="46" fill="none" stroke="#000" stroke-width="3"/><circle cx="1080" cy="2321" r="29" fill="#fff" stroke="#000" stroke-width="3"/></g>
-<g data-kind="switch" data-i="12" data-state="off" data-label="Độ sáng tự động"><rect x="1034" y="1994" width="158" height="92" rx="46" fill="none" stroke="#000" stroke-width="3"/><circle cx="1080" cy="2040" r="29" fill="#fff" stroke="#000" stroke-width="3"/></g>
+<g data-kind="switch" data-i="12" data-state="off" data-label="Mở rộng phạm vi độ sáng và tự động điều chỉnh độ sáng trong điều kiện đủ sáng, Tính năng này sẽ khiến thiết bị của bạn nóng lên và tiêu thụ nhiều điện năng hơn"><rect x="1034" y="2275" width="158" height="92" rx="46" fill="none" stroke="#000" stroke-width="3"/><circle cx="1080" cy="2321" r="29" fill="#fff" stroke="#000" stroke-width="3"/></g>
+<g data-kind="switch" data-i="10" data-state="off" data-label="Độ sáng tự động"><rect x="1034" y="1994" width="158" height="92" rx="46" fill="none" stroke="#000" stroke-width="3"/><circle cx="1080" cy="2040" r="29" fill="#fff" stroke="#000" stroke-width="3"/></g>
 <path data-kind="icon" d="M758 951l2 9 5 3 241 0 7-7 -1-7 -6-5 -241 0zM758 912l1 7 7 5 356 0 12-6 0-7 -6-6 -363 0z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" d="M547 1824l1 59 10-19 1-15z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M758 781l6 11 243 0 6-7 -1-7 -8-5 -237 0z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M724 695l441 0 -11-3 -420 0z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M150 779l2 10 5 3 240 0 7-7 -1-8 -6-4 -240 0z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M118 694l436 0 -19-3 -398 0z" fill="#000" fill-rule="evenodd"/>
+<path data-kind="icon" d="M501 1824l-13 12 -5 13 2 16 12 15 13 5 13-1 0-60z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M678 1112l0 6 8 0zM1212 1110l-9 8 9 0z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M68 1109l0 7 8 0zM604 1108l-8 8 8 0z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M1205 579l10 12 0-12zM684 579l-9 0 0 9z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M596 579l9 11 0-11zM76 579l-9 0 0 9z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" d="M151 909l374 1 -7-6 -361 0z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-state="status-bar"><path d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M1157 66l1 38 9 0 12-13 0-12 -9-12z" fill="#000" fill-rule="evenodd"/><path d="M1137 74l-7 1 -5 7 1 10 7 4 7-5 -1-8 -7-3zM1132 84l4 3 -2 5 -4-2zM1151 73l-8 6 1 7 8 3 -5 6 6-1 5-8 -1-9zM1150 77l2 8 -4-1z" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" data-i="9" d="M508 1822l-11 4 -9 9 -5 12 0 14 13 19 19 6 15-4 12-11 4-24 -5-12 -11-10z" fill="#000" fill-rule="evenodd"/>
+<g data-kind="icon" data-state="status-bar"><path d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M1157 66l1 38 10 0 11-13 0-12 -9-12z" fill="#000" fill-rule="evenodd"/><path d="M1137 74l-7 1 -5 7 1 10 7 4 7-5 -1-8 -7-3zM1132 84l4 3 -2 5 -4-2zM1151 73l-8 6 1 7 8 3 -5 6 6-1 5-8 -1-9zM1150 77l2 8 -4-1z" fill="#000" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-i="0" d="M90 240l25 27 5-1 -17-22 61 0 0-5 -61 0 17-20 -2-5z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" data-i="7" d="M128 1756l-1 8 5 0 0-7zM146 1749l-3 3 7 5 2-3zM116 1752l-4-3 -5 6 4 2zM151 1733l0 4 8 0 0-4zM98 1734l10 3 0-4zM126 1718l-12 9 -1 13 8 10 12 2 10-6 3-16 -8-10zM150 1713l-7 5 3 3 6-5zM107 1715l5 6 4-3 -5-5zM128 1704l-1 9 3 1 1-10z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="10"><path d="M522 1821l0 68 21 0 15-22 0-27 -11-19z" fill="none" stroke="#000" stroke-width="2"/><path d="M522 1821l19 13 6 13 -4 23 -9 10 -12 5 0 4 19 0 15-19 2-26 -13-23z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-state="status-bar"><path d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z" fill="none" stroke="#000" stroke-width="2"/><path d="M256 88l-4 4 4 0zM245 86l4 4 0-3zM250 81l0 3 4 1zM251 70l-18 15 14 15 -4-7 5 0 4 7 14-14zM235 87l6-1 1 6zM257 79l7 5 -6 1zM248 72l3 6 6 1 1 6 5 1 -11 13 -17-15 5-6 4 5 -1-3 4-1 -6-2zM250 72l7 5 -6 1z" fill="#000" fill-rule="evenodd"/><path d="M249 73l0 4 -5 1 5 1 0 5 -6 1 -1-5 0 4 -5 1 5 0 1 6 7 2 0 5 0-11 6-1 1 5 0-4 5-1 -5 0 -1-6 -7-2zM243 86l6-1 1 6 -6 1zM249 80l6-1 1 6 -6 1z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z" fill="none" stroke="#000" stroke-width="2"/><path d="M254 94l-3 0 0 3zM244 88l0 3 3 0zM258 89l3-2 -3 0zM251 89l3-2 -3 0zM248 81l-3 3 3 0zM252 80l3 2 0-2zM248 74l-3 3 3 0zM248 67l-17 20 20 17 17-20zM248 68l19 16 -16 19 -19-16z" fill="#000" fill-rule="evenodd"/><path d="" fill="#000" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-i="5" d="M1166 1372l-2 4 18 17 -18 19 5 2 18-18 0-4z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="18" d="M1165 2732l17 20 -17 19 6 0 17-18z" fill="#000" fill-rule="evenodd"/>
-<text data-kind="text" data-i="15"><tspan x="88" y="2296" font-size="39" fill="#000" textLength="833" lengthAdjust="spacingAndGlyphs">Mở rộng phạm vi độ sáng và tự động điều</tspan><tspan x="88" y="2349" font-size="39" fill="#000" textLength="877" lengthAdjust="spacingAndGlyphs">chỉnh độ sáng trong điều kiện đủ sáng, Tính</tspan><tspan x="88" y="2402" font-size="35" fill="#000" textLength="916" lengthAdjust="spacingAndGlyphs">năng này sẽ khiến thiết bị của bạn nóng lên và</tspan><tspan x="85" y="2454" font-size="38" fill="#000" textLength="586" lengthAdjust="spacingAndGlyphs">tiêu thụ nhiều điện năng hơn</tspan></text>
+<path data-kind="icon" data-i="16" d="M1165 2732l17 20 -17 19 6 0 17-18z" fill="#000" fill-rule="evenodd"/>
+<text data-kind="text" data-i="13"><tspan x="88" y="2296" font-size="39" fill="#000" textLength="833" lengthAdjust="spacingAndGlyphs">Mở rộng phạm vi độ sáng và tự động điều</tspan><tspan x="88" y="2349" font-size="39" fill="#000" textLength="877" lengthAdjust="spacingAndGlyphs">chỉnh độ sáng trong điều kiện đủ sáng, Tính</tspan><tspan x="88" y="2402" font-size="35" fill="#000" textLength="916" lengthAdjust="spacingAndGlyphs">năng này sẽ khiến thiết bị của bạn nóng lên và</tspan><tspan x="85" y="2454" font-size="38" fill="#000" textLength="586" lengthAdjust="spacingAndGlyphs">tiêu thụ nhiều điện năng hơn</tspan></text>
 <text data-kind="text" data-i="1"><tspan x="84" y="452" font-size="88" fill="#000" textLength="820" lengthAdjust="spacingAndGlyphs">Hiển thị &amp; độ sáng</tspan></text>
 <text data-kind="text"><tspan x="85" y="1415" font-size="47" fill="#000" textLength="588" lengthAdjust="spacingAndGlyphs">Tùy chọn Chế độ nền tối</tspan></text>
-<text data-kind="text" data-i="11"><tspan x="84" y="2065" font-size="53" fill="#000" textLength="405" lengthAdjust="spacingAndGlyphs">Độ sáng tự động</tspan></text>
-<text data-kind="text" data-i="13"><tspan x="88" y="2235" font-size="51" fill="#000" textLength="390" lengthAdjust="spacingAndGlyphs">Chế độ Sunlight</tspan></text>
+<text data-kind="text" data-i="9"><tspan x="84" y="2065" font-size="53" fill="#000" textLength="405" lengthAdjust="spacingAndGlyphs">Độ sáng tự động</tspan></text>
+<text data-kind="text" data-i="11"><tspan x="88" y="2235" font-size="51" fill="#000" textLength="390" lengthAdjust="spacingAndGlyphs">Chế độ Sunlight</tspan></text>
 <text data-kind="text" data-i="8"><tspan x="206" y="1756" font-size="40" fill="#000" textLength="432" lengthAdjust="spacingAndGlyphs">Độ sáng màn hình</tspan></text>
 <text data-kind="text" data-i="2"><tspan x="191" y="1229" font-size="51" fill="#000" textLength="291" lengthAdjust="spacingAndGlyphs">Chế độ sáng</tspan></text>
 <text data-kind="text" data-i="3"><tspan x="780" y="1225" font-size="40" fill="#000" textLength="331" lengthAdjust="spacingAndGlyphs">Chế độ nền tối</tspan></text>
 <text data-kind="text" data-i="6"><tspan x="81" y="1602" font-size="52" fill="#000" textLength="178" lengthAdjust="spacingAndGlyphs">Độ sáng</tspan></text>
 <text data-kind="text"><tspan x="89" y="2762" font-size="32" fill="#000" textLength="237" lengthAdjust="spacingAndGlyphs">Bảna màu</tspan></text>
-<text data-kind="text" data-i="16"><tspan x="86" y="2622" font-size="37" fill="#000" textLength="192" lengthAdjust="spacingAndGlyphs">Màn hình</tspan></text>
+<text data-kind="text" data-i="14"><tspan x="86" y="2622" font-size="37" fill="#000" textLength="192" lengthAdjust="spacingAndGlyphs">Màn hình</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="91" y="101" font-size="38" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">17:17</tspan></text>
 </svg>
