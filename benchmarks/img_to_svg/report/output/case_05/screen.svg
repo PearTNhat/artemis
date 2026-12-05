@@ -22,14 +22,14 @@
 <g data-kind="icon"><path d="M71 1121l0 12 9 5 2-2 -6-3 -3-3 0-9zM59 1110l-7 6 3 3 2-2 2 1 -4 8 0 10 2 4 6 6 5 2 9 0 5-2 6-6 2-4 0-10 -4-8 2-1 2 2 2-3 -8-7 -3 2 -1 3 -3-1 -13 1 -1-1 1-2 -2-2zM72 1116l9 3 4 5 2 5 -1 7 -5 6 -7 3 -3 0 -7-3 -5-6 0-4 -1-1 1-5 5-7z" fill="#dce1f5" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="18"><path d="M215 1119l0 12 3 1 5 4 2 0 1-2 -6-3 -3-3 0-8 2-1zM211 1108l-1 2 -2 0 -3 2 -6 6 -1 4 -2 1 0 11 2 1 1 4 9 8 17 0 3-2 7-8 0-17 -7-8 -3-2 -2 0 -1-2zM216 1112l6 1 5 3 4 5 2 7 -1 6 -3 5 -5 4 -7 2 -6-1 -5-3 -4-5 -2-7 1-6 3-5 5-4z" fill="#c4c6d1" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="15"><path d="M503 1121l0 11 3 0 0-11zM497 1114l-8 7 -1 4 -2 1 0 10 1 0 2 4 8 7 15 0 2-1 7-8 0-15 -2-3 2-4 -2-2 -4 2 -6-3 -9 0zM504 1116l9 3 4 5 2 5 -1 7 -2 3 -5 4 -5 2 -6-1 -5-3 -4-5 0-4 -1-1 1-5 5-7zM499 1106l0 4 11 0 0-4z" fill="#c4c6d1" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="20"><path d="M634 1122l-1 2 0 5 1 2 2 1 5 0 2-1 1-2 0-5 -1-2 -2-1 -5 0zM626 1114l0 29 4 0 0-4 1-1 35 0 1 1 0 4 2 0 0-21 -3-3 -19 0 -1-1 1 1 0 15 -1 1 -15 0 -1-1 0-20z" fill="#c5c6d1" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="20"><path d="M634 1122l-1 2 0 5 1 2 2 1 5 0 2-1 1-2 0-5 -1-2 -2-1 -5 0zM626 1114l0 29 4 0 0-4 1-1 35 0 1 1 0 4 2 0 0-21 -3-3 -19 0 -1-1 1 1 0 15 -1 1 -15 0 -1-1 0-20z" fill="#c5c7d1" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="1"><path d="M672 123l0 3 2 1 5 0 0-5 -1-1 -3 0zM672 110l0 5 2 1 5 0 0-7 -5 0zM675 96l0 1 -3 2 0 3 3 2 3 0 1-1 0-5 -1-2z" fill="#c2c2cc" fill-rule="evenodd"/></g>
 <g data-kind="icon"><path d="M359 928l0 13 -2 2 -13 0 0 3 13 0 2 2 0 11 3 0 0-11 2-2 11 0 0-3 -11 0 -2-2 0-13z" fill="#1a2d63" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="19"><path d="M345 1112l0 4 1 0 11 12 -4 6 -8 7 0 2 29 0 0-3 -10-11 4-6 2-1 4-5 0-5zM354 1117l1-1 11 0 1 3 -7 6 -3-4 -3-2z" fill="#c3c5cf" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-state="status-bar"><path d="M588 11l-1 2 -5 1 -6 4 0 1 2 1 12 15 3 0 12-14 0-4 -6-4 -3 0 -1-2z" fill="#fcfcfc" fill-rule="evenodd"/><path d="M589 11l0 1 5 0 0-1z" fill="#818285" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="19"><path d="M345 1112l0 4 1 0 11 12 -4 6 -8 7 0 2 29 0 0-3 -10-11 4-6 2-1 4-5 0-5zM354 1117l1-1 11 0 1 3 -7 6 -3-4 -3-2z" fill="#c3c5d0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M588 11l-1 2 -5 1 -6 4 0 1 2 1 12 15 3 0 12-14 0-4 -6-4 -3 0 -1-2z" fill="#fcfcfc" fill-rule="evenodd"/><path d="M590 11l0 1 4 0 0-1z" fill="#828386" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M633 13l-24 23 24 0z" fill="#fcfcfc" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="16"><path d="M0 1113l0 31 11 0 -3-8 0-15 3-8z" fill="#272834" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-state="status-bar"><path d="M134 26l0 3 2 1 25 0 0-4 -2-1 0-2 -3-2 -2 0 -5-4 -1-2 -4 0 0 1 -5 4 0 3z" fill="#fcfcfc" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M134 26l0 3 2 1 25 0 0-4 -2-1 0-2 -3-2 -2 0 -5-4 -1-2 -4 0 0 1 -5 4 0 3z" fill="#fbfcfc" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M654 11l0 3 -1 1 -5 1 0 20 15 0 0-21 -3 0 -1-1 0-3z" fill="#fdfdfd" fill-rule="evenodd"/></g>
 <text data-kind="text"><tspan x="67" y="318" font-size="70" font-weight="bold" fill="#e5e5eb" textLength="205" lengthAdjust="spacingAndGlyphs">6:30</tspan></text>
 <text data-kind="text"><tspan x="66" y="887" font-size="70" fill="#909092" textLength="203" lengthAdjust="spacingAndGlyphs">9:00</tspan></text>

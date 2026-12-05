@@ -4,8 +4,8 @@
 <line x1="329" y1="266" x2="437" y2="266" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="255" y1="400" x2="430" y2="400" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="253" y1="1256" x2="469" y2="1256" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-i="0"><rect x="240" y="80" width="256" height="192" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M240 80l256 192zM496 80l-256 192z" stroke="#d0d0d0" stroke-width="2"/></g>
-<g data-kind="image" data-i="2"><rect x="240" y="256" width="160" height="144" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M240 256l160 144zM400 256l-160 144z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="0"><rect x="240" y="80" width="256" height="192" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M240 80l256 192zM496 80l-256 192z" stroke="#d0d0d0" stroke-width="2"/><rect x="244" y="84" width="41" height="23" fill="#fff"/><text x="246" y="103" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="2"><rect x="240" y="256" width="160" height="144" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M240 256l160 144zM400 256l-160 144z" stroke="#d0d0d0" stroke-width="2"/><rect x="244" y="260" width="41" height="23" fill="#fff"/><text x="246" y="279" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
 <rect data-kind="block" x="0" y="1233" width="720" height="47" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" data-i="1" x="300" y="116" width="146" height="139" rx="52" fill="none" stroke="#000" stroke-width="2.5"/>
 <rect data-kind="block" data-i="5" data-label="UPDATE" x="244" y="1051" width="234" height="76" rx="3" fill="none" stroke="#000" stroke-width="2.5"/>

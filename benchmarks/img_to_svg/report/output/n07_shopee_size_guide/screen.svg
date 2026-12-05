@@ -16,15 +16,12 @@
 <line x1="41" y1="1164" x2="1239" y2="1164" stroke="#e8e8e8" stroke-width="2"/>
 <line x1="52" y1="1297" x2="1228" y2="1297" stroke="#e7e7e7" stroke-width="2"/>
 <line x1="389" y1="2746" x2="883" y2="2746" stroke="#a9a9a9" stroke-width="13"/>
-<rect data-kind="image" data-i="41" data-state="pictorial" x="0" y="2146" width="1275" height="595" rx="6" fill="#b29a93"/>
-<rect data-kind="image" data-i="46" x="967" y="2529" width="160" height="160" rx="6" fill="#d37c7e"/>
+<rect data-kind="image" data-i="42" x="459" y="2213" width="764" height="432" rx="6" fill="#8f6f61"/>
+<rect data-kind="image" data-i="41" x="76" y="2213" width="360" height="352" rx="6" fill="#8b8783"/>
 <rect data-kind="block" x="39" y="492" width="1205" height="107" rx="30" fill="#f9f1ef"/>
-<rect data-kind="block" data-i="47" data-label="478.040đ" x="644" y="2567" width="636" height="153" rx="0" fill="#be292a"/>
+<rect data-kind="block" data-i="45" data-label="478.040đ" x="644" y="2567" width="636" height="153" rx="0" fill="#be292a"/>
 <rect data-kind="block" data-i="6" data-state="low-contrast" data-label="Quảy Adidas" x="171" y="188" width="668" height="116" rx="5" fill="#eeeeee"/>
 <rect data-kind="block" x="0" y="2722" width="1280" height="50" rx="0" fill="#f4f4f4"/>
-<rect data-kind="patch" x="107" y="2116" width="1039" height="66" rx="10" fill="#f8f8f8"/>
-<rect data-kind="patch" x="317" y="2658" width="323" height="68" rx="10" fill="#ffffff"/>
-<rect data-kind="patch" x="61" y="2660" width="198" height="67" rx="10" fill="#ffffff"/>
 <rect data-kind="outline" x="38" y="635" width="1205" height="664" rx="8" fill="none" stroke="#e7e7e7" stroke-width="2"/>
 <rect data-kind="outline" x="39" y="1164" width="1200" height="133" rx="8" fill="none" stroke="#e7e7e7" stroke-width="2"/>
 <rect data-kind="outline" x="39" y="900" width="1201" height="132" rx="8" fill="none" stroke="#e7e7e7" stroke-width="2"/>
@@ -32,26 +29,23 @@
 <rect data-kind="outline" x="39" y="768" width="1200" height="132" rx="8" fill="none" stroke="#e4e4e4" stroke-width="2"/>
 <rect data-kind="outline" x="39" y="1034" width="1200" height="130" rx="8" fill="none" stroke="#e8e8e8" stroke-width="2"/>
 <g data-kind="switch" data-i="3" data-state="on" data-label="Quảy"><rect x="1043" y="189" width="92" height="53" rx="26" fill="#c95c5e" stroke="#888" stroke-width="2"/><circle cx="1108" cy="216" r="19" fill="#c44546"/></g>
-<g data-kind="icon" data-i="42"><path d="M166 2619l-2 6 3 3 3 0 3-5 -3-4zM151 2619l-2 2 0 5 6 2 3-5 -3-4zM136 2619l-2 2 0 5 5 2 3-2 0-5 -2-2zM125 2606l-4 13 -2 1 0 4 2 1 2 11 7 8 0 13 16-5 14 1 7 3 10 0 8 4 8-1 0-9 7-9 0-17 -2-4 -11-8 -12-14 -14-5 -1-2 -12 0 -1 2 -12 4zM190 2620l6 10 -2 11 -6 6 -2 7 -7-3 -7 0 -1-2 4-2 10-11 3-8 0-7zM171 2602l7 7 4 8 1 7 -4 11 -5 6 -9 5 -21 0 -8 4 0-8 -7-7 -3-6 0-12 4-8 7-7 10-4 14 0z" fill="#b62d30" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="43"><path d="M502 2652l-1 6 7 1 2-3 -1-3 -3-2zM471 2653l1 6 7-1 -1-6 -4-1zM489 2613l-1 9 -10 1 0 4 9 1 1 9 5 0 0-8 10-1 1-4 -10-1 -1-10zM441 2590l0 5 12 0 2 2 14 48 40 1 3-2 8-27 0-12 -56 0 -6-17 -14 0zM465 2611l49-1 1 5 -7 23 -2 2 -33 0z" fill="#b63135" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="43"><path d="M166 2619l-2 6 3 3 3 0 3-5 -3-4zM151 2619l-2 2 0 5 6 2 3-5 -3-4zM136 2619l-2 2 0 5 5 2 3-2 0-5 -2-2zM125 2606l-4 13 -2 1 0 4 2 1 2 11 7 8 0 13 16-5 14 1 7 3 10 0 8 4 8-1 0-9 7-9 0-17 -2-4 -11-8 -12-14 -14-5 -1-2 -12 0 -1 2 -12 4zM190 2620l6 10 -2 11 -6 6 -2 7 -7-3 -7 0 -1-2 4-2 10-11 3-8 0-7zM171 2602l7 7 4 8 1 7 -4 11 -5 6 -9 5 -21 0 -8 4 0-8 -7-7 -3-6 0-12 4-8 7-7 10-4 14 0z" fill="#b72c30" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="33"><path d="M170 1820l-9 16 -13 1 -3 3 12 11 -2 16 4 0 10-6 3 0 10 6 4 0 -2-16 10-10 0-3 -14-2z" fill="#f3bd4b" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="7"><path d="M951 241l-28-28 -3 0 0 15 -23 11 -10 12 -9 22 5 0 17-13 12-4 6 0 2 2 1 14 30-27zM944 242l0 2 -17 16 -2-1 -1-6 -3-2 -10 0 -13 4 -6 4 -2-1 11-15 11-6 9-2 5-9z" fill="#d35e43" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="7"><path d="M951 241l-28-28 -3 0 0 15 -23 11 -10 12 -9 22 5 0 17-13 12-4 6 0 2 2 1 14 30-27zM944 242l0 2 -17 16 -2-1 -1-6 -3-2 -10 0 -13 4 -6 4 -2-1 11-15 11-6 9-2 5-9z" fill="#d35e44" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="5"><path d="M74 214l-29 29 0 3 27 27 5 0 1-4 -18-18 1-3 51 0 1-6 -52-1 -1-3 18-18 -1-4z" fill="#d35e43" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M1131 85l-1 5 1 2 3 0 2-5zM1149 77l-1 6 3 2 2-2 -1-6zM1105 73l0 23 7 8 57 0 4-3 3-8 3-2 0-12 -3-2 -3-8 -8-5 -51 0zM1135 74l1 2 -5 3 0 3 7 0 2 3 0 6 -2 3 -6 2 -7-6 0-7 4-7zM1150 73l7 4 2 7 -2 6 -4 4 -5 1 -1-2 5-3 0-3 -5 1 -4-4 0-5z" fill="#fd9e09" fill-rule="evenodd"/><path d="M1157 66l2 2 -1 36 10 0 7-6 1-6 3-1 0-12 -3-1 -1-6 -5-5z" fill="#b4b3b2" fill-rule="evenodd"/><path d="M1158 92l-1-1 -6 5 -4 0 -2-3 6-4 -4 0 -4-4 -2 1 0 5 -3 4 -8 1 8-1 3-4 0-4 2-1 4 3 -2 4 1 3 5 0 4-3 2 1 0 8 -2 2 -41 0 -7-7 0-6 1 8 6 5 43 0zM1132 85l-1 5 3 1 1-4zM1131 87l3-1 1 3 -3 2zM1150 78l-1 5 3 1 0-5zM1150 78l2 1 -1 5 -2-1zM1138 74l0 2 -6 4 3 0 3-4 -2-4 -6 2 -5 7 5-7 5-2zM1105 88l2-15 5-6 43-1 2 2 0 5 -8-1 -4 2 -3 8 1-5 4-4 4-1 6 4 1-8 -2-2 -42 0 -7 7z" fill="#e8a840" fill-rule="evenodd"/><path d="M1151 73l6 5 -6-5 -7 4 0 9 8 3 -6 4 1 2 4 0 6-5 -4 4 -5 1 -1-2 5-3 0-3 -5 1 -4-4 1-7zM1136 73l-6 2 -5 7 0 8 4 5 2 0 -6-5 0-7 4-7 3-2 4 1 -5 4 0 3 7 0 2 3 0 6 -2 3 -5 2 5-2 2-3 -1-8 -7-3 5-4zM1111 67l-6 6 0 6 1-6zM1113 66l52-2 -51 0z" fill="#f7dfab" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="44"><path d="M866 2602l-3 3 0 3 11-4 3 6 -10 1 -3 2 -2 4 1 6 2 2 16 0 -1-21 -4-3zM867 2616l2-2 6 0 2 4 -2 3 -6 1 -2-2zM838 2601l0 21 3 3 16 0 0-23 -4-1 -1 19 -8 2 -2-3 0-17zM797 2592l0 33 6 0 0-21 2 1 8 20 5-2 2-8 6-10 1 20 4 0 0-33 -6 0 -10 24 -5-7 -6-17z" fill="#fff6f5" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="38"><path d="M729 1996l0 3 2 0 1-2zM730 1978l-5 3 0 3 4-3 4 1 -4 11 2 0 5-7 0-5zM726 1968l-8 5 -7 10 0 9 6 10 4 3 18 1 5-3 5-7 0-16 -4-6 -9-6zM730 1971l10 3 5 5 3 8 -4 11 -4 4 -8 3 -11-4 -4-4 -3-8 3-10 5-5z" fill="#9e9e9e" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="45"><path d="M951 2601l-4 0 1 25 3-1zM897 2601l8 24 3 0 9-24 -5 1 -5 14 -3-3 -3-11zM944 2599l-3 0 -2 4 -4-2 -9 0 -4 3 -3 7 0 6 6 8 8 1 7-5 1-14 3-4zM929 2604l4 1 4 5 0 7 -4 5 -5 0 -4-4 0-9zM947 2593l0 4 3 0 1-4zM937 2591l-5 0 -3 7 2 0z" fill="#fff5f5" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="38"><path d="M729 1996l0 3 2 0 1-2zM730 1978l-5 3 0 3 4-3 4 1 -4 11 2 0 5-7 0-5zM726 1968l-8 5 -7 10 0 9 6 10 4 3 18 1 5-3 5-7 0-16 -4-6 -9-6zM730 1971l10 3 5 5 3 8 -4 11 -4 4 -8 3 -11-4 -4-4 -3-8 3-10 5-5z" fill="#9b9b9b" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="8"><path d="M1078 273l0 6 7 0 0-5 -2-2zM1049 273l0 6 7 0 -1-6zM1020 208l0 5 11 1 2 3 11 44 4 7 36 0 4-2 5-20 -6 1 -2 9 -4 6 -29 0 -8-23 0-9 -4-7 -4-15z" fill="#d45e44" fill-rule="evenodd"/><path d="M1020 212l2 1 -1-2 2-2 11-1 -11 0z" fill="#d2816f" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="0"><path d="M420 193l2 3 14 0 0-3zM394 193l3 3 8 0 2-2 5 2 0-3z" fill="#b3b3b3" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="12"><path d="M104 523l-3 0 -29 29 10 11 6 0 25-25 0-5zM103 528l7 9 -24 24 -2 0 -7-9 3-2 6 4 -3-8 3-2 6 4 -4-7 4-2 5 4 1-2 -4-6 3-2 6 4 -3-5 0-3z" fill="#242120" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="29"><path d="M1204 1506l0 3 16 12 6-1 12-10 -1-6 -13 12 -3 0 -14-12z" fill="#c0c0c0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="12"><path d="M104 523l-3 0 -29 29 10 11 6 0 25-25 0-5zM103 528l7 9 -24 24 -2 0 -7-9 3-2 6 4 -3-8 3-2 6 4 -4-7 4-2 5 4 1-2 -4-6 3-2 6 4 -3-5 0-3z" fill="#252120" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="29"><path d="M1204 1506l0 3 16 12 6-1 12-10 -1-6 -13 12 -3 0 -14-12z" fill="#c2c2c2" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="31"><path d="M1204 1652l0 3 15 12 7-1 12-10 -1-6 -13 12 -3 0 -14-12z" fill="#c2c2c2" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="35"><path d="M1217 1827l-2 4 12 13 0 2 -12 13 0 2 5 0 11-13 0-6 -12-15z" fill="#c2c2c2" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="2"><path d="M1021 209l1 5 10 1 8 31 6 0 -3-11 1-5 -4-7 -3-13zM1046 203l-2 6 0 13 2 5z" fill="#d35e45" fill-rule="evenodd"/><path d="M1046 206l-2 7 2 12z" fill="#b42d30" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="11"><path d="M1238 409l-17-13 -17 14 0 2 6 0 11-9 3 0 10 9 4 0z" fill="#c2c2c2" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="27"><path d="M725 1343l-2 5 2 0 10 12 0 2 -12 13 0 2 5 0 11-13 0-6 -12-15z" fill="#c0c0c0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="11"><path d="M1238 409l-17-13 -17 14 0 2 6 0 11-9 3 0 10 9 4 0z" fill="#c0c0c0" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="27"><path d="M725 1343l-2 5 2 0 10 12 0 2 -12 13 0 2 5 0 11-13 0-6 -12-15z" fill="#c2c2c2" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="4"><path d="M1201 214l-6 6 0 5 4 4 8 0 3-2 0-9 -4-4zM1202 219l5 2 -2 5 -5-2z" fill="#cb624d" fill-rule="evenodd"/><path d="M1197 218l4-3 6 1 -1-2 -5 0z" fill="#fcd5c7" fill-rule="evenodd"/><path d="M1209 226l-2-1 -1 4 -4-2 4 2z" fill="#d6806d" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="1"><path d="M533 193l2 3 11 0 -2 6 -7 1 -4-3 -2 2 2 2 11 1 4-3 0-9zM520 193l0 3 4 0 0-3z" fill="#b5b5b5" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="1"><path d="M533 193l2 3 11 0 -2 6 -7 1 -4-3 -2 2 2 2 11 1 4-3 0-9zM520 193l0 3 4 0 0-3z" fill="#b3b3b3" fill-rule="evenodd"/></g>
 <text data-kind="text" data-i="39"><tspan x="91" y="2093" font-size="41" fill="#222222" textLength="932" lengthAdjust="spacingAndGlyphs">Độ bám: Leo dốc vẫn bám chắc không trượt</tspan></text>
 <text data-kind="text" data-i="40"><tspan x="128" y="2163" font-size="35" fill="#1f1f1f" textLength="997" lengthAdjust="spacingAndGlyphs">Độ êm: Đi đường dài vẫn dễ chịu không đau chân</tspan></text>
 <text data-kind="text" data-i="34"><tspan x="209" y="1860" font-size="49" fill="#222222" textLength="528" lengthAdjust="spacingAndGlyphs">Đánh Giá Sản Phẩm (327)</tspan></text>
@@ -66,21 +60,21 @@
 <text data-kind="text" data-i="14"><tspan x="946" y="556" font-size="35" fill="#ad363a" textLength="265" lengthAdjust="spacingAndGlyphs">Nhập kích cỡ</tspan></text>
 <text data-kind="text" data-i="15"><tspan x="800" y="689" font-size="29" fill="#1f1f1f" textLength="282" lengthAdjust="spacingAndGlyphs">Chiều dài bàn chân</tspan></text>
 <text data-kind="text" data-i="26"><tspan x="533" y="1374" font-size="39" fill="#2d2d2d" textLength="174" lengthAdjust="spacingAndGlyphs">Xem thêm</tspan></text>
-<text data-kind="text" data-i="51"><tspan x="448" y="2706" font-size="37" fill="#3a3a3a" textLength="171" lengthAdjust="spacingAndGlyphs">vào Giỏ hàng</tspan></text>
+<text data-kind="text" data-i="49"><tspan x="448" y="2706" font-size="37" fill="#3a3a3a" textLength="171" lengthAdjust="spacingAndGlyphs">vào Giỏ hàng</tspan></text>
 <text data-kind="text" data-i="25"><tspan x="856" y="1242" font-size="33" fill="#2d2d2d" textLength="171" lengthAdjust="spacingAndGlyphs">23.5-24.2</tspan></text>
-<text data-kind="text" data-i="48"><tspan x="82" y="2708" font-size="36" fill="#404040" textLength="156" lengthAdjust="spacingAndGlyphs">Chat ngay</tspan></text>
+<text data-kind="text" data-i="46"><tspan x="82" y="2708" font-size="36" fill="#404040" textLength="156" lengthAdjust="spacingAndGlyphs">Chat ngay</tspan></text>
 <text data-kind="text" data-i="19"><tspan x="856" y="844" font-size="33" fill="#313131" textLength="170" lengthAdjust="spacingAndGlyphs">21.8-22.3</tspan></text>
 <text data-kind="text" data-i="21"><tspan x="856" y="978" font-size="32" fill="#2a2a2a" textLength="170" lengthAdjust="spacingAndGlyphs">22.3-22.8</tspan></text>
 <text data-kind="text" data-i="23"><tspan x="856" y="1109" font-size="32" fill="#292929" textLength="170" lengthAdjust="spacingAndGlyphs">22.8-23.5</tspan></text>
 <text data-kind="text" data-i="16"><tspan x="268" y="717" font-size="36" fill="#282828" textLength="145" lengthAdjust="spacingAndGlyphs">Size (EU)</tspan></text>
 <text data-kind="text" data-i="32"><tspan x="40" y="1860" font-size="49" fill="#1f1f1f" textLength="88" lengthAdjust="spacingAndGlyphs">4.9</tspan></text>
 <text data-kind="text" data-i="17"><tspan x="897" y="739" font-size="36" fill="#3b3b3b" textLength="86" lengthAdjust="spacingAndGlyphs">(cm)</tspan></text>
-<text data-kind="text" data-i="50"><tspan x="377" y="2706" font-size="37" fill="#4f4f4f" textLength="69" lengthAdjust="spacingAndGlyphs">nêm và</tspan></text>
+<text data-kind="text" data-i="48"><tspan x="377" y="2706" font-size="37" fill="#4f4f4f" textLength="69" lengthAdjust="spacingAndGlyphs">nêm và</tspan></text>
 <text data-kind="text" data-i="22"><tspan x="310" y="1111" font-size="39" fill="#5f5f5f" textLength="59" lengthAdjust="spacingAndGlyphs">37</tspan></text>
 <text data-kind="text" data-i="18"><tspan x="313" y="846" font-size="35" fill="#323232" textLength="55" lengthAdjust="spacingAndGlyphs">35</tspan></text>
 <text data-kind="text" data-i="24"><tspan x="313" y="1244" font-size="35" fill="#292929" textLength="53" lengthAdjust="spacingAndGlyphs">38</tspan></text>
 <text data-kind="text" data-i="20"><tspan x="314" y="978" font-size="34" fill="#2d2d2d" textLength="54" lengthAdjust="spacingAndGlyphs">36</tspan></text>
 <text data-kind="text" data-i="37" data-state="low-contrast"><tspan x="646" y="2000" font-size="38" font-weight="bold" fill="#b1b1b1" textLength="39" lengthAdjust="spacingAndGlyphs">tt</tspan></text>
-<text data-kind="text" data-i="49"><tspan x="338" y="2706" font-size="37" fill="#3e3e3e" textLength="36" lengthAdjust="spacingAndGlyphs">The</tspan></text>
+<text data-kind="text" data-i="47"><tspan x="338" y="2706" font-size="37" fill="#3e3e3e" textLength="36" lengthAdjust="spacingAndGlyphs">The</tspan></text>
 <text data-kind="text" data-i="9"><tspan x="1193" y="269" font-size="36" fill="#cc654f" textLength="20" lengthAdjust="spacingAndGlyphs">8</tspan></text>
 </svg>

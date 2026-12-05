@@ -6,7 +6,7 @@
 <line x1="194" y1="255" x2="720" y2="255" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="75" y1="365" x2="149" y2="365" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="253" y1="1256" x2="469" y2="1256" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-i="11"><rect x="48" y="336" width="128" height="176" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M48 336l128 176zM176 336l-128 176z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="11"><rect x="48" y="336" width="128" height="176" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M48 336l128 176zM176 336l-128 176z" stroke="#d0d0d0" stroke-width="2"/><rect x="52" y="340" width="41" height="23" fill="#fff"/><text x="54" y="359" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
 <rect data-kind="block" x="25" y="289" width="672" height="400" rx="55" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="0" y="1105" width="720" height="175" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" data-i="2" data-label="Search contacts" x="25" y="53" width="672" height="108" rx="52" fill="none" stroke="#000" stroke-width="2.5"/>

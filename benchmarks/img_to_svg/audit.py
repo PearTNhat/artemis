@@ -63,7 +63,7 @@ def measure(els: list[dict], W: int, H: int) -> dict:
             if any(_overlap_frac(_box(t), _box(e)) > 0.25 for t in texts):
                 m["shp_txt"] += 1
             bw, bh = _box(e)[2] - _box(e)[0], _box(e)[3] - _box(e)[1]
-            if e["kind"] == "icon" and max(bw, bh) > 56 * unit and min(bw, bh) > 40 * unit:  # to cả 2 chiều
+            if e["kind"] == "icon" and not e.get("track") and max(bw, bh) > 56 * unit and min(bw, bh) > 40 * unit:
                 m["big_ico"] += 1
     for i, a in enumerate(imgs):
         for b in imgs[i + 1:]:
@@ -76,10 +76,14 @@ def measure(els: list[dict], W: int, H: int) -> dict:
                 gy = max(A[1], B[1]) - min(A[3], B[3])
                 if max(gx, gy) < 2 * unit and min(gx, gy) < 0:  # chạm sát, chồng theo một trục
                     m["img_frag"] += 1
+    btns = [_box(e) for e in els if e["kind"] in ("block", "outline")]
     for e in els:
         if e["kind"] == "icon" and not e.get("track"):
             b = _box(e)
-            if any(_overlap_frac(b, _box(im)) > 0.6 and _area(_box(im)) > 1.5 * _area(b) for im in imgs):
+            on_btn = any(_overlap_frac(b, bb) > 0.8 and any(_overlap_frac(bb, _box(im)) > 0.8
+                                                            and _area(bb) < 0.25 * _area(_box(im)) for im in imgs)
+                         for bb in btns)  # icon trong nút nhỏ đặt trên ảnh: hợp lệ
+            if not on_btn and any(_overlap_frac(b, _box(im)) > 0.6 and _area(_box(im)) > 1.5 * _area(b) for im in imgs):
                 m["ico_img"] += 1
         b = _box(e)
         if b[0] < -2 * unit or b[1] < -2 * unit or b[2] > W + 2 * unit or b[3] > H + 2 * unit:

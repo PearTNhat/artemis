@@ -17,7 +17,8 @@
 <line x1="393" y1="2742" x2="887" y2="2742" stroke="#b0b0b0" stroke-width="13"/>
 <rect data-kind="image" data-i="42" x="0" y="1735" width="1280" height="939" rx="6" fill="#a79b8e"/>
 <rect data-kind="image" data-i="28" x="0" y="828" width="628" height="936" rx="6" fill="#7e7672"/>
-<rect data-kind="image" data-i="4" x="626" y="171" width="654" height="313" rx="6" fill="#d1b4af"/>
+<rect data-kind="image" x="456" y="333" width="824" height="151" rx="6" fill="#d1b4af"/>
+<rect data-kind="image" data-i="4" x="456" y="177" width="824" height="132" rx="6" fill="#d1b4af"/>
 <rect data-kind="image" data-i="31" x="681" y="1438" width="105" height="105" rx="6" fill="#e88366"/>
 <rect data-kind="block" x="0" y="2423" width="1280" height="349" rx="98" fill="#f6f6f6"/>
 <rect data-kind="block" x="0" y="94" width="1280" height="240" rx="0" fill="#db593b"/>
@@ -25,11 +26,12 @@
 <rect data-kind="block" x="654" y="466" width="601" height="350" rx="0" fill="#f3f1f0"/>
 <rect data-kind="block" data-i="36" data-label="Giày leo núi dã 455.240d co" x="28" y="1516" width="601" height="221" rx="0" fill="#f4f4f4"/>
 <rect data-kind="block" data-i="2" data-label="Tai Nghe Bluetooth" x="28" y="181" width="952" height="127" rx="30" fill="#f9f9f9"/>
-<rect data-kind="block" x="524" y="482" width="104" height="76" rx="38" fill="#070401"/>
-<rect data-kind="block" x="28" y="492" width="104" height="64" rx="0" fill="#060200"/>
-<rect data-kind="patch" x="20" y="357" width="612" height="309" rx="10" fill="#1b0a04"/>
+<rect data-kind="block" data-i="9" data-label="DEAL SỐC ĐẾN 50%" x="28" y="482" width="600" height="76" rx="0" fill="#060200"/>
 <rect data-kind="patch" x="0" y="0" width="1280" height="92" rx="0" fill="#dc593b"/>
+<rect data-kind="patch" x="20" y="357" width="612" height="132" rx="10" fill="#1b0a04"/>
 <rect data-kind="patch" x="664" y="360" width="384" height="80" rx="10" fill="#ddf0f9"/>
+<rect data-kind="patch" x="365" y="568" width="256" height="93" rx="10" fill="#230e0b"/>
+<rect data-kind="patch" x="45" y="567" width="138" height="99" rx="10" fill="#230e0c"/>
 <rect data-kind="patch" x="645" y="2352" width="167" height="75" rx="10" fill="#dc5839"/>
 <rect data-kind="patch" x="647" y="1376" width="164" height="70" rx="10" fill="#db5a3b"/>
 <rect data-kind="patch" x="75" y="51" width="165" height="65" rx="10" fill="#dc593b"/>
@@ -55,7 +57,7 @@
 <text data-kind="text" data-i="50"><tspan x="242" y="2546" font-size="35" fill="#303030" textLength="358" lengthAdjust="spacingAndGlyphs">mini NAFIRI nam n</tspan></text>
 <text data-kind="text" data-i="18"><tspan x="692" y="631" font-size="28" fill="#c66854" textLength="440" lengthAdjust="spacingAndGlyphs">57.220 10.12 lúc 00:00 Th12</tspan></text>
 <text data-kind="text" data-i="32"><tspan x="793" y="1503" font-size="28" fill="#010101" textLength="431" lengthAdjust="spacingAndGlyphs">Giày leo núi hiking nh100</tspan></text>
-<text data-kind="text" data-i="9"><tspan x="162" y="533" font-size="36" font-weight="bold" fill="#f4e3ce" textLength="330" lengthAdjust="spacingAndGlyphs">DEAL SỐC ĐẾN 50%</tspan></text>
+<text data-kind="text"><tspan x="162" y="533" font-size="36" font-weight="bold" fill="#f4e3ce" textLength="330" lengthAdjust="spacingAndGlyphs">DEAL SỐC ĐẾN 50%</tspan></text>
 <text data-kind="text" data-i="24"><tspan x="852" y="777" font-size="32" fill="#83918e" textLength="356" lengthAdjust="spacingAndGlyphs">4 Giờ 19 Thành phố H.</tspan></text>
 <text data-kind="text" data-i="37"><tspan x="678" y="1684" font-size="39" fill="#d75a3c" textLength="298" lengthAdjust="spacingAndGlyphs">478.040d</tspan></text>
 <text data-kind="text" data-i="40"><tspan x="855" y="1755" font-size="31" fill="#818f8c" textLength="353" lengthAdjust="spacingAndGlyphs">4 Giờ 1 9 Thành phố H.</tspan></text>

@@ -9,62 +9,49 @@
 <line x1="389" y1="2742" x2="883" y2="2742" stroke="#ababab" stroke-width="13"/>
 <rect data-kind="image" data-i="28" x="-70" y="1596" width="152" height="152" rx="6" fill="#df7a63"/>
 <rect data-kind="block" x="0" y="260" width="268" height="1336" rx="0" fill="#f0f0f0"/>
+<rect data-kind="block" x="334" y="1483" width="909" height="117" rx="25" fill="#f3f3f3"/>
 <rect data-kind="block" data-i="35" x="0" y="1748" width="268" height="391" rx="5" fill="#efefef"/>
+<rect data-kind="block" x="334" y="1927" width="859" height="116" rx="18" fill="#ebebeb"/>
+<rect data-kind="block" x="334" y="492" width="766" height="116" rx="18" fill="#ebebeb"/>
+<rect data-kind="block" x="334" y="2372" width="750" height="115" rx="18" fill="#ebebeb"/>
 <rect data-kind="block" data-i="45" data-label="Tìm kiếm" x="661" y="2556" width="592" height="139" rx="25" fill="#db593b"/>
-<rect data-kind="block" data-i="36" data-label="Mua giá bán buôn bán si" x="334" y="1927" width="553" height="116" rx="18" fill="#ebebeb"/>
+<rect data-kind="block" x="334" y="348" width="694" height="118" rx="18" fill="#ebebeb"/>
+<rect data-kind="block" x="334" y="1785" width="690" height="115" rx="18" fill="#ebebeb"/>
 <rect data-kind="block" x="0" y="2722" width="1280" height="50" rx="0" fill="#f5f5f5"/>
-<rect data-kind="block" data-i="8" data-label="Shop Yêu Thích +" x="693" y="492" width="407" height="116" rx="18" fill="#ececec"/>
-<rect data-kind="block" data-i="42" data-label="Giao trong ngày" x="334" y="2372" width="379" height="115" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="5" data-label="Shop Yêu thích" x="668" y="348" width="360" height="118" rx="18" fill="#eaeaea"/>
-<rect data-kind="block" data-i="32" data-label="Đang giám giá" x="334" y="1785" width="350" height="115" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="43" data-label="Giao ngày mai" x="740" y="2372" width="344" height="115" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="7" data-label="Shopee Xứ Lý" x="334" y="492" width="333" height="116" rx="18" fill="#ebebeb"/>
+<rect data-kind="block" x="334" y="2228" width="553" height="115" rx="18" fill="#ebebeb"/>
+<rect data-kind="block" x="334" y="880" width="471" height="117" rx="18" fill="#ebebeb"/>
 <rect data-kind="block" data-i="19" data-label="0% TRẢ GÓP" x="334" y="1182" width="317" height="116" rx="18" fill="#ececec"/>
-<rect data-kind="block" data-i="33" data-label="Hàng có sản" x="711" y="1785" width="313" height="115" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="4" data-label="Shopee Mall" x="334" y="350" width="308" height="116" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="14" data-label="Đã sử dụng" x="334" y="880" width="290" height="117" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="37" data-label="Gì Cũng Rẻ" x="914" y="1927" width="279" height="116" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="40" data-label="Giao 2 giờ" x="334" y="2228" width="263" height="115" rx="18" fill="#ebebeb"/>
-<rect data-kind="block" data-i="41" data-label="Giao 4 giờ" x="624" y="2228" width="263" height="115" rx="25" fill="#ececec"/>
-<rect data-kind="block" data-i="23" data-label="5x" x="334" y="1483" width="162" height="117" rx="25" fill="#f3f3f3"/>
-<rect data-kind="block" data-i="24" data-label="44" x="521" y="1483" width="162" height="117" rx="18" fill="#f2f2f2"/>
-<rect data-kind="block" data-i="25" data-label="33" x="708" y="1483" width="161" height="117" rx="25" fill="#f1f1f1"/>
-<rect data-kind="block" data-i="27" data-label="21x" x="1083" y="1483" width="160" height="117" rx="18" fill="#f1f1f1"/>
-<rect data-kind="block" data-i="26" data-label="21" x="896" y="1483" width="160" height="117" rx="18" fill="#f0f0f0"/>
-<rect data-kind="block" data-i="15" data-label="Mới" x="651" y="880" width="154" height="117" rx="25" fill="#f0f0f0"/>
 <rect data-kind="patch" x="0" y="0" width="1280" height="92" rx="0" fill="#666666"/>
 <rect data-kind="outline" data-i="44" data-state="error" data-label="Thiết lập lại" x="25" y="2553" width="608" height="146" rx="8" fill="none" stroke="#b66658" stroke-width="5"/>
-<path data-kind="shape" d="M27 2571l0 112 3 7 11 7 578 0 12-13 0-117 -9-11 -5-1 -576 0 -7 3zM30 2569l11-11 576 0 11 9 1 5 0 107 -3 9 -13 7 -569 0 -14-12z" fill="#e1bbb3" fill-rule="evenodd"/>
-<path data-kind="shape" d="M658 2569l0 114 2 5 10 9 573 0 12-13 0-117 -9-11 -5-1 -569 0 -7 3zM661 2564l9-8 574 0 11 13 0 114 -2 5 -12 9 -569 0 -11-9z" fill="#e58a77" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="1"><path d="M1175 156l-3 4 21 20 0 2 -21 19 0 2 6 1 17-18 3-1 17 18 5 1 -1-5 -18-18 19-19 -1-6 -2 0 0 2 -20 19z" fill="#797979" fill-rule="evenodd"/><path d="M1176 156l-4 4 21 20 0 2 -21 20 5 2 19-19 2 0 19 19 2 0 1-3 -19-19 0-2 19-19 -2-5 -20 21 -2 0zM1174 159l3-1 19 19 2 0 19-19 2 0 1 3 -19 19 0 2 19 19 0 2 -3 1 -19-19 -2 0 -19 19 -2 0 -1-3 19-19 0-2 -19-19z" fill="#b2b2b2" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="1"><path d="M1175 156l-3 4 21 20 0 2 -21 19 0 2 6 1 17-18 3-1 17 18 5 1 -1-5 -18-18 19-19 -1-6 -2 0 0 2 -20 19z" fill="#797979" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="10"><path d="M524 659l0 2 4 2 12 13 6 0 15-15 -1-4 -2 0 -2 4 -12 12 -2 0 -15-16z" fill="#7b7b7b" fill-rule="evenodd"/></g>
-<text data-kind="text"><tspan x="358" y="2002" font-size="42" fill="#272727" textLength="506" lengthAdjust="spacingAndGlyphs">Mua giá bán buôn bán si</tspan></text>
+<text data-kind="text" data-i="36"><tspan x="358" y="2002" font-size="42" fill="#272727" textLength="506" lengthAdjust="spacingAndGlyphs">Mua giá bán buôn bán si</tspan></text>
 <text data-kind="text" data-i="0"><tspan x="426" y="199" font-size="42" font-weight="bold" fill="#000000" textLength="431" lengthAdjust="spacingAndGlyphs">Tùy chọn tìm kiếm</tspan></text>
 <text data-kind="text" data-i="30"><tspan x="333" y="1732" font-size="39" font-weight="bold" fill="#000000" textLength="455" lengthAdjust="spacingAndGlyphs">Dịch Vụ &amp; Khuyến Mãi</tspan></text>
 <text data-kind="text" data-i="17"><tspan x="333" y="1128" font-size="35" font-weight="bold" fill="#000000" textLength="500" lengthAdjust="spacingAndGlyphs">Các lựa chọn thanh toán</tspan></text>
 <text data-kind="text" data-i="39"><tspan x="331" y="2178" font-size="42" font-weight="bold" fill="#000000" textLength="409" lengthAdjust="spacingAndGlyphs">Thời gian giao hàng</tspan></text>
 <text data-kind="text" data-i="22"><tspan x="23" y="1487" font-size="35" fill="#787878" textLength="229" lengthAdjust="spacingAndGlyphs">Các lựa chọn</tspan><tspan x="20" y="1533" font-size="35" fill="#777777" textLength="195" lengthAdjust="spacingAndGlyphs">thanh toán</tspan></text>
-<text data-kind="text"><tspan x="358" y="2448" font-size="46" fill="#2b2b2b" textLength="324" lengthAdjust="spacingAndGlyphs">Giao trong ngày</tspan></text>
+<text data-kind="text" data-i="42"><tspan x="358" y="2448" font-size="46" fill="#2b2b2b" textLength="324" lengthAdjust="spacingAndGlyphs">Giao trong ngày</tspan></text>
 <text data-kind="text" data-i="6"><tspan x="23" y="493" font-size="33" fill="#747474" textLength="193" lengthAdjust="spacingAndGlyphs">Theo Danh</tspan><tspan x="22" y="544" font-size="35" fill="#787878" textLength="86" lengthAdjust="spacingAndGlyphs">Mục</tspan></text>
 <text data-kind="text" data-i="11"><tspan x="23" y="692" font-size="33" fill="#757575" textLength="197" lengthAdjust="spacingAndGlyphs">Đơn Vị Vận</tspan><tspan x="23" y="740" font-size="37" fill="#787878" textLength="138" lengthAdjust="spacingAndGlyphs">Chuyển</tspan></text>
-<text data-kind="text"><tspan x="720" y="567" font-size="39" fill="#262626" textLength="353" lengthAdjust="spacingAndGlyphs">Shop Yêu Thích +</tspan></text>
+<text data-kind="text" data-i="8"><tspan x="720" y="567" font-size="39" fill="#262626" textLength="353" lengthAdjust="spacingAndGlyphs">Shop Yêu Thích +</tspan></text>
 <text data-kind="text"><tspan x="191" y="2644" font-size="49" fill="#c3644f" textLength="275" lengthAdjust="spacingAndGlyphs">Thiết lập lại</tspan></text>
 <text data-kind="text" data-i="38"><tspan x="22" y="2032" font-size="40" fill="#7e7e7e" textLength="168" lengthAdjust="spacingAndGlyphs">Thời gian</tspan><tspan x="22" y="2079" font-size="36" fill="#757575" textLength="178" lengthAdjust="spacingAndGlyphs">giao hàng</tspan></text>
-<text data-kind="text"><tspan x="764" y="2449" font-size="45" fill="#2c2c2c" textLength="296" lengthAdjust="spacingAndGlyphs">Giao ngày mai</tspan></text>
-<text data-kind="text"><tspan x="358" y="568" font-size="44" fill="#272727" textLength="282" lengthAdjust="spacingAndGlyphs">Shopee Xứ Lý</tspan></text>
-<text data-kind="text"><tspan x="695" y="424" font-size="40" fill="#232323" textLength="306" lengthAdjust="spacingAndGlyphs">Shop Yêu thích</tspan></text>
-<text data-kind="text"><tspan x="357" y="1859" font-size="40" fill="#212121" textLength="299" lengthAdjust="spacingAndGlyphs">Đang giám giá</tspan></text>
-<text data-kind="text"><tspan x="354" y="959" font-size="48" fill="#2f2f2f" textLength="244" lengthAdjust="spacingAndGlyphs">Đã sử dụng</tspan></text>
-<text data-kind="text"><tspan x="733" y="1859" font-size="43" fill="#2a2a2a" textLength="265" lengthAdjust="spacingAndGlyphs">Hàng có sản</tspan></text>
+<text data-kind="text" data-i="43"><tspan x="764" y="2449" font-size="45" fill="#2c2c2c" textLength="296" lengthAdjust="spacingAndGlyphs">Giao ngày mai</tspan></text>
+<text data-kind="text" data-i="7"><tspan x="358" y="568" font-size="44" fill="#272727" textLength="282" lengthAdjust="spacingAndGlyphs">Shopee Xứ Lý</tspan></text>
+<text data-kind="text" data-i="5"><tspan x="695" y="424" font-size="40" fill="#232323" textLength="306" lengthAdjust="spacingAndGlyphs">Shop Yêu thích</tspan></text>
+<text data-kind="text" data-i="32"><tspan x="357" y="1859" font-size="40" fill="#212121" textLength="299" lengthAdjust="spacingAndGlyphs">Đang giám giá</tspan></text>
+<text data-kind="text" data-i="14"><tspan x="354" y="959" font-size="48" fill="#2f2f2f" textLength="244" lengthAdjust="spacingAndGlyphs">Đã sử dụng</tspan></text>
+<text data-kind="text" data-i="33"><tspan x="733" y="1859" font-size="43" fill="#2a2a2a" textLength="265" lengthAdjust="spacingAndGlyphs">Hàng có sản</tspan></text>
 <text data-kind="text"><tspan x="360" y="1253" font-size="43" fill="#272727" textLength="263" lengthAdjust="spacingAndGlyphs">0% TRẢ GÓP</tspan></text>
 <text data-kind="text" data-i="12"><tspan x="326" y="831" font-size="46" font-weight="bold" fill="#010101" textLength="235" lengthAdjust="spacingAndGlyphs">Tình Trạng</tspan></text>
-<text data-kind="text"><tspan x="358" y="424" font-size="42" fill="#212121" textLength="259" lengthAdjust="spacingAndGlyphs">Shopee Mall</tspan></text>
+<text data-kind="text" data-i="4"><tspan x="358" y="424" font-size="42" fill="#212121" textLength="259" lengthAdjust="spacingAndGlyphs">Shopee Mall</tspan></text>
 <text data-kind="text" data-i="2"><tspan x="325" y="300" font-size="48" font-weight="bold" fill="#010101" textLength="217" lengthAdjust="spacingAndGlyphs">Loại Shop</tspan></text>
-<text data-kind="text"><tspan x="937" y="2003" font-size="43" fill="#252525" textLength="232" lengthAdjust="spacingAndGlyphs">Gì Cũng Rẻ</tspan></text>
+<text data-kind="text" data-i="37"><tspan x="937" y="2003" font-size="43" fill="#252525" textLength="232" lengthAdjust="spacingAndGlyphs">Gì Cũng Rẻ</tspan></text>
 <text data-kind="text"><tspan x="845" y="2641" font-size="45" fill="#fef3eb" textLength="222" lengthAdjust="spacingAndGlyphs">Tìm kiếm</tspan></text>
 <text data-kind="text" data-i="13"><tspan x="22" y="891" font-size="39" fill="#7b7b7b" textLength="231" lengthAdjust="spacingAndGlyphs">Thương Hiệu</tspan></text>
-<text data-kind="text"><tspan x="358" y="2304" font-size="41" fill="#262626" textLength="213" lengthAdjust="spacingAndGlyphs">Giao 2 giờ</tspan></text>
-<text data-kind="text"><tspan x="648" y="2304" font-size="41" fill="#252525" textLength="212" lengthAdjust="spacingAndGlyphs">Giao 4 giờ</tspan></text>
+<text data-kind="text" data-i="40"><tspan x="358" y="2304" font-size="41" fill="#262626" textLength="213" lengthAdjust="spacingAndGlyphs">Giao 2 giờ</tspan></text>
+<text data-kind="text" data-i="41"><tspan x="648" y="2304" font-size="41" fill="#252525" textLength="212" lengthAdjust="spacingAndGlyphs">Giao 4 giờ</tspan></text>
 <text data-kind="text" data-i="20"><tspan x="20" y="1341" font-size="40" fill="#818181" textLength="195" lengthAdjust="spacingAndGlyphs">Tình Trạng</tspan></text>
 <text data-kind="text" data-i="16"><tspan x="23" y="1039" font-size="37" fill="#757575" textLength="205" lengthAdjust="spacingAndGlyphs">Khoảng Giá</tspan></text>
 <text data-kind="text" data-i="18"><tspan x="19" y="1191" font-size="42" fill="#808080" textLength="181" lengthAdjust="spacingAndGlyphs">Loại Shop</tspan></text>
@@ -72,13 +59,13 @@
 <text data-kind="text" data-i="34"><tspan x="24" y="1879" font-size="32" fill="#717171" textLength="206" lengthAdjust="spacingAndGlyphs">Khuyến Mãi</tspan></text>
 <text data-kind="text" data-i="31"><tspan x="24" y="1833" font-size="33" fill="#767676" textLength="173" lengthAdjust="spacingAndGlyphs">Dịch Vụ &amp;</tspan></text>
 <text data-kind="text" data-i="9"><tspan x="333" y="678" font-size="32" fill="#5a5a5a" textLength="175" lengthAdjust="spacingAndGlyphs">Xem thêm</tspan></text>
-<text data-kind="text"><tspan x="544" y="1560" font-size="49" fill="#9b7e3f" textLength="109" lengthAdjust="spacingAndGlyphs">44</tspan></text>
-<text data-kind="text"><tspan x="732" y="1560" font-size="49" fill="#9c8041" textLength="109" lengthAdjust="spacingAndGlyphs">33</tspan></text>
+<text data-kind="text" data-i="24"><tspan x="544" y="1560" font-size="49" fill="#9b7e3f" textLength="109" lengthAdjust="spacingAndGlyphs">44</tspan></text>
+<text data-kind="text" data-i="25"><tspan x="732" y="1560" font-size="49" fill="#9c8041" textLength="109" lengthAdjust="spacingAndGlyphs">33</tspan></text>
 <text data-kind="text" data-i="29"><tspan x="22" y="1681" font-size="32" fill="#bc6552" textLength="162" lengthAdjust="spacingAndGlyphs">Đánh Giá</tspan></text>
-<text data-kind="text"><tspan x="921" y="1559" font-size="45" fill="#95793c" textLength="105" lengthAdjust="spacingAndGlyphs">21</tspan></text>
+<text data-kind="text" data-i="26"><tspan x="921" y="1559" font-size="45" fill="#95793c" textLength="105" lengthAdjust="spacingAndGlyphs">21</tspan></text>
 <text data-kind="text" data-i="3"><tspan x="23" y="344" font-size="31" fill="#717171" textLength="141" lengthAdjust="spacingAndGlyphs">Nơi Bán</tspan></text>
-<text data-kind="text"><tspan x="1107" y="1559" font-size="42" fill="#a4843f" textLength="102" lengthAdjust="spacingAndGlyphs">21x</tspan></text>
-<text data-kind="text"><tspan x="682" y="954" font-size="40" fill="#202020" textLength="91" lengthAdjust="spacingAndGlyphs">Mới</tspan></text>
-<text data-kind="text"><tspan x="373" y="1558" font-size="42" fill="#9f803d" textLength="79" lengthAdjust="spacingAndGlyphs">5x</tspan></text>
+<text data-kind="text" data-i="27"><tspan x="1107" y="1559" font-size="42" fill="#a4843f" textLength="102" lengthAdjust="spacingAndGlyphs">21x</tspan></text>
+<text data-kind="text" data-i="15"><tspan x="682" y="954" font-size="40" fill="#202020" textLength="91" lengthAdjust="spacingAndGlyphs">Mới</tspan></text>
+<text data-kind="text" data-i="23"><tspan x="373" y="1558" font-size="42" fill="#9f803d" textLength="79" lengthAdjust="spacingAndGlyphs">5x</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="102" y="92" font-size="29" fill="#171717" textLength="106" lengthAdjust="spacingAndGlyphs">11:33</tspan></text>
 </svg>

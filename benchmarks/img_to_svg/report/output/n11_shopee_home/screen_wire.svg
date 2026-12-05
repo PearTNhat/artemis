@@ -15,9 +15,10 @@
 <line x1="982" y1="2433" x2="1221" y2="2433" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="983" y1="2485" x2="1220" y2="2485" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="393" y1="2742" x2="887" y2="2742" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-i="42"><rect x="0" y="1735" width="1280" height="939" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 1735l1280 939zM1280 1735l-1280 939z" stroke="#d0d0d0" stroke-width="2"/></g>
-<g data-kind="image" data-i="28"><rect x="0" y="828" width="628" height="936" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 828l628 936zM628 828l-628 936z" stroke="#d0d0d0" stroke-width="2"/></g>
-<g data-kind="image" data-i="4"><rect x="626" y="171" width="654" height="313" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M626 171l654 313zM1280 171l-654 313z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="42"><rect x="0" y="1735" width="1280" height="939" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 1735l1280 939zM1280 1735l-1280 939z" stroke="#d0d0d0" stroke-width="2"/><rect x="7" y="1742" width="72" height="42" fill="#fff"/><text x="11" y="1776" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="28"><rect x="0" y="828" width="628" height="936" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 828l628 936zM628 828l-628 936z" stroke="#d0d0d0" stroke-width="2"/><rect x="7" y="835" width="72" height="42" fill="#fff"/><text x="11" y="869" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image"><rect x="456" y="333" width="824" height="151" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M456 333l824 151zM1280 333l-824 151z" stroke="#d0d0d0" stroke-width="2"/><rect x="1200" y="340" width="72" height="42" fill="#fff"/><text x="1204" y="374" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="4"><rect x="456" y="177" width="824" height="132" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M456 177l824 132zM1280 177l-824 132z" stroke="#d0d0d0" stroke-width="2"/></g>
 <g data-kind="image" data-i="31"><rect x="681" y="1438" width="105" height="105" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M681 1438l105 105zM786 1438l-105 105z" stroke="#d0d0d0" stroke-width="2"/></g>
 <rect data-kind="block" x="0" y="2423" width="1280" height="349" rx="98" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="0" y="94" width="1280" height="240" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
@@ -25,8 +26,7 @@
 <rect data-kind="block" x="654" y="466" width="601" height="350" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" data-i="36" data-label="Giày leo núi dã 455.240d co" x="28" y="1516" width="601" height="221" rx="0" fill="none" stroke="#000" stroke-width="2.5"/>
 <rect data-kind="block" data-i="2" data-label="Tai Nghe Bluetooth" x="28" y="181" width="952" height="127" rx="30" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" x="524" y="482" width="104" height="76" rx="38" fill="none" stroke="#d0d0d0" stroke-width="2"/>
-<rect data-kind="block" x="28" y="492" width="104" height="64" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="block" data-i="9" data-label="DEAL SỐC ĐẾN 50%" x="28" y="482" width="600" height="76" rx="0" fill="none" stroke="#000" stroke-width="2.5"/>
 <path data-kind="shape" d="M27 791l3 7 11 7 578-1 9-11 1-459 50 0 4 32 39 2 -2-14 14-2 11 9 28 9 87 12 75-2 45-10 -2-9 -11-2 0-9 11-16 16 0 5 18 25 12 32 6 -2 10 -60-1 0 5 234 0 0-12 11-2 -2-34 41-2 -1278 0 27 2zM178 695l295-2 2 36 -295 2zM78 628l78-2 2 34 -78 1zM382 606l62-2 2-30 103 0 2 30 53 2 0 48 -220 2zM62 574l103-2 2 34 -103 2zM220 572l116-1 2 32 9 1 0 57 -125 2zM28 494l100-2 0 45 5 9 0 10 -103 2zM158 492l336-1 2 53 -336 2zM524 484l102-2 2 76 -102 2 2-60zM37 364l576-1 2 60 -91 2 -1 59 -397 0 -2-59 -87-2zM1223 348l11-1 2 10 -11 2zM722 336l10-2 2 11 -10 2z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
 <rect data-kind="outline" x="31" y="561" width="593" height="112" rx="8" fill="none" stroke="#9e9e9e" stroke-width="2"/>
 <g data-kind="switch" data-i="29" data-state="off" data-label="12-12"><rect x="653" y="1378" width="164" height="65" rx="32" fill="none" stroke="#000" stroke-width="3"/><circle cx="686" cy="1410" r="20" fill="#fff" stroke="#000" stroke-width="3"/></g>
@@ -43,7 +43,7 @@
 <text data-kind="text" data-i="50"><tspan x="242" y="2546" font-size="35" fill="#000" textLength="358" lengthAdjust="spacingAndGlyphs">mini NAFIRI nam n</tspan></text>
 <text data-kind="text" data-i="18"><tspan x="692" y="631" font-size="28" fill="#000" textLength="440" lengthAdjust="spacingAndGlyphs">57.220 10.12 lúc 00:00 Th12</tspan></text>
 <text data-kind="text" data-i="32"><tspan x="793" y="1503" font-size="28" fill="#000" textLength="431" lengthAdjust="spacingAndGlyphs">Giày leo núi hiking nh100</tspan></text>
-<text data-kind="text" data-i="9"><tspan x="162" y="533" font-size="36" font-weight="bold" fill="#000" textLength="330" lengthAdjust="spacingAndGlyphs">DEAL SỐC ĐẾN 50%</tspan></text>
+<text data-kind="text"><tspan x="162" y="533" font-size="36" font-weight="bold" fill="#000" textLength="330" lengthAdjust="spacingAndGlyphs">DEAL SỐC ĐẾN 50%</tspan></text>
 <text data-kind="text" data-i="24"><tspan x="852" y="777" font-size="32" fill="#000" textLength="356" lengthAdjust="spacingAndGlyphs">4 Giờ 19 Thành phố H.</tspan></text>
 <text data-kind="text" data-i="37"><tspan x="678" y="1684" font-size="39" fill="#000" textLength="298" lengthAdjust="spacingAndGlyphs">478.040d</tspan></text>
 <text data-kind="text" data-i="40"><tspan x="855" y="1755" font-size="31" fill="#000" textLength="353" lengthAdjust="spacingAndGlyphs">4 Giờ 1 9 Thành phố H.</tspan></text>

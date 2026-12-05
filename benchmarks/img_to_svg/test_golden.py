@@ -20,8 +20,8 @@ sys.path.insert(0, str(HERE))
 from img_to_svg import _overlap_frac, convert  # noqa: E402
 
 DATA = [HERE / "data", HERE.parent / "payload_grounding" / "data"]
-SCREENS = ["n02_grab_home", "case_00", "case_01", "case_04", "case_09", "case_13", "case_14", "case_16",
-           "emu_s01", "emu_s03", "emu_s10", "grab_s02", "n04_grab_results", "n11_shopee_home", "n14_launcher_home"]
+SCREENS = ["n02_grab_home", "case_00", "case_01", "case_04", "case_06", "case_07", "case_09", "case_13", "case_14", "case_16",
+           "emu_s01", "emu_s03", "emu_s10", "emu_s17", "grab_s02", "n04_grab_results", "n11_shopee_home", "n14_launcher_home"]
 
 
 def _image(sid: str) -> Path:
@@ -153,14 +153,22 @@ def test_images_do_not_overlap(sid):
             assert _overlap_frac(small, big) <= 0.3, f"{sid}: ảnh {small} chồng lên ảnh {big}"
 
 
+def _area(b):
+    return max(0, b[2] - b[0]) * max(0, b[3] - b[1])
+
+
 @pytest.mark.parametrize("sid", SCREENS)
 def test_no_plain_icon_inside_image(sid):
     """Icon trong ảnh = hình vẽ của ảnh (bát phở, logo): không vẽ. Chỉ giữ nút nổi trên ảnh (có `track`)."""
     imgs = [tuple(int(v) for v in e["box"]) for e in _els(sid) if e["kind"] == "image" and e.get("state") != "pictorial"]
+    btns = [tuple(int(v) for v in e["box"]) for e in _els(sid) if e["kind"] in ("block", "outline")]
     for e in _els(sid):
         if e["kind"] != "icon" or e.get("track"):
             continue
         b = tuple(int(v) for v in e["box"])
+        if any(_overlap_frac(b, bb) > 0.8 and any(_overlap_frac(bb, im) > 0.8 and _area(bb) < 0.25 * _area(im)
+                                                  for im in imgs) for bb in btns):
+            continue  # icon trong nút nhỏ đặt trên ảnh (đĩa "+" thêm món): hợp lệ
         area = (b[2] - b[0]) * (b[3] - b[1])
         for im in imgs:
             if (im[2] - im[0]) * (im[3] - im[1]) > 1.5 * area:
@@ -245,3 +253,42 @@ def test_rounded_product_photos_found():
 def test_no_fake_pictorial_over_ui(sid):
     """Trang cài đặt (xám) / nền màu có nút đăng nhập không được thành một ảnh "tranh" lớn đè lên giao diện."""
     assert not [e for e in _els(sid) if e["kind"] == "image" and e.get("state") == "pictorial"]
+
+
+# --------------------------------------------------------------------------- #
+# Nút bán trong suốt trên ảnh, bản đồ, hàng ảnh nhỏ, thanh chuyển sắc, nút "+" trên ảnh món
+# --------------------------------------------------------------------------- #
+def test_translucent_header_buttons():
+    """case_04: 4 nút mờ trên ảnh bìa (quay lại, chia sẻ, giỏ, ⋮) đều là nút bấm được."""
+    xs = sorted(int((e["box"][0] + e["box"][2]) / 2) for e in _els("case_04")
+                if e["kind"] == "icon" and e.get("track") and e["box"][1] < 400)
+    assert len(xs) >= 4 and xs[0] < 150 and xs[-1] > 1150, xs
+
+
+def test_map_not_redrawn():
+    """emu_s17: bản đồ là một nền tranh; ranh giới/nhãn vùng không bị vẽ lại thành hàng chục icon."""
+    els = _els("emu_s17")
+    assert any(e["kind"] == "image" and e.get("state") == "pictorial" for e in els)
+    painted = [e for e in els if e["kind"] == "icon" and not e.get("track") and 280 < e["box"][1] < 820
+               and e["box"][0] > 100 and e["box"][2] < 560]
+    assert len(painted) <= 1, [e["box"] for e in painted]
+
+
+def test_variant_thumbnails_split():
+    """case_04: 4 ảnh biến thể nhỏ là 4 khung ảnh riêng, không chồng/gộp."""
+    th = [e for e in _els("case_04") if e["kind"] == "image" and 1300 < e["box"][1] < 1450]
+    assert len(th) == 4, [e["box"] for e in th]
+
+
+def test_gradient_bar_one_block():
+    """case_04: thanh "Giá độc quyền" nền chuyển sắc là một khối liền (không cắt khúc)."""
+    bars = [e for e in _els("case_04") if e["kind"] == "block" and 1540 < e["box"][1] < 1580]
+    assert len(bars) == 1 and bars[0]["box"][2] - bars[0]["box"][0] > 1000, [e["box"] for e in bars]
+
+
+def test_add_buttons_on_food_photos():
+    """case_07: 3 ảnh món liền nhau là 3 khung ảnh, mỗi ảnh có nút "+" giữ hình icon."""
+    els = _els("case_07")
+    photos = [e for e in els if e["kind"] == "image" and 1440 < e["box"][1] < 1480]
+    plus = [e for e in els if e["kind"] == "icon" and 1660 < e["box"][1] < 1700]
+    assert len(photos) >= 3 and len(plus) >= 3, ([e["box"] for e in photos], [e["box"] for e in plus])

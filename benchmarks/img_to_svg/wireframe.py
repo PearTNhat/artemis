@@ -60,9 +60,24 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
             if e.paths:  # icon app / avatar
                 out.append(_icon_paths(e.paths, meta))
             else:
+                u = W / 360
+                tag = ""
+                if min(e.w, e.h) >= 40 * u:  # nhãn "IMG"/"MAP" nhỏ ở góc: AI biết đây là ảnh/tranh, không phải ô trống
+                    word = "BACKGROUND IMG" if e.state == "pictorial" else "IMG"  # tranh/bản đồ/hình nền lớn
+                    fs = int(9 * u)
+                    tw, th = fs * 0.68 * len(word) + 2 * u, fs * 1.3
+                    for tx in (x1 + 2 * u, x2 - 2 * u - tw):  # góc trên trái, rồi trên phải; tránh chữ/icon đã có
+                        tb = (tx, y1 + 2 * u, tx + tw, y1 + 2 * u + th)
+                        if not any(o is not e and o.kind != "image" and o.box[0] < tb[2] and tb[0] < o.box[2]
+                                   and o.box[1] < tb[3] and tb[1] < o.box[3] and o.w * o.h < 0.5 * e.w * e.h for o in els):
+                            tag = (f'<rect x="{tb[0]:.0f}" y="{tb[1]:.0f}" width="{tw:.0f}" height="{th:.0f}" fill="#fff"/>'
+                                   f'<text x="{tb[0] + u:.0f}" y="{tb[1] + fs * 1.05:.0f}" font-size="{fs}" '
+                                   f'textLength="{tw - 2 * u:.0f}" lengthAdjust="spacingAndGlyphs" '
+                                   f'font-family="sans-serif" fill="{SOFT}">{word}</text>')
+                            break
                 out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" fill="none" stroke="{SOFT}" '
                            f'stroke-width="2"/><path d="M{x1},{y1}L{x2},{y2}M{x2},{y1}L{x1},{y2}" stroke="{FAINT}" '
-                           f'stroke-width="2"/></g>')
+                           f'stroke-width="2"/>{tag}</g>')
         elif e.kind == "block":
             r = min(e.radius, e.h // 2)
             if e.state == "selected":

@@ -4,29 +4,33 @@
 <line x1="739" y1="2557" x2="841" y2="2557" stroke="#878b8f" stroke-width="1"/>
 <line x1="393" y1="2746" x2="887" y2="2746" stroke="#867f77" stroke-width="13"/>
 <line x1="744" y1="2740" x2="883" y2="2740" stroke="#827a6e" stroke-width="1"/>
-<rect data-kind="image" data-i="25" x="57" y="597" width="1166" height="2162" rx="6" fill="#9d9491"/>
+<rect data-kind="image" data-i="27" data-state="pictorial" x="0" y="597" width="1280" height="2162" rx="6" fill="#9d9491"/>
 <rect data-kind="image" data-i="3" x="996" y="284" width="199" height="171" rx="6" fill="#7fa1c8"/>
 <rect data-kind="image" data-i="1" x="398" y="284" width="199" height="171" rx="6" fill="#737677"/>
 <rect data-kind="image" data-i="0" x="85" y="284" width="199" height="171" rx="6" fill="#8b8987"/>
 <rect data-kind="block" data-i="18" x="692" y="944" width="195" height="172" rx="68" fill="#fbfbfb"/>
-<rect data-kind="block" data-i="21" x="1006" y="1269" width="174" height="175" rx="50" fill="#020202"/>
-<rect data-kind="block" data-i="24" x="103" y="2420" width="174" height="174" rx="50" fill="#fdfdfd"/>
-<rect data-kind="block" data-i="17" data-label="Zalo pay" x="404" y="944" width="174" height="174" rx="50" fill="#fbfcfc"/>
+<rect data-kind="block" data-i="22" x="1006" y="1269" width="174" height="175" rx="50" fill="#020202"/>
+<rect data-kind="block" data-i="26" x="103" y="2420" width="174" height="174" rx="50" fill="#fdfdfd"/>
 <rect data-kind="block" data-i="11" x="103" y="617" width="174" height="174" rx="50" fill="#fdfdfd"/>
-<rect data-kind="block" data-i="22" x="404" y="1596" width="174" height="173" rx="50" fill="#fbfcfc"/>
+<rect data-kind="block" data-i="17" data-label="Zalo pay" x="404" y="944" width="174" height="174" rx="50" fill="#fbfcfc"/>
+<rect data-kind="block" data-i="24" x="404" y="1596" width="174" height="173" rx="50" fill="#fbfcfc"/>
 <rect data-kind="block" data-i="2" x="706" y="293" width="172" height="171" rx="50" fill="#ed732f"/>
-<rect data-kind="block" data-i="23" x="1033" y="1623" width="121" height="119" rx="59" fill="#fdfbfa"/>
+<rect data-kind="block" data-i="25" x="1033" y="1623" width="121" height="119" rx="59" fill="#fdfbfa"/>
 <rect data-kind="patch" x="0" y="0" width="1280" height="92" rx="0" fill="#8f979b"/>
 <rect data-kind="patch" x="29" y="466" width="613" height="74" rx="10" fill="#93999f"/>
 <rect data-kind="patch" x="693" y="470" width="194" height="65" rx="10" fill="#91989d"/>
 <rect data-kind="patch" x="76" y="55" width="164" height="65" rx="10" fill="#98a3a6"/>
 <g data-kind="radio" data-i="16" data-state="checked" data-label="Zalo"><circle cx="1126" cy="1002" r="24" fill="none" stroke="#ffffff" stroke-width="3"/><circle cx="1126" cy="1002" r="11" fill="#ffffff"/></g>
-<path data-kind="icon" data-i="15" d="M1278 839l-2 20 -10 9 -18 1 -9-3 -9 5 -7 11 -5 0 -2 5 -9 0 -2 9 -7 2 0 21 -7 2 0 14 5 4 0 7 6 2 2 10 12 9 5 0 13-11 7-10 2-11 9-9 17-57 9-1z" fill="#929699" fill-rule="evenodd"/>
+<g data-kind="icon" data-i="19"><circle cx="1091" cy="1028" r="97" fill="#952063"/><path d="M1123 1034l-5 1 -11 7 -5 9 -1 10 4 11 7 7 6 3 10 1 7-2 9-6 5-9 1-10 -2-8 -6-8 -9-5zM1123 1047l5 0 4 2 4 5 0 9 -4 5 -4 2 -5 0 -4-2 -4-6 0-8 4-5zM1039 1041l-3 6 0 35 13 0 0-32 3-3 3 0 3 4 0 31 13 0 0-32 3-3 4 1 2 3 0 31 13 0 0-34 -3-7 -4-4 -8-3 -5 0 -9 4 -4-3 -9-1 -8 3zM1120 977l-9 4 -7 8 -3 10 1 9 4 8 7 6 7 3 11 0 9-4 5-5 4-8 1-10 -4-11 -6-6 -9-4zM1125 989l6 2 5 6 0 8 -7 7 -7 0 -7-7 1-10 4-4zM1040 982l-4 8 0 34 13 0 0-31 3-3 3 0 3 4 0 30 13 0 0-31 2-3 4 0 3 4 0 30 13 0 0-33 -5-10 -7-4 -11 0 -5 3 -7-3 -10 0z" fill="#fbf4f9" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="23"><circle cx="184" cy="1679" r="77" fill="#3c404c"/><path d="M184 1618l0 4 -2 2 -2 0 -4-5 -4 1 -1 6 -4 0 -4-4 -3 2 1 5 -2 2 -3 0 -3-3 -4 2 2 4 -2 4 -3 0 -2-2 -4 2 3 7 -2 2 -7-2 -2 4 4 4 0 3 -8 1 -1 4 5 4 0 2 -7 2 -1 2 1 3 5 2 -1 4 -5 1 0 5 7 2 0 3 -6 3 2 4 5 0 2 2 -4 7 2 3 5-1 2 2 -3 6 3 3 5-2 3 3 -2 5 3 3 5-3 3 3 0 5 4 1 3-3 3 2 0 4 5 1 2-3 2 0 3 2 1 3 4 0 2-3 3 0 3 3 5-1 1-3 3 0 2 2 5-2 0-2 3-2 6 0 3-5 4 0 4-4 0-2 7-5 1-5 4-3 2-4 0-5 4-6 -1-6 2-1 0-16 -4-6 2-3 -1-3 -5-5 1-4 -3-4 -3 0 -2-3 2-2 -4-4 -3 1 -3-3 1-3 -4-3 -3 2 -3-1 -1-5 -4-2 -3 3 -3 0 -1-5 -5-1 -4 4 -3-2 -1-3zM149 1708l25-16 10-5 7 0 32 18 3 3 0 3 -6 7 -12 8 -15 4 -11 0 -17-5 -15-12zM186 1677l3 0 2 2 0 3 -2 2 -3 0 -2-2 0-3zM194 1632l5 0 14 6 8 6 9 11 4 8 3 12 -1 17 -5 8 -7-2 -8-6 -16-8 -6-5 -3-6 0-38zM181 1632l3 3 -1 41 -8 8 -21 11 -3 3 -8 2 -4-8 -1-16 1-7 6-14 5-7 12-10 14-6z" fill="#cad1de" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M733 1066l1 4 9 10 16 11 62 0 13-8 13-15 0-2 -21-9 -29-5 -14 0 -25 4zM729 996l-6 15 -2 11 0 16 7 20 16-7 26-7 1-35 38 0 1 35 26 7 14 7 3 0 6-20 0-18 -4-15 -5-11 -8-11 -18-15 -68 0 -17 14z" fill="#2c5d92" fill-rule="evenodd"/><path d="M733 1066l1 4 9 10 16 11 62 0 13-8 13-15 0-2 -21-9 -29-5 -14 0 -25 4z" fill="#c63854" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M490 1631l-12 8 -3 12 -10-2 -5 2 -7 7 3 14 12 5 -6 9 0 7 4 9 14 1 3-2 0-16 -4-9 -9-11 2-3 14 15 3 11 8-17 8-8 4 0 1 2 -9 10 -5 9 -1 16 6 3 11-1 4-7 1-9 -5-9 11-5 3-8 0-6 -11-9 -11 2 -3-13zM484 1666l4-3 5 1 3 4 -1 5 -3 2 -7-1 -2-3zM470 1620l-20 12 -13 14 -7 15 -2 1 0 40 15 24 10 9 19 9 37 0 6-2 19-12 8-9 8-14 3-10 0-29 -3-10 -8-14 -8-9 -24-15zM489 1736l2-1 1 2 -2 1zM470 1733l2-1 1 3 -2 1zM478 1732l2-1 1 2 -2 1zM457 1723l2-1 1 2 -2 1zM449 1719l2-1 1 2 -2 1zM443 1711l2-1 1 2 -2 1zM441 1707l2-1 1 2 -2 1zM536 1701l3-1 1 2 -3 1zM539 1691l2-1 1 2 -2 1zM540 1684l2-1 4 3 -4 1zM540 1679l2-1 1 2 -2 1zM489 1625l10 5 7 7 1 9 6-2 8 2 12 10 -4 16 -6 6 -5 1 4 8 0 6 -6 14 -21 0 -1 16 -11-1 0-15 -16 1 -5-2 -5-12 0-8 4-7 -5-1 -5-5 -5-16 15-12 5-1 6 2 0-7 8-9z" fill="#568ac0" fill-rule="evenodd"/><path d="M496 1732l0 4 -4 1 -2 4 2-4 4 3zM500 1729l-1 8 6 4 2-7 -2-3zM502 1732l3 1 -1 5 -4-3zM470 1729l0 5 -3 3 4 0 2 2 6-1 3 2 -2-3 1-4 -2 1 -1-2 -4 6 -4-3 0-2 4 0 1-2zM509 1728l-1 1 4 7zM516 1725l2 4 5 2 -2-8 -2 4zM526 1714l-3 8 5 5 -4-6 1-2 5 4 6-2 -1-3 -3 2 0-3 -2 0 -1-3zM443 1718l5-2 2 1 -3 5 4 4 1-3 3-2 2 1 -3 7 6 4 4-5 0-3 -3 1 -5-7 4-4 -9 2 -1-4zM457 1723l2-1 1 2 -2 1zM449 1719l2-1 1 2 -2 1zM534 1706l-3 6 3-1 5 2 -5-4zM446 1705l-8 4 5 1 -2 4 7-3 0-2 -4 0zM443 1711l2-1 1 2 -2 1zM441 1707l2-1 1 2 -2 1zM428 1699l8 18 11 13 19 12 10 2 -9-2 -18-11 -12-13zM553 1689l-3 16 -9 16 -12 12 -9 6 -15 5 4 0 14-6 16-13 11-18 3-10zM548 1689l-4 0 -1 2 -2-1 0 3 -2-2 5 5 -6 0 3 2 -1 2 -3 0 3 1 -2 2 6 2 -3-4 5-1 0-9zM540 1678l0 2 1-2 2 1 -1 4 6 3 0-8zM432 1678l0 9 2 2 -1 4 2 1 -2 4 5 4 4-2 0-5 -4 0 -1-3 6-4 0-2 -2 2 -7-1 0-3 6-1 0-4zM435 1699l3-4 3 2 -2 3zM511 1663l-7 0 -6 7 -2-1 -1 4 -3 2 -5 0 -5-3 3 4 9 0 11-13zM469 1662l-1 1 13 17 -11-16 3-2 8 8 -6-7zM516 1624l15 9 12 13 8 16 2 13 -3-17 -8-14 -13-13z" fill="#b4cce4" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1031 1307l0 96 2 0 28-29 2 0 29 29 2 0 30-29 1 4 26 26 2 0 0-25 -14-1 2-3 12 0 0-24 -2-1 -9 9 -2-1 13-14 0-37 -2 0 -59 59zM1140 1358l1 2 -16 15 -1-2z" fill="#6a57ed" fill-rule="evenodd"/><path d="M1031 1307l43 43 0 3 -2 1 1 3 -5 2 -6 8 -4 1 -27-26 0 37 5 0 2 2 2-3 4 4 7 0 -11 14 -9 7 2 0 28-29 2 0 29 29 2 0 30-29 1 4 26 26 2 0 0-25 -14-1 2-3 12 0 0-24 -2-1 -9 9 -2-1 13-14 0-37 -2 0 -59 59zM1050 1380l2-1 1 2 -2 1zM1140 1358l1 2 -16 15 -1-2zM1151 1350l2 1 0 23 -13 1 -2 3 15 2 -1 23 -2 0 -25-25 0-2zM1152 1307l1 37 -59 59 -2 0 -29-30 13 1 14-6z" fill="#343f88" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M1127 1664l-3 6 -1 15 3 11 3 0 2-6 0-19zM1109 1655l-4 10 0 31 2 7 4 3 4-7 1-30 -2-10 -3-4zM1072 1655l-4 2 -3 11 0 25 2 9 3 4 5-6 2-13 -1-22zM1090 1643l-4 7 -2 12 0 36 4 18 3 2 3-4 3-18 0-31 -4-20z" fill="#eb8f6d" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-state="status-bar" d="M1218 75l0 18 5-7 -1-7z" fill="#48c071" fill-rule="evenodd"/>
 <g data-kind="icon"><path d="M766 368l-1 43 2 2 17-1 0-44zM737 343l0 69 17-1 1-53 35 1 4 4 2 6 0 43 17 0 -1-52 -3-9 -4-4 -12-4z" fill="#fefefc" fill-rule="evenodd"/></g>
-<g data-kind="icon"><path d="M829 343l-1 68 2 2 13-1 1-69z" fill="#fefefd" fill-rule="evenodd"/><path d="M841 344l2 2 0 63 -2 2 2 0 0-67z" fill="#fff0d9" fill-rule="evenodd"/></g>
+<g data-kind="icon"><path d="M829 343l-1 68 2 2 13-1 1-69z" fill="#fefefd" fill-rule="evenodd"/></g>
 <path data-kind="icon" data-state="status-bar" d="M1163 65l0 3 12 0 -4-3z" fill="#5e6566" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="10" d="M1278 660l-48 1 -3 9 -9 4 0 7 -11 7 2 16 14-2 5-14 50 0z" fill="#8e9598" fill-rule="evenodd"/>
 <path data-kind="icon" data-state="status-bar" d="M898 16l18 0 10-9 0-7 -23 0 0 7 -5 2z" fill="#8c9399" fill-rule="evenodd"/>
 <text data-kind="text" data-i="4"><tspan x="50" y="519" font-size="42" fill="#f7f9fa" textLength="276" lengthAdjust="spacingAndGlyphs">Ứ. dụng hệ thống</tspan></text>
 <text data-kind="text" data-i="5"><tspan x="356" y="519" font-size="42" fill="#f6f9fa" textLength="265" lengthAdjust="spacingAndGlyphs">Thêm ứng dụng</tspan></text>
@@ -37,7 +41,9 @@
 <text data-kind="text" data-i="13"><tspan x="424" y="845" font-size="41" fill="#f7f9fa" textLength="130" lengthAdjust="spacingAndGlyphs">Google</tspan></text>
 <text data-kind="text" data-i="6"><tspan x="714" y="516" font-size="35" fill="#fafcfd" textLength="152" lengthAdjust="spacingAndGlyphs">Mi Store</tspan></text>
 <text data-kind="text"><tspan x="428" y="1021" font-size="42" font-weight="bold" fill="#1131b9" textLength="122" lengthAdjust="spacingAndGlyphs">Zalo</tspan></text>
+<text data-kind="text"><tspan x="125" y="1820" font-size="37" font-weight="bold" fill="#737472" textLength="137" lengthAdjust="spacingAndGlyphs">Cài đặt</tspan></text>
 <text data-kind="text" data-state="low-contrast"><tspan x="427" y="1070" font-size="43" font-weight="bold" fill="#5ccb74" textLength="109" lengthAdjust="spacingAndGlyphs">pay</tspan></text>
+<text data-kind="text"><tspan x="1027" y="1168" font-size="35" fill="#fcfcfc" textLength="124" lengthAdjust="spacingAndGlyphs">Momo</tspan></text>
 <text data-kind="text" data-i="12"><tspan x="125" y="840" font-size="33" fill="#fbfdfd" textLength="128" lengthAdjust="spacingAndGlyphs">Gemini</tspan></text>
 <text data-kind="text" data-state="status-bar"><tspan x="97" y="101" font-size="35" fill="#23282a" textLength="122" lengthAdjust="spacingAndGlyphs">17:16</tspan></text>
 <text data-kind="text" data-state="low-contrast"><tspan x="427" y="1494" font-size="28" fill="#ccc6c1" textLength="137" lengthAdjust="spacingAndGlyphs">Chrome</tspan></text>

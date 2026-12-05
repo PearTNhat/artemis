@@ -4,8 +4,7 @@
 <line x1="0" y1="2347" x2="1280" y2="2347" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="0" y1="2349" x2="1280" y2="2349" stroke="#d0d0d0" stroke-width="2"/>
 <line x1="393" y1="2746" x2="887" y2="2746" stroke="#d0d0d0" stroke-width="2"/>
-<rect data-kind="block" data-i="25" data-label="Đặt lại" x="80" y="2462" width="535" height="178" rx="85" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="26" x="814" y="2462" width="390" height="182" rx="5" fill="none" stroke="#000" stroke-width="2.5"/>
+<rect data-kind="block" data-i="25" data-label="Đặt lại" x="80" y="2462" width="1124" height="182" rx="85" fill="none" stroke="#000" stroke-width="2.5"/>
 <g data-kind="checkbox" data-i="22" data-state="unchecked" data-label="Gần đây"><rect x="1130" y="2039" width="68" height="68" rx="4" fill="none" stroke="#000" stroke-width="3"/></g>
 <g data-kind="checkbox" data-i="18" data-state="checked" data-label="Khuyến mãi"><rect x="1130" y="1779" width="68" height="68" rx="4" fill="#000" stroke="#000" stroke-width="3"/><polyline points="1145,1814 1159,1828 1183,1799" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g data-kind="checkbox" data-i="14" data-state="unchecked" data-label="Dưới 30 phút"><rect x="1130" y="1519" width="68" height="68" rx="4" fill="none" stroke="#000" stroke-width="3"/></g>
@@ -26,7 +25,7 @@
 <path data-kind="icon" data-i="19" d="M107 1936l4 12 14-1 -1-6 4-5 -10-7zM113 1915l-11 6 -9 12 0 13 11 14 1 10 12-3 13 3 1-10 9-11 0-18 -10-12zM115 1921l11 2 10 12 -4 17 -14 7 -13-5 -6-10 3-15z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" data-i="2" d="M93 616l0 30 6 0 0-28zM116 597l-14 19 0 29 29 1 9-9 2-20 -4-4 -11 0 -1-11 -4-5zM120 603l2 15 16 2 -2 13 -9 9 -19 0 -1-23z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" data-i="13" d="M119 1522l-24 32 4 6 11 1 2 20 7-1 19-27 -2-8 -11-1 0-18zM119 1532l1 15 12 5 -16 21 -1-15 -12-5z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-state="status-bar"><path d="M252 65l-19 22 17 17 7 0 15-16 0-5zM246 94l6-1 1 6zM258 88l1 4 -3-1zM239 87l6-1 2 7zM261 79l7 5 -6 1zM254 72l8 6 -7 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M253 73l0 4 -5 1 5 1 0 5 -6 1 -1-5 0 4 -5 1 5 0 1 7 6 0 1 6 0-4 5-1 -5-1 0-5 6-1 1 5 0-4 5-1 -5 0 -1-7 -6 0zM247 86l6-1 1 6 -6 1zM253 80l6-1 1 6 -6 1z" fill="#000" fill-rule="evenodd"/><path d="M249 86l4 4 0-3zM254 81l0 3 4 1zM251 71l-14 15 18 15 15-16 -13-13 5 5 -1 7 7 4 -5 5 -4-5 1 3 -4 1 6 2 -6 6 -3-7 -8 1 -6-7 7 0 0 4 0-4 -7-4 12-11 3 6 5 0 -4 0zM246 94l6-1 1 6zM261 79l7 5 -6 1z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M252 65l-19 22 17 17 7 0 15-16 0-5zM246 94l6-1 1 6zM258 88l1 4 -3-1zM239 87l6-1 2 7zM261 79l7 5 -6 1zM254 72l8 6 -7 0z" fill="none" stroke="#000" stroke-width="2"/><path d="M248 88l0 3 3 0zM264 87l-2 0 0 3zM255 89l3-2 -3 0zM256 80l3 3 0-3zM252 74l-3 3 3 0zM252 67l-17 20 20 17 17-20zM252 68l19 16 -16 19 -19-16z" fill="#000" fill-rule="evenodd"/><path d="M253 81l-4 4 3 0z" fill="#000" fill-rule="evenodd"/></g>
 <text data-kind="text"><tspan x="219" y="1034" font-size="49" fill="#000" textLength="481" lengthAdjust="spacingAndGlyphs">Thời gian giao hàng</tspan></text>
 <text data-kind="text"><tspan x="216" y="2216" font-size="46" fill="#000" textLength="506" lengthAdjust="spacingAndGlyphs">Có thể xuất hóa đơn</tspan></text>
 <text data-kind="text" data-i="10"><tspan x="51" y="1296" font-size="54" font-weight="bold" fill="#000" textLength="430" lengthAdjust="spacingAndGlyphs">Tùy chọn quán</tspan></text>
