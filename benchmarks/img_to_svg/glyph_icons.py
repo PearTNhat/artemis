@@ -167,7 +167,7 @@ def drop_glyph_text_in_icons(els: list) -> list:
     return [e for e in els if id(e) not in drop]
 
 
-def drop_cut_by_screen_edge(els: list, H: int, unit: float) -> list:
+def drop_cut_by_screen_edge(els: list, H: int, unit: float, W: int = 10 ** 6) -> list:
     """Dòng chữ / icon bị cạnh dưới màn hình cắt (danh sách cuộn dở): nửa trên các chữ cái bị dò thành icon rời,
     vẽ ra rối. Phần tử chạm cạnh dưới (cách < 4 px) hoặc vượt ra ngoài màn coi như không thấy, bỏ."""
     hs = sorted(e.h for e in els if e.kind == "text")
@@ -177,6 +177,8 @@ def drop_cut_by_screen_edge(els: list, H: int, unit: float) -> list:
         if e.kind in ("icon", "text", "glyph") and e.box[3] >= H - 4 and e.box[1] > H - 32 * unit:
             if e.kind != "text" or e.h < 0.7 * med:  # chữ còn >= 70% chiều cao thường gặp: vẫn đọc được, giữ
                 continue
+        if e.kind == "icon" and e.state == "status-bar" and (e.box[1] <= 0 or e.box[0] < 0 or e.box[2] > W):
+            continue  # icon thanh trạng thái bị mép màn cắt / tràn ra ngoài: mảnh vụn
         out.append(e)
     return out
 
@@ -215,3 +217,60 @@ def merge_split_icons(els: list, unit: float, revector) -> list:
             used.add(id(b))
             break
     return [e for e in els if id(e) not in used]
+
+
+def _sub_bbox(d: str):
+    import re
+    xs, ys = [], []
+    x = y = 0.0
+    for cmd, args in re.findall(r"([MmLlHhVv])([^MmLlHhVvZz]*)", d):
+        nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", args)]
+        if cmd in "HhVv":
+            for v in nums:
+                if cmd == "H":
+                    x = v
+                elif cmd == "h":
+                    x += v
+                elif cmd == "V":
+                    y = v
+                else:
+                    y += v
+                xs.append(x)
+                ys.append(y)
+            continue
+        for i in range(0, len(nums) - 1, 2):
+            if cmd in "ML":
+                x, y = nums[i], nums[i + 1]
+            else:
+                x, y = x + nums[i], y + nums[i + 1]
+            xs.append(x)
+            ys.append(y)
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+def strip_text_from_icons(els: list) -> list:
+    """Đường vẽ icon nới ra ngoài hộp icon ăn cả chữ bên cạnh (logo YouTube vẽ luôn chữ "Y" của "Youtube"): mảnh path
+    có tâm ngoài hộp icon mà nằm >= 60% trong một dòng chữ -> là nét chữ, cắt khỏi icon (chữ đã được vẽ riêng)."""
+    texts = [e for e in els if e.kind == "text"]
+    for ic in els:
+        if ic.kind != "icon" or not ic.paths:
+            continue
+        near = [t for t in texts if _frac_inside(t.box, ic.box) < 0.5]
+        if not near:
+            continue
+        new = []
+        for col, d in ic.paths:
+            subs = ["M" + s for s in d.split("M") if s.strip()]
+            keep = []
+            for sd in subs:
+                bb = _sub_bbox(sd)
+                if bb is not None:
+                    cx, cy = (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
+                    out = not (ic.box[0] <= cx <= ic.box[2] and ic.box[1] <= cy <= ic.box[3])
+                    if out and any(_frac_inside(bb, t.box) >= 0.6 for t in near):
+                        continue
+                keep.append(sd)
+            if keep:
+                new.append((col, "".join(keep)))
+        ic.paths = new
+    return els

@@ -130,3 +130,60 @@ def snap_to_backdrop(els: list) -> list:
                 drop.add(id(b))
                 break
     return [e for e in els if id(e) not in drop]
+
+
+def photo_bands(img, els: list, dividers: list, unit: float, page_bg, make_image):
+    """Banner ảnh ngang màn (ảnh có nhiều mảng mịn như trời/biển + nhiều chữ in): lưới ô 'bận' không đủ dày nên bộ
+    dò ảnh bỏ sót. Ở đây: vùng liền khác nền trang, rộng >= 90% màn, cao >= 40 dp, gần như đặc kín hình chữ nhật,
+    nhiều màu (không phải khối một màu), chưa có ảnh/khối nào phủ -> một ảnh. Chữ/icon/vạch in bên trong bỏ."""
+    H, W = img.shape[:2]
+    cell = max(4, int(4 * unit))
+    busy = _busy_cells(img, cell, page_bg)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(busy.astype(np.uint8), 4)
+    added = []
+    for k in range(1, n):
+        x, y, w, h, a = st[k]
+        box = (x * cell, y * cell, min(W, (x + w) * cell), min(H, (y + h) * cell))
+        bw, bh = box[2] - box[0], box[3] - box[1]
+        if bw < 0.9 * W or bh < 40 * unit or bw * bh > 0.5 * W * H or a < 0.85 * w * h:
+            continue
+        if box[1] < 26 * unit:
+            continue
+        if any(o.kind in ("image", "block") and _inside(box, o.box, 0.3) for o in els):
+            continue
+        if not _many_colors(img, box, (0, 0, 0, 0)):
+            continue
+        im = make_image(box)
+        added.append(im)
+        els[:] = [e for e in els if e.kind in ("image", "block", "outline") or not _inside(e.box, box, 0.7)]
+        dividers[:] = [d for d in dividers if not _inside(d.box, box, 0.8)]
+    els += added
+    return els, dividers
+
+
+def snap_to_screen_edges(img, els: list, dividers: list, unit: float, page_bg):
+    """Ảnh/tranh minh hoạ chạy tràn mép màn nhưng hộp dò hụt vài chục dp (nút nổi FAB đè lên mép, lưới ô dò bỏ sót
+    phần mịn): nếu khoảng giữa mép hộp và mép màn (<= 48 dp) phần lớn không phải nền trang và nhiều màu -> nới tới mép.
+    Vạch kẻ nằm trong ảnh sau khi nới là nét của tranh, bỏ."""
+    H, W = img.shape[:2]
+    lim = 48 * unit
+    bgc = np.asarray(page_bg, np.int16)
+
+    def content(x1, y1, x2, y2):
+        reg = img[y1:y2, x1:x2].reshape(-1, 3).astype(np.int16)
+        return len(reg) > 50 and (np.linalg.norm(reg - bgc, axis=1) > 30).mean() > 0.6 and \
+            _many_colors(img, (x1, y1, x2, y2), (0, 0, 0, 0))
+    for im in [e for e in els if e.kind == "image" and e.state != "pictorial"]:
+        if im.w < 0.5 * W:
+            continue
+        x1, y1, x2, y2 = (int(v) for v in im.box)
+        if 0 < W - x2 <= lim and content(x2, y1, W, y2):
+            x2 = W
+        if 0 < x1 <= lim and content(0, y1, x1, y2):
+            x1 = 0
+        if 0 < H - y2 <= lim and content(x1, y2, x2, H):
+            y2 = H
+        if (x1, y1, x2, y2) != tuple(int(v) for v in im.box):
+            im.box = (x1, y1, x2, y2)
+            dividers[:] = [d for d in dividers if not _inside(d.box, im.box, 0.8)]
+    return els, dividers

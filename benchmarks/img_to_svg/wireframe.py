@@ -11,6 +11,8 @@ Dùng chung dữ liệu phần tử với img_to_svg (El), không phát hiện l
 """
 from __future__ import annotations
 
+import numpy as np
+
 import html
 import re
 
@@ -31,10 +33,39 @@ def _meta(e) -> str:
     return m
 
 
-def _icon_paths(paths, meta: str, ink: str = INK) -> str:
-    """Hình nhiều lớp -> lớp nền (lớp đầu, bao cả hình) chỉ vẽ viền, các lớp chi tiết tô đen; một lớp -> tô đen."""
+def _path_extent(d: str) -> float:
+    """Cạnh lớn nhất của hộp bao một path (M tuyệt đối, l/L, h/v tương đối/tuyệt đối thường gặp ở đây)."""
+    import re
+    xs, ys = [], []
+    x = y = 0.0
+    for cmd, args in re.findall(r"([MmLlHhVv])([^MmLlHhVvZz]*)", d):
+        nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", args)]
+        if cmd in "Hh":
+            for v in nums:
+                x = v if cmd == "H" else x + v
+                xs.append(x); ys.append(y)
+            continue
+        if cmd in "Vv":
+            for v in nums:
+                y = v if cmd == "V" else y + v
+                xs.append(x); ys.append(y)
+            continue
+        for i in range(0, len(nums) - 1, 2):
+            if cmd in "ML" or (cmd == "m" and i == 0 and not xs):
+                x, y = nums[i], nums[i + 1]
+            else:
+                x, y = x + nums[i], y + nums[i + 1]
+            xs.append(x); ys.append(y)
+    return max(max(xs) - min(xs), max(ys) - min(ys)) if xs else 0.0
+
+
+def _icon_paths(paths, meta: str, ink: str = INK, unit: float = 2.0) -> str:
+    """Hình nhiều lớp -> lớp nền (lớp đầu, bao cả hình) chỉ vẽ viền, các lớp chi tiết tô đen; một lớp -> tô đen.
+    Lớp vụn (< 2 dp: điểm khử răng cưa ở viền) không tính là lớp: icon nét đen một màu (chuông) vẫn tô đặc."""
     if not paths:
         return ""
+    if len(paths) > 1:
+        paths = [paths[0]] + [p for p in paths[1:] if _path_extent(p[1]) >= 2 * unit]
     if len(paths) == 1:
         return f'<path{meta} d="{paths[0][1]}" fill="{ink}" fill-rule="evenodd"/>'
     body = f'<path d="{paths[0][1]}" fill="#fff" stroke="{ink}" stroke-width="2"/>'
@@ -53,6 +84,7 @@ def _text_fit(x1, x2, label: str) -> str:
     return "" if len(label.strip()) <= 2 else f' textLength="{x2 - x1}" lengthAdjust="spacingAndGlyphs"'
 
 
+PICT = "#f3f3f3"  # nền vùng hình nền lớn trong wireframe
 WIRE_EPS_DP = 1.0  # giản lược đường viền icon (Douglas–Peucker), dp; 1.3 trở lên làm icon nhỏ thành khối
 WIRE_MIN_SIDE_DP = 1.5  # bỏ mảnh path nhỏ hơn cỡ này (dp) cả hai chiều: hạt JPEG, chấm nhiễu
 
@@ -79,7 +111,7 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
         meta = _meta(e)
         if e.kind == "image":
             if e.paths:  # icon app / avatar
-                out.append(_icon_paths(e.paths, meta, SOFT if dimmed(e) else INK))
+                out.append(_icon_paths(e.paths, meta, SOFT if dimmed(e) else INK, W / 360))
             else:
                 u = W / 360
                 tag = ""
@@ -90,9 +122,12 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                     spots = [(x1 + 2 * u, y1 + 2 * u), (x2 - 2 * u - tw, y1 + 2 * u)]  # góc trên trái, trên phải
                     if e.state == "pictorial":  # tranh lớn: thử thêm hai góc dưới
                         spots += [(x1 + 2 * u, y2 - 2 * u - th), (x2 - 2 * u - tw, y2 - 2 * u - th)]
+                        # bốn góc bị thanh tìm kiếm / sheet che (bản đồ): dò dọc hai mép trái, phải
+                        spots += [(sx, sy) for sy in np.arange(y1 + 24 * u, y2 - th, 24 * u)
+                                  for sx in (x1 + 2 * u, x2 - 2 * u - tw)]
                     for tx, ty in spots:  # tránh chữ/icon đã có
                         tb = (tx, ty, tx + tw, ty + th)
-                        if not any(o is not e and o.kind != "image" and o.box[0] < tb[2] and tb[0] < o.box[2]
+                        if not any(o is not e and (o.kind != "image" or e.state == "pictorial") and o.box[0] < tb[2] and tb[0] < o.box[2]
                                    and o.box[1] < tb[3] and tb[1] < o.box[3] and o.w * o.h < 0.5 * e.w * e.h for o in els):
                             tag = (f'<text x="{tb[0] + u:.0f}" y="{tb[1] + fs * 1.05:.0f}" font-size="{fs}" '
                                    f'textLength="{tw - 2 * u:.0f}" lengthAdjust="spacingAndGlyphs" '
@@ -102,7 +137,8 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                 # thì giữ X để không lẫn với ô trống
                 cross = "" if tag or e.state == "pictorial" else (f'<path d="M{x1},{y1}L{x2},{y2}M{x2},{y1}L{x1},{y2}" stroke="{FAINT}" '
                                         f'stroke-width="2"/>')
-                out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" fill="#fff" stroke="{SOFT}" '
+                fill = PICT if e.state == "pictorial" else "#fff"  # hình nền lớn (bản đồ, tranh): tô xám rất nhạt
+                out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" fill="{fill}" stroke="{SOFT}" '
                            f'stroke-width="2"/>{cross}{tag}</g>')
         elif e.kind == "block":
             r = min(e.radius, e.h // 2)
@@ -177,7 +213,7 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                        f'<circle cx="{tx}" cy="{cy}" r="{max(8, e.radius)}" fill="#fff" stroke="{INK}" stroke-width="3"/></g>')
         elif e.kind == "icon":
             if e.paths:
-                out.append(_icon_paths(e.paths, meta, SOFT if dimmed(e) else INK))
+                out.append(_icon_paths(e.paths, meta, SOFT if dimmed(e) else INK, W / 360))
             elif e.path and e.track:  # nút tròn nổi trên ảnh
                 out.append(f'<g{meta}><circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{e.radius}" fill="#fff" stroke="{INK}" '
                            f'stroke-width="2"/><path d="{e.path}" fill="{INK}" fill-rule="evenodd"/></g>')

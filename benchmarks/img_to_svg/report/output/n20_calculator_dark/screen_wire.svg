@@ -13,7 +13,7 @@
 <rect class="w0" data-kind="block" data-i="9" x="375" y="1541" width="249" height="191" rx="55"/>
 <rect class="w0" data-kind="block" data-i="10" x="658" y="1541" width="249" height="191" rx="55"/>
 <rect class="w0" data-kind="block" data-i="11" x="942" y="1541" width="249" height="191" rx="55"/>
-<rect class="w0" data-kind="block" data-i="20" x="91" y="2217" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="20" data-label="1" x="91" y="2217" width="249" height="190" rx="55"/>
 <rect class="w0" data-kind="block" data-i="16" data-label="4" x="91" y="1991" width="249" height="190" rx="55"/>
 <rect class="w0" data-kind="block" data-i="21" data-label="2" x="375" y="2217" width="249" height="190" rx="55"/>
 <rect class="w0" data-kind="block" data-i="17" data-label="5" x="375" y="1991" width="249" height="190" rx="55"/>
@@ -23,28 +23,29 @@
 <rect class="w0" data-kind="block" data-i="23" x="942" y="2217" width="249" height="190" rx="55"/>
 <rect class="w0" data-kind="block" data-i="29" x="944" y="2441" width="247" height="190" rx="60"/>
 <path class="w1" data-kind="icon" d="M785 2561l-6 0 -2 20 7-7z"/>
-<g data-kind="icon" data-i="26"><path class="w0" d="M102 2461l-13 35 0 80 9 29 19 19 20 7 154 0 21-7 16-14 10-26 0-97 -8-22 -16-16 -31-10 -138 0 -28 9z"/><path class="w1" d="M254 2545l-23 23 1 5 18-1 -6-6 11-14zM238 2509l-30-1 -6 6 0 13 -17 5 3 35 29 1 7-7 0-12 16-4 2-30zM192 2534l26 2 -2 26 -26-2zM210 2514l26 2 -2 26 -9 0 -5-13 -12-2zM197 2498l-17 2 6 6 -10 20 23-22z"/></g>
+<g data-kind="icon" data-i="26"><path class="w0" d="M102 2461l-13 35 0 80 9 29 19 19 20 7 154 0 21-7 16-14 10-26 0-97 -8-22 -16-16 -31-10 -138 0 -28 9z"/><path class="w1" d="M255 2546l-24 22 1 5 18-1 -6-6zM238 2509l-30-1 -6 6 0 13 -17 5 2 34 30 2 6-5 1-14 16-4 2-30zM192 2534l26 2 -2 26 -26-2zM210 2514l26 2 -2 26 -9 0 -5-13 -12-2zM197 2498l-17 2 6 6 -10 20 23-22z"/></g>
 <path class="w1" data-kind="icon" data-i="7" d="M798 1641l-7 6 0 11 5 7 13 0 7-15 -8-9zM800 1649l9 3 -3 6 -8-2zM810 1609l-6-2 -49 55zM761 1604l-9 7 -1 8 14 11 12-13 -4-10zM762 1612l7 2 -4 8 -6-4z"/>
 <path class="w1" data-kind="icon" d="M490 1623l-4 6 6 8 -5 9 13-4 8 6 3-5 -6-8 5-10 -13 4zM534 1611l-5-6 -50-1 -24 34 24 28 48 0 7-7zM463 1634l19-23 42 0 3 46 -45 2z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w0" d="M1105 70l0 21 8 9 56 0 10-13 0-12 -13-15 -51 0z"/><path class="w1" d="M1115 60l41 1 1 39 14-1 8-12 0-12 -13-15z"/><path class="w1" d="M1153 70l-10 5 9 10 -5 6 10-5zM1136 70l-11 9 5 12 10-4 -2-9 -8-1zM1131 80l5 3 -2 5 -5-3z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w0" d="M1105 70l0 21 8 9 56 0 10-13 0-12 -13-15 -51 0z"/><path class="w1" d="M1157 62l1 38 10 0 11-13 0-12 -9-12z"/><path class="w1" d="M1132 70l-7 16 11 5 4-10 -8-5 5-6zM1151 69l-8 6 2 8 7 2 -5 6 11-9z"/></g>
 <path class="w1" data-kind="icon" data-i="6" d="M215 1602l-18 11 -7 26 10 20 27 5 11-8 -3-6 -21 7 -14-15 0-16 9-13 29 3 -3-8z"/>
 <path class="w1" data-kind="icon" d="M1038 2554l56 0 -1-6 -54 0zM1094 2518l-55-1 -1 6 55 1z"/>
 <path class="w1" data-kind="icon" d="M1061 1661l0 9 10 0 0-9zM1033 1633l3 6 61-1 -1-7zM1061 1602l0 10 9 1 1-11z"/>
 <path class="w1" data-kind="icon" d="M1033 2083l2 5 62 0 -1-8z"/>
-<path class="w1" data-kind="icon" data-i="0" d="M114 247l-1 25 6 0 2-14 16 15 3-4 -15-16 14-1 1-5zM81 211l-3 4 15 16 -15 2 0 4 26 0 1-25 -6 0 -2 14z"/>
+<path class="w1" data-kind="icon" data-i="1" d="M114 247l-1 25 6 0 2-14 16 15 3-4 -15-16 14-1 1-5zM81 211l-3 4 15 16 -15 2 0 4 26 0 1-25 -6 0 -2 14z"/>
 <path class="w1" data-kind="icon" d="M1040 1830l-4 7 23 24 -23 25 8 2 23-21 26 21 1-5 -22-23 22-22 -2-8 -26 24z"/>
 <path class="w1" data-kind="icon" d="M782 1829l-15 6 -7 12 0 11 8 12 24 0 -3 10 -19 8 0 6 19-4 11-19 -1-27zM778 1837l7 1 8 14 -1 8 -10 7 -13-10 0-11z"/>
 <path class="w1" data-kind="icon" d="M496 2504l-10 4 -9 14 0 31 10 15 19 1 10-12 0-39 -7-10zM494 2512l9 1 6 10 0 30 -9 11 -9-2 -5-9 0-31z"/>
 <path class="w1" data-kind="icon" d="M496 1829l-16 11 -1 12 7 10 -10 15 10 16 21 1 10-10 0-12 -8-10 7-19 -7-10zM492 1866l11 0 6 6 -4 15 -10 2 -8-5 -1-12zM492 1838l15 4 -3 15 -15-2 -2-11z"/>
 <path class="w1" data-kind="icon" d="M793 2055l-19 6 -10 15 -3 22 14 21 16 0 10-11 0-18 -6-9 -24-1 9-14 13-3zM779 2085l8 0 7 9 0 11 -9 9 -14-10 -1-11z"/>
 <path class="w1" data-kind="icon" data-i="24" d="M1064 2273l-2 31 -30 2 -3 5 31 3 2 31 7 0 1-30 31-2 0-6 -30-1 -1-29z"/>
-<g data-kind="icon"><path class="w0" d="M220 2280l-24 10 0 7 17-4 0 50 7 0z"/><path class="w1" d=""/></g>
-<g data-kind="icon" data-state="status-bar"><path class="w0" d="M248 61l-19 22 17 17 7 0 15-15 0-7zM241 89l7 0 1 6zM235 83l6-1 1 6zM257 75l7 5 -6 1zM250 68l7 5 -6 1z"/><path class="w1" d="M248 63l-17 20 20 17 17-20zM248 64l19 16 -16 19 -19-16z"/><path class="w1" d="M249 74l-7 7 8 8 7-7zM248 76l7 4 -4 7 -7-4z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w0" d="M248 61l-19 22 17 17 7 0 15-15 0-7zM241 89l7 0 1 6zM235 83l6-1 1 6zM257 75l7 5 -6 1zM250 68l7 5 -6 1z"/><path class="w1" d="M248 63l-17 20 20 17 17-20zM248 64l19 16 -16 19 -19-16z"/><path class="w1" d=""/></g>
+<path class="w1" data-kind="icon" data-i="0" data-label="⋮" d="M1157 214l-3 8 -8-3 3-8zM1157 238l-3 8 -8-3 3-8zM1157 262l-3 8 -8-3 3-8z"/>
 <text data-i="4" x="686" y="1292" font-size="96" fill="#000" textLength="502" lengthAdjust="spacingAndGlyphs">100x30</text>
 <text data-i="3" x="638" y="267" font-size="57" fill="#000" textLength="330" lengthAdjust="spacingAndGlyphs">Chuyển đổi</text>
 <text data-i="5" x="907" y="1430" font-size="55" fill="#000" textLength="284" lengthAdjust="spacingAndGlyphs">= 3.000</text>
 <text data-i="2" x="313" y="268" font-size="56" fill="#000" textLength="258" lengthAdjust="spacingAndGlyphs">Máy tính</text>
 <text class="w2" x="498" y="2344" font-size="90">2</text>
+<text class="w2" x="214" y="2344" font-size="88">1</text>
 <text class="w2" x="780" y="2345" font-size="92">3</text>
 <text data-state="status-bar" x="89" y="98" font-size="39" fill="#000" textLength="127" lengthAdjust="spacingAndGlyphs">17:18</text>
 <text class="w2" x="214" y="1894" font-size="88">7</text>

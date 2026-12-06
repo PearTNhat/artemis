@@ -1,45 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
-<style>.w0{fill:#fff;stroke:#000;stroke-width:2px}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#9e9e9e;stroke-width:2px}</style>
+<style>.w0{fill:#000}.w1{fill:#9e9e9e}.w2{fill:#fff;stroke:#9e9e9e;stroke-width:2px}.w3{fill:#fff;stroke:#000;stroke-width:2px}.w4{fill:#000;fill-rule:evenodd}</style>
 <rect width="1280" height="2772" fill="#fff"/>
 <path d="M739 2557H841M393 2746H887M744 2740H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
-<g data-kind="image" data-i="27" data-state="pictorial"><rect class="w2" x="0" y="597" width="1280" height="2162"/><text x="965" y="638" font-size="32" textLength="305" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">BACKGROUND IMG</text></g>
-<g data-kind="image" data-i="3"><rect class="w2" x="996" y="284" width="199" height="171"/><text x="1007" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
-<g data-kind="image" data-i="1"><rect class="w2" x="398" y="284" width="199" height="171"/><text x="409" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
-<g data-kind="image" data-i="0"><rect class="w2" x="85" y="284" width="199" height="171"/><text x="96" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
-<rect class="w0" data-kind="block" data-i="18" x="692" y="944" width="195" height="172" rx="68"/>
-<rect class="w0" data-kind="block" data-i="22" x="1006" y="1269" width="174" height="175" rx="50"/>
-<rect class="w0" data-kind="block" data-i="26" x="103" y="2420" width="174" height="174" rx="50"/>
-<rect class="w0" data-kind="block" data-i="11" x="103" y="617" width="174" height="174" rx="50"/>
-<rect class="w0" data-kind="block" data-i="17" data-label="Zalo pay" x="404" y="944" width="174" height="174" rx="50"/>
-<rect class="w0" data-kind="block" data-i="24" x="404" y="1596" width="174" height="173" rx="50"/>
-<rect class="w0" data-kind="block" data-i="2" x="706" y="293" width="172" height="171" rx="50"/>
-<rect class="w0" data-kind="block" data-i="25" x="1033" y="1623" width="121" height="119" rx="59"/>
-<g data-kind="radio" data-i="16" data-state="checked" data-label="Zalo"><circle cx="1126" cy="1002" r="24" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="1126" cy="1002" r="13" fill="#000"/></g>
-<g data-kind="icon" data-i="19"><circle class="w0" cx="1091" cy="1028" r="97"/><path class="w1" d="M1123 1034l-16 8 -6 19 11 18 16 4 16-8 6-19 -8-16zM1123 1047l13 7 0 9 -8 7 -13-8 0-8zM1039 1041l-3 41 13 0 3-35 6 4 0 31 13 0 3-35 6 4 0 31 13 0 0-34 -7-11 -35-3zM1120 977l-16 12 -2 19 11 14 18 3 14-9 5-18 -10-17zM1125 989l11 8 -7 15 -14-7 1-10zM1040 982l-4 42 13 0 3-34 6 4 0 30 13 0 2-34 7 4 0 30 13 0 0-33 -5-10 -40-4z"/></g>
-<g data-kind="icon" data-i="23"><circle class="w0" cx="184" cy="1679" r="77"/><path class="w1" d="M184 1618l-2 6 -6-5 -5 7 -8-4 -4 9 -10-1 0 8 -9 0 3 7 -9 0 2 11 -8 1 4 10 -8 4 6 5 -6 10 7 2 -6 6 9 6 -4 7 9 4 -3 6 8 1 4 11 5-3 3 8 7-2 3 6 25 3 25-8 18-16 11-23 1-23 -7-21 -15-18zM149 1708l42-21 35 24 -18 15 -26 4 -17-5zM186 1677l5 2 -2 5 -5-2zM194 1632l19 6 17 17 7 20 -6 25 -37-21zM181 1632l2 44 -40 24 -5-24 7-21 17-17z"/></g>
-<g data-kind="icon"><path class="w0" d="M733 1066l26 25 62 0 26-23 -21-11 -29-5 -39 4zM729 996l-8 26 7 36 42-14 1-35 38 0 1 35 43 14 6-20 -4-33 -13-22 -18-15 -68 0z"/><path class="w1" d="M733 1066l26 25 62 0 26-23 -21-11 -29-5 -39 4z"/></g>
-<g data-kind="icon"><path class="w0" d="M490 1631l-12 8 -3 12 -10-2 -12 9 3 14 12 5 -6 9 4 16 17-1 0-16 -11-23 17 26 8-17 12-8 -13 21 -1 16 17 2 4-7 -4-18 11-5 3-14 -11-9 -11 2 -3-13zM484 1666l9-2 2 9 -10 1zM470 1620l-20 12 -22 30 0 40 15 24 29 18 43-2 19-12 16-23 0-49 -16-23 -24-15zM489 1625l17 12 1 9 14 0 12 10 -4 16 -11 7 4 14 -6 14 -21 0 -1 16 -11-1 0-15 -21-1 -5-12 4-15 -10-6 -5-16 15-12 11 1 0-7z"/><path class="w1" d="M496 1732l-6 9 2-4 4 3zM500 1729l-1 8 6 4 2-7zM470 1729l-3 8 15 3 -1-7 -7 5 -4-5 5-2zM509 1728l-1 1 4 7zM516 1725l7 6 -2-8zM526 1714l-3 8 5 5 -3-8 11 2zM443 1718l6-2 2 10 5-5 -2 8 7 4 3-8 -8-6 3-5zM534 1706l-3 6 8 1zM446 1705l-8 4 5 1 -2 4 7-3zM428 1699l19 31 29 14 -27-13zM548 1689l-9 2 5 5 -6 0 0 7 6 2 -3-4 5-1zM553 1688l-12 33 -18 16 -18 7 34-19 11-18zM540 1678l0 8 8 0 0-8zM432 1678l4 24 6-2 -5-8 6-6 -9 1 6-8zM468 1663l13 17 -9-18 13 14 9 0 11-13 6 0 -7 0 -12 12 -10-4 9-8 4 4 -7-4 -6 7zM516 1624l29 25 8 27 -11-32z"/></g>
-<g data-kind="icon"><path class="w0" d="M1031 1307l0 96 30-29 31 29 32-29 29 30 0-25 -14-1 14-3 0-24 -13 7 13-14 0-37 -61 59z"/><path class="w1" d="M1031 1307l43 43 -1 7 -15 11 -27-26 0 37 20 3 -20 21 30-29 31 29 32-29 29 30 0-25 -14-1 14-3 0-24 -13 7 13-14 0-37 -61 59zM1151 1350l2 24 -15 4 15 2 -1 23 -27-25zM1152 1307l1 37 -61 59 -29-30 27-5z"/></g>
-<path class="w1" data-kind="icon" d="M1127 1664l-4 21 6 11 2-25zM1109 1655l-4 41 6 10 5-37zM1072 1655l-7 13 5 38 7-19zM1090 1643l-6 19 0 36 7 20 6-53z"/>
-<path class="w1" data-kind="icon" data-state="status-bar" d="M1218 75l0 18 5-7z"/>
-<path class="w1" data-kind="icon" d="M766 368l-1 43 19 1 0-44zM737 343l0 69 17-1 1-53 35 1 6 10 0 43 17 0 -1-52 -7-13z"/>
-<g data-kind="icon"><path class="w0" d="M829 343l-1 68 15 1 1-69z"/><path class="w1" d=""/></g>
-<path class="w1" data-kind="icon" data-state="status-bar" d=""/>
-<path class="w1" data-kind="icon" data-state="status-bar" d="M898 16l18 0 10-9 0-7 -23 0z"/>
-<text data-i="4" x="50" y="519" font-size="42" fill="#000" textLength="276" lengthAdjust="spacingAndGlyphs">Ứ. dụng hệ thống</text>
-<text data-i="5" x="356" y="519" font-size="42" fill="#000" textLength="265" lengthAdjust="spacingAndGlyphs">Thêm ứng dụng</text>
-<text x="646" y="1168" font-size="34" fill="#000" textLength="253" lengthAdjust="spacingAndGlyphs">Vietinbankipa</text>
-<text data-i="7" x="979" y="516" font-size="35" fill="#000" textLength="223" lengthAdjust="spacingAndGlyphs">Game Center</text>
-<text data-i="14" x="1005" y="846" font-size="42" fill="#000" textLength="171" lengthAdjust="spacingAndGlyphs">Shopping</text>
-<text x="1001" y="1493" font-size="31" fill="#000" textLength="179" lengthAdjust="spacingAndGlyphs">Metanode</text>
-<text data-i="13" x="424" y="845" font-size="41" fill="#000" textLength="130" lengthAdjust="spacingAndGlyphs">Google</text>
-<text data-i="6" x="714" y="516" font-size="35" fill="#000" textLength="152" lengthAdjust="spacingAndGlyphs">Mi Store</text>
+<g data-kind="image" data-i="29" data-state="pictorial"><rect x="0" y="597" width="1280" height="2162" fill="#f3f3f3" stroke="#9e9e9e" stroke-width="2"/><text class="w1" x="11" y="2744" font-size="32" textLength="305" lengthAdjust="spacingAndGlyphs">BACKGROUND IMG</text></g>
+<g data-kind="image" data-i="3"><rect class="w2" x="996" y="284" width="199" height="171"/><text class="w1" x="1007" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="1"><rect class="w2" x="398" y="284" width="199" height="171"/><text class="w1" x="409" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="0"><rect class="w2" x="85" y="284" width="199" height="171"/><text class="w1" x="96" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<rect class="w3" data-kind="block" data-i="19" x="692" y="944" width="195" height="172" rx="68"/>
+<rect class="w3" data-kind="block" data-i="26" x="1006" y="1269" width="174" height="175" rx="50"/>
+<rect class="w3" data-kind="block" data-i="36" x="103" y="2420" width="174" height="174" rx="50"/>
+<rect class="w3" data-kind="block" data-i="8" x="103" y="617" width="174" height="174" rx="50"/>
+<rect class="w3" data-kind="block" data-i="18" data-label="Zalo pay" x="404" y="944" width="174" height="174" rx="50"/>
+<g data-kind="image" data-i="9"><rect class="w2" x="406" y="617" width="174" height="174"/><text class="w1" x="417" y="658" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="10"><rect class="w2" x="703" y="617" width="174" height="174"/><text class="w1" x="714" y="658" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="11"><rect class="w2" x="1006" y="617" width="174" height="174"/><text class="w1" x="1017" y="658" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="17"><rect class="w2" x="100" y="942" width="174" height="174"/><text class="w1" x="111" y="983" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="23"><rect class="w2" x="100" y="1269" width="174" height="174"/><text class="w1" x="111" y="1310" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="24"><rect class="w2" x="406" y="1269" width="174" height="174"/><text class="w1" x="417" y="1310" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="25"><rect class="w2" x="703" y="1269" width="174" height="174"/><text class="w1" x="714" y="1310" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="32"><rect class="w2" x="703" y="1593" width="174" height="174"/><text class="w1" x="714" y="1634" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="37"><rect class="w2" x="406" y="2420" width="174" height="174"/><text class="w1" x="417" y="2461" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="38"><rect class="w2" x="703" y="2420" width="174" height="174"/><text class="w1" x="714" y="2461" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<g data-kind="image" data-i="39"><rect class="w2" x="1006" y="2420" width="174" height="174"/><text class="w1" x="1017" y="2461" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs">IMG</text></g>
+<rect class="w3" data-kind="block" data-i="31" x="404" y="1596" width="174" height="173" rx="50"/>
+<rect class="w3" data-kind="block" data-i="2" x="706" y="293" width="172" height="171" rx="50"/>
+<rect class="w3" data-kind="block" data-i="33" x="1033" y="1623" width="121" height="119" rx="59"/>
+<g data-kind="radio" data-i="16" data-state="checked" data-label="Zalo"><circle cx="1126" cy="1002" r="24" fill="#fff" stroke="#000" stroke-width="3"/><circle class="w0" cx="1126" cy="1002" r="13"/></g>
+<g data-kind="icon" data-i="20"><circle class="w3" cx="1091" cy="1028" r="97"/><path class="w4" d="M1123 1034l-16 8 -6 19 11 18 16 4 16-8 6-19 -8-16zM1123 1047l13 7 0 9 -8 7 -13-8 0-8zM1039 1041l-3 41 13 0 3-35 6 4 0 31 13 0 3-35 6 4 0 31 13 0 0-34 -7-11 -35-3zM1120 977l-16 12 -2 19 11 14 18 3 14-9 5-18 -10-17zM1125 989l11 8 -7 15 -14-7 1-10zM1040 982l-4 42 13 0 3-34 6 4 0 30 13 0 2-34 7 4 0 30 13 0 0-33 -5-10 -40-4z"/></g>
+<g data-kind="icon" data-i="30"><circle class="w3" cx="184" cy="1679" r="77"/><path class="w4" d="M184 1618l-2 6 -6-5 -5 7 -8-4 -4 9 -10-1 0 8 -9 0 3 7 -9 0 2 11 -8 1 4 10 -8 4 6 5 -6 10 7 2 -6 6 9 6 -4 7 9 4 -3 6 8 1 4 11 5-3 3 8 7-2 3 6 25 3 25-8 18-16 11-23 1-23 -7-21 -15-18zM149 1708l42-21 35 24 -18 15 -26 4 -17-5zM186 1677l5 2 -2 5 -5-2zM194 1632l19 6 17 17 7 20 -6 25 -37-21zM181 1632l2 44 -40 24 -5-24 7-21 17-17z"/></g>
+<g data-kind="icon"><path class="w3" d="M733 1066l26 25 62 0 26-23 -21-11 -29-5 -39 4zM729 996l-8 26 7 36 42-14 1-35 38 0 1 35 43 14 6-20 -4-33 -13-22 -18-15 -68 0z"/><path class="w4" d="M733 1066l26 25 62 0 26-23 -21-11 -29-5 -39 4z"/></g>
+<g data-kind="icon"><path class="w3" d="M490 1631l-12 8 -3 12 -10-2 -12 9 3 14 12 5 -6 9 4 16 17-1 0-16 -11-23 17 26 8-17 12-8 -13 21 -1 16 17 2 4-7 -4-18 11-5 3-14 -11-9 -11 2 -3-13zM484 1666l9-2 2 9 -10 1zM470 1620l-20 12 -22 30 0 40 15 24 29 18 43-2 19-12 16-23 0-49 -16-23 -24-15zM489 1625l17 12 1 9 14 0 12 10 -4 16 -11 7 4 14 -6 14 -21 0 -1 16 -11-1 0-15 -21-1 -5-12 4-15 -10-6 -5-16 15-12 11 1 0-7z"/><path class="w4" d="M496 1732l-6 9 2-4 4 3zM500 1729l-1 8 6 4 2-7zM470 1729l-3 8 15 3 -1-7 -7 5 -4-5 5-2zM509 1728l-1 1 4 7zM516 1725l7 6 -2-8zM526 1714l-3 8 5 5 -3-8 11 2zM443 1718l6-2 2 10 5-5 -2 8 7 4 3-8 -8-6 3-5zM534 1706l-3 6 8 1zM446 1705l-8 4 5 1 -2 4 7-3zM428 1699l19 31 29 14 -27-13zM548 1689l-9 2 5 5 -6 0 0 7 6 2 -3-4 5-1zM553 1688l-12 33 -21 18 -15 5 34-19 11-18zM540 1678l8 8 0-8zM432 1678l1 20 5 4 4-7 -5-3 6-6 -9 1 6-8zM468 1663l13 17 -9-18 13 14 9 0 11-13 6 0 -7 0 -12 12 -10-4 9-8 4 4 -7-4 -6 7zM516 1624l27 22 10 29 -11-31z"/></g>
+<g data-kind="icon"><path class="w3" d="M1031 1307l0 96 30-29 31 29 32-29 29 30 0-25 -14-1 14-3 0-24 -13 7 13-14 0-37 -61 59z"/><path class="w4" d="M1031 1307l43 43 -16 18 -27-26 0 38 20 2 -20 21 30-29 31 29 32-29 29 30 0-25 -14-1 14-3 0-24 -13 7 13-14 0-37 -61 59zM1151 1350l2 24 -15 4 15 2 -1 23 -27-25zM1152 1307l1 37 -61 59 -29-30 27-5z"/></g>
+<path class="w4" data-kind="icon" d="M1127 1664l-4 21 6 11 2-25zM1109 1655l-4 41 6 10 5-37zM1072 1655l-7 13 5 38 7-19zM1090 1643l-6 19 0 36 7 20 6-53z"/>
+<path class="w4" data-kind="icon" d="M766 368l-1 43 19 1 0-44zM737 343l0 69 17-1 1-53 35 1 6 10 0 43 17 0 -1-52 -7-13z"/>
+<g data-kind="icon"><path class="w3" d="M829 343l-1 68 15 1 1-69z"/><path class="w4" d=""/></g>
+<text class="w0" data-i="4" x="50" y="519" font-size="42" textLength="276" lengthAdjust="spacingAndGlyphs">Ứ. dụng hệ thống</text>
+<text class="w0" data-i="5" x="356" y="519" font-size="42" textLength="265" lengthAdjust="spacingAndGlyphs">Thêm ứng dụng</text>
+<text class="w0" data-i="21" x="45" y="1168" font-size="35" textLength="283" lengthAdjust="spacingAndGlyphs">Liên Quân Mobis</text>
+<text class="w0" data-i="27" x="53" y="1495" font-size="35" textLength="268" lengthAdjust="spacingAndGlyphs">Travel &amp; Local</text>
+<text class="w0" x="646" y="1168" font-size="34" textLength="253" lengthAdjust="spacingAndGlyphs">Vietinbankipa</text>
+<text class="w0" data-i="14" x="676" y="842" font-size="35" textLength="227" lengthAdjust="spacingAndGlyphs">Minstagram</text>
+<text class="w0" data-i="7" x="979" y="516" font-size="35" textLength="223" lengthAdjust="spacingAndGlyphs">Game Center</text>
+<text class="w0" data-i="34" x="681" y="1819" font-size="35" textLength="217" lengthAdjust="spacingAndGlyphs">UC Browser</text>
+<text class="w0" data-i="15" x="1005" y="846" font-size="42" textLength="171" lengthAdjust="spacingAndGlyphs">Shopping</text>
+<text class="w0" data-i="22" x="406" y="1168" font-size="35" textLength="173" lengthAdjust="spacingAndGlyphs">Zalopay</text>
+<text class="w0" x="1001" y="1493" font-size="31" textLength="179" lengthAdjust="spacingAndGlyphs">Metanode</text>
+<text class="w0" data-i="28" x="710" y="1495" font-size="35" textLength="160" lengthAdjust="spacingAndGlyphs">Đong hồ</text>
+<text class="w0" data-i="13" x="424" y="845" font-size="41" textLength="130" lengthAdjust="spacingAndGlyphs">Google</text>
+<text class="w0" data-i="6" x="714" y="516" font-size="35" textLength="152" lengthAdjust="spacingAndGlyphs">Mi Store</text>
 <text x="428" y="1021" font-size="42" font-weight="bold" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">Zalo</text>
 <text x="125" y="1820" font-size="37" font-weight="bold" fill="#000" textLength="137" lengthAdjust="spacingAndGlyphs">Cài đặt</text>
 <text data-state="low-contrast" x="427" y="1070" font-size="43" font-weight="bold" fill="#9e9e9e" textLength="109" lengthAdjust="spacingAndGlyphs">pay</text>
-<text x="1027" y="1168" font-size="35" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Momo</text>
-<text data-i="12" x="125" y="840" font-size="33" fill="#000" textLength="128" lengthAdjust="spacingAndGlyphs">Gemini</text>
-<text data-state="status-bar" x="97" y="101" font-size="35" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">17:16</text>
-<text data-state="low-contrast" x="427" y="1494" font-size="28" fill="#9e9e9e" textLength="137" lengthAdjust="spacingAndGlyphs">Chrome</text>
-<text x="460" y="1815" font-size="23" fill="#000" textLength="73" lengthAdjust="spacingAndGlyphs">ISSID</text>
+<text class="w0" x="1027" y="1168" font-size="35" textLength="124" lengthAdjust="spacingAndGlyphs">Momo</text>
+<text class="w0" data-i="12" x="125" y="840" font-size="33" textLength="128" lengthAdjust="spacingAndGlyphs">Gemini</text>
+<text class="w0" data-state="status-bar" x="97" y="101" font-size="35" textLength="122" lengthAdjust="spacingAndGlyphs">17:16</text>
+<text class="w0" data-i="35" x="1032" y="1819" font-size="35" textLength="121" lengthAdjust="spacingAndGlyphs">Fonos</text>
+<text class="w1" data-state="low-contrast" x="427" y="1494" font-size="28" textLength="137" lengthAdjust="spacingAndGlyphs">Chrome</text>
+<text class="w0" x="460" y="1815" font-size="23" textLength="73" lengthAdjust="spacingAndGlyphs">ISSID</text>
 </svg>

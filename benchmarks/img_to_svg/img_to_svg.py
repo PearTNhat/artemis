@@ -25,6 +25,7 @@ Chạy trong .venv của ARTEMIS (cần opencv + OCR cục bộ):
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import re
 import base64
 import difflib
@@ -45,13 +46,16 @@ from icon_vector import paths_svg, vectorize  # noqa: E402
 from icon_vector import compact_path  # noqa: E402
 from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
 from svg_compact import compact_svg, prune_dividers  # noqa: E402
-from glyph_icons import merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
+from glyph_icons import strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
 from thick_slider import thick_sliders  # noqa: E402
 from block_extend import drop_split_fills, extend_cut_blocks  # noqa: E402
-from photo_grow import grow_photos, snap_to_backdrop  # noqa: E402
+from photo_grow import grow_photos, photo_bands, snap_to_backdrop, snap_to_screen_edges  # noqa: E402
 from tinted_icons import tinted_icons  # noqa: E402
 from toolbar_icons import toolbar_icons  # noqa: E402
 from key_labels import normalize_key_rows, read_blank_keys  # noqa: E402
+from app_grid import complete_app_grid  # noqa: E402
+from dot_menus import free_dot_menus  # noqa: E402
+from sheet_handle import sheet_handles  # noqa: E402
 from line_glyphs import fix_range_dash, merge_line_glyphs  # noqa: E402
 
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
@@ -810,13 +814,24 @@ def _covered_by_text(box, tbox) -> bool:
     return area > 0 and ix * iy / area > 0.55
 
 
-def _corner_radius(region: np.ndarray) -> int:
-    """Bán kính bo góc: đi theo đường chéo từ góc trên-trái tới khi gặp vùng."""
+def _corner_radius_tl(region: np.ndarray) -> int:
+    """Bán kính bo của góc trên-trái: đi theo đường chéo tới khi gặp vùng."""
     h, w = region.shape
     for d in range(min(h, w) // 2):
         if region[d, d]:
             return int(round(d / 0.29)) if d else 0  # điểm chéo của cung tròn ở r*(1-1/√2)
     return min(h, w) // 2
+
+
+def _corner_radius(region: np.ndarray) -> int:
+    """Bán kính bo góc, đo ở góc trên-trái. Riêng khi hai góc "bo" khổng lồ (> 3 lần) còn hai góc kia bo nhỏ thật
+    (> 0): hai góc to là chỗ ảnh/khối khác khuyết vào (thẻ sản phẩm nằm dưới ảnh) -> lấy bán kính hai góc nhỏ.
+    Bottom sheet (hai góc dưới vuông = 0) và các khối bình thường giữ nguyên cách đo cũ."""
+    tl = _corner_radius_tl(region)
+    rs = sorted(_corner_radius_tl(r) for r in (region, region[:, ::-1], region[::-1, :], region[::-1, ::-1]))
+    if rs[0] >= 5 and rs[2] > 3 * rs[1] + 4 and rs[2] > 0.25 * min(region.shape) and tl >= rs[2]:  # góc nhỏ < 5 px: răng cưa JPEG, không phải bo thật
+        return min(rs[1], min(region.shape) // 2)
+    return tl
 
 
 def _merge_dividers(divs: list[El]) -> list[El]:
@@ -1459,8 +1474,10 @@ def detect_images(img, texts: list[El], unit: float) -> list[El]:
     for r, c in zip(*np.nonzero(std > 18)):
         if len(np.unique(code[r, :, c, :])) >= 6:
             busy[r, c] = 1
-    for t in texts:  # ô chủ yếu là chữ thì không tính
+    for t in texts:  # ô chủ yếu là chữ thì không tính, trừ chữ in trên nền ảnh (vòng quanh chữ không phẳng)
         x1, y1, x2, y2 = t.box
+        if _ring_clean(img, t.box, unit) < 0.5:
+            continue
         busy[y1 // cell:(y2 + cell - 1) // cell, x1 // cell:(x2 + cell - 1) // cell] = 0
     busy[:max(1, int(26 * unit) // cell + 1)] = 0  # thanh trạng thái (icon sóng/pin) không phải ảnh
     raw = busy
@@ -2106,22 +2123,33 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
                 els.append(ic)
     els = read_pill_badges(img, els, unit, k=3 if output == "wire" else 4)
     els, dividers = grow_photos(img, snap_to_backdrop(els), dividers, unit, bg)
+    els, dividers = photo_bands(img, els, dividers, unit, bg,
+                                lambda box: El("image", box, color=_hex(img[box[1]:box[3], box[0]:box[2]].reshape(-1, 3).mean(axis=0)), i=-2))
     els = drop_cut_by_sheet(els, W, unit)
     els = drop_glyph_text_in_icons(els)
-    els = drop_cut_by_screen_edge(els, H, unit)
+    els = drop_cut_by_screen_edge(els, H, unit, W)
     # thanh trượt thật luôn dài (>= ~120 dp); "thanh trượt" ngắn là thanh kéo của sheet, viên thuốc, đáy icon chuông
-    els = [e for e in els if not (e.kind == "slider" and e.w < 64 * unit)]
+    els = sheet_handles(els, W, unit)  # ngắn: thanh kéo của sheet giữ thành vạch, còn lại bỏ
     els = fix_range_dash(merge_line_glyphs(img, els, unit))
     els = drop_split_fills(extend_cut_blocks(img, els, bg, unit), unit)
     els = thick_sliders(img, els, unit, lambda kind, box: El(kind, box))
     els = fill_empty_buttons(img, els, unit, 3 if output == "wire" else 4, lambda box, paths: El("icon", box, paths=paths))
+    els, dividers = snap_to_screen_edges(img, els, dividers, unit, bg)  # sau nút nổi: ảnh nới có thể phủ nút
     def _tint_icon(box):
         paths = vectorize(img, box, unit, k=3 if output == "wire" else 4, grow=True)
         return El("icon", box, paths=paths, i=-2) if paths else None
     els += tinted_icons(img, els, bg, unit, _tint_icon)
     els += toolbar_icons(img, els, unit, _tint_icon)
     els = read_blank_keys(img, els, unit)
+    els = complete_app_grid(img, els, unit,
+                            lambda box: El("image", box, color=_hex(img[box[1]:box[3], box[0]:box[2]].reshape(-1, 3).mean(axis=0)), i=-2),
+                            lambda t: dataclasses.replace(t, i=-2))
+    els = strip_text_from_icons(els)
     els = merge_split_icons(els, unit, lambda box: vectorize(img, box, unit, k=3 if output == "wire" else 4, grow=False))
+    for db, lab in free_dot_menus(img, els, unit):  # ⋮ mà OCR không đọc ra ký tự nào
+        ic = El("icon", db, label=lab, i=-2)
+        ic.paths = dot_menu_paths(img, db)
+        els.append(ic)
     _renumber(els, unit)
     # cỡ chữ nhãn ngắn chỉ ảnh hưởng lúc vẽ: chỉnh sau khi dò hình (chữ giả trong icon, như "x" của ⌫, đã bị loại)
     fit_short_labels(img, [e for e in els if e.kind == "text"], els)

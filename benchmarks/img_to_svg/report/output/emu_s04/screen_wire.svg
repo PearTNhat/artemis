@@ -13,7 +13,7 @@
 <path class="w0" data-kind="icon" data-i="0" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
 <path class="w0" data-kind="icon" data-i="3" d="M83 479l-10 0 0 20 -7 1 -6 5 0 6 4 3 9 0 3-3 0-23 7-1zM68 503l5 4 -4 5 -4-2z"/>
 <path class="w0" data-kind="icon" data-i="9" d="M49 872l6 6 4 0 5-4 1-8 10-1 6 2 0 7 5 4 8-4 -4-7 -11-6 -13 0z"/>
-<g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 8 14 16 3 0 12-14 0-4z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
 <g data-kind="icon" data-state="status-bar"><path d="M653 11l-5 4 0 21 15 0 0-22 -3-3z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
 <text data-i="1" x="50" y="335" font-size="46" fill="#000" textLength="559" lengthAdjust="spacingAndGlyphs">Sound &amp; vibration</text>

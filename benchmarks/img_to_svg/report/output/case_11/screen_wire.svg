@@ -2,10 +2,10 @@
 <style>.w0{fill:#000}.w1{fill:#9e9e9e}.w2{fill:#000;fill-rule:evenodd}.w3{fill:#fff;stroke:#000;stroke-width:2px}.w4{fill:#fff;stroke:#d0d0d0;stroke-width:2px}.w5{fill:#000;font-weight:bold}.w6{fill:#fff;stroke:#9e9e9e;stroke-width:2px}</style>
 <rect width="1280" height="2772" fill="#fff"/>
 <path d="M0 338H1280M0 493H1280M0 650H1280M0 804H1280M0 962H1280M124 1363H245M773 1799H901M944 2009H1227M944 2060H1228M681 2095H800M681 2145H800M393 2746H887" stroke="#d0d0d0" stroke-width="2" fill="none"/>
-<g data-kind="image" data-state="pictorial"><rect class="w6" x="0" y="1211" width="1275" height="1530"/><text class="w1" x="960" y="1252" font-size="32" textLength="305" lengthAdjust="spacingAndGlyphs">BACKGROUND IMG</text></g>
+<g data-kind="image" data-state="pictorial"><rect x="0" y="1211" width="1275" height="1530" fill="#f3f3f3" stroke="#9e9e9e" stroke-width="2"/><text class="w1" x="960" y="1252" font-size="32" textLength="305" lengthAdjust="spacingAndGlyphs">BACKGROUND IMG</text></g>
 <rect class="w4" data-kind="block" x="0" y="94" width="1280" height="1022"/>
 <rect class="w4" data-kind="block" x="28" y="1202" width="600" height="519" rx="18"/>
-<rect class="w4" data-kind="block" x="656" y="1753" width="599" height="485" rx="183"/>
+<rect class="w4" data-kind="block" x="656" y="1753" width="599" height="485" rx="18"/>
 <path data-kind="shape" d="M558 1390l-37-2 0-32 -4 25 -37 2 2 68 7 12 0 45 7 7 0 161 -16 15 -9 33 -439-1 -5 1 0 75 601 0 0-75 -32 0 -9-33 -18-20 -20-7 -5-9 2-137 5-3 0-47 7-12zM37 1751l107-2 2 41 -107 2zM352 1748l21-2 2 10 18 4 0 9 -34 5zM229 1739l73-2 2 39 -73 2zM555 1700l21 0 4 10 -4 23 -23 0zM492 1700l18-2 9 9 -2 37 -23 2 -9-30zM514 1678l12-2 9 9 4-9 10 0 2 18 -35 2zM514 1515l16 5 -2 140 -16-1z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
 <rect class="w4" data-kind="block" x="28" y="1803" width="600" height="377"/>
 <rect class="w3" data-kind="outline" data-i="2" data-label="cáp sạc Type C" x="155" y="185" width="971" height="119" rx="38"/>

@@ -6,7 +6,7 @@
 <g data-kind="switch" data-i="12" data-state="on" data-label="Usellocation"><rect class="w1" x="576" y="1105" width="113" height="59" rx="30"/><circle class="w2" cx="660" cy="1134" r="18"/></g>
 <g data-kind="switch" data-i="10" data-state="on" data-label="Set automatically"><rect class="w1" x="576" y="968" width="113" height="59" rx="30"/><circle class="w2" cx="660" cy="998" r="18"/></g>
 <path class="w0" data-kind="icon" data-i="0" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
-<g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 8 14 16 3 0 12-14 0-4z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-23 24 23 0zM631 20l1 14 -5 1 -1-11z"/>
 <g data-kind="icon" data-state="status-bar"><path d="M653 11l-5 4 0 21 15 0 0-22 -3-3z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
 <text data-i="1" x="51" y="336" font-size="47" fill="#000" textLength="369" lengthAdjust="spacingAndGlyphs">Date &amp; time</text>

@@ -2,12 +2,7 @@
 <rect width="720" height="1280" fill="#ececf4"/>
 <line x1="194" y1="418" x2="720" y2="418" stroke="#e8e7ef" stroke-width="2"/>
 <line x1="193" y1="432" x2="720" y2="432" stroke="#ededf5" stroke-width="1"/>
-<line x1="468" y1="1134" x2="544" y2="1134" stroke="#d5eadb" stroke-width="4"/>
-<line x1="573" y1="1242" x2="621" y2="1242" stroke="#b2b57c" stroke-width="1"/>
-<line x1="253" y1="1256" x2="469" y2="1256" stroke="#504a32" stroke-width="2"/>
-<line x1="357" y1="1263" x2="469" y2="1263" stroke="#817d22" stroke-width="4"/>
-<line x1="380" y1="1275" x2="720" y2="1275" stroke="#8e7c2e" stroke-width="1"/>
-<rect data-kind="image" data-i="34" x="0" y="1104" width="640" height="176" rx="6" fill="#9c995f"/>
+<rect data-kind="image" data-i="34" x="0" y="1104" width="720" height="176" rx="6" fill="#9c995f"/>
 <rect data-kind="block" x="0" y="177" width="720" height="251" fill="#e7e6ee"/>
 <rect data-kind="block" data-i="29" data-state="low-contrast" data-label="Christmas Day" x="127" y="886" width="563" height="67" rx="28" fill="#c8dbdf"/>
 <rect data-kind="block" data-i="25" data-state="low-contrast" data-label="Christmas Eve" x="129" y="768" width="560" height="64" rx="28" fill="#c9dbdf"/>

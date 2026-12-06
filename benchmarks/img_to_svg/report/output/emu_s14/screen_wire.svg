@@ -30,7 +30,7 @@
 <path class="w0" data-kind="icon" data-i="2" d="M668 115l0 3 7 1 -1-6zM668 103l3 5 4-1 -1-6zM671 88l-3 6 6 2 1-6z"/>
 <path class="w0" data-kind="icon" data-i="5" d="M87 386l0 12 -13 1 0 3 12 0 1 11 3 0 0-10 11-1 0-3 -10 0 -1-13z"/>
 <g data-kind="icon" data-i="12"><path class="w1" d="M173 656l-9 6 -4 10 7 10 10 2 8-5 2-13 -4-6zM169 668l7 3 -4 1z"/><path class="w0" d=""/></g>
-<g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w0" d=""/></g>
 <text data-i="3" x="209" y="265" font-size="80" fill="#000" textLength="300" lengthAdjust="spacingAndGlyphs">Google</text>

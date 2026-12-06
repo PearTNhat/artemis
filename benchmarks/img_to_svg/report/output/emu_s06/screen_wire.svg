@@ -6,7 +6,7 @@
 <g data-kind="switch" data-i="10" data-state="off" data-label="Battery percentage"><rect x="575" y="1060" width="115" height="59" rx="30" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="604" cy="1090" r="18" fill="#fff" stroke="#000" stroke-width="3"/></g>
 <path class="w0" data-kind="icon" data-i="3" d="M287 531l-1 9 10 1 0-9zM290 532l4 1 -2 8 -4-2zM292 518l-2-1 -12 23zM275 513l-4 4 0 7 8 3 4-4 0-6 -3-4zM276 516l5 3 -3 6 -4-3z"/>
 <path class="w0" data-kind="icon" data-i="0" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
-<g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 8 14 16 3 0 12-14 0-4z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
 <g data-kind="icon" data-state="status-bar"><path d="M653 11l-5 4 0 21 15 0 0-22 -3-3z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
 <text data-i="2" x="53" y="531" font-size="86" fill="#000" textLength="216" lengthAdjust="spacingAndGlyphs">100</text>

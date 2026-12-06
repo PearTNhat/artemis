@@ -9,7 +9,7 @@
 <path class="w0" data-kind="icon" data-i="14" d="M87 1134l-10 13 0 16 -5 1 0 3 31 0 -3-4 0-16 -10-13zM85 1143l7 0 4 4 0 17 -16-1 0-13z"/>
 <path class="w0" data-kind="icon" data-i="3" d="M85 437l-7 8 2 10 8 6 12-1 12 9 -10-13 1-14 -7-7zM91 439l6 2 4 7 -2 6 -7 4 -6-2 -4-6 2-7z"/>
 <path class="w0" data-kind="icon" data-i="11" d="M98 986l-1 6 6 0 0-6zM85 987l1 5 6 0 -1-6zM72 987l0 5 8 0 -1-6zM97 975l0 5 6 1 0-6zM86 974l-1 5 5 2 1-7zM72 975l0 5 8 0 0-5zM98 961l-1 7 6 1 0-8zM86 961l0 8 5 0 0-8zM74 961l-2 7 7 1 0-8z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w0" d=""/></g>
 <text data-i="1" x="47" y="336" font-size="60" fill="#000" textLength="269" lengthAdjust="spacingAndGlyphs">Settings</text>

@@ -3,7 +3,7 @@
 <rect width="720" height="1280" fill="#fff"/>
 <path d="M593 1232H675M258 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <path class="w0" data-kind="icon" data-i="0" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
-<g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 8 14 16 3 0 12-14 0-4z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
 <g data-kind="icon" data-state="status-bar"><path d="M653 11l-5 4 0 21 15 0 0-22 -3-3z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
 <text data-i="1" x="48" y="346" font-size="62" fill="#000" textLength="237" lengthAdjust="spacingAndGlyphs">Display</text>

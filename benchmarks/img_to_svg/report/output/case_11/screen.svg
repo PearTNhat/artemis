@@ -16,7 +16,7 @@
 <rect data-kind="image" data-i="15" x="85" y="1365" width="143" height="228" rx="6" fill="#86817f"/>
 <rect data-kind="block" x="0" y="94" width="1280" height="1022" fill="#fcfbfb"/>
 <rect data-kind="block" x="28" y="1202" width="600" height="519" rx="18" fill="#989898"/>
-<rect data-kind="block" x="656" y="1753" width="599" height="485" rx="183" fill="#959494"/>
+<rect data-kind="block" x="656" y="1753" width="599" height="485" rx="18" fill="#959494"/>
 <rect data-kind="block" x="28" y="1803" width="600" height="377" fill="#949393"/>
 <rect data-kind="block" x="0" y="1116" width="1280" height="50" fill="#979797"/>
 <rect data-kind="block" x="0" y="2722" width="1280" height="50" fill="#f4f4f4"/>

@@ -18,7 +18,7 @@
 <path class="w0" data-kind="icon" data-i="1" d="M664 122l0 5 7 0 0-6zM664 111l0 3 7 2 0-7zM666 96l-2 7 7 1 0-8z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M588 11l-12 8 14 16 3 0 12-14 0-4 -10-6z"/><path class="w0" d=""/></g>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 13l-24 23 24 0z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w1" d="M135 26l8 7 13-2 -10 1 -4-3 2-3 -3-3zM141 17l11 0 3 3 -1 4 4 2 2-3 -9-10z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M135 26l8 7 13-2 -10 1 -4-3 2-3 -3-3zM141 17l11 0 3 3 -1 4 4 2 2-3 -9-10z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w0" d=""/></g>
 <text data-i="12" x="71" y="1044" font-size="67" fill="#000" textLength="167" lengthAdjust="spacingAndGlyphs">9:00</text>
 <text data-i="7" x="71" y="728" font-size="66" fill="#000" textLength="157" lengthAdjust="spacingAndGlyphs">8:30</text>

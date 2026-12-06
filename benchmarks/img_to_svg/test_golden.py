@@ -553,3 +553,61 @@ def test_divider_cut_fake_image():
     els = _els("n12_shopee_search_grid")
     assert not [e for e in els if e["kind"] == "image" and e["box"][1] < 330 < e["box"][3]]
     assert len([e for e in els if e["kind"] == "icon" and _in(_c(e["box"]), (1160, 200, 1250, 290))]) == 1
+
+
+def test_calc_one_key_labelled():
+    """n20: phím "1" có nhãn và chữ như các phím số khác (không phải icon vẽ nét)."""
+    els = _els("n20_calculator_dark")
+    ones = [e for e in els if e["kind"] == "block" and e["label"].strip() == "1"]
+    assert ones
+    b = ones[0]["box"]
+    assert [e for e in els if e["kind"] == "text" and e["label"].strip() == "1" and _in(_c(e["box"]), b)]
+    assert not [e for e in els if e["kind"] == "icon" and _in(_c(e["box"]), b)]
+
+
+def test_logo_glyph_not_doubled_and_bottom_banner():
+    """case_08: logo không vẽ lại chữ "Y" của dòng chữ bên cạnh; banner ảnh cuối trang là một ảnh."""
+    els = _els("case_08")
+    logo = [e for e in els if e["kind"] == "icon" and _in(_c(e["box"]), (30, 70, 100, 120))]
+    text = [e for e in els if e["kind"] == "text" and "outube" in e["label"]]
+    assert logo and text
+    for col, d in logo[0]["paths"]:
+        for sub in d.split("M")[1:]:
+            x = int(sub.split()[0])
+            assert x < text[0]["box"][0] + 4, "nét chữ của dòng chữ bên cạnh lọt vào logo"
+    assert [e for e in els if e["kind"] == "image" and e["box"][1] < 1060 < e["box"][3] and e["box"][2] - e["box"][0] >= 700]
+
+
+def test_illustration_spans_full_width():
+    """emu_s13: tranh minh hoạ cuối màn tràn hết bề ngang (nút nổi đè lên mép phải không cắt ảnh)."""
+    els = _els("emu_s13")
+    assert [e for e in els if e["kind"] == "image" and e["box"][1] > 1050 and e["box"][0] == 0 and e["box"][2] == 720]
+
+
+def test_launcher_grid_labels():
+    """n14: lưới app trên hình nền: tên app các ô dò thiếu icon cũng được đọc."""
+    labels = {e["label"] for e in _texts("n14_launcher_home")}
+    for want in ("UC Browser", "Fonos", "Shopping", "Metanode"):
+        assert want in labels
+
+
+def test_card_under_photo_small_radius():
+    """case_11: thẻ sản phẩm nằm dưới ảnh không bị vẽ thành khung bo tròn to (góc trên bị ảnh khuyết vào)."""
+    els = _els("case_11")
+    cards = [e for e in els if e["kind"] in ("block", "outline") and e["box"][2] - e["box"][0] > 500 and e["box"][1] > 1200]
+    assert cards and all(e.get("radius", 0) <= 40 for e in cards)
+
+
+def test_unread_dot_menu_found():
+    """n20, n08, n18, case_17: nút ⋮ mà OCR không đọc ra chữ nào vẫn thành icon "⋮"; emu_s03 (chấm bị mép màn cắt) không."""
+    for sid in ("n20_calculator_dark", "n08_clock_alarms_off", "n18_settings_apps", "case_17"):
+        assert [e for e in _els(sid) if e["kind"] == "icon" and e.get("label") == "⋮"], sid
+    assert not [e for e in _els("emu_s03") if e.get("label") in ("⋮", "⋯") and e["box"][3] >= 1270]
+
+
+def test_sheet_drag_handle_kept():
+    """emu_s17: thanh kéo trên "Hello" là vạch mảnh giữa màn (không phải thanh trượt, không bị mất)."""
+    els = _els("emu_s17")
+    assert [e for e in els if e["kind"] == "block" and 300 < e["box"][0] < 360 and 820 < e["box"][1] < 880
+            and e["box"][3] - e["box"][1] <= 12]
+    assert not [e for e in els if e["kind"] == "slider" and e["box"][1] > 800]

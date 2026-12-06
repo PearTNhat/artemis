@@ -12,7 +12,7 @@
 <path class="w0" data-kind="icon" data-i="13" d="M71 1068l0 6 -6 3 8 7 7-8 -5-1 -1-7zM60 1053l-2 43 27 0 -1-43zM63 1063l20 1 -1 24 -20-1z"/>
 <path class="w0" data-kind="icon" data-i="11" d="M75 926l0 17 3 0 0-17zM67 926l0 17 3 0 0-17zM56 918l3 4 0 27 26 1 2-32 -8 0 -1-3zM63 921l20 1 -1 26 -20-1z"/>
 <path class="w0" data-kind="icon" data-i="0" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
 <g data-kind="icon"><path class="w1" d="M91 747l4 3 -4 6 4 4 12 3 9-5 0-13 -7-2 -2-5 -5 0 -3 6 -4-1zM99 746l-2 7 -1-4z"/><path class="w0" d="M102 749l-1 4 6 1 0-5zM101 744l6 1 5 6 -3-7z"/><path class="w0" d="M113 752l-6 6 -7-2 -1 4 2 2 0-3 6-1 1 4z"/></g>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-23 24 23 0zM631 20l1 14 -5 1 -1-11z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w0" d=""/></g>

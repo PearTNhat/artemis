@@ -11,14 +11,14 @@
 <line x1="982" y1="2433" x2="1221" y2="2433" stroke="#746651" stroke-width="2"/>
 <line x1="983" y1="2485" x2="1220" y2="2485" stroke="#999ca0" stroke-width="1"/>
 <line x1="393" y1="2742" x2="887" y2="2742" stroke="#b0b0b0" stroke-width="13"/>
-<rect data-kind="image" data-i="41" x="0" y="1735" width="1280" height="1005" rx="6" fill="#a79b8e"/>
+<rect data-kind="image" data-i="40" x="0" y="1735" width="1280" height="1005" rx="6" fill="#a79b8e"/>
 <rect data-kind="image" data-i="28" x="0" y="828" width="628" height="909" rx="6" fill="#7e7672"/>
 <rect data-kind="image" data-i="30" x="681" y="1438" width="105" height="105" rx="6" fill="#e88366"/>
 <rect data-kind="block" x="0" y="2423" width="1280" height="349" rx="98" fill="#f6f6f6"/>
 <rect data-kind="block" x="0" y="94" width="1280" height="240" fill="#db593b"/>
 <rect data-kind="block" x="654" y="1444" width="601" height="352" rx="12" fill="#f3f2f2"/>
 <rect data-kind="block" x="654" y="466" width="601" height="350" fill="#f3f1f0"/>
-<rect data-kind="block" data-i="34" data-label="Giày leo núi dã 455.240d co" x="28" y="1516" width="601" height="221" fill="#f4f4f4"/>
+<rect data-kind="block" data-i="33" data-label="455.240d co" x="28" y="1516" width="601" height="221" fill="#f4f4f4"/>
 <rect data-kind="block" data-i="2" data-label="Tai Nghe Bluetooth" x="28" y="181" width="952" height="127" rx="30" fill="#f9f9f9"/>
 <rect data-kind="block" x="524" y="482" width="104" height="76" rx="38" fill="#070401"/>
 <rect data-kind="block" x="28" y="492" width="104" height="64" fill="#060200"/>
@@ -38,59 +38,58 @@
 <rect data-kind="outline" x="1164" y="206" width="100" height="75" rx="8" fill="none" stroke="#e8a493" stroke-width="2"/>
 <rect data-kind="outline" x="1218" y="181" width="37" height="37" rx="8" fill="none" stroke="#f9ece6" stroke-width="2"/>
 <g data-kind="badge" data-i="0" data-label="99+"><rect x="1038" y="195" width="79" height="51" rx="26" fill="#fdfcfa"/><text x="1078" y="230" font-size="28" text-anchor="middle" font-weight="bold" fill="#cb6755">99+</text></g>
-<g data-kind="badge" data-i="48" data-label="1"><circle cx="990" cy="2586" r="26" fill="#da5939"/><text x="990" y="2597" font-size="29" text-anchor="middle" font-weight="bold" fill="#ffefe3">1</text></g>
+<g data-kind="badge" data-i="47" data-label="1"><circle cx="990" cy="2586" r="26" fill="#da5939"/><text x="990" y="2597" font-size="29" text-anchor="middle" font-weight="bold" fill="#ffefe3">1</text></g>
 <g data-kind="icon" data-i="4"><path d="M911 232l-7 5 -3 6 0 7 9 10 13-1 7-9 0-7 -3-6 -5-4zM915 236l5 1 6 8 -1 6 -9 6 -6-2 -5-7 1-6 5-5zM884 225l-1 39 1 4 4 4 53 1 6-5 1-39 -1-4 -5-5 -11 0 -6-6 -19 0 -6 6 -11 0zM888 227l3-3 11 0 8-6 11 0 7 6 13 1 2 2 0 39 -3 3 -50-1 -2-2z" fill="#767676" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="3"><path d="M73 222l-8 13 0 13 6 10 11 7 7 1 17-5 11 10 2-3 -10-10 5-18 -5-14 -5-5 -9-4 -12 0zM81 222l15 0 12 11 1 13 -3 6 -9 8 -16 0 -11-12 0-14z" fill="#767676" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="3"><path d="M73 222l-8 13 0 13 6 10 11 7 7 1 17-5 11 10 2-3 -10-10 5-18 -5-14 -5-5 -9-4 -12 0zM81 222l15 0 12 11 1 13 -3 6 -9 8 -16 0 -11-12 0-14z" fill="#777" fill-rule="evenodd"/></g>
 <g data-kind="icon"><path d="M1211 240l-5 2 0 4 3 3 5-3 0-3zM1196 240l-5 3 0 3 4 3 4-3 0-4zM1179 240l-2 2 0 5 4 2 4-5 -2-3zM1173 222l-9 12 0 19 10 13 -1 8 5 2 8-4 17 1 7 3 9 0 0-5 -7-1 7-6 0-9 -7 8 -6 3 -20 0 -4 2 -1-4 -7-6 -5-10 0-9 7-12 14-7 15 1 1-5 -4-2 -12 0zM1212 206l-3 7 0 14 4 9 6 5 0-35z" fill="#fef9f5" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="35"><path d="M490 1683l-7 5 -1 11 6 7 11 0 6-7 0-9 -8-7zM458 1702l2 2 20 0 -1-3 -5 0 -2-2 0-9 -2 0 1 6 -2 5 -8-1 0-5 5-5 -1-5 -4-3 0-5 2-2 5 0 2 2 0 10 2 0 0-9 2-3 18 0 5 5 1-4 -3-5 -35 0 -4 7 0 6 5 2 2 3 -5 2 -2 3z" fill="#d15e45" fill-rule="evenodd"/><path d="M470 1698l0 2 2 0 0-2zM470 1690l0 4 2 0 0-3zM472 1683l-2 0 1 4zM458 1684l2 1 -2-1 1-10 10 1 1 4 2 0 1-4 21 0 -24 1 -9-1 -1-2 -2 2z" fill="#d89080" fill-rule="evenodd"/><path d="M489 1695l2 4 5-3 -3 2zM470 1680l0 2 2 0 0-2z" fill="#feded3" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="34"><path d="M490 1683l-7 5 -1 11 6 7 11 0 6-7 0-9 -8-7zM458 1702l2 2 20 0 -1-3 -5 0 -2-2 0-9 -2 0 1 6 -2 5 -8-1 0-5 5-5 -1-5 -4-3 0-5 2-2 5 0 2 2 0 10 2 0 0-9 2-3 18 0 5 5 1-4 -3-5 -35 0 -4 7 0 6 5 2 2 3 -5 2 -2 3z" fill="#d15f46" fill-rule="evenodd"/><path d="M500 1691l-8 6 -3-2 3 5zM470 1680l0 2 2 0 0-2zM456 1678l0 6 2 1zM458 1674l2-2 35 0 2 2 -2-3 -35 0z" fill="#fbd0c4" fill-rule="evenodd"/><path d="M470 1698l-1 3 4 0 -1-3zM470 1690l0 4 2 0 0-4zM472 1683l-2 0 1 4zM470 1679l2 0 1-4 21 0 -21 0z" fill="#d99282" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="5"><path d="M1079 270l-3 6 1 2 6 0 -1-8zM1046 274l0 3 9 1 -2-8 -3 0z" fill="#fefaf6" fill-rule="evenodd"/></g>
 <text data-i="7" x="41" y="410" font-size="42" font-weight="bold" fill="#f7d8a5" textLength="570" lengthAdjust="spacingAndGlyphs">GIÁNG SINH RINH QUÀ</text>
 <text data-i="32" x="674" y="1552" font-size="39" fill="#1b1b1b" textLength="542" lengthAdjust="spacingAndGlyphs">cho nữ xâm DECATHLON QUE</text>
-<text data-i="46" x="680" y="2529" font-size="31" fill="#050505" textLength="535" lengthAdjust="spacingAndGlyphs">Chính Hãng, chuyên thi đấu, b</text>
+<text data-i="45" x="680" y="2529" font-size="31" fill="#050505" textLength="535" lengthAdjust="spacingAndGlyphs">Chính Hãng, chuyên thi đấu, b</text>
 <text data-i="9" x="128" y="468" font-size="42" font-weight="bold" fill="#f6d7a3" textLength="392" lengthAdjust="spacingAndGlyphs">ƯU ĐÃI THẢ GA</text>
 <text data-i="13" x="680" y="571" font-size="31" fill="#040404" textLength="529" lengthAdjust="spacingAndGlyphs">UV, thiết kế thoáng khí, điều c.</text>
 <text x="128" y="262" font-size="39" fill="#ce5e45" textLength="390" lengthAdjust="spacingAndGlyphs">Tai Nghe Bluetooth</text>
 <text data-i="12" x="784" y="526" font-size="35" fill="#090909" textLength="404" lengthAdjust="spacingAndGlyphs">Mũ che nắng chống tia</text>
-<text data-i="47" x="242" y="2546" font-size="35" fill="#303030" textLength="358" lengthAdjust="spacingAndGlyphs">mini NAFIRI nam n</text>
+<text data-i="46" x="242" y="2546" font-size="35" fill="#303030" textLength="358" lengthAdjust="spacingAndGlyphs">mini NAFIRI nam n</text>
 <text data-i="19" x="692" y="631" font-size="28" fill="#c66854" textLength="440" lengthAdjust="spacingAndGlyphs">57.220 10.12 lúc 00:00 Th12</text>
 <text data-i="31" x="793" y="1503" font-size="28" fill="#010101" textLength="431" lengthAdjust="spacingAndGlyphs">Giày leo núi hiking nh100</text>
 <text data-i="10" x="162" y="533" font-size="36" font-weight="bold" fill="#f4e3ce" textLength="330" lengthAdjust="spacingAndGlyphs">DEAL SỐC ĐẾN 50%</text>
 <text data-i="25" x="852" y="777" font-size="32" fill="#83918e" textLength="356" lengthAdjust="spacingAndGlyphs">4 Giờ 19 Thành phố H.</text>
-<text data-i="36" x="678" y="1684" font-size="39" fill="#d75a3c" textLength="298" lengthAdjust="spacingAndGlyphs">478.040d</text>
-<text data-i="39" x="855" y="1755" font-size="31" fill="#818f8c" textLength="353" lengthAdjust="spacingAndGlyphs">4 Giờ 1 9 Thành phố H.</text>
-<text data-i="44" x="245" y="2500" font-size="35" fill="#292929" textLength="302" lengthAdjust="spacingAndGlyphs">Máy uốn duỗi tóc</text>
-<text data-i="45" x="677" y="2483" font-size="35" fill="#0a0b0d" textLength="294" lengthAdjust="spacingAndGlyphs">Hộp cầu lông Vii</text>
-<text x="248" y="1570" font-size="32" fill="#242424" textLength="255" lengthAdjust="spacingAndGlyphs">Giày leo núi dã</text>
-<text data-i="33" x="686" y="1610" font-size="35" font-weight="bold" fill="#fefaf7" textLength="229" lengthAdjust="spacingAndGlyphs">Ra Rẻ Vô Địch</text>
+<text data-i="35" x="678" y="1684" font-size="39" fill="#d75a3c" textLength="298" lengthAdjust="spacingAndGlyphs">478.040d</text>
+<text data-i="38" x="855" y="1755" font-size="31" fill="#818f8c" textLength="353" lengthAdjust="spacingAndGlyphs">4 Giờ 1 9 Thành phố H.</text>
+<text data-i="43" x="245" y="2500" font-size="35" fill="#292929" textLength="302" lengthAdjust="spacingAndGlyphs">Máy uốn duỗi tóc</text>
+<text data-i="44" x="677" y="2483" font-size="35" fill="#0a0b0d" textLength="294" lengthAdjust="spacingAndGlyphs">Hộp cầu lông Vii</text>
+<text x="686" y="1610" font-size="35" fill="#fefaf7" textLength="229" lengthAdjust="spacingAndGlyphs">Ra Rẻ Vô Địch</text>
 <text data-i="21" x="677" y="706" font-size="39" fill="#d7593c" textLength="198" lengthAdjust="spacingAndGlyphs">44.669d</text>
 <text data-i="18" x="386" y="643" font-size="32" font-weight="bold" fill="#f4e0b8" textLength="214" lengthAdjust="spacingAndGlyphs">FREESHIP</text>
 <text data-i="23" x="183" y="721" font-size="23" fill="#9d9b9d" textLength="287" lengthAdjust="spacingAndGlyphs">Minh Vận Chuyển trên Ứng dụng Shoper</text>
 <text x="246" y="1703" font-size="32" fill="#cf5c42" textLength="196" lengthAdjust="spacingAndGlyphs">455.240d</text>
 <text data-i="24" x="681" y="776" font-size="39" fill="#52a695" textLength="164" lengthAdjust="spacingAndGlyphs">THOẢ TỐC</text>
-<text data-i="38" x="682" y="1752" font-size="35" fill="#51a595" textLength="162" lengthAdjust="spacingAndGlyphs">Phoả tóc</text>
-<text data-i="43" x="666" y="2406" font-size="42" font-weight="bold" fill="#fbfdfc" textLength="125" lengthAdjust="spacingAndGlyphs">1211</text>
+<text data-i="37" x="682" y="1752" font-size="35" fill="#51a595" textLength="162" lengthAdjust="spacingAndGlyphs">Phoả tóc</text>
+<text data-i="42" x="666" y="2406" font-size="42" font-weight="bold" fill="#fbfdfc" textLength="125" lengthAdjust="spacingAndGlyphs">1211</text>
 <text data-i="8" x="732" y="425" font-size="17" fill="#586268" textLength="295" lengthAdjust="spacingAndGlyphs">Chiệu dài khâu trang: 50 CM, vòng hem: 37 CM (G</text>
-<text data-i="53" x="657" y="2703" font-size="26" fill="#818181" textLength="180" lengthAdjust="spacingAndGlyphs">Live &amp; Video</text>
+<text data-i="52" x="657" y="2703" font-size="26" fill="#818181" textLength="180" lengthAdjust="spacingAndGlyphs">Live &amp; Video</text>
 <text data-i="17" x="224" y="648" font-size="39" font-weight="bold" fill="#f2d9b1" textLength="118" lengthAdjust="spacingAndGlyphs">QUÀ</text>
 <text data-i="27" x="660" y="948" font-size="24" font-weight="bold" fill="#3e4390" textLength="188" lengthAdjust="spacingAndGlyphs">Pdecathlon</text>
-<text data-i="49" x="1172" text-anchor="middle" y="2642" font-size="63" fill="#595959">2</text>
+<text data-i="48" x="1172" text-anchor="middle" y="2642" font-size="63" fill="#595959">2</text>
 <text data-i="22" x="1060" y="701" font-size="26" fill="#262626" textLength="170" lengthAdjust="spacingAndGlyphs">Đã bán 2kt</text>
-<text data-i="37" x="1060" y="1680" font-size="25" fill="#242424" textLength="170" lengthAdjust="spacingAndGlyphs">Đã bán 2kt</text>
+<text data-i="36" x="1060" y="1680" font-size="25" fill="#242424" textLength="170" lengthAdjust="spacingAndGlyphs">Đã bán 2kt</text>
 <text data-state="status-bar" x="96" y="97" font-size="35" fill="#fdece5" textLength="123" lengthAdjust="spacingAndGlyphs">17:15</text>
-<text data-i="54" x="904" y="2705" font-size="31" fill="#848484" textLength="131" lengthAdjust="spacingAndGlyphs">hông báo</text>
-<text data-i="40" x="1160" y="1861" font-size="34" fill="#ce5d45" textLength="85" lengthAdjust="spacingAndGlyphs">20%</text>
-<text data-i="50" x="60" y="2705" font-size="30" fill="#ce8a7a" textLength="95" lengthAdjust="spacingAndGlyphs">Home</text>
+<text data-i="53" x="904" y="2705" font-size="31" fill="#848484" textLength="131" lengthAdjust="spacingAndGlyphs">hông báo</text>
+<text data-i="39" x="1160" y="1861" font-size="34" fill="#ce5d45" textLength="85" lengthAdjust="spacingAndGlyphs">20%</text>
+<text data-i="49" x="60" y="2705" font-size="30" fill="#ce8a7a" textLength="95" lengthAdjust="spacingAndGlyphs">Home</text>
 <text data-i="26" x="1161" y="881" font-size="34" fill="#cc5e45" textLength="83" lengthAdjust="spacingAndGlyphs">36%</text>
-<text data-i="52" x="495" y="2705" font-size="33" fill="#8e8e8e" textLength="76" lengthAdjust="spacingAndGlyphs">Mall</text>
+<text data-i="51" x="495" y="2705" font-size="33" fill="#8e8e8e" textLength="76" lengthAdjust="spacingAndGlyphs">Mall</text>
 <text data-i="15" x="224" y="598" font-size="22" fill="#ddccc4" textLength="109" lengthAdjust="spacingAndGlyphs">mua là có</text>
-<text data-i="51" x="278" y="2703" font-size="27" fill="#797979" textLength="86" lengthAdjust="spacingAndGlyphs">Deals</text>
-<text data-i="11" x="684" y="522" font-size="23" fill="#fef3eb" textLength="95" lengthAdjust="spacingAndGlyphs">IN LIVE)</text>
+<text data-i="50" x="278" y="2703" font-size="27" fill="#797979" textLength="86" lengthAdjust="spacingAndGlyphs">Deals</text>
+<text data-i="11" x="684" y="522" font-size="23" font-weight="bold" fill="#fef3eb" textLength="95" lengthAdjust="spacingAndGlyphs">IN LIVE)</text>
 <text data-i="16" x="448" y="600" font-size="21" fill="#dfcfc8" textLength="98" lengthAdjust="spacingAndGlyphs">voucher</text>
 <text data-i="14" x="66" y="599" font-size="21" fill="#e1d1ca" textLength="96" lengthAdjust="spacingAndGlyphs">VOUCHER</text>
-<text data-i="55" x="1148" y="2704" font-size="28" fill="#929292" textLength="53" lengthAdjust="spacingAndGlyphs">Tôi</text>
+<text data-i="54" x="1148" y="2704" font-size="28" fill="#929292" textLength="53" lengthAdjust="spacingAndGlyphs">Tôi</text>
 <text data-i="20" x="82" y="651" font-size="19" fill="#d7ba9f" textLength="71" lengthAdjust="spacingAndGlyphs">ĐỒNG</text>
 <text data-i="29" data-state="low-contrast" x="845" y="1428" font-size="21" font-weight="bold" fill="#f9e2dc" textLength="54" lengthAdjust="spacingAndGlyphs">XTRA</text>
 <text data-i="1" x="1216" y="227" font-size="21" fill="#c4614a" textLength="37" lengthAdjust="spacingAndGlyphs">29)</text>
-<text data-i="42" x="986" text-anchor="middle" y="2267" font-size="23" fill="#fee2df">3</text>
+<text data-i="41" x="986" text-anchor="middle" y="2267" font-size="23" fill="#fee2df">3</text>
 <text data-i="6" x="685" y="382" font-size="11" fill="#5b666e" textLength="29" lengthAdjust="spacingAndGlyphs">nhà</text>
 </svg>
