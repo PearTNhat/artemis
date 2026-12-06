@@ -45,8 +45,14 @@ from icon_vector import paths_svg, vectorize  # noqa: E402
 from icon_vector import compact_path  # noqa: E402
 from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
 from svg_compact import compact_svg, prune_dividers  # noqa: E402
-from glyph_icons import fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
+from glyph_icons import merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
 from thick_slider import thick_sliders  # noqa: E402
+from block_extend import drop_split_fills, extend_cut_blocks  # noqa: E402
+from photo_grow import grow_photos, snap_to_backdrop  # noqa: E402
+from tinted_icons import tinted_icons  # noqa: E402
+from toolbar_icons import toolbar_icons  # noqa: E402
+from key_labels import normalize_key_rows, read_blank_keys  # noqa: E402
+from line_glyphs import fix_range_dash, merge_line_glyphs  # noqa: E402
 
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
 
@@ -889,7 +895,10 @@ def detect_outlines(img, texts: list[El], bg) -> list[El]:
                 continue
         if w >= 60 * unit and h >= 28 * unit and w * h < 0.85 * W * H and area / (w * h) > 0.85:
             col = _border_color(img, box)
-            found.append(El("outline", box, color=_hex(col), state="error" if _is_error_color(col) else ""))
+            filled = np.zeros((h, w), np.uint8)  # đường bao tô đặc -> đo bo góc như khối màu
+            cv2.drawContours(filled, [c - np.array([x, y])], -1, 1, -1)
+            found.append(El("outline", box, color=_hex(col), state="error" if _is_error_color(col) else "",
+                            radius=_corner_radius(filled.astype(bool))))
     # viền trong/ngoài của cùng một hình -> giữ hình ngoài
     found = _nms(found, 0.5)
     switches = [f for f in found if f.kind == "switch"]  # núm công tắc không phải radio
@@ -1498,6 +1507,36 @@ def detect_images(img, texts: list[El], unit: float) -> list[El]:
     return out
 
 
+def _cut_by_divider(img, box, unit: float) -> bool:
+    """Đường kẻ ngang chạy suốt bề ngang màn hình cắt qua khúc giữa "ảnh": vùng đó là hai hàng giao diện khác nhau
+    (header + hàng chip có icon), không phải một ảnh. Ảnh thật không bị đường kẻ phân cách hàng cắt ngang."""
+    H, W = img.shape[:2]
+    x1, y1, x2, y2 = (int(v) for v in box)
+    m = int(8 * unit)
+    for y in range(y1 + m, y2 - m):
+        row = img[y].astype(np.int16)
+        med = np.median(row, axis=0)
+        if (np.abs(row - med).max(axis=1) < 10).mean() < 0.97:
+            continue
+        up = np.median(img[max(0, y - 3)].astype(np.int16), axis=0)
+        dn = np.median(img[min(H - 1, y + 3)].astype(np.int16), axis=0)
+        if _dist(med, up) > 12 and _dist(med, dn) > 12:
+            return True
+    return False
+
+
+def _text_tag(box, texts: list[El], unit: float) -> bool:
+    """"Ảnh" nhỏ cỡ tag (cao <= 24 dp, rộng <= 80 dp) mà chữ bên trong phủ >= 25% diện tích: tag có viền/nền
+    ("★ 4.9", "Mall"), không phải ảnh; để bước dò icon còn thấy icon nhỏ trong tag."""
+    x1, y1, x2, y2 = box
+    if y2 - y1 > 24 * unit or x2 - x1 > 80 * unit:
+        return False
+    area = max(1, (x2 - x1) * (y2 - y1))
+    inside = sum((min(x2, t.box[2]) - max(x1, t.box[0])) * (min(y2, t.box[3]) - max(y1, t.box[1]))
+                 for t in texts if x1 <= t.cx <= x2 and y1 <= t.cy <= y2)
+    return inside >= 0.25 * area
+
+
 def _over_text_block(box, blocks: list[El], texts: list[El]) -> bool:
     """Vùng "ảnh" mà >= 40% diện tích đè lên một khối có chữ (ô tìm kiếm, nút) nhưng không nằm gọn trong khối đó:
     là vùng icon/nền header bị dò nhầm (vd dải icon giỏ hàng/chat cạnh ô tìm kiếm), không phải ảnh."""
@@ -1631,6 +1670,8 @@ def detect_icons_images(img, taken: list[El], bg) -> list[El]:
         crop = img[y:y + h, x:x + w]
         if any(_inside(box, e.box, 0.7) for e in taken if e.kind == "image"):
             continue
+        if _edge_sliver(box, taken, unit):
+            continue
         if w > 64 * unit and h > 40 * unit and area / (w * h) < 0.3 and w * h < 0.5 * W * H:
             # hình nét mảnh cỡ lớn (vòng tiến trình, khung minh hoạ): vẽ lại, không đánh số
             mask = (lab[y:y + h, x:x + w] == k)
@@ -1639,8 +1680,39 @@ def detect_icons_images(img, taken: list[El], bg) -> list[El]:
         if w <= 64 * unit and h <= 64 * unit and 0.08 <= w / h <= 12:
             mask = (lab[y:y + h, x:x + w] == k)
             col = crop[mask].mean(axis=0)
+            if _block_rim(box, np.median(crop[mask], axis=0), taken, unit):
+                continue
             out.append(El("icon", box, color=_hex(col), path=_icon_path(mask, x, y, unit)))
     return out
+
+
+def _block_rim(box, col, taken: list[El], unit: float) -> bool:
+    """Mảnh cùng màu với khối mà nó chạm/chồng lên (mép khối lệch 1 px khi dò ở ảnh thu nhỏ): là chính khối."""
+    t = 2 * unit
+    for e in taken:
+        if e.kind != "block" or not e.color:
+            continue
+        bx1, by1, bx2, by2 = e.box
+        if box[0] >= bx1 - t and box[2] <= bx2 + t and box[1] >= by1 - t and box[3] <= by2 + t \
+                and _dist(col, _bgr(e.color)) < 30:
+            return True
+    return False
+
+
+def _edge_sliver(box, taken: list[El], unit: float) -> bool:
+    """Vệt mảnh (<= 2 dp) dọc theo mép một khối/khung (viền khử răng cưa của đầu bo tròn): không phải icon."""
+    x1, y1, x2, y2 = box
+    w, h = x2 - x1, y2 - y1
+    t = 2 * unit
+    for e in taken:
+        if e.kind not in ("block", "outline"):
+            continue
+        bx1, by1, bx2, by2 = e.box
+        if w <= t and h > w and by1 - t <= y1 and y2 <= by2 + t and (abs(x1 - bx1) <= t or abs(x2 - bx2) <= t):
+            return True
+        if h <= t and w > h and bx1 - t <= x1 and x2 <= bx2 + t and (abs(y1 - by1) <= t or abs(y2 - by2) <= t):
+            return True
+    return False
 
 
 def _icon_path(mask: np.ndarray, ox: int, oy: int, unit: float) -> str:
@@ -2033,12 +2105,28 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
             if ic.paths:
                 els.append(ic)
     els = read_pill_badges(img, els, unit, k=3 if output == "wire" else 4)
+    els, dividers = grow_photos(img, snap_to_backdrop(els), dividers, unit, bg)
+    els = drop_cut_by_sheet(els, W, unit)
+    els = drop_glyph_text_in_icons(els)
+    els = drop_cut_by_screen_edge(els, H, unit)
+    # thanh trượt thật luôn dài (>= ~120 dp); "thanh trượt" ngắn là thanh kéo của sheet, viên thuốc, đáy icon chuông
+    els = [e for e in els if not (e.kind == "slider" and e.w < 64 * unit)]
+    els = fix_range_dash(merge_line_glyphs(img, els, unit))
+    els = drop_split_fills(extend_cut_blocks(img, els, bg, unit), unit)
     els = thick_sliders(img, els, unit, lambda kind, box: El(kind, box))
     els = fill_empty_buttons(img, els, unit, 3 if output == "wire" else 4, lambda box, paths: El("icon", box, paths=paths))
+    def _tint_icon(box):
+        paths = vectorize(img, box, unit, k=3 if output == "wire" else 4, grow=True)
+        return El("icon", box, paths=paths, i=-2) if paths else None
+    els += tinted_icons(img, els, bg, unit, _tint_icon)
+    els += toolbar_icons(img, els, unit, _tint_icon)
+    els = read_blank_keys(img, els, unit)
+    els = merge_split_icons(els, unit, lambda box: vectorize(img, box, unit, k=3 if output == "wire" else 4, grow=False))
     _renumber(els, unit)
     # cỡ chữ nhãn ngắn chỉ ảnh hưởng lúc vẽ: chỉnh sau khi dò hình (chữ giả trong icon, như "x" của ⌫, đã bị loại)
     fit_short_labels(img, [e for e in els if e.kind == "text"], els)
     even_key_rows([e for e in els if e.kind == "text"])
+    normalize_key_rows(els, unit)  # sau fit_short_labels: chữ cùng hàng phím về chung cỡ/vị trí
     dividers = prune_dividers(dividers, els, unit)  # đường kẻ trùng đôi / trùng cạnh khung: nét thừa
     timing["shapes"] = time.perf_counter() - t
     svg = wire = ""
@@ -2085,14 +2173,15 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     images = detect_images(work, wtexts, wunit)
     for im, cb in zip(images, _clip_by_blocks([im.box for im in images], blocks, wunit)):
         im.box = cb
-    images = [im for im in images if not _over_text_block(im.box, blocks, wtexts)]
+    images = [im for im in images if not _over_text_block(im.box, blocks, wtexts) and not _text_tag(im.box, wtexts, wunit)]
+    images = [im for im in images if not _cut_by_divider(work, im.box, wunit)]
     # khung viền không nhãn bao một vùng ảnh chụp = mép bo của chính tấm ảnh (ảnh sản phẩm bo góc):
     # giữ ảnh với đúng hộp của khung (khít hơn lưới ô 8 dp), bỏ khung
     for o in list(outlines):
         if o.kind != "outline" or o.label:
             continue
         hit = [im for im in images if _iou(im.box, o.box) > 0.2 or _inside(o.box, im.box, 0.6)]
-        if hit and _photo_inside(work, o.box):
+        if hit and _photo_inside(work, o.box) and not _text_tag(o.box, wtexts, wunit):
             for im in hit:
                 images.remove(im)
             images.append(El("image", o.box))
@@ -2198,7 +2287,7 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
         # ảnh (avatar, icon app, ảnh sản phẩm): chỉ giữ khung + màu trung bình, không vector hoá nội dung ảnh —
         # AI điều khiển chỉ cần biết "có một ảnh bấm được ở đây", hình bên trong ảnh không giúp gì mà làm nhoè SVG
     els += _button_glyphs(img, els, unit)
-    els = _icons_holding_text(els)
+    els = _icons_holding_text(els, img, unit)
     els += _read_captions(img, els, unit)
     # icon đứng trên nhãn, nằm trên hình nền/ảnh: nhãn = dòng bị bỏ vì nằm trên ảnh + dòng giữ lại mà nền quanh
     # không phẳng
@@ -2216,6 +2305,8 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
                 continue
             if any(_overlap_frac(e.box, bx) > 0.25 or _overlap_frac(bx, e.box) > 0.15 for e in els if e.kind == "text"):
                 continue  # vùng phủ lên dòng chữ đã đọc (dòng sao/giá có icon nhỏ xen giữa): vẽ lại sẽ chồng chữ
+            if _text_tag(bx, [e for e in els if e.kind == "text"], unit):
+                continue  # tag có chữ ("★ 4.9" có viền) dưới lớp phủ mờ, không phải icon ảnh
             reg = img[max(0, bx[1]):bx[3], max(0, bx[0]):bx[2]].reshape(-1, 3).astype(float)
             if len(reg) and reg.std(axis=0).max() > 20:  # vùng phẳng một màu: không phải icon
                 els.append(El("image", bx, color=_hex(reg.mean(axis=0))))
@@ -2399,7 +2490,7 @@ def _merge_row_blocks(img, blocks: list[El], unit: float) -> list[El]:
 def _text_tail(ic: El, texts: list[El], unit: float) -> bool:
     """"Icon" dẹt dài (rộng > 3 lần cao, > 40 dp) nằm cùng hàng sát một dòng chữ: là đuôi chữ OCR cắt thiếu
     (đơn vị tiền, chữ nhạt trên nền màu) hoặc vân nền chuyển sắc, không phải icon bấm được."""
-    if ic.track or ic.w <= 3 * ic.h or ic.w <= 40 * unit:
+    if ic.kind != "icon" or ic.track or ic.w <= 3 * ic.h or ic.w <= 40 * unit:
         return False
     for t in texts:
         vo = min(ic.box[3], t.box[3]) - max(ic.box[1], t.box[1])
@@ -2438,7 +2529,7 @@ def _in_rounded_corner(box, b: El, unit: float) -> bool:
     return small and (near_l or near_r) and (near_t or near_b)
 
 
-def _icons_holding_text(els: list[El]) -> list[El]:
+def _icons_holding_text(els: list[El], img=None, unit: float = 0.0) -> list[El]:
     """Icon (đã vector hoá) chứa một dòng chữ đã đọc thì không phải ký hiệu: vẽ lại sẽ chồng lên chữ.
     Chữ phủ phần lớn icon -> là chip/nhãn (chip bị cắt ở mép màn): bỏ icon, giữ chữ.
     Chữ chỉ là một phần nhỏ -> là logo/ảnh có chữ (logo coupon): thành ảnh giữ chỗ, không vẽ nội dung."""
@@ -2452,8 +2543,42 @@ def _icons_holding_text(els: list[El]) -> list[El]:
                 cover = sum(inter) / area
                 if cover >= 0.35:
                     continue
+                tag = _tag_split(img, e, [t for a, t in zip(inter, texts) if a > 0], unit) if img is not None else None
+                if tag is not None:  # tag có viền ("★ 4.9"): khung + icon nhỏ bên trái chữ, không phải ảnh
+                    out += tag
+                    continue
                 e.kind, e.paths, e.path = "image", [], ""
         out.append(e)
+    return out
+
+
+def _tag_split(img, e: El, inner: list[El], unit: float):
+    """Icon cỡ tag (cao <= 24 dp, rộng <= 80 dp) chứa chữ: viền tag dính liền icon nhỏ bên trong nên bị dò thành
+    một hình. Tách thành khung viền + icon ở khoảng trống bên trái chữ. Trả về [khung, icon?] hoặc None."""
+    if not inner:
+        return None
+    W = img.shape[1]
+    x1, y1, x2, y2 = e.box
+    left = min(t.box[0] for t in inner)
+    if e.box[2] >= W - 2 or e.box[0] <= 1:
+        # chip bị cắt ở mép màn (viền không khép nên dính với icon, bị nới vuông ra ngoài màn): dựng lại khung theo
+        # dải chữ, mép trái ~ icon + đệm trước chữ
+        th = max(t.h for t in inner)
+        y1 = int(min(t.box[1] for t in inner) - 0.6 * th)
+        y2 = int(max(t.box[3] for t in inner) + 0.6 * th)
+        x1 = max(x1, int(left - 1.7 * th)) if e.box[0] > 1 else 0
+        x2 = min(W, x2)
+        e = El(e.kind, (x1, y1, x2, y2), color=e.color)
+    elif e.h > 24 * unit or e.w > 80 * unit:
+        return None
+    frame = El("outline", e.box, color=e.color)
+    out = [frame]
+    pad = max(2, int(2 * unit))
+    if left - x1 >= 0.6 * e.h:
+        ib = (x1 + pad, y1 + pad, left - pad // 2, y2 - pad)
+        paths = vectorize(img, ib, unit, k=3, grow=False)
+        if paths:
+            out.append(El("icon", ib, paths=paths))
     return out
 
 

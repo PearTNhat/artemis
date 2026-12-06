@@ -87,8 +87,11 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                     word = "BACKGROUND IMG" if e.state == "pictorial" else "IMG"  # tranh/bản đồ/hình nền lớn
                     fs = int(9 * u)
                     tw, th = fs * 0.68 * len(word) + 2 * u, fs * 1.3
-                    for tx in (x1 + 2 * u, x2 - 2 * u - tw):  # góc trên trái, rồi trên phải; tránh chữ/icon đã có
-                        tb = (tx, y1 + 2 * u, tx + tw, y1 + 2 * u + th)
+                    spots = [(x1 + 2 * u, y1 + 2 * u), (x2 - 2 * u - tw, y1 + 2 * u)]  # góc trên trái, trên phải
+                    if e.state == "pictorial":  # tranh lớn: thử thêm hai góc dưới
+                        spots += [(x1 + 2 * u, y2 - 2 * u - th), (x2 - 2 * u - tw, y2 - 2 * u - th)]
+                    for tx, ty in spots:  # tránh chữ/icon đã có
+                        tb = (tx, ty, tx + tw, ty + th)
                         if not any(o is not e and o.kind != "image" and o.box[0] < tb[2] and tb[0] < o.box[2]
                                    and o.box[1] < tb[3] and tb[1] < o.box[3] and o.w * o.h < 0.5 * e.w * e.h for o in els):
                             tag = (f'<text x="{tb[0] + u:.0f}" y="{tb[1] + fs * 1.05:.0f}" font-size="{fs}" '
@@ -97,7 +100,7 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                             break
                 # có nhãn IMG thì không vẽ dấu X (hai đường chéo cắt ngang nội dung, thừa byte); ảnh nhỏ không có nhãn
                 # thì giữ X để không lẫn với ô trống
-                cross = "" if tag else (f'<path d="M{x1},{y1}L{x2},{y2}M{x2},{y1}L{x1},{y2}" stroke="{FAINT}" '
+                cross = "" if tag or e.state == "pictorial" else (f'<path d="M{x1},{y1}L{x2},{y2}M{x2},{y1}L{x1},{y2}" stroke="{FAINT}" '
                                         f'stroke-width="2"/>')
                 out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" fill="#fff" stroke="{SOFT}" '
                            f'stroke-width="2"/>{cross}{tag}</g>')

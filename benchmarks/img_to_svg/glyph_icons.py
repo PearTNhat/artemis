@@ -129,3 +129,89 @@ def trail_icon(img, t) -> tuple | None:
     icon = (x1 + int(a), y1 + int(lys[0]), x1 + int(b), y1 + int(lys[-1]) + 1)
     keep = (x1, y1, x1 + int(cols[br[-1]]) + 1, y2)
     return icon, keep, " ".join(tok[:-1])
+
+
+def drop_cut_by_sheet(els: list, W: int, unit: float) -> list:
+    """Menu thả xuống / bottom sheet / hộp thoại phủ ngang màn: chữ, icon nằm VẮT QUA mép trên/dưới của tấm phủ là
+    nội dung bên dưới bị che mất một phần (mảnh chữ bị cắt đọc thành icon): coi như không thấy, bỏ."""
+    sheets = [e for e in els if e.kind == "block" and e.w >= 0.9 * W and e.h >= 100 * unit]
+    if not sheets:
+        return els
+    drop = set()
+    for e in els:
+        if e.kind not in ("icon", "text", "glyph") or e.h <= 0:
+            continue
+        for sh in sheets:
+            for edge in (sh.box[1], sh.box[3]):
+                if e.box[1] + 0.2 * e.h < edge < e.box[3] - 0.2 * e.h and sh.box[0] <= e.cx <= sh.box[2]:
+                    drop.add(id(e))
+            if abs(e.box[1] - sh.box[3]) <= 2 and sh.box[0] <= e.cx <= sh.box[2]:
+                drop.add(id(e))  # mảnh bắt đầu đúng ở mép dưới tấm phủ: phần còn lại bị tấm phủ che
+    return [e for e in els if id(e) not in drop]
+
+
+def drop_glyph_text_in_icons(els: list) -> list:
+    """Chữ 1-2 ký tự nằm gọn (>= 70%) trong icon / ô icon đã vẽ lại ("A" trong icon cỡ chữ): là ký hiệu của icon,
+    vẽ thêm chữ sẽ chồng lên hình. Bỏ dòng chữ, đưa ký hiệu thành nhãn icon nếu icon chưa có nhãn."""
+    shapes = [e for e in els if e.kind in ("icon", "tile") and (e.paths or e.path)]
+    drop = set()
+    for t in els:
+        if t.kind != "text" or not 1 <= len(t.label.strip()) <= 2:
+            continue
+        for s in shapes:
+            if _frac_inside(t.box, s.box) >= 0.7:
+                drop.add(id(t))
+                if not s.label:
+                    s.label = t.label.strip()
+                break
+    return [e for e in els if id(e) not in drop]
+
+
+def drop_cut_by_screen_edge(els: list, H: int, unit: float) -> list:
+    """Dòng chữ / icon bị cạnh dưới màn hình cắt (danh sách cuộn dở): nửa trên các chữ cái bị dò thành icon rời,
+    vẽ ra rối. Phần tử chạm cạnh dưới (cách < 4 px) hoặc vượt ra ngoài màn coi như không thấy, bỏ."""
+    hs = sorted(e.h for e in els if e.kind == "text")
+    med = hs[len(hs) // 2] if hs else 0
+    out = []
+    for e in els:
+        if e.kind in ("icon", "text", "glyph") and e.box[3] >= H - 4 and e.box[1] > H - 32 * unit:
+            if e.kind != "text" or e.h < 0.7 * med:  # chữ còn >= 70% chiều cao thường gặp: vẫn đọc được, giữ
+                continue
+        out.append(e)
+    return out
+
+
+def _hexd(a: str, b: str) -> float:
+    if not (a and b and len(a) == 7 and len(b) == 7):
+        return 999.0
+    return float(np.linalg.norm(np.array([int(a[i:i + 2], 16) - int(b[i:i + 2], 16) for i in (1, 3, 5)])))
+
+
+def merge_split_icons(els: list, unit: float, revector) -> list:
+    """Icon gồm hai nửa rời (⇅ = hai mũi tên) bị dò thành hai icon sát nhau: hộp chạm nhau (khe <= 2 dp), cùng màu,
+    hộp gộp vẫn cỡ một icon (<= 32 dp, gần vuông) -> một icon. revector(box) trả về paths cho hộp gộp."""
+    icons = [e for e in els if e.kind == "icon" and not e.track and not e.label]
+    used = set()
+    for a in icons:
+        if id(a) in used:
+            continue
+        for b in icons:
+            if b is a or id(b) in used:
+                continue
+            gx = max(a.box[0], b.box[0]) - min(a.box[2], b.box[2])
+            gy = max(a.box[1], b.box[1]) - min(a.box[3], b.box[3])
+            if gx > 2 * unit or gy > 2 * unit:
+                continue
+            u = (min(a.box[0], b.box[0]), min(a.box[1], b.box[1]), max(a.box[2], b.box[2]), max(a.box[3], b.box[3]))
+            w, h = u[2] - u[0], u[3] - u[1]
+            if max(w, h) > 32 * unit or not 0.6 <= w / max(1, h) <= 1.6 or _hexd(a.color, b.color) > 40:
+                continue
+            paths = revector(u)
+            if not paths:
+                continue
+            a.box, a.paths = u, paths
+            if a.i < 0 <= b.i:
+                a.i = b.i
+            used.add(id(b))
+            break
+    return [e for e in els if id(e) not in used]

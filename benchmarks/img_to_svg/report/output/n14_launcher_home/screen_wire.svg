@@ -23,7 +23,7 @@
 <path class="w1" data-kind="icon" d="M1127 1664l-4 21 6 11 2-25zM1109 1655l-4 41 6 10 5-37zM1072 1655l-7 13 5 38 7-19zM1090 1643l-6 19 0 36 7 20 6-53z"/>
 <path class="w1" data-kind="icon" data-state="status-bar" d="M1218 75l0 18 5-7z"/>
 <path class="w1" data-kind="icon" d="M766 368l-1 43 19 1 0-44zM737 343l0 69 17-1 1-53 35 1 6 10 0 43 17 0 -1-52 -7-13z"/>
-<path class="w1" data-kind="icon" d="M829 343l-1 68 15 1 1-69z"/>
+<g data-kind="icon"><path class="w0" d="M829 343l-1 68 15 1 1-69z"/><path class="w1" d=""/></g>
 <path class="w1" data-kind="icon" data-state="status-bar" d=""/>
 <path class="w1" data-kind="icon" data-state="status-bar" d="M898 16l18 0 10-9 0-7 -23 0z"/>
 <text data-i="4" x="50" y="519" font-size="42" fill="#000" textLength="276" lengthAdjust="spacingAndGlyphs">Ứ. dụng hệ thống</text>

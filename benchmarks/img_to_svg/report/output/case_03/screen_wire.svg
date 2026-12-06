@@ -1,13 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
-<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}</style>
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:none;stroke:#9e9e9e;stroke-width:2px}</style>
 <rect width="1280" height="2772" fill="#fff"/>
 <path d="M0 1503H1280M84 2367H1196M389 2742H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
-<rect data-kind="outline" data-i="10" data-state="error" data-label="Delivery instructions" x="51" y="1701" width="1179" height="614" rx="8" fill="#fff" stroke="#000" stroke-width="6" stroke-dasharray="14,8"/>
-<path data-kind="shape" d="M55 1737l-2 537 11 21 23 16 1102 2 23-13 15-21 1-535 -12-25 -21-14 -1103-2 -23 13zM62 1732l14-16 20-9 1100 3 20 16 9 20 0 524 -4 11 -16 19 -19 9 -1097-1 -25-20 -7-18 0-524z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
-<path data-kind="shape" d="M27 667l1 289 308 0 -306 0 0-288 310 0 1 287 2-23 891 0 0-230 -891 0 -2-35zM350 795l882-2 2 137 -882 2zM350 706l882-2 2 84 -882 1z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
+<rect data-kind="outline" data-i="10" data-state="error" data-label="Delivery instructions" x="51" y="1701" width="1179" height="614" rx="55" fill="#fff" stroke="#000" stroke-width="6" stroke-dasharray="14,8"/>
+<path class="w2" data-kind="shape" d="M55 1737l-2 537 11 21 23 16 1102 2 23-13 15-21 1-535 -12-25 -21-14 -1103-2 -23 13zM62 1732l14-16 20-9 1100 3 20 16 9 20 0 524 -4 11 -16 19 -19 9 -1097-1 -25-20 -7-18 0-524z"/>
+<path class="w2" data-kind="shape" d="M27 667l1 289 308 0 -306 0 0-288 310 0 1 287 2-23 891 0 0-230 -891 0 -2-35zM350 795l882-2 2 137 -882 2zM350 706l882-2 2 84 -882 1z"/>
 <rect class="w1" data-kind="block" data-i="2" data-label="Paying by cash? For a speedy delivery, tell your driver where to meet you." x="53" y="402" width="1177" height="234" rx="37"/>
 <rect data-kind="block" data-i="5" data-state="low-contrast" data-label="N/A" x="55" y="1092" width="1173" height="179" rx="50" fill="#fff" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="10,6"/>
 <rect data-kind="block" x="350" y="704" width="884" height="228" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<path class="w2" data-kind="shape" d="M78 2612l20 49 21 20 29 11 -40-20 -24-37 0-59 24-37 36-20 994 0 35 20 20 25 7 21 -11-29 -21-23 -37-16 -980 0 -28 11 -25 21 -14 25z"/>
 <rect class="w1" data-kind="block" data-i="14" data-label="Confirm address" x="84" y="2519" width="1118" height="173" rx="85"/>
 <rect data-kind="outline" x="346" y="791" width="888" height="142" rx="8" fill="#fff" stroke="#9e9e9e" stroke-width="2"/>
 <rect class="w1" data-kind="block" data-i="3" x="28" y="668" width="313" height="288"/>

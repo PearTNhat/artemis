@@ -437,3 +437,119 @@ def test_menu_and_badge_clickable():
     """Icon thêm sau bước đánh số (⋮, icon tách từ chữ) vẫn có số thứ tự để AI bấm."""
     dots = [e for e in _els("n07_shopee_size_guide") if e.get("label") == "⋮"]
     assert dots and dots[0]["i"] >= 0
+
+
+def _c(b):
+    return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+
+
+def _in(p, b):
+    return b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3]
+
+
+def test_no_rim_sliver_icon():
+    """case_00: mép trái của nút tab đang chọn (thanh điều hướng) không thành icon vệt đen nằm lệch ra ngoài màn."""
+    assert not [e for e in _els("case_00") if e["kind"] == "icon" and e["box"][0] < 5 and e["box"][1] > 1000]
+
+
+def test_tag_star_and_sheet_edge():
+    """case_01: tag "★ 4.9" có viền là khung + icon sao, không phải ảnh; mảnh chữ "Thêm kết quả" bị menu thả xuống
+    che nửa (vắt qua mép dưới menu) không thành icon."""
+    els = _els("case_01")
+    tag = [e for e in els if e["kind"] == "outline" and _in(_c(e["box"]), (40, 2010, 190, 2090))]
+    assert tag and any(e["kind"] == "icon" and _in(_c(e["box"]), tag[0]["box"]) for e in els)
+    assert not [e for e in els if e["kind"] == "image" and _in(_c(e["box"]), (40, 2010, 190, 2090))]
+    assert not [e for e in els if e["kind"] == "icon" and 1100 <= e["box"][1] <= 1130]
+
+
+def test_outline_corner_radius():
+    """case_03: khung đỏ báo lỗi bo góc theo ảnh thật (không vẽ góc vuông)."""
+    err = [e for e in _els("case_03") if e["kind"] == "outline" and e["state"] == "error"]
+    assert err and err[0]["radius"] >= 30
+
+
+def test_gradient_banner_one_block():
+    """case_07 / case_16 / n04: banner "Save up to…" nền chuyển sắc vàng -> hồng là một khối liền chứa cả chữ và logo."""
+    for sid in ("case_07", "case_16", "n04_grab_results"):
+        els = _els(sid)
+        t = next(e for e in els if e["kind"] == "text" and ("delivery" in e["label"] or "phí giao" in e["label"]))
+        blk = [e for e in els if e["kind"] == "block" and _in(_c(t["box"]), e["box"])]
+        assert blk and blk[0]["box"][2] >= t["box"][2], sid
+
+
+def test_cut_chip_not_image():
+    """case_16: chip "Unde…" bị cắt ở mép phải màn là khung + icon + chữ, không phải ảnh."""
+    els = _els("case_16")
+    assert not [e for e in els if e["kind"] == "image" and _in(_c(e["box"]), (1060, 440, 1280, 620))]
+
+
+def test_header_icons_on_tinted_and_photo_header():
+    """case_13 (header vàng chuyển sắc), n02 (header ảnh sân cỏ): có icon back ở lề trái hàng tiêu đề; case_13 có tim."""
+    for sid, boxes in (("case_13", [(60, 200, 180, 310), (960, 200, 1080, 310)]),
+                       ("n02_grab_home", [(60, 200, 180, 310), (1080, 170, 1240, 330)])):
+        icons = [e for e in _els(sid) if e["kind"] == "icon"]
+        for b in boxes:
+            assert any(_in(_c(e["box"]), b) for e in icons), (sid, b)
+
+
+def test_cut_thumbnail_is_one_image():
+    """case_17: thumbnail video bị hàng chip che phần trên là một ảnh liền ngang màn; chữ in trên ảnh ("1000", "7")
+    bỏ; không có mảnh ảnh nào đè lên chip "All"."""
+    els = _els("case_17")
+    assert any(e["kind"] == "image" and e["box"][0] <= 5 and e["box"][2] >= 715 and e["box"][1] < 260 for e in els)
+    assert not [e for e in els if e["kind"] == "text" and e["label"].strip() in ("1000", "7")]
+    assert not [e for e in els if e["kind"] == "image" and e["box"][1] < 230 and e["box"][3] > 150 and e["box"][2] < 200]
+
+
+def test_bottom_edge_cut_line_dropped():
+    """emu_s06: dòng chữ bị cạnh dưới màn cắt nửa không thành chuỗi icon vẽ chồng lên "Battery widget"."""
+    els = _els("emu_s06")
+    assert not [e for e in els if e["kind"] == "icon" and e["box"][1] > 1200]
+
+
+def test_date_ranges_and_split_chip():
+    """emu_s13: "Dec 6 – 12", "Dec 13 – 19", "Dec 20 – 26" là một dòng chữ (dấu gạch không thành icon/"1"/"?");
+    chip "Christmas Day" trong suốt trên tranh là một khối, không phải 2 dải + khung."""
+    els = _els("emu_s13")
+    labels = [e["label"] for e in els if e["kind"] == "text"]
+    for want in ("Dec 6 – 12", "Dec 13 – 19", "Dec 20 – 26"):
+        assert want in labels, want
+    assert any("2026 – Jan" in s for s in labels)
+    chip = [e for e in els if e["kind"] in ("block", "outline") and "Christmas Day" in e["label"]]
+    assert len(chip) == 1
+    assert not [e for e in els if e["kind"] == "block" and not e["label"] and _in(_c(e["box"]), chip[0]["box"])]
+
+
+def test_drag_handle_not_slider():
+    """emu_s17, n15, n10, emu_s09: thanh kéo của bottom sheet, viên thuốc, đáy icon chuông không phải thanh trượt;
+    thanh trượt thật (n15, emu_s04) vẫn giữ."""
+    for sid in ("emu_s17", "n10_shopee_popup_ad", "emu_s09"):
+        assert not [e for e in _els(sid) if e["kind"] == "slider"], sid
+    assert len([e for e in _els("n15_settings_sound_dark") if e["kind"] == "slider"]) == 3
+    assert len([e for e in _els("emu_s04") if e["kind"] == "slider"]) == 5
+
+
+def test_keyboard_keys_all_labelled():
+    """n03: mọi phím chữ/số có nhãn đúng (OCR dòng bỏ sót 8, 9, 0, d, j, k...): đọc lại cả hàng phím ghép sát."""
+    keys = [e for e in _els("n03_grab_search_keyboard") if e["kind"] == "block" and 2000 <= e["box"][1] <= 2320
+            and e["box"][2] - e["box"][0] < 140]
+    rows = {}
+    for k in keys:
+        rows.setdefault(round(k["box"][1] / 140), []).append(k)
+    got = ["".join(k["label"] for k in sorted(r, key=lambda k: k["box"][0])) for _, r in sorted(rows.items())]
+    assert "qwertyuiop" in got and "asdfghjkl" in got and "zxcvbnm" in "".join(got)
+
+
+def test_shoe_image_snapped_to_backdrop():
+    """n09: ảnh giày trong ô nền xám là một ảnh đúng khung ô, không lấn sang giá tiền, không còn khối nền chồng."""
+    els = _els("n09_shopee_variant_sheet")
+    shoe = [e for e in els if e["kind"] == "image" and _in(_c(e["box"]), (41, 880, 460, 1300))]
+    assert len(shoe) == 1 and shoe[0]["box"][2] <= 470
+    assert not [e for e in els if e["kind"] == "block" and e["box"] == shoe[0]["box"]]
+
+
+def test_divider_cut_fake_image():
+    """n12: vùng header + hàng chip có đường kẻ ngang chạy qua không phải ảnh; icon ⇅ cạnh ô tìm kiếm là một icon."""
+    els = _els("n12_shopee_search_grid")
+    assert not [e for e in els if e["kind"] == "image" and e["box"][1] < 330 < e["box"][3]]
+    assert len([e for e in els if e["kind"] == "icon" and _in(_c(e["box"]), (1160, 200, 1250, 290))]) == 1

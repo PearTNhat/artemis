@@ -1,45 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
-<style>.w0{fill:#000}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#000;stroke-width:2px}</style>
+<style>.w0{fill:#000}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:#000;fill-rule:evenodd}</style>
 <rect width="720" height="1280" fill="#fff"/>
 <path d="M194 193H720M194 255H720M75 365H149M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="25" y="289" width="672" height="400" rx="55" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="0" y="1105" width="720" height="175" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
-<rect class="w2" data-kind="block" data-i="2" data-label="Search contacts" x="25" y="53" width="672" height="108" rx="52"/>
-<rect class="w2" data-kind="block" data-i="15" data-label="Get started" x="59" y="578" width="604" height="78" rx="39"/>
+<rect class="w1" data-kind="block" data-i="2" data-label="Search contacts" x="25" y="53" width="672" height="108" rx="52"/>
+<rect class="w1" data-kind="block" data-i="14" data-label="Get started" x="59" y="578" width="604" height="78" rx="39"/>
 <g data-kind="image" data-i="11"><rect x="48" y="336" width="128" height="176" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><text x="54" y="359" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
-<rect class="w2" data-kind="block" data-i="17" data-label="View contacts" x="448" y="713" width="257" height="64" rx="31"/>
-<rect class="w2" data-kind="outline" data-i="7" data-state="unselected" data-label="Contacts" x="357" y="191" width="186" height="67" rx="8"/>
-<rect class="w2" data-kind="block" data-i="18" data-label="0" x="43" y="801" width="108" height="112" rx="55"/>
-<rect class="w2" data-kind="outline" data-i="6" data-state="unselected" data-label="Missed" x="183" y="191" width="160" height="67" rx="8"/>
+<rect class="w1" data-kind="block" data-i="16" data-label="View contacts" x="448" y="713" width="257" height="64" rx="31"/>
+<rect class="w1" data-kind="outline" data-i="7" data-state="unselected" data-label="Contacts" x="357" y="191" width="186" height="67" rx="17"/>
+<rect class="w1" data-kind="block" data-i="17" data-label="0" x="43" y="801" width="108" height="112" rx="55"/>
+<rect class="w1" data-kind="outline" data-i="6" data-state="unselected" data-label="Missed" x="183" y="191" width="160" height="67" rx="17"/>
 <rect data-kind="block" data-i="5" data-state="selected" data-label="AII" x="27" y="194" width="140" height="62" rx="21" fill="#e6e6e6" stroke="#000" stroke-width="5"/>
-<rect class="w2" data-kind="block" data-i="20" x="66" y="1119" width="110" height="60" rx="30"/>
-<g data-kind="slider" data-i="13" data-state="85%"><line x1="74" y1="504" x2="137" y2="504" stroke="#000" stroke-width="6"/><line x1="137" y1="504" x2="148" y2="504" stroke="#9e9e9e" stroke-width="3"/><circle cx="137" cy="504" r="10" fill="#fff" stroke="#000" stroke-width="3"/></g>
-<path class="w1" data-kind="icon" data-i="22" d="M580 1144l0 7 4 4 35-2 0-11 -4-4 -7 0 -4 4 -2 11 -4-1 0-8 -5-6 -7 0zM611 1142l6 5 -5 6 -6-5zM589 1142l6 5 -5 6 -6-5z"/>
-<path class="w1" data-kind="icon" data-i="21" d="M357 1164l1 5 6-1 0-4zM371 1151l-2 5 5 2 1-6zM357 1153l0 4 7 0 -2-6zM344 1153l3 5 5-2 -2-5zM371 1139l-2 5 5 2 1-6zM357 1140l2 6 5-2 0-4zM344 1141l3 5 5-2 -2-5zM371 1126l-2 6 5 2 1-6zM358 1126l-1 7 7 0 -1-7zM347 1126l-3 6 6 2 2-5z"/>
-<path class="w1" data-kind="icon" data-i="0" d="M62 103l0 3 35 0 0-3zM62 92l0 4 35 0 0-4z"/>
-<path class="w1" data-kind="icon" data-i="3" d="M62 103l0 3 35 0 0-3zM62 92l0 4 35 0 0-4z"/>
-<path class="w1" data-kind="icon" data-i="4" d="M62 102l0 4 35 0 0-4z"/>
-<path class="w1" data-kind="icon" d="M135 1141l-15-11 -16 12 0 23 12 0 1-13 8 1 0 12 10 0z"/>
-<path class="w1" data-kind="icon" data-i="1" d="M634 103l0 4 13 10 0 4 14-12 -2-6 -6 9 -5 1 -4-1 -6-9zM646 84l-3 4 0 17 8 3 3-3 0-17 -3-4zM648 89l3 2 -2 13 -3-1z"/>
-<path class="w1" data-kind="icon" data-i="14" d="M61 598l-4 11 4 26 15 0 0-37z"/>
-<path class="w1" data-kind="icon" data-i="10" d="M629 346l-3 4 11 11 -11 11 5 1 10-9 12 9 -9-12 9-10 -1-5 -11 11z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w2" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/><path class="w1" d=""/></g>
-<path class="w1" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w2" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w1" d=""/></g>
+<rect class="w1" data-kind="block" data-i="19" x="66" y="1119" width="110" height="60" rx="30"/>
+<path class="w2" data-kind="icon" data-i="21" d="M580 1144l0 7 4 4 35-2 0-11 -4-4 -7 0 -4 4 -2 11 -4-1 0-8 -5-6 -7 0zM611 1142l6 5 -5 6 -6-5zM589 1142l6 5 -5 6 -6-5z"/>
+<path class="w2" data-kind="icon" data-i="4" d="M63 113l0 3 35 0 0-3zM63 103l0 3 35 0 0-3zM63 93l0 3 35 0 0-3z"/>
+<path class="w2" data-kind="icon" data-i="20" d="M357 1164l1 5 6-1 0-4zM371 1151l-2 5 5 2 1-6zM357 1153l0 4 7 0 -2-6zM344 1153l3 5 5-2 -2-5zM371 1139l-2 5 5 2 1-6zM357 1140l2 6 5-2 0-4zM344 1141l3 5 5-2 -2-5zM371 1126l-2 6 5 2 1-6zM358 1126l-1 7 7 0 -1-7zM347 1126l-3 6 6 2 2-5z"/>
+<path class="w2" data-kind="icon" d="M135 1141l-15-11 -16 12 0 23 12 0 1-13 8 1 0 12 10 0z"/>
+<path class="w2" data-kind="icon" data-i="1" d="M634 103l0 4 13 10 0 4 14-12 -2-6 -6 9 -5 1 -4-1 -6-9zM646 84l-3 4 0 17 8 3 3-3 0-17 -3-4zM648 89l3 2 -2 13 -3-1z"/>
+<path class="w2" data-kind="icon" data-i="10" d="M629 346l-3 4 11 11 -11 11 5 1 10-9 12 9 -9-12 9-10 -1-5 -11 11z"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/><path class="w2" d=""/></g>
+<path class="w2" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w2" d=""/></g>
 <text data-i="12"><tspan class="w0" x="240" y="454" font-size="26" textLength="396" lengthAdjust="spacingAndGlyphs">Customize how you&#x27;ll appear to</tspan><tspan class="w0" x="239" y="495" font-size="29" textLength="416" lengthAdjust="spacingAndGlyphs">others when making or receiving</tspan><tspan class="w0" x="238" y="533" font-size="26" textLength="62" lengthAdjust="spacingAndGlyphs">calls</tspan></text>
 <text data-i="9"><tspan class="w0" x="240" y="348" font-size="29" textLength="282" lengthAdjust="spacingAndGlyphs">Create your calling</tspan><tspan class="w0" x="236" y="395" font-size="31" textLength="78" lengthAdjust="spacingAndGlyphs">card</tspan></text>
 <text class="w0" x="126" y="114" font-size="24" textLength="239" lengthAdjust="spacingAndGlyphs">Search contacts</text>
-<text class="w0" data-i="16" x="63" y="754" font-size="24" textLength="154" lengthAdjust="spacingAndGlyphs">Favorites a</text>
+<text class="w0" data-i="15" x="63" y="754" font-size="24" textLength="154" lengthAdjust="spacingAndGlyphs">Favorites a</text>
 <text class="w0" x="492" y="752" font-size="22" textLength="165" lengthAdjust="spacingAndGlyphs">View contacts</text>
 <text class="w0" x="286" y="624" font-size="22" textLength="152" lengthAdjust="spacingAndGlyphs">Get started</text>
 <text class="w0" data-i="8" x="587" y="234" font-size="25" textLength="132" lengthAdjust="spacingAndGlyphs">Non-spam</text>
 <text class="w0" x="388" y="233" font-size="25" textLength="126" lengthAdjust="spacingAndGlyphs">Contacts</text>
-<text class="w0" data-i="25" x="544" y="1213" font-size="24" textLength="114" lengthAdjust="spacingAndGlyphs">Voicemail</text>
+<text class="w0" data-i="24" x="544" y="1213" font-size="24" textLength="114" lengthAdjust="spacingAndGlyphs">Voicemail</text>
 <text class="w0" x="212" y="232" font-size="25" textLength="100" lengthAdjust="spacingAndGlyphs">Missed</text>
-<text class="w0" data-i="24" x="313" y="1215" font-size="26" textLength="94" lengthAdjust="spacingAndGlyphs">Keypad</text>
+<text class="w0" data-i="23" x="313" y="1215" font-size="26" textLength="94" lengthAdjust="spacingAndGlyphs">Keypad</text>
 <text x="97" text-anchor="middle" y="872" font-size="44" fill="#000">0</text>
-<text class="w0" data-i="23" x="82" y="1214" font-size="24" textLength="76" lengthAdjust="spacingAndGlyphs">Home</text>
+<text class="w0" data-i="22" x="82" y="1214" font-size="24" textLength="76" lengthAdjust="spacingAndGlyphs">Home</text>
 <text class="w0" data-state="status-bar" x="17" y="34" font-size="25" textLength="53" lengthAdjust="spacingAndGlyphs">2:24</text>
-<text class="w0" data-i="19" x="69" y="954" font-size="24" textLength="54" lengthAdjust="spacingAndGlyphs">Add</text>
+<text class="w0" data-i="18" x="69" y="954" font-size="24" textLength="54" lengthAdjust="spacingAndGlyphs">Add</text>
 <text class="w0" x="76" y="234" font-size="28" textLength="43" lengthAdjust="spacingAndGlyphs">AII</text>
 </svg>

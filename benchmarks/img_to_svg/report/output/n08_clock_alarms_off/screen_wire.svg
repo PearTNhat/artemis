@@ -17,7 +17,7 @@
 <path class="w0" data-kind="icon" data-i="12" d="M478 2552l-22 14 -7 27 16 22 27 4 21-17 2-26 -17-20zM482 2563l3 21 16 0 0 5 -20-1z"/>
 <path class="w0" data-kind="icon" data-i="11" d="M149 2564l-13 18 0 14 9 14 -5 11 11-6 10 4 22-4 11 6 -5-8 7-14 -4-28 -17-12zM166 2568l3 18 14 1 -1 4 -17-1zM184 2552l-4 5 16 11 0-11zM154 2556l-11-4 -7 14z"/>
 <path class="w0" data-kind="icon" data-i="14" d="M1096 2549l-6 12 16 27 -10 10 -6 20 45 3 1-15 -14-21 13-16 1-17zM1099 2563l29-1 1 5 -17 14z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w1" d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z"/><path class="w0" d="M248 67l-17 20 20 17 17-20zM248 68l19 16 -16 19 -19-16z"/><path class="w0" d=""/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z"/><path class="w0" d="M251 70l-18 15 14 15 -4-7 9 7 14-14zM235 87l6-1 1 6zM257 79l7 5 -6 1zM248 72l15 14 -11 13 -17-15 5-6 4 5 3-4 -6-2zM250 72l7 5 -6 1z"/><path class="w0" d="M249 73l-5 5 5 6 -6 1 -1-5 -5 5 13 13 0-11 6-1 1 5 5-5zM243 86l6-1 1 6 -6 1zM249 80l6-1 1 6 -6 1z"/></g>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M1089 92l-9 7 3 7 7-1z"/>
 <text data-i="1"><tspan class="w3" x="179" y="767" font-size="74" textLength="921" lengthAdjust="spacingAndGlyphs">Báo thức sau 13 giờ 50</tspan><tspan class="w3" x="544" y="874" font-size="78" textLength="195" lengthAdjust="spacingAndGlyphs">phút</tspan></text>
 <text data-i="0" x="86" y="443" font-size="70" fill="#000" textLength="405" lengthAdjust="spacingAndGlyphs">Báo thức</text>

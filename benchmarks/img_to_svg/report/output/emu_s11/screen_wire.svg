@@ -3,9 +3,9 @@
 <rect width="720" height="1280" fill="#fff"/>
 <path d="M72 257H622M72 319H622M245 728H477M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="235" y="725" width="252" height="185" rx="10" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
-<rect class="w1" data-kind="outline" data-i="5" data-label="Images" x="48" y="255" width="198" height="67" rx="8"/>
-<rect class="w1" data-kind="outline" data-i="9" data-label="Videos" x="453" y="255" width="193" height="66" rx="8"/>
-<rect class="w1" data-kind="outline" data-i="7" data-label="d Audio" x="259" y="256" width="181" height="65" rx="8"/>
+<rect class="w1" data-kind="outline" data-i="5" data-label="Images" x="48" y="255" width="198" height="67" rx="31"/>
+<rect class="w1" data-kind="outline" data-i="9" data-label="Videos" x="453" y="255" width="193" height="66" rx="34"/>
+<rect class="w1" data-kind="outline" data-i="7" data-label="d Audio" x="259" y="256" width="181" height="65" rx="31"/>
 <g data-kind="checkbox" data-i="12" data-state="unchecked" data-label="Videos"><rect x="683" y="267" width="35" height="43" rx="4" fill="#fff" stroke="#000" stroke-width="3"/></g>
 <path class="w0" data-kind="icon" data-i="11" d="M688 267l-4 3 0 37 31 1 -1-31 -8-8zM690 272l11 0 2 11 10 1 -2 21 -23-2z"/>
 <path class="w0" data-kind="icon" data-i="8" d="M311 270l-10 0 0 20 -7 1 -6 5 0 5 4 4 9 0 3-4 0-22 7-1zM296 294l4 2 -3 7 -4-2z"/>

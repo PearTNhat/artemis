@@ -16,7 +16,7 @@
 <g data-kind="radio" data-i="10" data-state="unchecked" data-label="Không Đá"><circle class="w0" cx="118" cy="1186" r="30"/></g>
 <g data-kind="radio" data-i="4" data-state="unchecked" data-label="Size L"><circle class="w0" cx="118" cy="530" r="30"/></g>
 <path data-kind="icon" data-i="2" d="M1176 223l-10 18 -11 6 -18-2 -7 15 7 8 20-1 10 6 4 13 14 2 7-7 -3-15 -21 0 -11-7 11-12 16 3 7-6 0-14zM1179 269l7 4 -6 10 -7-6zM1143 250l8 6 -6 7 -8-6zM1179 230l7 5 -6 9 -7-6z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="0"><path class="w2" d="M93 230l-2 6 21 21 -21 24 7 0 19-19 25 19 -19-24 19-20 0-7 -24 21z"/><path d="M91 235l21 20 -20-20 2-4 20 21 24-20 -20 20 -22-22z" fill="#000" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="0"><path class="w2" d="M93 230l-2 6 21 21 -21 24 7 0 19-19 25 19 -19-24 19-20 0-7 -24 21z"/><path d="M91 233l17 18 -16-16 2-4 23 21 7-6 -7 6 -21-22z" fill="#000" fill-rule="evenodd"/></g>
 <text class="w1" data-i="1" x="195" y="280" font-size="55" textLength="729" lengthAdjust="spacingAndGlyphs">Trà Đen Sữa Cao Nguyên</text>
 <text class="w1" data-i="12" x="52" y="1581" font-size="55" textLength="696" lengthAdjust="spacingAndGlyphs">CHỌN LƯỢNG ĐƯỜNG (0)</text>
 <text class="w1" data-i="16" x="51" y="2097" font-size="57" textLength="569" lengthAdjust="spacingAndGlyphs">Ngon Hơn Khi Thêm</text>

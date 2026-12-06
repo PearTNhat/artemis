@@ -4,7 +4,9 @@
 <path d="M327 101H1240M43 104H873M544 257H1280M0 2528H1280M35 2696H1233M389 2742H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="0" y="260" width="268" height="1336" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
 <rect class="w1" data-kind="block" data-i="35" x="0" y="1748" width="268" height="391" rx="5"/>
-<rect data-kind="outline" data-i="44" data-state="error" data-label="Thiết lập lại" x="25" y="2553" width="608" height="146" rx="8" fill="#fff" stroke="#000" stroke-width="6" stroke-dasharray="14,8"/>
+<rect data-kind="outline" data-i="44" data-state="error" data-label="Thiết lập lại" x="25" y="2553" width="608" height="146" rx="21" fill="#fff" stroke="#000" stroke-width="6" stroke-dasharray="14,8"/>
+<path data-kind="shape" d="M27 2571l0 112 14 14 578 0 12-13 0-117 -14-12 -576 0zM30 2569l11-11 576 0 12 14 0 107 -3 9 -13 7 -569 0 -14-12z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
+<path data-kind="shape" d="M658 2569l0 114 12 14 573 0 12-13 0-117 -14-12 -569 0zM661 2564l9-8 574 0 11 13 0 114 -14 14 -569 0 -11-9z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
 <rect class="w1" data-kind="block" data-i="45" data-label="Tìm kiếm" x="661" y="2556" width="592" height="139" rx="25"/>
 <rect class="w1" data-kind="block" data-i="36" data-label="Mua giá bán buôn bán si" x="334" y="1927" width="553" height="116" rx="18"/>
 <rect data-kind="block" x="0" y="2722" width="1280" height="50" fill="#fff" stroke="#9e9e9e" stroke-width="1.5"/>
@@ -28,7 +30,7 @@
 <rect class="w1" data-kind="block" data-i="27" data-label="21x" x="1083" y="1483" width="160" height="117" rx="18"/>
 <rect class="w1" data-kind="block" data-i="15" data-label="Mới" x="651" y="880" width="154" height="117" rx="25"/>
 <rect data-kind="block" x="0" y="1596" width="12" height="152" fill="#9e9e9e" stroke="#9e9e9e" stroke-width="1.5"/>
-<g data-kind="icon" data-i="1"><path class="w1" d="M1175 156l-3 4 21 22 -21 21 6 1 20-19 22 19 -19-23 19-19 -1-6 -22 21z"/><path d="M1176 156l-4 4 21 22 -21 20 5 2 21-19 21 19 -18-22 19-21 -2-5 -20 21zM1174 159l24 18 21-19 -18 24 19 21 -24-18 -21 19 18-24z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="1" d="M1175 156l-3 4 21 22 -21 21 6 1 20-19 22 19 -19-23 19-19 -1-6 -22 21z" fill="#000" fill-rule="evenodd"/>
 <path data-kind="icon" data-i="10" d="M524 659l16 17 21-15 -3-4 -16 16z" fill="#000" fill-rule="evenodd"/>
 <text class="w0" x="358" y="2002" font-size="42" textLength="506" lengthAdjust="spacingAndGlyphs">Mua giá bán buôn bán si</text>
 <text class="w2" data-i="0" x="426" y="199" font-size="42" textLength="431" lengthAdjust="spacingAndGlyphs">Tùy chọn tìm kiếm</text>

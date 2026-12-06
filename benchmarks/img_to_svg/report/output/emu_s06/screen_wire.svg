@@ -1,20 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
-<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}</style>
+<style>.w0{fill:#000;fill-rule:evenodd}</style>
 <rect width="720" height="1280" fill="#fff"/>
 <path d="M593 1063H675M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="49" y="579" width="640" height="31" rx="15" fill="#000" stroke="#9e9e9e" stroke-width="1.5"/>
 <g data-kind="switch" data-i="10" data-state="off" data-label="Battery percentage"><rect x="575" y="1060" width="115" height="59" rx="30" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="604" cy="1090" r="18" fill="#fff" stroke="#000" stroke-width="3"/></g>
-<path class="w0" data-kind="icon" data-i="18" d="M280 1221l-6 4 -2 8 5 9 7 1 6-4 -2-2 -8 3 -4-6 14-1 0-6 -4-5zM276 1228l8-4 3 5zM257 1221l-6 6 0 10 4 5 10 2 -4 4 -8-3 -1 3 12 2 4-5 0-23zM258 1224l7 3 0 9 -4 4 -7-4 0-8zM218 1221l0 21 4 0 0-20zM296 1216l-4 8 4 1 1 17 5 1 -3-5 0-13 3-4 -2 1 -1-6zM245 1212l-3 0 -1 10 -7-1 -6 6 0 10 6 6 11-1zM235 1224l7 3 0 9 -4 4 -7-4 0-8z"/>
-<path class="w0" data-kind="icon" data-i="15" d="M187 1220l5 22 4-1 4-12 5 12 4 1 4-14 -1-8 -5 14 -6-14 -6 14zM147 1220l-2 22 4 0 0-15 8-5 7 18 0 5 -6 5 6 0 11-28 -3-2 -6 14 -5-12zM131 1220l-6 5 -3 8 6 9 7 1 6-4 -10 1 -4-6 14-1 0-6 -6-7zM127 1228l8-4 3 5z"/>
-<path class="w0" data-kind="icon" data-i="16" d="M543 1269l-2 6 10 4 -8-6 2-3 4 3 2-2zM518 1273l0 6 12-2 -3-8 -5 0zM521 1272l4-2 3 4 -6 1zM503 1269l3 9 6 1 3-10 -5 8 -4-8zM489 1273l0 6 12-2 -2-8 -7 0zM492 1272l4-2 3 4 -6 1z"/>
-<g data-kind="icon" data-i="19"><path class="w1" d="M367 1273l0 6 12-2 -3-8 -6 0zM370 1272l4-2 3 4 -6 1zM352 1273l0 6 12-2 -3-8 -5 0zM355 1272l5-1 2 3 -6 1zM341 1269l-2 6 10 4 -8-6 2-3 4 3 2-2zM334 1253l0 7 49 0 0-7z"/><path class="w0" d="M378 1272l-4-3 -5 2 -1 8 2-3 8 0zM369 1272l6-2 3 5 -8 1zM363 1272l-5-3 5 6 -8 1 -1-5 -1 8 2-3 8 0zM339 1272l10 7 -9-6 2-3 6 2 -1-2z"/></g>
 <path class="w0" data-kind="icon" data-i="3" d="M287 531l-1 9 10 1 0-9zM290 532l4 1 -2 8 -4-2zM292 518l-2-1 -12 23zM275 513l-4 4 0 7 8 3 4-4 0-6 -3-4zM276 516l5 3 -3 6 -4-3z"/>
-<path class="w0" data-kind="icon" data-i="20" d="M617 1271l-1 8 3 0 -1-5 4-4 5 4 -1 5 3 0 -2-9zM602 1269l3 9 6 1 3-10 -3 1 -2 7z"/>
 <path class="w0" data-kind="icon" data-i="0" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/><path class="w0" d=""/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M589 11l-13 8 14 16 3 0 12-14 0-4z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
-<path class="w0" data-kind="icon" data-i="17" d="M594 1269l-6 0 0 10zM572 1271l-1 8 3 0 1-8 5 0 1 8 3 0 -3-10zM568 1262l-4 1 -3 6 2 10 2-8 3-1 -3-2z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w0" d=""/></g>
+<g data-kind="icon" data-state="status-bar"><path d="M653 11l-5 4 0 21 15 0 0-22 -3-3z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
 <text data-i="2" x="53" y="531" font-size="86" fill="#000" textLength="216" lengthAdjust="spacingAndGlyphs">100</text>
 <text data-i="1" x="47" y="346" font-size="61" fill="#000" textLength="234" lengthAdjust="spacingAndGlyphs">Battery</text>
 <text data-i="11" x="47" y="1128" font-size="26" fill="#000" textLength="472" lengthAdjust="spacingAndGlyphs">Show battery percentage in status bar</text>
@@ -26,6 +20,4 @@
 <text data-i="4" x="47" y="660" font-size="26" fill="#000" textLength="109" lengthAdjust="spacingAndGlyphs">Charged</text>
 <text data-state="status-bar" x="17" y="34" font-size="23" fill="#000" textLength="53" lengthAdjust="spacingAndGlyphs">2:24</text>
 <text data-i="8" x="47" y="971" font-size="24" fill="#000" textLength="45" lengthAdjust="spacingAndGlyphs">Off</text>
-<text data-i="13" x="56" y="1274" font-size="10" fill="#000" textLength="40" lengthAdjust="spacingAndGlyphs">Add</text>
-<text data-i="14" x="116" text-anchor="middle" y="1274" font-size="10" font-weight="bold" fill="#000">to</text>
 </svg>

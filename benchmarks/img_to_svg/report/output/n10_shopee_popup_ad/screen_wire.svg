@@ -6,23 +6,24 @@
 <rect class="w6" data-kind="block" x="0" y="94" width="1280" height="240"/>
 <rect class="w6" data-kind="block" x="0" y="2560" width="1280" height="212"/>
 <rect class="w6" data-kind="block" x="656" y="466" width="599" height="350"/>
-<rect class="w2" data-kind="outline" data-i="2" data-label="Decathlon Official Store" x="25" y="177" width="957" height="133" rx="8"/>
-<rect class="w4" data-kind="outline" x="66" y="504" width="521" height="172" rx="8"/>
+<path data-kind="shape" d="M0 2558l967 2 2 11 -7 10 -32 9 0 45 -6 7 22 3 7 9 12 0 9-9 22-1 -6-8 0-23 18-7 -30-3 2-34 30 0 2-9 266 0 -1043-2 -11-9 0-9 9-1 0-11 -9 0 -14-14 -23 5 -4 37 -14 2 0-41 -13 4 -1-9 -4 0 -2 46 -21-2 -2-44 -10 2 -4 44 -30-2 -4-37 -30 4 -2 35zM932 2597l7-7 23 2 25 25 -2 23 -50 2zM156 2532l11 1 -2 16 -10-1z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
+<rect class="w2" data-kind="outline" data-i="2" data-label="Decathlon Official Store" x="25" y="177" width="957" height="133" rx="28"/>
+<rect class="w4" data-kind="outline" x="66" y="504" width="521" height="172" rx="55"/>
 <rect class="w2" data-kind="block" data-i="37" data-label="H.." x="1154" y="1444" width="101" height="352" rx="5"/>
-<rect class="w2" data-kind="outline" data-i="22" data-label="QUÀ TẶNG MỌI ĐƠN" x="74" y="525" width="244" height="143" rx="8"/>
-<rect class="w4" data-kind="outline" x="336" y="525" width="242" height="143" rx="8"/>
-<g data-kind="slider" data-i="36" data-state="41%"><line x1="285" y1="1555" x2="332" y2="1555" stroke="#000" stroke-width="6"/><line x1="332" y1="1555" x2="401" y2="1555" stroke="#9e9e9e" stroke-width="3"/><circle cx="332" cy="1555" r="37" fill="#fff" stroke="#000" stroke-width="3"/></g>
-<g data-kind="image" data-i="6"><rect class="w4" x="1164" y="215" width="79" height="66"/><path d="M1164 215l79 66zM1243 215l-79 66z" stroke="#d0d0d0" stroke-width="2"/></g>
+<rect class="w2" data-kind="outline" data-i="22" data-label="QUÀ TẶNG MỌI ĐƠN" x="74" y="525" width="244" height="143" rx="45"/>
+<rect class="w4" data-kind="outline" x="336" y="525" width="242" height="143" rx="45"/>
+<rect class="w4" data-kind="outline" x="1164" y="215" width="79" height="66" rx="8"/>
 <g data-kind="icon" data-i="49"><circle class="w2" cx="1206" cy="2238" r="39"/><path class="w1" d="M1191 2219l-4 7 11 14 -10 11 1 8 7 2 12-11 11 10 8 0 2-10 -10-11 10-17 -9-3 -12 10z"/></g>
 <g data-kind="icon" data-i="62"><path class="w2" d="M69 2611l0 43 31 0 0-21 4-2 10 2 0 21 29 0 0-45 -34-31z"/><path class="w1" d="M91 2592l-22 20 0 40 1-40z"/></g>
 <path class="w1" data-kind="icon" data-i="14" d="M534 405l-1 38 7 0 0-38zM504 405l-11 9 -4 12 10 15 16 2 11-8 3-12 -14-18zM508 412l13 9 -2 11 -9 5 -13-11z"/>
 <g data-kind="icon" data-i="63"><path class="w2" d="M308 2610l0 9 -7 7 8 2 3 9 7-7 9 0 -5-8 2-10 -9 3zM310 2623l4-5 6 7 -6 3zM334 2597l-1 8 6 1 2-7zM352 2588l-31-7 -41 45 31 30 8-1 36-36zM346 2591l4 25 -36 35 -27-28 36-35z"/><path class="w1" d=""/></g>
 <g data-kind="icon" data-i="65"><path class="w2" d="M740 2605l-3 24 5 2 19-13zM742 2614l9 5 -8 4zM710 2598l0 40 6 7 58 2 8-6 0-46 -22-7 -1-9 -9 9 -14-9 -2 9 -14 1zM718 2597l56-2 4 5 -1 38 -6 4 -50-1 -4-4z"/><path class="w1" d=""/></g>
 <path class="w1" data-kind="icon" data-i="64" d="M513 2597l4 11 13 8 15-4 8-15 -5-1 -11 14 -8 0 -11-14zM502 2588l-7 52 4 9 70-2 -3-55 -5-7zM506 2592l53-1 6 52 -62 2z"/>
-<g data-kind="icon" data-i="8"><path class="w2" d="M415 389l13 3 -7-6zM418 338l1 39 7-1 1-10 12 11 9 0 0-11 -1 5 -5-4 6-12 5 18 11 4 18-4 6-10 2-25 -6 6 -21-6 -13 15 -11-15zM467 346l14 9 -11 15 -13-12zM426 347l12 0 2 9 -13 3z"/><path class="w1" d="M437 338l-18 0 0 38 0-36z"/><path class="w1" d="M447 359l-6 6 6 9 1-8 -1 5 -5-4z"/></g>
+<g data-kind="icon" data-i="8"><path class="w2" d="M415 389l13 3 -7-6zM418 338l1 39 7-1 1-10 12 11 9 0 0-11 -1 5 -5-4 6-12 5 18 11 4 18-4 6-10 2-25 -6 6 -21-6 -13 15 -11-15zM467 346l14 9 -11 15 -13-12zM426 347l12 0 2 9 -13 3z"/><path class="w1" d="M447 359l-6 6 6 9 1-8 -1 5 -5-4z"/><path class="w1" d="M419 342l18-4 -18 0z"/></g>
 <path class="w1" data-kind="icon" data-i="4" d="M913 232l-10 7 -2 9 6 10 13 2 10-14 -7-12zM913 236l13 8 -9 13 -12-9zM885 224l-1 42 4 6 52 1 6-4 1-43 -6-6 -34-6zM888 226l20-8 34 7 1 41 -52 3z"/>
 <path class="w1" data-kind="icon" data-i="15" d="M41 466l11 7 33 3 11-7z"/>
-<g data-kind="icon" data-i="3"><path class="w2" d="M75 221l-10 15 4 19 15 10 21-5 11 11 3-3 -11-11 5-11 -4-19 -15-10zM81 222l16 0 11 11 0 16 -11 11 -14 1 -13-12 0-16z"/><path class="w1" d="M111 251l-3 6 10 12 -17-7 4-2 11 11 3-3 -11-11z"/></g>
+<path class="w1" data-kind="icon" data-i="3" d="M75 221l-10 15 4 19 15 10 21-5 11 11 3-3 -11-11 5-11 -4-19 -15-10zM81 222l16 0 11 11 0 16 -11 11 -14 1 -13-12 0-16z"/>
+<path class="w1" data-kind="icon" d="M1208 241l-2 5 6 2 1-6zM1193 241l-1 6 5 1 2-5zM1178 241l4 7 2-6zM1209 215l2 17 8 9 0-26zM1164 234l0 18 11 14 -1 9 28-3 17 4 0-5 -8-1 8-6 0-8 -15 11 -23 1 -12-19 1-14 9-11 26-3 1-6 -21 0z"/>
 <path class="w1" data-kind="icon" data-i="12" d="M626 398l-27 6 -11 14 -32 7 38-4 2-5 30 2z"/>
 <path class="w1" data-kind="icon" data-i="30" d="M519 721l-62 8 7 9 47-6 8-4z"/>
 <path class="w1" data-kind="icon" data-i="5" d="M1081 270l-4 8 6 0zM1052 270l-6 4 2 4 7-1z"/>

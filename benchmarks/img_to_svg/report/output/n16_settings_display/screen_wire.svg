@@ -3,14 +3,14 @@
 <rect width="1280" height="2772" fill="#fff"/>
 <path d="M690 560H1198M157 752H517M765 772H1005M768 923H1126M248 942H384M690 1136H1198M389 2746H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect class="w1" data-kind="block" x="41" y="1636" width="1202" height="876" rx="50"/>
-<rect class="w4" data-kind="outline" x="645" y="549" width="599" height="599" rx="8"/>
+<rect class="w4" data-kind="outline" x="645" y="549" width="599" height="599" rx="72"/>
 <path data-kind="shape" d="M670 567l-18 25 -5 23 0 468 5 23 13 19 19 15 29 7 464 0 43-16 17-25 6-23 0-468 -16-41 -15-12 -32-11 -471 0zM668 999l47-2 -7-9 0-110 12-12 450 0 16 23 0 87 -11 21 59 4 0 64 -11 2 0 19 -9 22 -16 14 -18 5 -471 0 -23-9 -16-19zM708 718l476-2 2 91 -16 25 -20 5 -412 0 -18-5 -12-14zM668 604l8-14 24-18 489 0 15 8 17 24 2 102 -44 2 -20-15 -428 0 -20 15 -41 0z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
-<rect class="w4" data-kind="outline" x="56" y="568" width="560" height="560" rx="8"/>
+<rect class="w4" data-kind="outline" x="56" y="568" width="560" height="560" rx="52"/>
 <rect class="w2" data-kind="block" data-i="4" data-label="Tùy chọn Chế độ nền tối" x="41" y="1307" width="1202" height="177" rx="50"/>
 <rect class="w2" data-kind="block" data-i="16" data-label="Bảna màu" x="41" y="2665" width="1202" height="107" rx="50"/>
 <g data-kind="slider" data-i="9" data-state="38%" data-label="Độ sáng màn hình"><rect class="w2" x="92" y="1812" width="1101" height="86" rx="43"/><rect x="92" y="1812" width="422" height="86" rx="43" fill="#9e9e9e"/><circle class="w3" cx="514" cy="1855" r="34"/></g>
-<rect class="w4" data-kind="outline" x="96" y="860" width="480" height="146" rx="8"/>
-<rect class="w4" data-kind="outline" x="96" y="690" width="480" height="146" rx="8"/>
+<rect class="w4" data-kind="outline" x="96" y="860" width="480" height="146" rx="34"/>
+<rect class="w4" data-kind="outline" x="96" y="690" width="480" height="146" rx="31"/>
 <rect class="w1" data-kind="block" x="708" y="866" width="476" height="138" rx="30"/>
 <rect class="w1" data-kind="block" x="708" y="716" width="476" height="120" rx="12"/>
 <rect class="w1" data-kind="block" x="100" y="745" width="476" height="91" rx="5"/>
@@ -35,12 +35,11 @@
 <path class="w0" data-kind="icon" d="M1205 579l10 12 0-12zM684 579l-9 0 0 9z"/>
 <path class="w0" data-kind="icon" d="M596 579l9 11 0-11zM76 579l-9 0 0 9z"/>
 <path class="w0" data-kind="icon" d="M151 909l374 1 -7-6 -361 0z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w2" d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z"/><path class="w0" d="M1157 66l2 38 9 0 11-13 0-12 -9-12z"/><path class="w0" d="M1137 74l-12 8 1 10 7 4 7-5 -1-8 -7-3zM1151 73l-8 6 1 7 8 3 -5 6 11-9zM1150 77l2 8 -4-1z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w2" d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z"/><path class="w0" d="M1113 66l43-1 1 39 12 0 10-13 0-12 -14-15z"/><path class="w0" d="M1153 74l-10 5 9 10 -5 6 10-5zM1137 74l-11 6 4 15 10-4 -2-9 -7-2zM1132 84l2 8 -4-1z"/></g>
 <path class="w0" data-kind="icon" data-i="0" d="M90 240l25 27 4-5 -16-18 61 0 0-5 -61 0 17-20 -2-5z"/>
 <path class="w0" data-kind="icon" data-i="7" d="M128 1756l-1 8 5 0zM146 1749l-3 3 7 5zM116 1752l-4-3 -5 6zM151 1733l0 4 8 0 0-4zM98 1734l10 3 0-4zM126 1718l-12 9 -1 13 8 10 12 2 10-6 3-16 -8-10zM150 1713l-7 5 3 3zM107 1715l5 6 4-3z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w2" d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z"/><path class="w0" d="M251 70l-18 15 14 15 -4-7 9 7 14-14zM235 87l6-1 1 6zM257 79l7 5 -6 1zM248 72l15 14 -11 13 -17-15 5-6 4 5 3-4 -6-2zM250 72l7 5 -6 1z"/><path class="w0" d="M249 73l-5 5 5 6 -6 1 -1-5 -5 5 13 13 0-11 6-1 1 5 5-5zM243 86l6-1 1 6 -6 1zM249 80l6-1 1 6 -6 1z"/></g>
 <path class="w0" data-kind="icon" data-i="5" d="M1166 1372l-2 4 18 17 -18 19 5 2 18-22z"/>
-<path class="w0" data-kind="icon" data-i="17" d="M1165 2732l17 20 -17 19 6 0 17-18z"/>
 <text data-i="14"><tspan x="88" y="2296" font-size="39" fill="#000" textLength="833" lengthAdjust="spacingAndGlyphs">Mở rộng phạm vi độ sáng và tự động điều</tspan><tspan x="88" y="2349" font-size="39" fill="#000" textLength="877" lengthAdjust="spacingAndGlyphs">chỉnh độ sáng trong điều kiện đủ sáng, Tính</tspan><tspan x="88" y="2402" font-size="35" fill="#000" textLength="916" lengthAdjust="spacingAndGlyphs">năng này sẽ khiến thiết bị của bạn nóng lên và</tspan><tspan x="85" y="2454" font-size="38" fill="#000" textLength="586" lengthAdjust="spacingAndGlyphs">tiêu thụ nhiều điện năng hơn</tspan></text>
 <text data-i="1" x="84" y="452" font-size="88" fill="#000" textLength="820" lengthAdjust="spacingAndGlyphs">Hiển thị &amp; độ sáng</text>
 <text x="85" y="1415" font-size="47" fill="#000" textLength="588" lengthAdjust="spacingAndGlyphs">Tùy chọn Chế độ nền tối</text>
@@ -50,7 +49,6 @@
 <text data-i="2" x="191" y="1229" font-size="51" fill="#000" textLength="291" lengthAdjust="spacingAndGlyphs">Chế độ sáng</text>
 <text data-i="3" x="780" y="1225" font-size="40" fill="#000" textLength="331" lengthAdjust="spacingAndGlyphs">Chế độ nền tối</text>
 <text data-i="6" x="81" y="1602" font-size="52" fill="#000" textLength="178" lengthAdjust="spacingAndGlyphs">Độ sáng</text>
-<text x="89" y="2762" font-size="32" fill="#000" textLength="237" lengthAdjust="spacingAndGlyphs">Bảna màu</text>
 <text data-i="15" x="86" y="2622" font-size="37" fill="#000" textLength="192" lengthAdjust="spacingAndGlyphs">Màn hình</text>
 <text data-state="status-bar" x="91" y="101" font-size="38" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">17:17</text>
 </svg>

@@ -4,8 +4,8 @@
 <path d="M65 460H129M56 568H138M93 821H629M76 1049H688M81 1110H689M258 1233H632M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="0" y="53" width="720" height="275" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="0" y="1226" width="720" height="54" rx="27" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
-<rect class="w1" data-kind="block" data-i="16" data-label="Can I upload my own videos directly from mym" x="51" y="954" width="644" height="60" rx="28"/>
-<rect class="w1" data-kind="outline" data-i="10" data-state="unselected" data-label="Update" x="24" y="598" width="325" height="83" rx="8"/>
+<rect class="w1" data-kind="block" data-i="15" data-label="Can I upload my own videos directly from mym" x="51" y="954" width="644" height="60" rx="28"/>
+<rect class="w1" data-kind="outline" data-i="10" data-state="unselected" data-label="Update" x="24" y="598" width="325" height="83" rx="41"/>
 <rect data-kind="block" data-i="11" data-state="selected" data-label="Open" x="377" y="602" width="316" height="76" rx="38" fill="#e6e6e6" stroke="#000" stroke-width="5"/>
 <g data-kind="image" data-i="4"><rect x="32" y="448" width="128" height="96" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><path d="M32 448l128 96zM160 448l-128 96z" stroke="#d0d0d0" stroke-width="2"/></g>
 <rect class="w1" data-kind="block" data-i="5" x="53" y="465" width="90" height="62" rx="31"/>
@@ -14,17 +14,16 @@
 <path class="w0" data-kind="icon" data-i="2" d="M650 330l11 11 -9 12 4 0 8-8 9 8 4 0 -9-11 9-10 0-4 -12 10 -10-10z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 9 16 16 13-15 0-4z"/><path class="w0" d=""/></g>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-23 24 23 0zM631 20l1 14 -5 1 -1-11z"/>
-<path class="w0" data-kind="icon" data-i="15" d="M58 968l-3 9 -3 1 3 21 10 0 0-31z"/>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M150 26l2 4 25 0 -2-7 -11-8 -6 2z"/>
-<g data-kind="icon" data-i="20"><path class="w1" d="M646 1230l27 1 -4-8 -10-5 2 8 -3 4zM661 1226l1 4 -3-1z"/><path class="w0" d="M667 1229l-7-7 5 8 -17 1z"/><path class="w0" d="M660 1223l-1 5 3-2 4 3z"/></g>
-<g data-kind="icon" data-i="19"><path class="w1" d="M239 1207l-6 14 16 0 0-11 -3-3z"/><path class="w0" d="M241 1207l-6 10 4 5 7 0 3-3 0-7zM241 1209l8 4 -1 6 -4 3 -8-5 0-4z"/></g>
-<text data-i="17" x="76" y="1091" font-size="30" fill="#000" textLength="623" lengthAdjust="spacingAndGlyphs">How does the app protect my privacy and pers</text>
+<g data-kind="icon" data-i="19"><path class="w1" d="M646 1230l27 1 -4-8 -10-5 2 8 -3 4zM661 1226l1 4 -3-1z"/><path class="w0" d="M660 1223l-1 5 3-2 4 3z"/></g>
+<g data-kind="icon" data-i="18"><path class="w1" d="M239 1207l-6 14 16 0 0-11 -3-3z"/><path class="w0" d="M241 1207l-6 10 4 5 7 0 3-3 0-7zM241 1209l8 4 -1 6 -4 3 -8-5 0-4z"/></g>
+<text data-i="16" x="76" y="1091" font-size="30" fill="#000" textLength="623" lengthAdjust="spacingAndGlyphs">How does the app protect my privacy and pers</text>
 <text x="79" y="993" font-size="26" fill="#000" textLength="617" lengthAdjust="spacingAndGlyphs">Can I upload my own videos directly from mym</text>
 <text data-i="14" x="78" y="882" font-size="28" fill="#000" textLength="378" lengthAdjust="spacingAndGlyphs">Ask a question about this app</text>
 <text data-i="13" x="96" y="791" font-size="33" fill="#000" textLength="307" lengthAdjust="spacingAndGlyphs">Ask Play about this app</text>
 <text data-i="0" x="28" y="359" font-size="39" fill="#000" textLength="217" lengthAdjust="spacingAndGlyphs">Google Play</text>
 <text data-i="3" x="214" y="469" font-size="38" fill="#000" textLength="196" lengthAdjust="spacingAndGlyphs">YouTube</text>
-<text data-i="18" x="22" y="1226" font-size="28" fill="#000" textLength="198" lengthAdjust="spacingAndGlyphs">What&#x27;s new</text>
+<text data-i="17" x="22" y="1226" font-size="28" fill="#000" textLength="198" lengthAdjust="spacingAndGlyphs">What&#x27;s new</text>
 <text data-i="6" x="213" y="518" font-size="29" fill="#000" textLength="160" lengthAdjust="spacingAndGlyphs">Google LLC</text>
 <text data-i="9" x="425" y="552" font-size="23" fill="#000" textLength="161" lengthAdjust="spacingAndGlyphs">app purchases</text>
 <text data-i="7" x="217" y="552" font-size="23" fill="#000" textLength="142" lengthAdjust="spacingAndGlyphs">Contains ads</text>

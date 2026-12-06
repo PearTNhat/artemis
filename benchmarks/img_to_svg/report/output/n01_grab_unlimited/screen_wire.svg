@@ -3,35 +3,35 @@
 <rect width="1280" height="2772" fill="#fff"/>
 <path d="M98 896H213M389 2742H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="0" y="94" width="1280" height="84" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
-<rect class="w2" data-kind="block" data-i="25" data-label="Thử ngay" x="708" y="2448" width="506" height="174" rx="85"/>
+<rect class="w2" data-kind="block" data-i="26" data-label="Thử ngay" x="708" y="2448" width="506" height="174" rx="85"/>
 <rect data-kind="block" x="0" y="364" width="642" height="68" rx="25" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-i="5"><rect class="w3" x="85" y="853" width="143" height="143"/><text x="96" y="894" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
-<g data-kind="image" data-i="19"><rect class="w3" x="85" y="1991" width="143" height="142"/><path d="M85 1991l143 142zM228 1991l-143 142z" stroke="#d0d0d0" stroke-width="2"/></g>
-<g data-kind="image" data-i="10"><rect class="w3" x="85" y="1138" width="143" height="142"/><path d="M85 1138l143 142zM228 1138l-143 142z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="6"><rect class="w3" x="85" y="853" width="143" height="143"/><text x="96" y="894" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="20"><rect class="w3" x="85" y="1991" width="143" height="142"/><path d="M85 1991l143 142zM228 1991l-143 142z" stroke="#d0d0d0" stroke-width="2"/></g>
+<g data-kind="image" data-i="11"><rect class="w3" x="85" y="1138" width="143" height="142"/><path d="M85 1138l143 142zM228 1138l-143 142z" stroke="#d0d0d0" stroke-width="2"/></g>
 <path class="w1" data-kind="icon" d="M632 403l-6 19 6 0z"/>
-<g data-kind="icon" data-i="16"><path class="w2" d="M86 1805l4 25 9 4 7-6 16 9 8 21 13 0 7-8 58-2 13-10 1-24 -5-9 -19-10 -1-9 -45-18 -45 4 -17 20z"/><path class="w1" d="M107 1773l12-1 6 5 7 22 27 27 16 9 42-6 3 10 2-23 -6 4 -4-5 -12 12 -43-4 -5-12 21 7 1-4 37-2 5-6 -21-12 1-8 -10 0 -23-14zM127 1776l36-1 21 9 8 10 -57 5z"/><path class="w1" d="M219 1836l-2-4 -44 5 -8 12 33-6 11 3zM127 1818l-4 6 8 33 11 0 6-7zM128 1827l9 11 -5 15 -7-10zM212 1816l-35 4 20 6zM90 1804l-1 9 3-3 3 5 -4 14 9 3 5-6zM105 1776l-5 14 18-1 4 8 -13 2 15 4 -1-25z"/></g>
-<g data-kind="icon" data-i="13"><path class="w2" d="M90 1512l-4 14 4 24 9 4 7-6 16 9 8 21 13 0 7-8 57-2 14-10 1-24 -5-9 -19-10 -1-9 -11-1 -15-12 -19-5 -45 4z"/><path class="w1" d="M107 1493l12-1 6 5 5 19 17 13 -1 8 29 18 42-6 3 10 2-23 -6 4 -4-5 -12 12 -47-8 -1-8 21 7 1-4 37-2 5-6 -21-12 1-8 -10 0 -23-14zM127 1496l37-1 20 9 8 10 -57 5z"/><path class="w1" d="M219 1556l-2-4 -44 5 -8 12 32-6 12 3zM127 1538l-4 6 8 33 11 0 6-7zM128 1547l9 11 -5 15 -7-10zM212 1536l-35 4 20 6zM90 1524l-1 9 3-3 3 5 -4 14 9 3 5-6zM105 1496l-5 14 18-1 4 8 -13 2 15 4 -1-25z"/></g>
-<g data-kind="icon" data-i="6"><circle class="w2" cx="163" cy="925" r="52"/><path class="w1" d="M154 920l-5 13 6 7 2 19 1-18 7-12zM128 919l3 34 5 3 5-36 -5 10 -3-11 -3 11zM193 909l-7 3 3 0zM133 897l55 3 4-5 -54-3z"/></g>
-<g data-kind="icon" data-i="22"><path class="w2" d="M113 2300l-20 17 9 11 20-18zM218 2355l-11-1 1-16 -23-33 -17-7 -39 23 -19 44 107 0zM204 2292l-8 22 12 6 9-21z"/><path class="w1" d="M173 2349l-32 16 13 0zM140 2336l-8 14 12 8 9-12 -5-9zM144 2342l-1 10 -5-4zM113 2300l8 8 -2 6 3-5 -11-9 -18 17 9 11 -8-10zM194 2318l-18-20 -39 17 -10 9 -17 41 18-42 48-25zM204 2292l-8 22 12 6 9-21zM205 2295l11 4 -8 20 -10-6z"/><path class="w1" d="M187 2365l29 0 2-9 -27-4zM113 2301l-18 17 8 9 18-18z"/></g>
-<path class="w1" data-kind="icon" data-i="3" d="M1160 683l11 19 -38 0 -4 5 42 1 -11 14 5 3 18-22z"/>
-<path class="w1" data-kind="icon" data-i="26" d="M1186 2496l0 56 28 0 1-31 -7-25z"/>
-<text data-i="12"><tspan class="w0" x="284" y="1471" font-size="46" textLength="874" lengthAdjust="spacingAndGlyphs">Giảm 15% chuyến Car Plus/ Car Xe</tspan><tspan class="w0" x="281" y="1549" font-size="44" textLength="245" lengthAdjust="spacingAndGlyphs">Điện Plus</tspan></text>
-<text data-i="1"><tspan class="w0" x="74" y="466" font-size="41" textLength="1030" lengthAdjust="spacingAndGlyphs">Mở khóa quyền lợi dành riêng cho hội viên trên mỗi</tspan><tspan class="w0" x="75" y="524" font-size="42" textLength="468" lengthAdjust="spacingAndGlyphs">chuyến xe và đơn hàng</tspan></text>
-<text data-i="11"><tspan class="w0" x="285" y="1285" font-size="48" textLength="927" lengthAdjust="spacingAndGlyphs">Áp dụng mọi chuyến, không quy định giá trị</tspan><tspan class="w0" x="282" y="1345" font-size="41" textLength="490" lengthAdjust="spacingAndGlyphs">tối thiểu của chuyến đi</tspan></text>
-<text data-i="17"><tspan class="w0" x="286" y="1841" font-size="39" textLength="908" lengthAdjust="spacingAndGlyphs">Không quy định giá trị tối thiểu của chuyến</tspan><tspan class="w0" x="285" y="1902" font-size="35" textLength="59" lengthAdjust="spacingAndGlyphs">đi.</tspan></text>
-<text data-i="0" data-state="low-contrast" x="215" y="341" font-size="68" fill="#9e9e9e" textLength="717" lengthAdjust="spacingAndGlyphs">Grabunlimited</text>
-<text class="w0" data-i="18" x="286" y="2043" font-size="49" textLength="715" lengthAdjust="spacingAndGlyphs">Giảm 30.000đ phí giao hàng</text>
-<text class="w0" data-i="4" x="284" y="899" font-size="49" textLength="706" lengthAdjust="spacingAndGlyphs">Giảm 12.000đ phí giao hàng</text>
-<text class="w0" data-i="23" x="289" y="2345" font-size="38" textLength="858" lengthAdjust="spacingAndGlyphs">Chương trình và ưu đãi đặc biệt chỉ dành</text>
-<text class="w0" data-i="8" x="284" y="1118" font-size="46" textLength="691" lengthAdjust="spacingAndGlyphs">Giảm đến 30% GrabBike tại</text>
-<text class="w0" data-i="15" x="288" y="1755" font-size="42" textLength="752" lengthAdjust="spacingAndGlyphs">Giảm 5% mọi chuyến GrabCar</text>
-<text class="w0" data-i="14" x="285" y="1632" font-size="42" textLength="717" lengthAdjust="spacingAndGlyphs">Giảm tối đa 200.000đ mọi chuyến</text>
-<text class="w0" data-i="21" x="285" y="2260" font-size="41" textLength="618" lengthAdjust="spacingAndGlyphs">Grabunlimited Exclusive</text>
-<text class="w0" data-i="20" x="285" y="2124" font-size="35" textLength="669" lengthAdjust="spacingAndGlyphs">Mọi đơn GrabMart từ 300.000đ</text>
-<text class="w0" data-i="7" x="286" y="980" font-size="35" textLength="642" lengthAdjust="spacingAndGlyphs">Mọi đơn GrabFood từ 70.000đ</text>
-<text class="w0" data-i="24" x="78" y="2555" font-size="49" textLength="421" lengthAdjust="spacingAndGlyphs">0đ trong 2 tháng</text>
-<text class="w0" data-i="2" x="75" y="731" font-size="57" textLength="283" lengthAdjust="spacingAndGlyphs">Quyền lợi</text>
-<text class="w0" data-i="9" x="286" y="1192" font-size="39" textLength="414" lengthAdjust="spacingAndGlyphs">TP.HCM(?) &amp; HN</text>
+<g data-kind="icon" data-i="17"><path class="w2" d="M86 1805l4 25 9 4 7-6 16 9 8 21 13 0 7-8 58-2 13-10 1-24 -5-9 -19-10 -1-9 -45-18 -45 4 -17 20z"/><path class="w1" d="M107 1773l14 0 10 25 31 30 13 7 42-6 3 10 2-23 -6 4 -4-5 -12 12 -26-6 -17 2 -5-12 21 7 1-4 37-2 5-6 -21-12 1-8 -10 0 -23-14zM127 1776l36-1 21 9 8 10 -57 5z"/><path class="w1" d="M219 1836l-2-4 -44 5 -8 12 33-6 11 3zM127 1818l-4 6 4 27 7 7 8-1 6-7zM128 1827l9 11 -5 15 -7-10zM212 1816l-6-2 -14 8 -15-2 23 5zM90 1804l-1 9 3-3 3 5 -4 14 9 3 5-6zM105 1776l-5 14 18-1 4 8 -13 2 15 4 -1-25z"/></g>
+<g data-kind="icon" data-i="14"><path class="w2" d="M90 1512l-4 14 4 24 9 4 7-6 16 9 8 21 13 0 7-8 57-2 14-10 1-24 -5-9 -19-10 -1-9 -11-1 -15-12 -19-5 -45 4z"/><path class="w1" d="M107 1493l12-1 6 5 5 19 17 13 -1 8 29 18 42-6 3 10 2-23 -6 4 -4-5 -12 12 -47-8 -1-8 21 7 1-4 37-2 5-6 -21-12 1-8 -10 0 -23-14zM127 1496l37-1 20 9 8 10 -57 5z"/><path class="w1" d="M219 1556l-2-4 -44 5 -8 12 32-6 12 3zM127 1538l-4 6 8 33 11 0 6-7zM128 1547l9 11 -5 15 -7-10zM212 1536l-35 4 20 6zM90 1524l-1 9 3-3 3 5 -4 14 9 3 5-6zM105 1496l-5 14 18-1 4 8 -13 2 15 4 -1-25z"/></g>
+<g data-kind="icon" data-i="7"><circle class="w2" cx="163" cy="925" r="52"/><path class="w1" d="M154 920l-5 13 6 7 2 19 1-18 7-12zM128 919l3 34 5 3 5-36 -5 10 -3-11 -3 11zM193 909l-7 3 3 0zM133 897l55 3 4-5 -54-3z"/></g>
+<g data-kind="icon" data-i="23"><path class="w2" d="M113 2300l-20 17 9 11 20-18zM218 2355l-11-1 1-16 -23-33 -17-7 -39 23 -19 44 107 0zM204 2292l-8 22 12 6 9-21z"/><path class="w1" d="M173 2349l-32 16 13 0zM140 2336l-8 14 12 8 9-12 -5-9zM144 2342l-1 10 -5-4zM113 2300l8 8 -2 6 3-5 -11-9 -18 17 9 11 -8-10zM194 2318l-18-20 -39 17 -10 9 -17 41 18-42 48-25zM204 2292l-8 22 12 6 9-21zM205 2295l11 4 -8 20 -10-6z"/><path class="w1" d="M187 2365l29 0 2-9 -27-4zM113 2301l-18 17 8 9 18-18z"/></g>
+<g data-kind="icon" data-i="0"><path class="w2" d="M109 288l-25 28 23 23 7 0 -14-21 47 0 2-6 -49-1 14-18z"/><path class="w1" d="M109 288l-25 25 23 26 -22-26z"/></g>
+<path class="w1" data-kind="icon" data-i="4" d="M1160 683l11 19 -38 0 -4 5 42 1 -11 14 5 3 18-22z"/>
+<text data-i="13"><tspan class="w0" x="284" y="1471" font-size="46" textLength="874" lengthAdjust="spacingAndGlyphs">Giảm 15% chuyến Car Plus/ Car Xe</tspan><tspan class="w0" x="281" y="1549" font-size="44" textLength="245" lengthAdjust="spacingAndGlyphs">Điện Plus</tspan></text>
+<text data-i="2"><tspan class="w0" x="74" y="466" font-size="41" textLength="1030" lengthAdjust="spacingAndGlyphs">Mở khóa quyền lợi dành riêng cho hội viên trên mỗi</tspan><tspan class="w0" x="75" y="524" font-size="42" textLength="468" lengthAdjust="spacingAndGlyphs">chuyến xe và đơn hàng</tspan></text>
+<text data-i="12"><tspan class="w0" x="285" y="1285" font-size="48" textLength="927" lengthAdjust="spacingAndGlyphs">Áp dụng mọi chuyến, không quy định giá trị</tspan><tspan class="w0" x="282" y="1345" font-size="41" textLength="490" lengthAdjust="spacingAndGlyphs">tối thiểu của chuyến đi</tspan></text>
+<text data-i="18"><tspan class="w0" x="286" y="1841" font-size="39" textLength="908" lengthAdjust="spacingAndGlyphs">Không quy định giá trị tối thiểu của chuyến</tspan><tspan class="w0" x="285" y="1902" font-size="35" textLength="59" lengthAdjust="spacingAndGlyphs">đi.</tspan></text>
+<text data-i="1" data-state="low-contrast" x="215" y="341" font-size="68" fill="#9e9e9e" textLength="717" lengthAdjust="spacingAndGlyphs">Grabunlimited</text>
+<text class="w0" data-i="19" x="286" y="2043" font-size="49" textLength="715" lengthAdjust="spacingAndGlyphs">Giảm 30.000đ phí giao hàng</text>
+<text class="w0" data-i="5" x="284" y="899" font-size="49" textLength="706" lengthAdjust="spacingAndGlyphs">Giảm 12.000đ phí giao hàng</text>
+<text class="w0" data-i="24" x="289" y="2345" font-size="38" textLength="858" lengthAdjust="spacingAndGlyphs">Chương trình và ưu đãi đặc biệt chỉ dành</text>
+<text class="w0" data-i="9" x="284" y="1118" font-size="46" textLength="691" lengthAdjust="spacingAndGlyphs">Giảm đến 30% GrabBike tại</text>
+<text class="w0" data-i="16" x="288" y="1755" font-size="42" textLength="752" lengthAdjust="spacingAndGlyphs">Giảm 5% mọi chuyến GrabCar</text>
+<text class="w0" data-i="15" x="285" y="1632" font-size="42" textLength="717" lengthAdjust="spacingAndGlyphs">Giảm tối đa 200.000đ mọi chuyến</text>
+<text class="w0" data-i="22" x="285" y="2260" font-size="41" textLength="618" lengthAdjust="spacingAndGlyphs">Grabunlimited Exclusive</text>
+<text class="w0" data-i="21" x="285" y="2124" font-size="35" textLength="669" lengthAdjust="spacingAndGlyphs">Mọi đơn GrabMart từ 300.000đ</text>
+<text class="w0" data-i="8" x="286" y="980" font-size="35" textLength="642" lengthAdjust="spacingAndGlyphs">Mọi đơn GrabFood từ 70.000đ</text>
+<text class="w0" data-i="25" x="78" y="2555" font-size="49" textLength="421" lengthAdjust="spacingAndGlyphs">0đ trong 2 tháng</text>
+<text class="w0" data-i="3" x="75" y="731" font-size="57" textLength="283" lengthAdjust="spacingAndGlyphs">Quyền lợi</text>
+<text class="w0" data-i="10" x="286" y="1192" font-size="39" textLength="414" lengthAdjust="spacingAndGlyphs">TP.HCM(?) &amp; HN</text>
 <text class="w0" x="838" y="2558" font-size="56" textLength="244" lengthAdjust="spacingAndGlyphs">Thử ngay</text>
 <text class="w0" data-state="status-bar" x="92" y="97" font-size="38" textLength="124" lengthAdjust="spacingAndGlyphs">17:10</text>
 </svg>

@@ -5,18 +5,17 @@
 <g data-kind="image" data-i="9"><rect x="0" y="272" width="720" height="384" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><text x="6" y="295" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
 <rect class="w1" data-kind="block" data-i="16" data-label="Thử ngay" x="27" y="848" width="668" height="76" rx="38"/>
 <g data-kind="image" data-i="12"><rect x="0" y="672" width="96" height="80" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><text x="6" y="695" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
-<g data-kind="icon" data-i="0"><path class="w1" d="M95 81l6 20 0 13 6 0 0-12 6-21 -5 0 -3 12 -4-11zM32 82l0 29 3 3 49 2 5-3 2-25 -6-11 -45-2zM56 91l3-1 9 7 -11 6z"/><path class="w0" d="M95 81l7 21 0 12 4 0 0-11 7-22 -4 0 -4 14 -5-14z"/><path class="w0" d="M69 94l-9-4 10 7 -12 7 9-4zM90 89l-1 20 -8 6 8-5zM32 88l2 22 3 4 7 1 -9-3zM81 78l7 3 1 6 -1-6zM34 86l1-5 5-3 37-1 -38 1z"/></g>
+<g data-kind="icon" data-i="0"><path class="w1" d="M95 81l6 20 0 13 6 0 0-12 6-21 -5 0 -3 12 -4-11zM32 82l0 29 3 3 49 2 5-3 2-25 -6-11 -45-2zM56 91l3-1 9 7 -11 6z"/><path class="w0" d="M55 88l-1 16 2 1 0-17 14 8 -12 8 12-6 0-3zM80 78l8 4 2 8 -2 21 -8 4 4 0 5-5 1-21 -2-8zM35 81l-3 7 0 17 5 9 40 2 -36-1 -6-4 -2-6 0-17 4-8 10-3 30 0 -31 0z"/><path class="w0" d="M95 81l7 21 0 12 4 0 0-10 7-23 -4 0 -4 14 -5-14z"/></g>
 <path class="w0" data-kind="icon" data-i="25" d="M624 1176l-8 5 -10 13 0 13 15 16 21-1 11-12 0-19 -16-15zM625 1191l12 1 -5 2 -1 17 -2-17 -4 0z"/>
-<path class="w0" data-kind="icon" data-i="23" d="M449 1191l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM445 1178l-13 10 -4 7 0 11 14 15 17 0 7-4 5-8 0-17 -5-8 -10-6zM450 1182l10 3 9 13 -2 11 -7 7 -9 3 -10-3 -8-11 2-14 6-6z"/>
+<path class="w0" data-kind="icon" data-i="23" d="M449 1191l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM445 1179l-13 9 -3 18 9 13 18 3 13-9 3-18 -6-11 -10-5zM450 1182l10 3 9 13 -2 11 -7 7 -9 3 -10-3 -8-11 2-14 6-6z"/>
 <path class="w0" data-kind="icon" data-i="21" d="M68 1193l0 3 5 1 1 23 12 0 2-16 7 1 0 15 13-1 0-22 3-1 0-4 -22-12z"/>
 <g data-kind="icon" data-i="2"><path class="w1" d="M572 74l-9 10 0 13 -6 11 11 2 4 7 9 0 4-7 9 0 0-7 -4-6 -2-17 -7-6zM573 111l6-1 1 3 -4 2zM571 80l6-2 8 5 4 24 -26-1 3-18z"/><path class="w0" d=""/></g>
-<g data-kind="icon" data-i="22"><path class="w1" d="M267 1195l1 11 8-6zM282 1177l-7 0 -23 16 0 7 4 5 -4 5 0 7 5 5 11 0 19-12 0-28zM285 1188l-7 9 6 4 0 6 -15 10 -9 2 -3-8 6-7 -6-4 1-7 20-12z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-i="22" d="M267 1195l1 11 8-6zM282 1177l-7 0 -23 16 0 7 4 5 -4 5 0 7 5 5 11 0 19-12 0-28zM285 1188l-7 9 6 4 0 6 -15 10 -9 2 -3-8 6-7 -6-4 1-7 20-12z"/>
 <path class="w0" data-kind="icon" data-i="3" d="M652 89l0 11 4 6 9 6 17-3 9 6 -6-9 3-17 -6-9 -6-4 -11 0zM670 80l10 4 5 9 -4 11 -9 5 -8-2 -7-8 3-14z"/>
 <path class="w0" data-kind="icon" data-i="11" d="M674 689l-1 7 6 0 0-7zM662 689l-1 7 6 0 0-7zM648 691l0 5 9-1 -2-6z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 9 16 16 13-15 0-4z"/><path class="w0" d=""/></g>
 <path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-23 24 23 0zM631 20l1 14 -5 1 -1-11z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w1" d="M107 26l8 7 13-2 -10 1 -6-10zM113 17l11 0 3 3 -2 3 4 3 3-3 -9-10z"/><path class="w0" d="M124 15l5 4 -2 5 3-3z"/><path class="w0" d=""/></g>
-<path class="w0" data-kind="icon" data-i="24" d="M449 1191l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM445 1178l-13 10 -4 7 0 11 14 15 17 0 7-4 5-8 0-17 -5-8 -10-6zM450 1182l10 3 9 13 -2 11 -7 7 -9 3 -10-3 -8-11 2-14 6-6z"/>
 <text data-i="13"><tspan x="118" y="742" font-size="23" fill="#000" textLength="455" lengthAdjust="spacingAndGlyphs">Sẫn sàng tỏa sáng và chấp mọi khung hình</tspan><tspan x="119" y="776" font-size="22" fill="#000" textLength="497" lengthAdjust="spacingAndGlyphs">cùng Babymonster. Khám phá ngay Kem ủ Su..</tspan></text>
 <text data-i="10" x="120" y="701" font-size="24" fill="#000" textLength="328" lengthAdjust="spacingAndGlyphs">Sunsilk x Babymonster</text>
 <text data-i="1" x="97" y="110" font-size="35" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Youtube</text>
