@@ -9,7 +9,7 @@
 <g data-kind="switch" data-i="17" data-state="on" data-label="Tự động đặt dựa trên các mạng di động gần bạn"><rect class="w2" x="1035" y="1938" width="158" height="92" rx="46"/><circle class="w3" cx="1147" cy="1984" r="29"/></g>
 <g data-kind="switch" data-i="7" data-state="on" data-label="Tự động đặt dựa trên tín hiệu không dây và mạng của bạn"><rect class="w2" x="1034" y="1061" width="158" height="92" rx="46"/><circle class="w3" cx="1146" cy="1107" r="29"/></g>
 <g data-kind="switch" data-i="4" data-state="on" data-label="Định dạng 24 giờ"><rect class="w2" x="1034" y="681" width="158" height="92" rx="46"/><circle class="w3" cx="1146" cy="727" r="29"/></g>
-<g data-kind="icon" data-state="status-bar"><path class="w4" d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z"/><path class="w1" d="M1113 66l43-1 1 39 12 0 10-13 0-12 -14-15z"/><path class="w1" d="M1153 74l-10 6 3 7 7 1 -6 7 10-6zM1149 77l5 3 -2 5 -5-3zM1136 74l-11 11 6 10 9-5 -3-8 -7-1zM1131 84l5 2 -2 6 -5-3z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w4" d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z"/><path class="w1" d="M1113 66l43-1 1 39 12 0 10-13 0-12 -14-15z"/><path class="w1" d="M1153 74l-10 5 9 10 -5 6 10-5zM1137 74l-11 6 4 15 10-4 -2-9 -7-2zM1132 84l2 8 -4-1z"/></g>
 <path class="w1" data-kind="icon" data-i="0" d="M90 240l25 27 4-5 -16-18 61 0 0-5 -61 0 17-20 -2-5z"/>
 <g data-kind="icon" data-state="status-bar"><path class="w4" d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z"/><path class="w1" d="M248 67l-17 20 20 17 17-20zM248 68l19 16 -16 19 -19-16z"/><path class="w1" d=""/></g>
 <path class="w1" data-kind="icon" data-i="24" d="M1165 2552l17 21 -17 19 4 2 18-22z"/>

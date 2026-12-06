@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <style>.s0{fill:#666;fill-rule:evenodd}</style>
 <rect width="720" height="1280" fill="#fcfcfc"/>
-<line x1="65" y1="460" x2="129" y2="460" stroke="#ffafb3" stroke-width="1"/>
 <line x1="56" y1="568" x2="138" y2="568" stroke="#e3e3e3" stroke-width="2"/>
 <line x1="93" y1="821" x2="629" y2="821" stroke="#edf0f5" stroke-width="4"/>
 <line x1="76" y1="1049" x2="688" y2="1049" stroke="#c7e6fb" stroke-width="1"/>

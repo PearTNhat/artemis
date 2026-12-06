@@ -37,14 +37,14 @@ def _flat(svg: str) -> list[tuple]:
     return [(e.tag, dict(e.attrib), (e.text or "").strip()) for e in root.iter()]
 
 
-def test_classify_roundtrip_same_attributes():
+def test_59_classify_roundtrip_same_attributes():
     """Gom class rồi bung ra: mọi phần tử giữ đúng bộ thuộc tính như cũ."""
     out = _classify(SAMPLE, "s")
     assert "<style>" in out and 'class="s' in out
     assert _flat(expand_classes(out)) == _flat(SAMPLE)
 
 
-def test_compact_smaller_and_valid():
+def test_60_compact_smaller_and_valid():
     out = compact_svg(SAMPLE, "s")
     ET.fromstring(out)  # XML hợp lệ
     assert len(out) < len(SAMPLE)
@@ -57,7 +57,7 @@ def test_compact_smaller_and_valid():
     assert "#222222" not in out and "#222" in out
 
 
-def test_compact_keeps_text_and_labels():
+def test_61_compact_keeps_text_and_labels():
     """Không mất chữ nào và không mất data-i (chỉ số để AI bấm)."""
     out = compact_svg(SAMPLE, "s")
     for word in ("Xin chào", "Hai", "dòng"):
@@ -65,13 +65,13 @@ def test_compact_keeps_text_and_labels():
     assert 'data-i="3"' in out and 'data-i="4"' in out
 
 
-def test_scope_classes_renames_style_and_uses():
+def test_62_scope_classes_renames_style_and_uses():
     out = scope_classes(compact_svg(SAMPLE, "s"), "abc_")
     assert ".abc_s0{" in out and 'class="abc_s0"' in out
     assert 'class="s0"' not in out
 
 
-def test_prune_dividers_double_and_on_edge():
+def test_63_prune_dividers_double_and_on_edge():
     unit = 2.0
     frame = El("outline", (10, 100, 300, 200))
     divs = [El("divider", (0, 50, 400, 52)), El("divider", (2, 53, 398, 55)),  # trùng đôi

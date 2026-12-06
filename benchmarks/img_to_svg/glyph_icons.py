@@ -274,3 +274,22 @@ def strip_text_from_icons(els: list) -> list:
                 new.append((col, "".join(keep)))
         ic.paths = new
     return els
+
+
+def clean_block_labels(els: list) -> list:
+    """Nhãn khối/nút ghép từ chữ OCR trước khi tách icon đầu nhãn ("1 Mi Cay", "D Trà Sữa", "Cơm 1"): nhãn khối có
+    thêm ký tự lẻ mà chữ bên trong khối (đã làm sạch) không có -> lấy lại nhãn theo chữ bên trong."""
+    texts = [e for e in els if e.kind == "text" and e.label.strip()]
+    for b in els:
+        if b.kind not in ("block", "outline") or not b.label.strip():
+            continue
+        inner = sorted((t for t in texts if b.box[0] <= t.cx <= b.box[2] and b.box[1] <= t.cy <= b.box[3]),
+                       key=lambda t: (round(t.cy / max(1, t.h)), t.box[0]))
+        if not inner:
+            continue
+        joined = " ".join(t.label.strip() for t in inner)
+        tok = b.label.split()
+        extra = [w for w in tok if w not in joined.split()]
+        if extra and all(len(w) == 1 for w in extra) and len(tok) - len(extra) == len(joined.split()):
+            b.label = joined
+    return els

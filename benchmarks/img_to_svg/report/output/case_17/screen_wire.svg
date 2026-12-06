@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:#fff;stroke:#9e9e9e;stroke-width:2px}</style>
 <rect width="720" height="1280" fill="#fff"/>
-<path d="M411 906H478M204 1006H254M0 1138H720M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<path d="M0 1138H720M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <g data-kind="image" data-i="21"><rect class="w2" x="0" y="704" width="720" height="384"/><text x="6" y="727" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
 <g data-kind="image" data-i="11"><rect class="w2" x="0" y="239" width="720" height="161"/><text x="6" y="262" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
 <rect class="w1" data-kind="block" data-i="20" data-label="Install" x="25" y="570" width="672" height="72" rx="36"/>

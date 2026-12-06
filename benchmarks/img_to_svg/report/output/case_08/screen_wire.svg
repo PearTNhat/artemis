@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:#fff;stroke:#9e9e9e;stroke-width:2px}</style>
 <rect width="720" height="1280" fill="#fff"/>
-<path d="M37 222H125M0 240H720M234 305H444M46 314H122M86 326H137M85 366H148M562 574H643M545 584H647M129 1135H593M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<path d="M37 222H125M0 240H720M129 1135H593M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <g data-kind="image" data-i="9"><rect class="w2" x="0" y="272" width="720" height="384"/><text x="6" y="295" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
 <g data-kind="image" data-i="17"><rect class="w2" x="0" y="984" width="720" height="152"/><text x="6" y="1007" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
 <rect class="w1" data-kind="block" data-i="16" data-label="Thử ngay" x="27" y="848" width="668" height="76" rx="38"/>
 <g data-kind="image" data-i="12"><rect class="w2" x="0" y="672" width="96" height="80"/><text x="6" y="695" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
-<g data-kind="icon" data-i="0"><path class="w1" d="M32 82l0 29 3 3 49 2 5-3 2-25 -6-11 -45-2zM56 91l3-1 9 7 -11 6z"/><path class="w0" d="M55 88l-1 16 2 1 0-17 14 8 -12 8 12-6 0-3zM80 78l8 4 2 8 -2 21 -8 4 4 0 5-5 1-21 -2-8zM35 81l-3 7 0 17 5 9 40 2 -36-1 -6-4 -2-6 0-17 4-8 10-3 30 0 -31 0z"/><path class="w0" d="M32 106l3 8 10 2 -6 0zM45 77l-5-2 -8 7 0 5 7-10z"/></g>
+<g data-kind="icon" data-i="0"><path class="w1" d="M32 82l0 29 3 3 49 2 5-3 2-25 -6-11 -45-2zM56 91l3-1 9 7 -11 6z"/><path class="w0" d="M32 100l2 11 8 4 -7-3zM41 78l-7 4 -2 11 2-11z"/><path class="w0" d="M32 107l0 4 5 4zM44 77l-4-2 -8 7 0 4 5-8z"/></g>
 <path class="w0" data-kind="icon" data-i="21" d="M624 1176l-8 5 -10 13 0 13 15 16 21-1 11-12 0-19 -16-15zM625 1191l12 1 -5 2 -1 17 -2-17 -4 0z"/>
 <path class="w0" data-kind="icon" data-i="20" d="M449 1191l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM445 1179l-13 9 -3 18 9 13 18 3 13-9 3-18 -6-11 -10-5zM450 1182l10 3 9 13 -2 11 -7 7 -9 3 -10-3 -8-11 2-14 6-6z"/>
 <path class="w0" data-kind="icon" data-i="18" d="M68 1193l0 3 5 1 1 23 12 0 2-16 7 1 0 15 13-1 0-22 3-1 0-4 -22-12z"/>

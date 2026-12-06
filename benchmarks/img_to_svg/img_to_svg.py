@@ -46,7 +46,7 @@ from icon_vector import paths_svg, vectorize  # noqa: E402
 from icon_vector import compact_path  # noqa: E402
 from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
 from svg_compact import compact_svg, prune_dividers  # noqa: E402
-from glyph_icons import strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
+from glyph_icons import clean_block_labels, strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
 from thick_slider import thick_sliders  # noqa: E402
 from block_extend import drop_split_fills, extend_cut_blocks  # noqa: E402
 from photo_grow import grow_photos, photo_bands, snap_to_backdrop, snap_to_screen_edges  # noqa: E402
@@ -56,6 +56,9 @@ from key_labels import normalize_key_rows, read_blank_keys  # noqa: E402
 from app_grid import complete_app_grid  # noqa: E402
 from dot_menus import free_dot_menus  # noqa: E402
 from sheet_handle import sheet_handles  # noqa: E402
+from lead_color import colored_lead_icon  # noqa: E402
+from bottom_bar import clip_under_bottom_bar  # noqa: E402
+from tab_bar import bottom_tab_bar  # noqa: E402
 from line_glyphs import fix_range_dash, merge_line_glyphs  # noqa: E402
 
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
@@ -603,6 +606,13 @@ def lead_icons(img, texts: list[El]) -> tuple[list[El], list[tuple[int, int, int
     drop, trimmed, icons = set(), [], []
     for t in texts:
         tok = t.label.split()
+        if not t.lines and tok and not (len(tok[0]) == 1 and tok[0].isalnum()):
+            cut = colored_lead_icon(img, t, _ink(img, t.box))  # icon khác màu OCR bỏ qua không ra ký tự ("Kfc")
+            if cut is not None:
+                icons.append(cut[0])
+                t.box = cut[1]
+                trimmed.append(t)  # nhãn cũ có thể dính ký tự rác của icon ("Qup"): đọc lại phần chữ
+            continue
         if t.lines or not tok or len(tok[0]) != 1 or not tok[0].isalnum():
             continue
         ink = _ink(img, t.box)
@@ -621,8 +631,10 @@ def lead_icons(img, texts: list[El]) -> tuple[list[El], list[tuple[int, int, int
                 t.label = " ".join(tok[1:])
                 trimmed.append(t)
         else:  # icon thành một "dòng chữ" riêng, sát ngay bên trái dòng chữ thật cùng hàng
-            nxt = [o for o in texts if o is not t and len(o.label) > 1 and 0 <= o.box[0] - t.box[2] <= 1.0 * h
-                   and abs(o.cy - t.cy) < 0.4 * h]
+            # hộp OCR của "icon" có thể chồng nửa sang chữ bên phải ("1" + "Cơm"): cho phép chồng <= 0.5 chiều cao,
+            # nhưng tâm "icon" vẫn phải nằm trước chữ
+            nxt = [o for o in texts if o is not t and len(o.label) > 1 and -0.5 * max(h, o.h) <= o.box[0] - t.box[2] <= 1.0 * h
+                   and o.box[0] > t.cx and abs(o.cy - t.cy) < 0.4 * h]
             if not nxt:
                 continue
             o = min(nxt, key=lambda o: o.box[0])
@@ -633,6 +645,8 @@ def lead_icons(img, texts: list[El]) -> tuple[list[El], list[tuple[int, int, int
                 o.label, o.box = "+" + o.label, (t.box[0], min(t.box[1], o.box[1]), o.box[2], max(t.box[3], o.box[3]))
             else:
                 icons.append(t.box)
+                if o.box[0] < t.box[2]:  # hộp chữ bên phải lấn vào icon: chữ bắt đầu sau icon
+                    o.box = (int(t.box[2]) + 2, o.box[1], o.box[2], o.box[3])
             drop.add(id(t))
     if trimmed:  # OCR có khi đọc icon thành ký tự VÀ đọc đủ chữ sau ("3 - 5 ngày" có xe tải): đọc lại phần đã cắt
         from artemis.utils.local_ocr import local_ocr_settings, read_unread
@@ -2146,6 +2160,18 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
                             lambda t: dataclasses.replace(t, i=-2))
     els = strip_text_from_icons(els)
     els = merge_split_icons(els, unit, lambda box: vectorize(img, box, unit, k=3 if output == "wire" else 4, grow=False))
+    # nút tròn nổi (đóng ✕, play...) trên hình nền lớn / vùng bị phủ mờ: bước dò nút nổi chính chỉ chạy trên ảnh thường
+    walls = [e for e in els if e.kind == "image" and e.state == "pictorial"]
+    if walls:
+        for o in detect_overlay_buttons(img, walls):
+            if not any(_overlap_frac(o.box, e.box) > 0.3 for e in els if e.kind != "divider"
+                       and e.state != "pictorial" and e.w < 3 * o.w):
+                o.i = -2
+                els.append(o)
+    els = clean_block_labels(els)
+    els, dividers = bottom_tab_bar(img, els, dividers, unit, _tint_icon,
+                                   lambda box: El("divider", box, color=_hex(img[min(H - 1, box[1]), W // 2])))
+    els, dividers = clip_under_bottom_bar(els, dividers, W, H, unit)
     for db, lab in free_dot_menus(img, els, unit):  # ⋮ mà OCR không đọc ra ký tự nào
         ic = El("icon", db, label=lab, i=-2)
         ic.paths = dot_menu_paths(img, db)

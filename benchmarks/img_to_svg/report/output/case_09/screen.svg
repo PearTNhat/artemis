@@ -1,14 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
 <style>.s0{fill:none;stroke:#b7b7b7;stroke-width:3px}.s1{fill:#171717;font-weight:bold}</style>
 <rect width="1280" height="2772" fill="#fcfcfc"/>
-<line x1="556" y1="153" x2="715" y2="153" stroke="#8d9b52" stroke-width="5"/>
-<line x1="37" y1="392" x2="213" y2="392" stroke="#365813" stroke-width="12"/>
 <line x1="0" y1="497" x2="88" y2="497" stroke="#cea86e" stroke-width="2"/>
 <line x1="125" y1="519" x2="248" y2="519" stroke="#c6a266" stroke-width="3"/>
 <line x1="0" y1="535" x2="120" y2="535" stroke="#b69359" stroke-width="3"/>
-<line x1="886" y1="632" x2="982" y2="632" stroke="#bc9456" stroke-width="1"/>
-<line x1="868" y1="662" x2="962" y2="662" stroke="#d5ac6e" stroke-width="9"/>
-<line x1="820" y1="716" x2="1077" y2="716" stroke="#d9b270" stroke-width="7"/>
 <line x1="0" y1="1169" x2="1280" y2="1169" stroke="#f4f4f4" stroke-width="2"/>
 <line x1="0" y1="1682" x2="1280" y2="1682" stroke="#fdfdfd" stroke-width="4"/>
 <line x1="389" y1="2742" x2="883" y2="2742" stroke="#b0b0b0" stroke-width="13"/>

@@ -16,7 +16,7 @@
 <rect class="s0" data-kind="outline" data-i="5" data-label="Uzbekistan (UZ)" x="50" y="488" width="621" height="98" rx="8"/>
 <rect class="s0" data-kind="outline" data-i="8" data-label="Venezuela (VE)" x="50" y="783" width="621" height="97" rx="8"/>
 <rect class="s0" data-kind="outline" data-i="4" data-label="Uruguay (UY)" x="50" y="391" width="621" height="97" rx="8"/>
-<g data-kind="icon" data-i="1"><path d="M69 216l-5 5 -1 4 -2 1 0 8 2 1 1 4 5 5 5 2 9 0 6-3 6 7 5 4 2 0 0-2 -4-5 -7-6 3-7 0-8 -2-5 -5-5 -4-1 -1-2 -9 0 -1 2zM77 216l8 2 5 5 2 6 -2 8 -5 5 -6 2 -8-2 -5-5 -2-6 2-8 5-5z" fill="#717171" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="1"><path d="M69 216l-5 5 -1 4 -2 1 0 8 2 1 1 4 5 5 5 2 9 0 6-3 6 7 5 4 2 0 0-2 -4-5 -7-6 3-7 0-8 -2-5 -5-5 -4-1 -1-2 -9 0 -1 2zM77 216l8 2 5 5 2 6 -2 8 -5 5 -6 2 -8-2 -5-5 -2-6 2-8 5-5z" fill="#707070" fill-rule="evenodd"/></g>
 <text data-i="0" x="99" y="159" font-size="33" fill="#1f1f1f" textLength="419" lengthAdjust="spacingAndGlyphs">Select Country / Region</text>
 <text x="89" y="1135" font-size="27" fill="#212121" textLength="316" lengthAdjust="spacingAndGlyphs">Western Sahara (EH)</text>
 <text data-i="3" x="88" y="352" font-size="29" fill="#232323" textLength="288" lengthAdjust="spacingAndGlyphs">United States (US)</text>

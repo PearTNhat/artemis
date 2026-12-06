@@ -17,8 +17,8 @@
 <path class="w0" data-kind="icon" data-i="9" d="M1004 992l7 16 60 0 5-6 0-12 -12-7 -46 0zM1063 988l9 6 -5 10 -11-7zM1004 960l0 8 8 8 58 0 6-6 0-13 -8-7 -54 0zM1015 956l10 5 -7 11 -8-5z"/>
 <path class="w0" data-kind="icon" data-i="1" d="M90 240l25 27 4-5 -16-18 61 0 0-5 -61 0 17-20 -2-5z"/>
 <path class="w0" data-kind="icon" data-i="4" d="M95 567l-9 14 4 18 14 9 20-4 17 15 -14-18 4-10 -3-18 -14-10zM105 567l15 4 7 11 -2 12 -10 9 -15-1 -10-14 4-14z"/>
-<g data-kind="icon" data-state="status-bar"><path class="w2" d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z"/><path class="w0" d="M1157 66l1 38 10 0 11-13 0-12 -9-12z"/><path class="w0" d="M1137 74l-12 8 1 10 7 4 7-5 -1-8 -7-3zM1151 73l-8 6 1 7 8 3 -5 6 11-9zM1150 77l2 8 -4-1z"/></g>
-<g data-kind="icon" data-state="status-bar"><path class="w2" d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z"/><path class="w0" d="M248 67l-17 20 20 17 17-20zM248 68l19 16 -16 19 -19-16z"/><path class="w0" d=""/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w2" d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z"/><path class="w0" d="M1157 66l2 38 9 0 11-13 0-12 -9-12z"/><path class="w0" d="M1137 74l-12 8 1 10 7 4 7-5 -1-8 -7-3zM1151 73l-8 6 1 7 8 3 -5 6 11-9zM1150 77l2 8 -4-1z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w2" d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z"/><path class="w0" d="M248 67l-17 20 20 17 17-20zM248 68l19 16 -16 19 -19-16z"/><path class="w0" d="M237 85l13 13 0-11 6-1 1 5 5-5 -11-7 5 1 -1 6 -6-5 -6 4 -1-5zM243 86l6-1 1 6 -6 1z"/></g>
 <path class="w0" data-kind="icon" data-i="29" d="M1165 2070l17 21 -19 20 6 1 18-22z"/>
 <path class="w0" data-kind="icon" data-i="38" d="M1165 2581l17 21 -19 20 6 1 18-22z"/>
 <path class="w0" data-kind="icon" data-i="17" d="M1165 1416l17 21 -19 20 6 1 18-22z"/>

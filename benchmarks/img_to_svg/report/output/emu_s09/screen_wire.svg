@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <style>.w0{fill:#000}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#000;stroke-width:2px}</style>
 <rect width="720" height="1280" fill="#fff"/>
-<path d="M194 193H720M194 255H720M75 365H149M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<path d="M194 193H720M194 255H720M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="25" y="289" width="672" height="400" rx="55" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="0" y="1105" width="720" height="175" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
 <rect class="w2" data-kind="block" data-i="2" data-label="Search contacts" x="25" y="53" width="672" height="108" rx="52"/>

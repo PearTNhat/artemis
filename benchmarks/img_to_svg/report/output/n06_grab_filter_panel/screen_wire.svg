@@ -16,7 +16,7 @@
 <g data-kind="radio" data-i="7" data-state="unchecked" data-label="Phí giao hàng"><circle class="w1" cx="1164" cy="884" r="31"/></g>
 <g data-kind="radio" data-i="5" data-state="unchecked" data-label="Đánh giá"><circle class="w1" cx="1164" cy="754" r="31"/></g>
 <path class="w0" data-kind="icon" data-i="23" d="M85 2209l0 16 27 0 0-16 -9-8 -7-1zM95 2178l-4 6 4 10 36 0 8 7 -1 16 -20 8 24-4 1-24 -16-19zM96 2186l29-2 3 4z"/>
-<g data-kind="icon" data-i="0"><path class="w2" d="M94 230l-3 6 21 21 -21 23 7 1 20-19 24 19 -19-24 19-20 -1-7 -22 21z"/><path class="w0" d="M91 233l22 23 -21 24 21-24zM94 230l23 22 24-21 -24 21z"/></g>
+<path class="w0" data-kind="icon" data-i="0" d="M93 230l-2 6 21 21 -21 24 7 0 19-19 25 19 -19-24 19-20 0-7 -23 21z"/>
 <path class="w0" data-kind="icon" data-i="8" d="M116 998l-1 17 12 6zM112 986l-16 11 -6 21 18 21 18 0 15-12 2-23 -12-14zM115 992l15 4 9 15 -4 15 -15 9 -15-4 -9-15 4-15z"/>
 <path class="w0" data-kind="icon" data-i="17" d="M125 1797l-2 7 9 2 1-7zM139 1785l-20 0 -29 28 21 25 8 0 24-24zM137 1791l1 20 -24 22 -17-19 22-22z"/>
 <path class="w0" data-kind="icon" data-i="15" d="M90 1674l11 15 -1 16 16-4 19 4 -1-16 9-15 -15-4 -9-15 -12 15zM117 1665l18 13 -7 21 -22-1 -6-20z"/>

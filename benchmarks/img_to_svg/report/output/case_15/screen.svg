@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <rect width="720" height="1280" fill="#1c2c34"/>
-<line x1="329" y1="266" x2="437" y2="266" stroke="#9bacb4" stroke-width="1"/>
 <line x1="255" y1="400" x2="430" y2="400" stroke="#627079" stroke-width="1"/>
 <line x1="253" y1="1256" x2="469" y2="1256" stroke="#747474" stroke-width="2"/>
 <rect data-kind="image" data-i="0" x="240" y="80" width="256" height="192" rx="6" fill="#56666f"/>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}</style>
 <rect width="720" height="1280" fill="#fff"/>
-<path d="M65 460H129M56 568H138M93 821H629M76 1049H688M81 1110H689M258 1233H632M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<path d="M56 568H138M93 821H629M76 1049H688M81 1110H689M258 1233H632M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
 <rect data-kind="block" x="0" y="53" width="720" height="275" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
 <rect data-kind="block" x="0" y="1226" width="720" height="54" rx="27" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
 <rect class="w1" data-kind="block" data-i="15" data-label="Can I upload my own videos directly from mym" x="51" y="954" width="644" height="60" rx="28"/>
