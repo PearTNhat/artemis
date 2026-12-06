@@ -138,7 +138,7 @@ def paths_svg(paths: list[tuple[str, str]], meta: str = "") -> str:
     return f'<g{meta}>' + "".join(f'<path d="{d}" fill="{col}" fill-rule="evenodd"/>' for col, d in paths) + "</g>"
 
 
-def compact_path(d: str, eps: float = 0.0) -> str:
+def compact_path(d: str, eps: float = 0.0, min_side: float = 0.0) -> str:
     """Viết lại path "M x,y L x,y ... Z" bằng toạ độ tương đối (ngắn hơn ~2 lần, không mất thông tin).
     eps > 0: giản lược thêm mỗi đường viền (Douglas–Peucker) trước khi viết."""
     import re as _re
@@ -147,6 +147,10 @@ def compact_path(d: str, eps: float = 0.0) -> str:
         pts = [(int(a), int(b)) for a, b in _re.findall(r"(-?\d+),(-?\d+)", sub)]
         if len(pts) < 2:
             continue
+        if min_side > 0:  # mảnh vụn (hạt JPEG, chấm nhiễu) nhỏ hơn min_side cả hai chiều: bỏ
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            if max(xs) - min(xs) < min_side and max(ys) - min(ys) < min_side:
+                continue
         if eps > 0 and len(pts) > 3:
             a = cv2.approxPolyDP(np.array(pts, np.int32).reshape(-1, 1, 2), eps, True).reshape(-1, 2)
             if len(a) < 3:

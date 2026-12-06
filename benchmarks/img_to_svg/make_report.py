@@ -9,6 +9,7 @@ SVG được nhúng trực tiếp: rê chuột lên phần tử để xem loại
 from __future__ import annotations
 
 import argparse
+import re
 import base64
 import shutil
 import html
@@ -23,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from img_to_svg import convert  # noqa: E402
+from svg_compact import scope_classes  # noqa: E402
 
 DATA = ROOT / "benchmarks/payload_grounding"
 
@@ -123,12 +125,13 @@ def screen_block(sid: str, res: dict) -> str:
     img_kb = round(image_path(sid).stat().st_size / 1024, 1)
     svg_kb = round(len(res["svg"].encode()) / 1024, 1)
     wire_kb = round(len(res["svg_wire"].encode()) / 1024, 1)
+    key = re.sub(r"\W", "_", sid) + "_"  # nhiều SVG nhúng chung một trang: class của mỗi SVG phải riêng
     return f"""<section class="screen" id="{sid}"><h3>{sid}</h3>
 <div class="badges"><span class="b ok">{n_click} phần tử bấm được</span><span class="b">⏱ ảnh → SVG + wireframe {t['total']} s (OCR {t['ocr']} · hình {t['shapes']} · vẽ wireframe {t.get('wire', 0) * 1000:.0f} ms)</span>
 <span class="b">Ảnh gốc {img_kb} KB ({res['size'][0]}×{res['size'][1]})</span><span class="b ok">SVG {svg_kb} KB ({svg_kb / img_kb:.0%} ảnh)</span><span class="b">{html.escape(counts)}</span></div>
 <div class="cols"><figure><figcaption>Ảnh thật (đầu vào) · {img_kb} KB</figcaption><img loading="lazy" src="{thumb(image_path(sid))}"></figure>
-<figure><figcaption>SVG từ ảnh (đầu ra) · {svg_kb} KB</figcaption>{res['svg']}</figure>
-<figure><figcaption>Wireframe đen trắng · {wire_kb} KB</figcaption>{res['svg_wire']}</figure></div></section>"""
+<figure><figcaption>SVG từ ảnh (đầu ra) · {svg_kb} KB</figcaption>{scope_classes(res['svg'], key + 'c')}</figure>
+<figure><figcaption>Wireframe đen trắng · {wire_kb} KB</figcaption>{scope_classes(res['svg_wire'], key + 'w')}</figure></div></section>"""
 
 
 def main(argv=None) -> int:

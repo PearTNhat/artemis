@@ -1,15 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <rect width="720" height="1280" fill="#1c1c24"/>
-<line x1="89" y1="457" x2="633" y2="457" stroke="#20232a" stroke-width="1"/>
-<line x1="81" y1="459" x2="641" y2="459" stroke="#181b20" stroke-width="1"/>
 <line x1="81" y1="463" x2="641" y2="463" stroke="#171a1f" stroke-width="4"/>
-<line x1="82" y1="467" x2="641" y2="467" stroke="#181c1f" stroke-width="4"/>
-<line x1="81" y1="741" x2="641" y2="741" stroke="#1e212a" stroke-width="4"/>
-<line x1="65" y1="751" x2="657" y2="751" stroke="#181c1f" stroke-width="4"/>
+<path d="M82 467H641M65 751H657" stroke="#181c1f" stroke-width="4" fill="none"/>
 <line x1="253" y1="1256" x2="469" y2="1256" stroke="#efeeec" stroke-width="2"/>
 <rect data-kind="block" x="33" y="476" width="656" height="266" rx="59" fill="#20232c"/>
 <rect data-kind="block" x="33" y="193" width="656" height="266" rx="55" fill="#20232c"/>
-<rect data-kind="block" x="0" y="1073" width="720" height="207" rx="0" fill="#262834"/>
+<rect data-kind="block" x="0" y="1073" width="720" height="207" fill="#262834"/>
 <rect data-kind="block" data-i="12" x="267" y="850" width="188" height="190" rx="95" fill="#b1c4fe"/>
 <rect data-kind="block" data-i="15" x="11" y="1099" width="124" height="60" rx="28" fill="#414659"/>
 <g data-kind="switch" data-i="11" data-state="off" data-label="Sun, Sat"><rect x="543" y="665" width="114" height="58" rx="29" fill="#5c5d69" stroke="#888" stroke-width="2"/><circle cx="572" cy="694" r="20" fill="#dde1f7"/></g>
@@ -27,17 +23,17 @@
 <g data-kind="icon" data-state="status-bar"><path d="M633 13l-24 23 24 0z" fill="#fcfcfc" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="14"><path d="M0 1113l0 31 11 0 -3-8 0-15 3-8z" fill="#272834" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M654 11l0 3 -1 1 -5 1 0 20 15 0 0-21 -3 0 -1-1 0-3z" fill="#fdfdfd" fill-rule="evenodd"/></g>
-<text data-kind="text" data-i="3"><tspan x="63" y="318" font-size="69" fill="#909192" textLength="206" lengthAdjust="spacingAndGlyphs">8:30</tspan></text>
-<text data-kind="text" data-i="8"><tspan x="66" y="602" font-size="69" fill="#8f9192" textLength="204" lengthAdjust="spacingAndGlyphs">9:00</tspan></text>
-<text data-kind="text" data-i="5"><tspan x="71" y="419" font-size="20" fill="#898b91" textLength="296" lengthAdjust="spacingAndGlyphs">Mon, Tue, Wed, Thu, Fri</tspan></text>
-<text data-kind="text" data-i="0"><tspan x="43" y="127" font-size="38" fill="#dfe0e5" textLength="125" lengthAdjust="spacingAndGlyphs">Alarm</tspan></text>
-<text data-kind="text" data-i="10"><tspan x="67" y="705" font-size="28" fill="#7a7d83" textLength="114" lengthAdjust="spacingAndGlyphs">Sun, Sat</tspan></text>
-<text data-kind="text" data-i="22"><tspan x="434" y="1200" font-size="22" fill="#c5c8d2" textLength="138" lengthAdjust="spacingAndGlyphs">Stopwatch</tspan></text>
-<text data-kind="text" data-i="19"><tspan x="28" y="1201" font-size="28" font-weight="bold" fill="#e2e3eb" textLength="88" lengthAdjust="spacingAndGlyphs">Alarm</tspan></text>
-<text data-kind="text" data-i="23"><tspan x="595" y="1200" font-size="22" fill="#c5c8d2" textLength="106" lengthAdjust="spacingAndGlyphs">Bedtime</tspan></text>
-<text data-kind="text" data-i="20"><tspan x="174" y="1200" font-size="26" fill="#c2c4cf" textLength="85" lengthAdjust="spacingAndGlyphs">Clock</tspan></text>
-<text data-kind="text" data-i="21"><tspan x="319" y="1199" font-size="24" fill="#c3c5cf" textLength="82" lengthAdjust="spacingAndGlyphs">Timer</tspan></text>
-<text data-kind="text" data-i="4"><tspan x="304" text-anchor="middle" y="326" font-size="31" fill="#8a8c90">AM</tspan></text>
-<text data-kind="text" data-i="9"><tspan x="304" text-anchor="middle" y="609" font-size="31" fill="#8a8c90">AM</tspan></text>
-<text data-kind="text" data-state="status-bar"><tspan x="13" y="35" font-size="24" fill="#cccdd0" textLength="74" lengthAdjust="spacingAndGlyphs">9:17</tspan></text>
+<text data-i="3" x="63" y="318" font-size="69" fill="#909192" textLength="206" lengthAdjust="spacingAndGlyphs">8:30</text>
+<text data-i="8" x="66" y="602" font-size="69" fill="#8f9192" textLength="204" lengthAdjust="spacingAndGlyphs">9:00</text>
+<text data-i="5" x="71" y="419" font-size="20" fill="#898b91" textLength="296" lengthAdjust="spacingAndGlyphs">Mon, Tue, Wed, Thu, Fri</text>
+<text data-i="0" x="43" y="127" font-size="38" fill="#dfe0e5" textLength="125" lengthAdjust="spacingAndGlyphs">Alarm</text>
+<text data-i="10" x="67" y="705" font-size="28" fill="#7a7d83" textLength="114" lengthAdjust="spacingAndGlyphs">Sun, Sat</text>
+<text data-i="22" x="434" y="1200" font-size="22" fill="#c5c8d2" textLength="138" lengthAdjust="spacingAndGlyphs">Stopwatch</text>
+<text data-i="19" x="28" y="1201" font-size="28" font-weight="bold" fill="#e2e3eb" textLength="88" lengthAdjust="spacingAndGlyphs">Alarm</text>
+<text data-i="23" x="595" y="1200" font-size="22" fill="#c5c8d2" textLength="106" lengthAdjust="spacingAndGlyphs">Bedtime</text>
+<text data-i="20" x="174" y="1200" font-size="26" fill="#c2c4cf" textLength="85" lengthAdjust="spacingAndGlyphs">Clock</text>
+<text data-i="21" x="319" y="1199" font-size="24" fill="#c3c5cf" textLength="82" lengthAdjust="spacingAndGlyphs">Timer</text>
+<text data-i="4" x="304" text-anchor="middle" y="326" font-size="31" fill="#8a8c90">AM</text>
+<text data-i="9" x="304" text-anchor="middle" y="609" font-size="31" fill="#8a8c90">AM</text>
+<text data-state="status-bar" x="13" y="35" font-size="24" fill="#cccdd0" textLength="74" lengthAdjust="spacingAndGlyphs">9:17</text>
 </svg>

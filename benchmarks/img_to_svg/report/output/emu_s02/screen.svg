@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.s0{fill:#606063;fill-rule:evenodd}</style>
 <rect width="720" height="1280" fill="#f4f4f4"/>
 <line x1="0" y1="718" x2="720" y2="718" stroke="#c7c6cc" stroke-width="1"/>
 <line x1="593" y1="907" x2="675" y2="907" stroke="#77767e" stroke-width="4"/>
@@ -10,21 +11,21 @@
 <g data-kind="icon" data-i="15"><path d="M70 1069l-1 5 2 2 3 0 2-2 0-3 -2-2zM65 1063l-4 6 0 8 4 5 2 0 1-2 -3-4 -1-4 1-3 4-4 4-1 3 1 4 4 1 4 -4 7 1 2 2 0 4-6 0-7 -2-4 -6-4 -7 0zM67 1052l-1 2 -5 2 -5 5 -2 5 -2 1 0 11 2 1 1 4 5 5 3 0 1-1 -1-2 -3-2 -3-5 0-3 -1-1 1-7 3-5 7-5 3 0 1-1 7 1 5 3 5 7 0 4 1 1 -1 6 -3 5 -3 2 -1 2 1 1 3 0 6-7 0-16 -1-3 -6-6 -5-2 -1-2z" fill="#47474f" fill-rule="evenodd"/><path d="M52 1073l0 3 1 0 0-3z" fill="#707077" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="6"><path d="M73 622l0 20 6-6 10 0 0-14zM76 627l1-1 9 0 1 1 0 5 -1 1 -9 0 -1-1zM54 622l0 8 2 1 0 3 6 11 6 6 11 6 10 0 0-11 -8-1 -5 5 -2 0 -10-9 -1-4 5-5 -2-10z" fill="#47474f" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="9"><path d="M79 807l0 3 3 0 0-3zM63 807l0 3 3 0 0-3zM71 803l0 7 3 0 0-7zM79 795l0 7 3 0 0-7zM71 795l0 3 3 0 0-3zM63 795l0 7 3 0 0-7zM68 776l0 1 -12 11 0 26 2 1 29 0 0-37 -1-2zM71 780l13 0 1 1 0 31 -1 1 -23 0 -1-1 0-21z" fill="#47464f" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="0"><path d="M56 88l-16 17 15 14 3 0 1-2 -9-10 1-1 20 0 0-3 -20 0 -1-2 9-9 -2-4z" fill="#201f23" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-state="status-bar"><path d="M589 11l-1 2 -6 1 -6 4 0 1 3 2 11 14 3 0 12-14 0-4 -4-3 -6-1 -1-2z" fill="#605f63" fill-rule="evenodd"/><path d="M590 11l0 1 3 0 0-1z" fill="#a4a3a8" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-state="status-bar"><path d="M633 12l0 1 -24 23 24 0z" fill="#606063" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-state="status-bar"><path d="M653 11l-1 3 -4 1 0 21 15 0 0-22 -2 0 -1-3z" fill="#606063" fill-rule="evenodd"/><path d="M648 16l0 19 1 0 0-19z" fill="#838288" fill-rule="evenodd"/></g>
-<text data-kind="text" data-i="1"><tspan x="51" y="335" font-size="44" fill="#18181e" textLength="594" lengthAdjust="spacingAndGlyphs">Network &amp; internet</tspan></text>
-<text data-kind="text" data-i="14"><tspan x="143" y="1067" font-size="33" fill="#1b1b21" textLength="346" lengthAdjust="spacingAndGlyphs">Hotspot &amp; tethering</tspan></text>
-<text data-kind="text" data-i="12"><tspan x="143" y="949" font-size="32" fill="#1b1b21" textLength="262" lengthAdjust="spacingAndGlyphs">Airplane mode</tspan></text>
-<text data-kind="text" data-i="5"><tspan x="146" y="634" font-size="28" fill="#19191f" textLength="216" lengthAdjust="spacingAndGlyphs">Calls &amp; SMS</tspan></text>
-<text data-kind="text" data-i="17"><tspan x="142" y="1220" font-size="29" fill="#1a1a20" textLength="197" lengthAdjust="spacingAndGlyphs">Data Saver</tspan></text>
-<text data-kind="text" data-i="2"><tspan x="141" y="481" font-size="32" fill="#1c1b21" textLength="147" lengthAdjust="spacingAndGlyphs">Internet</tspan></text>
-<text data-kind="text" data-i="4"><tspan x="142" y="521" font-size="23" fill="#4a4950" textLength="150" lengthAdjust="spacingAndGlyphs">AndroidWifi</tspan></text>
-<text data-kind="text" data-i="8"><tspan x="141" y="791" font-size="31" fill="#1a191f" textLength="99" lengthAdjust="spacingAndGlyphs">SIMS</tspan></text>
-<text data-kind="text" data-i="7"><tspan x="141" y="677" font-size="25" fill="#4e4e55" textLength="114" lengthAdjust="spacingAndGlyphs">T-Mobile</tspan></text>
-<text data-kind="text" data-i="10"><tspan x="141" y="833" font-size="25" fill="#4f4e56" textLength="114" lengthAdjust="spacingAndGlyphs">T-Mobile</tspan></text>
-<text data-kind="text" data-state="status-bar"><tspan x="17" y="34" font-size="27" fill="#6b6a70" textLength="52" lengthAdjust="spacingAndGlyphs">2:23</tspan></text>
-<text data-kind="text" data-i="16"><tspan x="140" y="1108" font-size="26" fill="#55555c" textLength="49" lengthAdjust="spacingAndGlyphs">Off</tspan></text>
-<text data-kind="text" data-i="19"><tspan x="140" y="1264" font-size="26" fill="#55555c" textLength="49" lengthAdjust="spacingAndGlyphs">Off</tspan></text>
+<g data-kind="icon" data-i="0"><path d="M56 88l-16 17 15 14 3 0 1-2 -9-10 1-1 20 0 0-3 -20 0 -1-2 9-9z" fill="#201f23" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="s0" d="M589 11l-1 2 -6 1 -6 4 0 1 3 2 11 14 3 0 12-14 0-4 -4-3 -6-1 -1-2z"/><path d="M590 11l0 1 3 0 0-1z" fill="#aaa9af" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="s0" d="M633 12l0 1 -24 23 24 0z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="s0" d="M653 11l-1 3 -4 1 0 21 15 0 0-22 -2 0 -1-3z"/><path d="M648 16l0 19 1 0 0-19z" fill="#838288" fill-rule="evenodd"/></g>
+<text data-i="1" x="51" y="335" font-size="44" fill="#18181e" textLength="594" lengthAdjust="spacingAndGlyphs">Network &amp; internet</text>
+<text data-i="14" x="143" y="1067" font-size="33" fill="#1b1b21" textLength="346" lengthAdjust="spacingAndGlyphs">Hotspot &amp; tethering</text>
+<text data-i="12" x="143" y="949" font-size="32" fill="#1b1b21" textLength="262" lengthAdjust="spacingAndGlyphs">Airplane mode</text>
+<text data-i="5" x="146" y="634" font-size="28" fill="#19191f" textLength="216" lengthAdjust="spacingAndGlyphs">Calls &amp; SMS</text>
+<text data-i="17" x="142" y="1220" font-size="29" fill="#1a1a20" textLength="197" lengthAdjust="spacingAndGlyphs">Data Saver</text>
+<text data-i="2" x="141" y="481" font-size="32" fill="#1c1b21" textLength="147" lengthAdjust="spacingAndGlyphs">Internet</text>
+<text data-i="4" x="142" y="521" font-size="23" fill="#4a4950" textLength="150" lengthAdjust="spacingAndGlyphs">AndroidWifi</text>
+<text data-i="8" x="141" y="791" font-size="31" fill="#1a191f" textLength="99" lengthAdjust="spacingAndGlyphs">SIMS</text>
+<text data-i="7" x="141" y="677" font-size="25" fill="#4e4e55" textLength="114" lengthAdjust="spacingAndGlyphs">T-Mobile</text>
+<text data-i="10" x="141" y="833" font-size="25" fill="#4f4e56" textLength="114" lengthAdjust="spacingAndGlyphs">T-Mobile</text>
+<text data-state="status-bar" x="17" y="34" font-size="27" fill="#6b6a70" textLength="52" lengthAdjust="spacingAndGlyphs">2:23</text>
+<text data-i="16" x="140" y="1108" font-size="26" fill="#55555c" textLength="49" lengthAdjust="spacingAndGlyphs">Off</text>
+<text data-i="19" x="140" y="1264" font-size="26" fill="#55555c" textLength="49" lengthAdjust="spacingAndGlyphs">Off</text>
 </svg>

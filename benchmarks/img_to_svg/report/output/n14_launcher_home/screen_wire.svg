@@ -1,47 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#fff;stroke:#000;stroke-width:2px}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#9e9e9e;stroke-width:2px}</style>
 <rect width="1280" height="2772" fill="#fff"/>
-<line x1="735" y1="1116" x2="837" y2="1116" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="739" y1="2557" x2="841" y2="2557" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="393" y1="2746" x2="887" y2="2746" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="744" y1="2740" x2="883" y2="2740" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-i="27" data-state="pictorial"><rect x="0" y="597" width="1280" height="2162" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 597l1280 2162zM1280 597l-1280 2162z" stroke="#d0d0d0" stroke-width="2"/><rect x="961" y="604" width="312" height="42" fill="#fff"/><text x="965" y="638" font-size="32" textLength="305" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">BACKGROUND IMG</text></g>
-<g data-kind="image" data-i="3"><rect x="996" y="284" width="199" height="171" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M996 284l199 171zM1195 284l-199 171z" stroke="#d0d0d0" stroke-width="2"/><rect x="1003" y="291" width="72" height="42" fill="#fff"/><text x="1007" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
-<g data-kind="image" data-i="1"><rect x="398" y="284" width="199" height="171" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M398 284l199 171zM597 284l-199 171z" stroke="#d0d0d0" stroke-width="2"/><rect x="405" y="291" width="72" height="42" fill="#fff"/><text x="409" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
-<g data-kind="image" data-i="0"><rect x="85" y="284" width="199" height="171" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M85 284l199 171zM284 284l-199 171z" stroke="#d0d0d0" stroke-width="2"/><rect x="92" y="291" width="72" height="42" fill="#fff"/><text x="96" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
-<rect data-kind="block" data-i="18" x="692" y="944" width="195" height="172" rx="68" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="22" x="1006" y="1269" width="174" height="175" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="26" x="103" y="2420" width="174" height="174" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="11" x="103" y="617" width="174" height="174" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="17" data-label="Zalo pay" x="404" y="944" width="174" height="174" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="24" x="404" y="1596" width="174" height="173" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="2" x="706" y="293" width="172" height="171" rx="50" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="25" x="1033" y="1623" width="121" height="119" rx="59" fill="none" stroke="#000" stroke-width="2.5"/>
-<g data-kind="radio" data-i="16" data-state="checked" data-label="Zalo"><circle cx="1126" cy="1002" r="24" fill="none" stroke="#000" stroke-width="3"/><circle cx="1126" cy="1002" r="13" fill="#000"/></g>
-<g data-kind="icon" data-i="19"><circle cx="1091" cy="1028" r="97" fill="#fff" stroke="#000" stroke-width="2"/><path d="M1123 1034l-16 8 -6 19 11 18 16 4 16-8 6-19 -8-16zM1123 1047l9 2 4 5 0 9 -8 7 -9-2 -4-6 0-8zM1039 1041l-3 6 0 35 13 0 0-32 3-3 6 4 0 31 13 0 0-32 3-3 6 4 0 31 13 0 0-34 -7-11 -13-3 -9 4 -13-4zM1120 977l-16 12 -2 19 11 14 18 3 14-9 5-18 -10-17zM1125 989l11 8 0 8 -7 7 -7 0 -7-7 1-10zM1040 982l-4 8 0 34 13 0 0-31 3-3 6 4 0 30 13 0 2-34 7 4 0 30 13 0 0-33 -5-10 -7-4 -16 3 -17-3z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="23"><circle cx="184" cy="1679" r="77" fill="#fff" stroke="#000" stroke-width="2"/><path d="M184 1618l-2 6 -6-5 -4 1 -1 6 -8-4 -4 9 -10-1 0 8 -9 0 3 7 -9 0 -2 4 4 7 -8 1 4 10 -8 4 6 5 -6 5 0 5 7 2 -6 6 9 6 -4 7 9 4 -3 6 3 3 5-2 4 11 5-3 3 8 7-2 3 6 9-2 4 5 6-3 6 3 25-8 18-16 11-23 1-23 -7-21 -10-13 -6-2 1-3 -10-2 -5-7 -6 3 -1-5 -5-1 -4 4zM149 1708l25-16 17-5 32 18 3 6 -18 15 -26 4 -17-5 -15-12zM186 1677l5 2 -2 5 -5-2zM194 1632l19 6 17 17 7 20 -1 17 -5 8 -37-21 -3-6 0-38zM181 1632l3 3 -1 41 -8 8 -32 16 -5-24 7-21 17-17z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon"><path d="M733 1066l10 14 16 11 62 0 13-8 13-15 -21-11 -29-5 -39 4zM729 996l-8 26 0 16 7 20 42-14 1-35 38 0 1 35 43 14 6-20 -4-33 -13-22 -18-15 -68 0 -17 14z" fill="none" stroke="#000" stroke-width="2"/><path d="M733 1066l10 14 16 11 62 0 13-8 13-15 -21-11 -29-5 -39 4z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon"><path d="M490 1631l-12 8 -3 12 -10-2 -12 9 3 14 12 5 -6 9 4 16 17-1 0-16 -13-20 2-3 14 15 3 11 8-17 12-8 -13 21 -1 16 17 2 5-16 -5-9 11-5 3-14 -11-9 -11 2 -3-13zM484 1666l9-2 2 9 -10 1zM470 1620l-20 12 -22 30 0 40 15 24 29 18 43-2 19-12 16-23 3-10 -3-39 -16-23 -24-15zM489 1625l17 12 1 9 14 0 12 10 -4 16 -11 7 4 14 -6 14 -21 0 -1 16 -11-1 0-15 -21-1 -5-12 4-15 -10-6 -5-16 15-12 11 1 0-7z" fill="none" stroke="#000" stroke-width="2"/><path d="M496 1732l-6 9 2-4 4 3zM500 1729l-1 8 6 4 2-7zM502 1732l3 1 -1 5 -4-3zM470 1729l-3 8 15 3 -1-7 -3-1 -4 6 -4-5 5-2zM509 1728l-1 1 4 7zM516 1725l7 6 -2-8 -2 4zM526 1714l-3 8 5 5 -3-8 5 4 6-2zM443 1718l6-2 -2 6 4 4 5-5 -2 8 7 4 3-8 -8-6 3-5 -8 3 -1-4zM534 1706l-3 6 8 1zM446 1705l-8 4 5 1 -2 4 7-3 -4-2zM428 1699l8 18 11 13 19 12 10 2 -27-13 -12-13zM548 1689l-9 2 5 5 -6 0 3 2 -3 5 6 2 -3-4 5-1zM553 1688l-3 17 -9 16 -18 16 -18 7 18-6 16-13 11-18zM540 1678l3 1 -3 7 1-3 7 3 0-8zM432 1678l1 20 5 4 4-7 -5-3 6-6 -9 1 6-8zM435 1699l3-4 3 2zM468 1663l13 17 -11-16 2-2 13 14 9 0 11-13 6 0 -7 0 -12 12 -10-4 4-7 5-1 4 4 -7-4 -6 7 -7-7zM516 1624l15 9 14 16 8 27 -3-18 -8-14z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon"><path d="M1031 1307l0 96 30-29 31 29 32-29 29 30 0-25 -14-1 2-3 12 0 0-24 -13 7 13-14 0-37 -61 59z" fill="none" stroke="#000" stroke-width="2"/><path d="M1031 1307l43 43 -1 7 -15 11 -27-26 0 37 20 3 -20 21 30-29 31 29 32-29 29 30 0-25 -14-1 2-3 12 0 0-24 -13 7 13-14 0-37 -61 59zM1151 1350l2 24 -15 4 15 2 -1 23 -27-25zM1152 1307l1 37 -61 59 -29-30 13 1 14-6z" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" d="M1127 1664l-4 21 3 11 3 0 2-25zM1109 1655l-4 10 0 31 6 10 4-7 -1-40zM1072 1655l-4 2 -3 11 0 25 5 13 5-6 2-13zM1090 1643l-6 19 0 36 7 20 6-22 0-31z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-state="status-bar" d="M1218 75l0 18 5-7z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" d="M766 368l-1 43 19 1 0-44zM737 343l0 69 17-1 1-53 35 1 6 10 0 43 17 0 -1-52 -7-13 -12-4z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon"><path d="M829 343l-1 68 15 1 1-69z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" data-state="status-bar" d="M1163 65l0 3 12 0z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-state="status-bar" d="M898 16l18 0 10-9 0-7 -23 0z" fill="#000" fill-rule="evenodd"/>
-<text data-kind="text" data-i="4"><tspan x="50" y="519" font-size="42" fill="#000" textLength="276" lengthAdjust="spacingAndGlyphs">Ứ. dụng hệ thống</tspan></text>
-<text data-kind="text" data-i="5"><tspan x="356" y="519" font-size="42" fill="#000" textLength="265" lengthAdjust="spacingAndGlyphs">Thêm ứng dụng</tspan></text>
-<text data-kind="text"><tspan x="646" y="1168" font-size="34" fill="#000" textLength="253" lengthAdjust="spacingAndGlyphs">Vietinbankipa</tspan></text>
-<text data-kind="text" data-i="7"><tspan x="979" y="516" font-size="35" fill="#000" textLength="223" lengthAdjust="spacingAndGlyphs">Game Center</tspan></text>
-<text data-kind="text" data-i="14"><tspan x="1005" y="846" font-size="42" fill="#000" textLength="171" lengthAdjust="spacingAndGlyphs">Shopping</tspan></text>
-<text data-kind="text"><tspan x="1001" y="1493" font-size="31" fill="#000" textLength="179" lengthAdjust="spacingAndGlyphs">Metanode</tspan></text>
-<text data-kind="text" data-i="13"><tspan x="424" y="845" font-size="41" fill="#000" textLength="130" lengthAdjust="spacingAndGlyphs">Google</tspan></text>
-<text data-kind="text" data-i="6"><tspan x="714" y="516" font-size="35" fill="#000" textLength="152" lengthAdjust="spacingAndGlyphs">Mi Store</tspan></text>
-<text data-kind="text"><tspan x="428" y="1021" font-size="42" font-weight="bold" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">Zalo</tspan></text>
-<text data-kind="text"><tspan x="125" y="1820" font-size="37" font-weight="bold" fill="#000" textLength="137" lengthAdjust="spacingAndGlyphs">Cài đặt</tspan></text>
-<text data-kind="text" data-state="low-contrast"><tspan x="427" y="1070" font-size="43" font-weight="bold" fill="#9e9e9e" textLength="109" lengthAdjust="spacingAndGlyphs">pay</tspan></text>
-<text data-kind="text"><tspan x="1027" y="1168" font-size="35" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Momo</tspan></text>
-<text data-kind="text" data-i="12"><tspan x="125" y="840" font-size="33" fill="#000" textLength="128" lengthAdjust="spacingAndGlyphs">Gemini</tspan></text>
-<text data-kind="text" data-state="status-bar"><tspan x="97" y="101" font-size="35" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">17:16</tspan></text>
-<text data-kind="text" data-state="low-contrast"><tspan x="427" y="1494" font-size="28" fill="#9e9e9e" textLength="137" lengthAdjust="spacingAndGlyphs">Chrome</tspan></text>
-<text data-kind="text"><tspan x="460" y="1815" font-size="23" fill="#000" textLength="73" lengthAdjust="spacingAndGlyphs">ISSID</tspan></text>
+<path d="M739 2557H841M393 2746H887M744 2740H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<g data-kind="image" data-i="27" data-state="pictorial"><rect class="w2" x="0" y="597" width="1280" height="2162"/><text x="965" y="638" font-size="32" textLength="305" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">BACKGROUND IMG</text></g>
+<g data-kind="image" data-i="3"><rect class="w2" x="996" y="284" width="199" height="171"/><text x="1007" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="1"><rect class="w2" x="398" y="284" width="199" height="171"/><text x="409" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="0"><rect class="w2" x="85" y="284" width="199" height="171"/><text x="96" y="325" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect class="w0" data-kind="block" data-i="18" x="692" y="944" width="195" height="172" rx="68"/>
+<rect class="w0" data-kind="block" data-i="22" x="1006" y="1269" width="174" height="175" rx="50"/>
+<rect class="w0" data-kind="block" data-i="26" x="103" y="2420" width="174" height="174" rx="50"/>
+<rect class="w0" data-kind="block" data-i="11" x="103" y="617" width="174" height="174" rx="50"/>
+<rect class="w0" data-kind="block" data-i="17" data-label="Zalo pay" x="404" y="944" width="174" height="174" rx="50"/>
+<rect class="w0" data-kind="block" data-i="24" x="404" y="1596" width="174" height="173" rx="50"/>
+<rect class="w0" data-kind="block" data-i="2" x="706" y="293" width="172" height="171" rx="50"/>
+<rect class="w0" data-kind="block" data-i="25" x="1033" y="1623" width="121" height="119" rx="59"/>
+<g data-kind="radio" data-i="16" data-state="checked" data-label="Zalo"><circle cx="1126" cy="1002" r="24" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="1126" cy="1002" r="13" fill="#000"/></g>
+<g data-kind="icon" data-i="19"><circle class="w0" cx="1091" cy="1028" r="97"/><path class="w1" d="M1123 1034l-16 8 -6 19 11 18 16 4 16-8 6-19 -8-16zM1123 1047l13 7 0 9 -8 7 -13-8 0-8zM1039 1041l-3 41 13 0 3-35 6 4 0 31 13 0 3-35 6 4 0 31 13 0 0-34 -7-11 -35-3zM1120 977l-16 12 -2 19 11 14 18 3 14-9 5-18 -10-17zM1125 989l11 8 -7 15 -14-7 1-10zM1040 982l-4 42 13 0 3-34 6 4 0 30 13 0 2-34 7 4 0 30 13 0 0-33 -5-10 -40-4z"/></g>
+<g data-kind="icon" data-i="23"><circle class="w0" cx="184" cy="1679" r="77"/><path class="w1" d="M184 1618l-2 6 -6-5 -5 7 -8-4 -4 9 -10-1 0 8 -9 0 3 7 -9 0 2 11 -8 1 4 10 -8 4 6 5 -6 10 7 2 -6 6 9 6 -4 7 9 4 -3 6 8 1 4 11 5-3 3 8 7-2 3 6 25 3 25-8 18-16 11-23 1-23 -7-21 -15-18zM149 1708l42-21 35 24 -18 15 -26 4 -17-5zM186 1677l5 2 -2 5 -5-2zM194 1632l19 6 17 17 7 20 -6 25 -37-21zM181 1632l2 44 -40 24 -5-24 7-21 17-17z"/></g>
+<g data-kind="icon"><path class="w0" d="M733 1066l26 25 62 0 26-23 -21-11 -29-5 -39 4zM729 996l-8 26 7 36 42-14 1-35 38 0 1 35 43 14 6-20 -4-33 -13-22 -18-15 -68 0z"/><path class="w1" d="M733 1066l26 25 62 0 26-23 -21-11 -29-5 -39 4z"/></g>
+<g data-kind="icon"><path class="w0" d="M490 1631l-12 8 -3 12 -10-2 -12 9 3 14 12 5 -6 9 4 16 17-1 0-16 -11-23 17 26 8-17 12-8 -13 21 -1 16 17 2 4-7 -4-18 11-5 3-14 -11-9 -11 2 -3-13zM484 1666l9-2 2 9 -10 1zM470 1620l-20 12 -22 30 0 40 15 24 29 18 43-2 19-12 16-23 0-49 -16-23 -24-15zM489 1625l17 12 1 9 14 0 12 10 -4 16 -11 7 4 14 -6 14 -21 0 -1 16 -11-1 0-15 -21-1 -5-12 4-15 -10-6 -5-16 15-12 11 1 0-7z"/><path class="w1" d="M496 1732l-6 9 2-4 4 3zM500 1729l-1 8 6 4 2-7zM470 1729l-3 8 15 3 -1-7 -7 5 -4-5 5-2zM509 1728l-1 1 4 7zM516 1725l7 6 -2-8zM526 1714l-3 8 5 5 -3-8 11 2zM443 1718l6-2 2 10 5-5 -2 8 7 4 3-8 -8-6 3-5zM534 1706l-3 6 8 1zM446 1705l-8 4 5 1 -2 4 7-3zM428 1699l19 31 29 14 -27-13zM548 1689l-9 2 5 5 -6 0 0 7 6 2 -3-4 5-1zM553 1688l-12 33 -18 16 -18 7 34-19 11-18zM540 1678l0 8 8 0 0-8zM432 1678l4 24 6-2 -5-8 6-6 -9 1 6-8zM468 1663l13 17 -9-18 13 14 9 0 11-13 6 0 -7 0 -12 12 -10-4 9-8 4 4 -7-4 -6 7zM516 1624l29 25 8 27 -11-32z"/></g>
+<g data-kind="icon"><path class="w0" d="M1031 1307l0 96 30-29 31 29 32-29 29 30 0-25 -14-1 14-3 0-24 -13 7 13-14 0-37 -61 59z"/><path class="w1" d="M1031 1307l43 43 -1 7 -15 11 -27-26 0 37 20 3 -20 21 30-29 31 29 32-29 29 30 0-25 -14-1 14-3 0-24 -13 7 13-14 0-37 -61 59zM1151 1350l2 24 -15 4 15 2 -1 23 -27-25zM1152 1307l1 37 -61 59 -29-30 27-5z"/></g>
+<path class="w1" data-kind="icon" d="M1127 1664l-4 21 6 11 2-25zM1109 1655l-4 41 6 10 5-37zM1072 1655l-7 13 5 38 7-19zM1090 1643l-6 19 0 36 7 20 6-53z"/>
+<path class="w1" data-kind="icon" data-state="status-bar" d="M1218 75l0 18 5-7z"/>
+<path class="w1" data-kind="icon" d="M766 368l-1 43 19 1 0-44zM737 343l0 69 17-1 1-53 35 1 6 10 0 43 17 0 -1-52 -7-13z"/>
+<path class="w1" data-kind="icon" d="M829 343l-1 68 15 1 1-69z"/>
+<path class="w1" data-kind="icon" data-state="status-bar" d=""/>
+<path class="w1" data-kind="icon" data-state="status-bar" d="M898 16l18 0 10-9 0-7 -23 0z"/>
+<text data-i="4" x="50" y="519" font-size="42" fill="#000" textLength="276" lengthAdjust="spacingAndGlyphs">Ứ. dụng hệ thống</text>
+<text data-i="5" x="356" y="519" font-size="42" fill="#000" textLength="265" lengthAdjust="spacingAndGlyphs">Thêm ứng dụng</text>
+<text x="646" y="1168" font-size="34" fill="#000" textLength="253" lengthAdjust="spacingAndGlyphs">Vietinbankipa</text>
+<text data-i="7" x="979" y="516" font-size="35" fill="#000" textLength="223" lengthAdjust="spacingAndGlyphs">Game Center</text>
+<text data-i="14" x="1005" y="846" font-size="42" fill="#000" textLength="171" lengthAdjust="spacingAndGlyphs">Shopping</text>
+<text x="1001" y="1493" font-size="31" fill="#000" textLength="179" lengthAdjust="spacingAndGlyphs">Metanode</text>
+<text data-i="13" x="424" y="845" font-size="41" fill="#000" textLength="130" lengthAdjust="spacingAndGlyphs">Google</text>
+<text data-i="6" x="714" y="516" font-size="35" fill="#000" textLength="152" lengthAdjust="spacingAndGlyphs">Mi Store</text>
+<text x="428" y="1021" font-size="42" font-weight="bold" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">Zalo</text>
+<text x="125" y="1820" font-size="37" font-weight="bold" fill="#000" textLength="137" lengthAdjust="spacingAndGlyphs">Cài đặt</text>
+<text data-state="low-contrast" x="427" y="1070" font-size="43" font-weight="bold" fill="#9e9e9e" textLength="109" lengthAdjust="spacingAndGlyphs">pay</text>
+<text x="1027" y="1168" font-size="35" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Momo</text>
+<text data-i="12" x="125" y="840" font-size="33" fill="#000" textLength="128" lengthAdjust="spacingAndGlyphs">Gemini</text>
+<text data-state="status-bar" x="97" y="101" font-size="35" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">17:16</text>
+<text data-state="low-contrast" x="427" y="1494" font-size="28" fill="#9e9e9e" textLength="137" lengthAdjust="spacingAndGlyphs">Chrome</text>
+<text x="460" y="1815" font-size="23" fill="#000" textLength="73" lengthAdjust="spacingAndGlyphs">ISSID</text>
 </svg>

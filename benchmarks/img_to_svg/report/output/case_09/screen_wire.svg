@@ -1,49 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#fff;stroke:#000;stroke-width:3px}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:#000;font-weight:bold}.w3{fill:#fff;stroke:#9e9e9e;stroke-width:2px}.w4{fill:#000;fill-rule:evenodd}</style>
 <rect width="1280" height="2772" fill="#fff"/>
-<line x1="0" y1="1169" x2="1280" y2="1169" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="0" y1="1171" x2="1280" y2="1171" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="0" y1="1682" x2="1280" y2="1682" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="556" y1="153" x2="715" y2="153" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="37" y1="392" x2="213" y2="392" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="0" y1="497" x2="88" y2="497" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="125" y1="519" x2="248" y2="519" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="0" y1="535" x2="120" y2="535" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="886" y1="632" x2="982" y2="632" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="868" y1="662" x2="962" y2="662" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="820" y1="716" x2="1077" y2="716" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="389" y1="2742" x2="883" y2="2742" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-i="5"><rect x="455" y="114" width="825" height="626" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M455 114l825 626zM1280 114l-825 626z" stroke="#d0d0d0" stroke-width="2"/><rect x="462" y="121" width="72" height="42" fill="#fff"/><text x="466" y="155" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
-<g data-kind="image" data-i="2"><rect x="0" y="114" width="427" height="313" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 114l427 313zM427 114l-427 313z" stroke="#d0d0d0" stroke-width="2"/><rect x="7" y="121" width="72" height="42" fill="#fff"/><text x="11" y="155" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
-<g data-kind="image" data-i="6"><rect x="0" y="597" width="171" height="143" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 597l171 143zM171 597l-171 143z" stroke="#d0d0d0" stroke-width="2"/><rect x="7" y="604" width="72" height="42" fill="#fff"/><text x="11" y="638" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" font-family="sans-serif" fill="#9e9e9e">IMG</text></g>
-<rect data-kind="block" data-i="23" data-state="low-contrast" data-label="Add to Basket-25.000" x="80" y="2487" width="1124" height="181" rx="90" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="10,6"/>
-<rect data-kind="block" data-i="18" data-label="Pick 1" x="1070" y="1749" width="158" height="80" rx="40" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="13" data-label="Pick 1" x="1070" y="1237" width="158" height="79" rx="37" fill="none" stroke="#000" stroke-width="2.5"/>
-<g data-kind="radio" data-i="21" data-state="unchecked" data-label="Không Đá"><circle cx="118" cy="2219" r="31" fill="none" stroke="#000" stroke-width="3"/></g>
-<g data-kind="radio" data-i="20" data-state="unchecked" data-label="Ít Đá"><circle cx="118" cy="2076" r="31" fill="none" stroke="#000" stroke-width="3"/></g>
-<g data-kind="radio" data-i="19" data-state="unchecked" data-label="Bình Thường"><circle cx="118" cy="1933" r="31" fill="none" stroke="#000" stroke-width="3"/></g>
-<g data-kind="radio" data-i="15" data-state="unchecked" data-label="Size L"><circle cx="118" cy="1563" r="31" fill="none" stroke="#000" stroke-width="3"/></g>
-<g data-kind="radio" data-i="14" data-state="unchecked" data-label="Size M"><circle cx="118" cy="1420" r="31" fill="none" stroke="#000" stroke-width="3"/></g>
-<g data-kind="radio" data-i="22" data-state="unchecked" data-label="Đá Riêng"><circle cx="118" cy="2362" r="30" fill="none" stroke="#000" stroke-width="3"/></g>
-<g data-kind="icon" data-i="0"><circle cx="116" cy="256" r="65" fill="#fff" stroke="#000" stroke-width="2"/><path d="M92 230l0 6 20 20 -21 24 5 1 21-21 20 21 4 0 1-4 -20-23 20-23 -5-1 -21 21 -20-21z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="1"><circle cx="1162" cy="256" r="62" fill="#fff" stroke="#000" stroke-width="2"/><path d="M1176 223l-8 5 -2 11 -12 7 -18-2 -6 8 0 7 9 9 13-3 14 7 4 13 12 3 9-8 -1-12 -8-6 -13 4 -13-7 0-7 13-7 13 4 8-6 0-14zM1178 268l7 4 -1 7 -5 3 -7-6zM1141 249l9 6 -5 7 -9-6zM1178 229l7 5 0 5 -6 4 -7-6z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="3"><circle cx="628" cy="315" r="47" fill="#fff" stroke="#000" stroke-width="2"/><path d="M632 340l6 8 4 1 -6-5 6-2 3 4 -5-6zM629 330l-2 5 4 1 2-4zM616 327l-1 3 4 1zM665 322l-10 7 -1 5 -1-3 -3 10 6-8 3 1 -6 12 9-10zM628 319l-1 6 5 1 2-5zM640 314l-2 4 5 1 1-4zM620 277l-3 1 13 23 -2-7 10-2 9 2 2 5 -22 10 -14-27 -4-1 6 11 -13 6 -5 8 19 43 -11-37 25 0 19-8 1 23 1-33 -8-4 -16 0zM624 309l-21 0 -3-4 16-10z" fill="#000" fill-rule="evenodd"/></g>
-<text data-kind="text" data-i="10"><tspan x="52" y="1035" font-size="39" fill="#000" textLength="1117" lengthAdjust="spacingAndGlyphs">Vị trà đen đậm đà hòa cùng sữa béo ngậy, chuẩn vị</tspan></text>
-<text data-kind="text" data-i="7"><tspan x="52" y="849" font-size="55" font-weight="bold" fill="#000" textLength="789" lengthAdjust="spacingAndGlyphs">Trà Đen Sữa Cao Nguyên</tspan></text>
-<text data-kind="text"><tspan x="944" y="467" font-size="109" fill="#000" textLength="256" lengthAdjust="spacingAndGlyphs">SELLER</tspan></text>
-<text data-kind="text" data-i="17"><tspan x="51" y="1813" font-size="53" font-weight="bold" fill="#000" textLength="478" lengthAdjust="spacingAndGlyphs">CHỌN LƯỢNG ĐÁ</tspan></text>
-<text data-kind="text"><tspan x="219" y="1951" font-size="51" fill="#000" textLength="312" lengthAdjust="spacingAndGlyphs">Bình Thường</tspan></text>
-<text data-kind="text" data-state="low-contrast"><tspan x="390" y="2590" font-size="31" font-weight="bold" fill="#9e9e9e" textLength="501" lengthAdjust="spacingAndGlyphs">Add to Basket-25.000</tspan></text>
-<text data-kind="text" data-i="11"><tspan x="46" y="1102" font-size="47" fill="#000" textLength="302" lengthAdjust="spacingAndGlyphs">truyền thống.</tspan></text>
-<text data-kind="text" data-i="12"><tspan x="53" y="1301" font-size="48" font-weight="bold" fill="#000" textLength="272" lengthAdjust="spacingAndGlyphs">Chọn size</tspan></text>
-<text data-kind="text"><tspan x="220" y="2237" font-size="48" fill="#000" textLength="244" lengthAdjust="spacingAndGlyphs">Không Đá</tspan></text>
-<text data-kind="text"><tspan x="497" y="448" font-size="42" fill="#000" textLength="271" lengthAdjust="spacingAndGlyphs">Đặc Sản Ôlong Đà Lạt</tspan></text>
-<text data-kind="text"><tspan x="215" y="2380" font-size="49" fill="#000" textLength="225" lengthAdjust="spacingAndGlyphs">Đá Riêng</tspan></text>
-<text data-kind="text" data-i="8"><tspan x="1002" y="843" font-size="48" font-weight="bold" fill="#000" textLength="226" lengthAdjust="spacingAndGlyphs">25.000</tspan></text>
-<text data-kind="text"><tspan x="219" y="1434" font-size="45" fill="#000" textLength="171" lengthAdjust="spacingAndGlyphs">Size M</tspan></text>
-<text data-kind="text" data-i="16"><tspan x="1023" y="1578" font-size="42" fill="#000" textLength="179" lengthAdjust="spacingAndGlyphs">+8.000</tspan></text>
-<text data-kind="text" data-i="9"><tspan x="1031" y="920" font-size="35" fill="#000" textLength="199" lengthAdjust="spacingAndGlyphs">Base price</tspan></text>
-<text data-kind="text"><tspan x="212" y="2090" font-size="54" fill="#000" textLength="130" lengthAdjust="spacingAndGlyphs">Ít Đá</tspan></text>
-<text data-kind="text"><tspan x="217" y="1577" font-size="45" fill="#000" textLength="155" lengthAdjust="spacingAndGlyphs">Size L</tspan></text>
-<text data-kind="text"><tspan x="1085" y="1803" font-size="39" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Pick 1</tspan></text>
-<text data-kind="text"><tspan x="1088" y="1288" font-size="34" fill="#000" textLength="120" lengthAdjust="spacingAndGlyphs">Pick 1</tspan></text>
+<path d="M556 153H715M37 392H213M0 497H88M125 519H248M0 535H120M886 632H982M868 662H962M820 716H1077M0 1169H1280M0 1682H1280M389 2742H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<g data-kind="image" data-i="5"><rect class="w3" x="455" y="114" width="825" height="626"/><text x="466" y="155" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect data-kind="block" data-i="23" data-state="low-contrast" data-label="Add to Basket-25.000" x="80" y="2487" width="1124" height="181" rx="90" fill="#fff" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="10,6"/>
+<g data-kind="image" data-i="2"><rect class="w3" x="0" y="114" width="427" height="313"/><text x="11" y="155" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="6"><rect class="w3" x="0" y="597" width="171" height="143"/><text x="11" y="638" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect class="w1" data-kind="block" data-i="18" data-label="Pick 1" x="1070" y="1749" width="158" height="80" rx="40"/>
+<rect class="w1" data-kind="block" data-i="13" data-label="Pick 1" x="1070" y="1237" width="158" height="79" rx="37"/>
+<g data-kind="radio" data-i="21" data-state="unchecked" data-label="Không Đá"><circle class="w0" cx="118" cy="2219" r="31"/></g>
+<g data-kind="radio" data-i="20" data-state="unchecked" data-label="Ít Đá"><circle class="w0" cx="118" cy="2076" r="31"/></g>
+<g data-kind="radio" data-i="19" data-state="unchecked" data-label="Bình Thường"><circle class="w0" cx="118" cy="1933" r="31"/></g>
+<g data-kind="radio" data-i="15" data-state="unchecked" data-label="Size L"><circle class="w0" cx="118" cy="1563" r="31"/></g>
+<g data-kind="radio" data-i="14" data-state="unchecked" data-label="Size M"><circle class="w0" cx="118" cy="1420" r="31"/></g>
+<g data-kind="radio" data-i="22" data-state="unchecked" data-label="Đá Riêng"><circle class="w0" cx="118" cy="2362" r="30"/></g>
+<g data-kind="icon" data-i="0"><circle class="w1" cx="116" cy="256" r="65"/><path class="w4" d="M92 230l0 6 20 20 -21 24 5 1 21-21 24 21 -19-27 20-23 -5-1 -21 21z"/></g>
+<g data-kind="icon" data-i="1"><circle class="w1" cx="1162" cy="256" r="62"/><path class="w4" d="M1176 223l-8 5 -2 11 -12 7 -18-2 -6 15 9 9 21 0 10 17 12 3 9-8 -1-12 -8-6 -13 4 -13-7 0-7 13-7 13 4 8-6 0-14zM1178 268l7 4 -6 10 -7-6zM1141 249l9 6 -5 7 -9-6zM1178 229l7 5 -6 9 -7-6z"/></g>
+<g data-kind="icon" data-i="3"><circle class="w1" cx="628" cy="315" r="47"/><path class="w4" d="M632 340l10 9 -6-5 6-2 3 4zM665 322l-12 9 -3 10 9-7 -6 12 9-10zM628 319l-1 6 5 1 2-5zM640 314l-2 4 5 1zM620 277l10 24 -2-7 10-2 11 7 -22 10 -18-28 6 11 -18 14 19 43 -11-37 25 0 19-8 1 23 1-33 -24-4zM624 309l-24-4 16-10z"/></g>
+<text data-i="10" x="52" y="1035" font-size="39" fill="#000" textLength="1117" lengthAdjust="spacingAndGlyphs">Vị trà đen đậm đà hòa cùng sữa béo ngậy, chuẩn vị</text>
+<text class="w2" data-i="7" x="52" y="849" font-size="55" textLength="789" lengthAdjust="spacingAndGlyphs">Trà Đen Sữa Cao Nguyên</text>
+<text x="944" y="467" font-size="109" fill="#000" textLength="256" lengthAdjust="spacingAndGlyphs">SELLER</text>
+<text class="w2" data-i="17" x="51" y="1813" font-size="53" textLength="478" lengthAdjust="spacingAndGlyphs">CHỌN LƯỢNG ĐÁ</text>
+<text x="219" y="1951" font-size="51" fill="#000" textLength="312" lengthAdjust="spacingAndGlyphs">Bình Thường</text>
+<text data-state="low-contrast" x="390" y="2590" font-size="31" font-weight="bold" fill="#9e9e9e" textLength="501" lengthAdjust="spacingAndGlyphs">Add to Basket-25.000</text>
+<text data-i="11" x="46" y="1102" font-size="47" fill="#000" textLength="302" lengthAdjust="spacingAndGlyphs">truyền thống.</text>
+<text class="w2" data-i="12" x="53" y="1301" font-size="48" textLength="272" lengthAdjust="spacingAndGlyphs">Chọn size</text>
+<text x="220" y="2237" font-size="48" fill="#000" textLength="244" lengthAdjust="spacingAndGlyphs">Không Đá</text>
+<text x="497" y="448" font-size="42" fill="#000" textLength="271" lengthAdjust="spacingAndGlyphs">Đặc Sản Ôlong Đà Lạt</text>
+<text x="215" y="2380" font-size="49" fill="#000" textLength="225" lengthAdjust="spacingAndGlyphs">Đá Riêng</text>
+<text class="w2" data-i="8" x="1002" y="843" font-size="48" textLength="226" lengthAdjust="spacingAndGlyphs">25.000</text>
+<text x="219" y="1434" font-size="45" fill="#000" textLength="171" lengthAdjust="spacingAndGlyphs">Size M</text>
+<text data-i="16" x="1023" y="1578" font-size="42" fill="#000" textLength="179" lengthAdjust="spacingAndGlyphs">+8.000</text>
+<text data-i="9" x="1031" y="920" font-size="35" fill="#000" textLength="199" lengthAdjust="spacingAndGlyphs">Base price</text>
+<text x="212" y="2090" font-size="54" fill="#000" textLength="130" lengthAdjust="spacingAndGlyphs">Ít Đá</text>
+<text x="217" y="1577" font-size="45" fill="#000" textLength="155" lengthAdjust="spacingAndGlyphs">Size L</text>
+<text x="1085" y="1803" font-size="39" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Pick 1</text>
+<text x="1088" y="1288" font-size="34" fill="#000" textLength="120" lengthAdjust="spacingAndGlyphs">Pick 1</text>
 </svg>

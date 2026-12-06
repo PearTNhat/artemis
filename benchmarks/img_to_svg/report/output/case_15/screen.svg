@@ -1,19 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <rect width="720" height="1280" fill="#1c2c34"/>
-<line x1="0" y1="1232" x2="720" y2="1232" stroke="#fcffff" stroke-width="1"/>
 <line x1="329" y1="266" x2="437" y2="266" stroke="#9bacb4" stroke-width="1"/>
 <line x1="255" y1="400" x2="430" y2="400" stroke="#627079" stroke-width="1"/>
 <line x1="253" y1="1256" x2="469" y2="1256" stroke="#747474" stroke-width="2"/>
 <rect data-kind="image" data-i="0" x="240" y="80" width="256" height="192" rx="6" fill="#56666f"/>
 <rect data-kind="image" data-i="2" x="240" y="256" width="160" height="144" rx="6" fill="#73848c"/>
-<rect data-kind="block" x="0" y="1233" width="720" height="47" rx="0" fill="#fefefe"/>
+<rect data-kind="block" x="0" y="1233" width="720" height="47" fill="#fefefe"/>
 <rect data-kind="block" data-i="1" x="300" y="116" width="146" height="139" rx="52" fill="#adbcc4"/>
 <rect data-kind="block" data-i="5" data-label="UPDATE" x="244" y="1051" width="234" height="76" rx="3" fill="#4185f4"/>
 <g data-kind="icon" data-state="status-bar"><path d="M588 11l-1 2 -5 1 -6 4 0 1 2 1 12 16 2 0 13-15 0-4 -6-4 -3 0 -1-2z" fill="#fcfcfc" fill-rule="evenodd"/><path d="M589 11l0 1 5 0 0-1z" fill="#89898d" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M633 12l0 1 -24 23 24 0z" fill="#fcfdfd" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-state="status-bar"><path d="M150 26l0 3 2 1 25 0 0-4 -2-3 -3-2 -2 0 -5-4 -1-2 -4 0 0 1 -5 4 0 2z" fill="#fbfcfc" fill-rule="evenodd"/></g>
-<text data-kind="text" data-i="4"><tspan x="108" y="595" font-size="25" fill="#aebbbf" textLength="506" lengthAdjust="spacingAndGlyphs">An update is available with new features</tspan><tspan x="122" y="641" font-size="25" fill="#adb9bd" textLength="479" lengthAdjust="spacingAndGlyphs">a faster experience, fixes, and more.It</tspan><tspan x="150" y="687" font-size="27" fill="#abb8bd" textLength="420" lengthAdjust="spacingAndGlyphs">typicallytakes less than 1 minute.</tspan></text>
-<text data-kind="text" data-i="3"><tspan x="212" y="525" font-size="37" font-weight="bold" fill="#f9fdfe" textLength="297" lengthAdjust="spacingAndGlyphs">Update your app</tspan></text>
-<text data-kind="text"><tspan x="305" y="1097" font-size="23" fill="#eafdfe" textLength="111" lengthAdjust="spacingAndGlyphs">UPDATE</tspan></text>
-<text data-kind="text" data-state="status-bar"><tspan x="15" y="34" font-size="21" fill="#ecedef" textLength="87" lengthAdjust="spacingAndGlyphs">10:15</tspan></text>
+<text data-i="4"><tspan x="108" y="595" font-size="25" fill="#aebbbf" textLength="506" lengthAdjust="spacingAndGlyphs">An update is available with new features</tspan><tspan x="122" y="641" font-size="25" fill="#adb9bd" textLength="479" lengthAdjust="spacingAndGlyphs">a faster experience, fixes, and more.It</tspan><tspan x="150" y="687" font-size="27" fill="#abb8bd" textLength="420" lengthAdjust="spacingAndGlyphs">typicallytakes less than 1 minute.</tspan></text>
+<text data-i="3" x="212" y="525" font-size="37" font-weight="bold" fill="#f9fdfe" textLength="297" lengthAdjust="spacingAndGlyphs">Update your app</text>
+<text x="305" y="1097" font-size="23" fill="#eafdfe" textLength="111" lengthAdjust="spacingAndGlyphs">UPDATE</text>
+<text data-state="status-bar" x="15" y="34" font-size="21" fill="#ecedef" textLength="87" lengthAdjust="spacingAndGlyphs">10:15</text>
 </svg>

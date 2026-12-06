@@ -31,15 +31,15 @@ def _meta(e) -> str:
     return m
 
 
-def _icon_paths(paths, meta: str) -> str:
+def _icon_paths(paths, meta: str, ink: str = INK) -> str:
     """Hình nhiều lớp -> lớp nền (lớp đầu, bao cả hình) chỉ vẽ viền, các lớp chi tiết tô đen; một lớp -> tô đen."""
     if not paths:
         return ""
     if len(paths) == 1:
-        return f'<path{meta} d="{paths[0][1]}" fill="{INK}" fill-rule="evenodd"/>'
-    body = f'<path d="{paths[0][1]}" fill="none" stroke="{INK}" stroke-width="2"/>'
+        return f'<path{meta} d="{paths[0][1]}" fill="{ink}" fill-rule="evenodd"/>'
+    body = f'<path d="{paths[0][1]}" fill="#fff" stroke="{ink}" stroke-width="2"/>'
     # chỉ giữ 2 lớp chi tiết lớn nhất (đã xếp theo diện tích): đủ nhận ra icon, bỏ vụn của ảnh chụp/avatar
-    body += "".join(f'<path d="{d}" fill="{INK}" fill-rule="evenodd"/>' for _, d in paths[1:3])
+    body += "".join(f'<path d="{d}" fill="{ink}" fill-rule="evenodd"/>' for _, d in paths[1:3])
     return f"<g{meta}>{body}</g>"
 
 
@@ -53,6 +53,10 @@ def _text_fit(x1, x2, label: str) -> str:
     return "" if len(label.strip()) <= 2 else f' textLength="{x2 - x1}" lengthAdjust="spacingAndGlyphs"'
 
 
+WIRE_EPS_DP = 1.0  # giản lược đường viền icon (Douglas–Peucker), dp; 1.3 trở lên làm icon nhỏ thành khối
+WIRE_MIN_SIDE_DP = 1.5  # bỏ mảnh path nhỏ hơn cỡ này (dp) cả hai chiều: hạt JPEG, chấm nhiễu
+
+
 def to_wireframe(W: int, H: int, els, dividers) -> str:
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
            f'font-family="sans-serif">', f'<rect width="{W}" height="{H}" fill="#fff"/>']
@@ -62,13 +66,20 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
     right_limit = _right_limits([e for e in els if e.kind in ("text", "glyph") and not e.lines])
     order = {"image": 0, "block": 1, "outline": 2, "shape": 2, "badge": 3, "tile": 3, "radio": 3, "checkbox": 3,
              "switch": 3, "slider": 3, "icon": 4, "text": 5, "glyph": 5}
-    for e in sorted((e for e in els if e.kind in order),
-                    key=lambda e: (3.5 if e.kind == "image" and e.paths else order[e.kind], -(e.w * e.h))):
+    # vẽ như giấy dán chồng: khung/khối/ảnh tô nền trắng đặc, cái lớn vẽ trước, cái nhỏ (nằm trên) vẽ sau che cái
+    # dưới; rồi icon, badge (đè góc icon), chữ. Không còn nét của lớp dưới lộ xuyên qua lớp trên.
+    layer = {"icon": 1, "badge": 2, "text": 3, "glyph": 3}
+    # khung mờ (lựa chọn hết hàng / không khả dụng): chữ, icon, ảnh nhỏ bên trong cũng vẽ xám
+    dim = [b.box for b in els if b.kind in ("block", "outline") and b.state == "low-contrast"]
+
+    def dimmed(e):
+        return any(b[0] <= e.cx <= b[2] and b[1] <= e.cy <= b[3] for b in dim)
+    for e in sorted((e for e in els if e.kind in order), key=lambda e: (layer.get(e.kind, 0), -(e.w * e.h))):
         x1, y1, x2, y2 = e.box
         meta = _meta(e)
         if e.kind == "image":
             if e.paths:  # icon app / avatar
-                out.append(_icon_paths(e.paths, meta))
+                out.append(_icon_paths(e.paths, meta, SOFT if dimmed(e) else INK))
             else:
                 u = W / 360
                 tag = ""
@@ -80,67 +91,82 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                         tb = (tx, y1 + 2 * u, tx + tw, y1 + 2 * u + th)
                         if not any(o is not e and o.kind != "image" and o.box[0] < tb[2] and tb[0] < o.box[2]
                                    and o.box[1] < tb[3] and tb[1] < o.box[3] and o.w * o.h < 0.5 * e.w * e.h for o in els):
-                            tag = (f'<rect x="{tb[0]:.0f}" y="{tb[1]:.0f}" width="{tw:.0f}" height="{th:.0f}" fill="#fff"/>'
-                                   f'<text x="{tb[0] + u:.0f}" y="{tb[1] + fs * 1.05:.0f}" font-size="{fs}" '
+                            tag = (f'<text x="{tb[0] + u:.0f}" y="{tb[1] + fs * 1.05:.0f}" font-size="{fs}" '
                                    f'textLength="{tw - 2 * u:.0f}" lengthAdjust="spacingAndGlyphs" '
                                    f'font-family="sans-serif" fill="{SOFT}">{word}</text>')
                             break
-                out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" fill="none" stroke="{SOFT}" '
-                           f'stroke-width="2"/><path d="M{x1},{y1}L{x2},{y2}M{x2},{y1}L{x1},{y2}" stroke="{FAINT}" '
-                           f'stroke-width="2"/>{tag}</g>')
+                # có nhãn IMG thì không vẽ dấu X (hai đường chéo cắt ngang nội dung, thừa byte); ảnh nhỏ không có nhãn
+                # thì giữ X để không lẫn với ô trống
+                cross = "" if tag else (f'<path d="M{x1},{y1}L{x2},{y2}M{x2},{y1}L{x1},{y2}" stroke="{FAINT}" '
+                                        f'stroke-width="2"/>')
+                out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" fill="#fff" stroke="{SOFT}" '
+                           f'stroke-width="2"/>{cross}{tag}</g>')
         elif e.kind == "block":
             r = min(e.radius, e.h // 2)
-            if e.state == "selected":
-                style = f'fill="{SEL}" stroke="{INK}" stroke-width="3"'
+            if e.state == "selected":  # đang chọn: nền xám nhạt + viền dày, khác hẳn lựa chọn thường (viền mảnh)
+                style = f'fill="{SEL}" stroke="{INK}" stroke-width="5"'
             elif e.state == "low-contrast":
-                style = f'fill="none" stroke="{SOFT}" stroke-width="2" stroke-dasharray="10,6"'
+                style = f'fill="#fff" stroke="{SOFT}" stroke-width="2" stroke-dasharray="10,6"'
             elif not e.label and min(e.w, e.h) <= 18 * W / 360 and max(e.w, e.h) >= 5 * min(e.w, e.h) and e.color:
                 # khối dẹt dài = thanh tiến trình / track (pin, bộ nhớ, tải xuống), vạch dọc đánh dấu mục đang chọn:
                 # tô theo độ đậm thật để thấy mức đầy
                 lum = _lum(e.color)
-                fill = INK if lum < 0.35 else SOFT if lum < 0.8 else "none"
+                fill = INK if lum < 0.35 else SOFT if lum < 0.8 else "#fff"
                 style = f'fill="{fill}" stroke="{SOFT}" stroke-width="1.5"'
             elif e.label or e.i >= 0:
-                style = f'fill="none" stroke="{INK}" stroke-width="2.5"'
+                style = f'fill="#fff" stroke="{INK}" stroke-width="2"'
             else:  # thẻ/khung chứa
-                style = f'fill="none" stroke="{FAINT}" stroke-width="2"'
+                style = f'fill="#fff" stroke="{FAINT}" stroke-width="2"'
             out.append(f'<rect{meta} x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{r}" {style}/>')
         elif e.kind == "outline":
             if e.state == "error":
                 style = f'stroke="{INK}" stroke-width="6" stroke-dasharray="14,8"'
+            elif e.state == "selected":
+                style = f'stroke="{INK}" stroke-width="5"'
+            elif e.state == "low-contrast":
+                style = f'stroke="{SOFT}" stroke-width="2" stroke-dasharray="10,6"'
             else:
                 style = f'stroke="{INK if e.label else SOFT}" stroke-width="2"'
-            out.append(f'<rect{meta} x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{max(8, e.radius)}" fill="none" {style}/>')
+            out.append(f'<rect{meta} x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{max(8, e.radius)}" fill="{SEL if e.state == "selected" else "#fff"}" {style}/>')
         elif e.kind == "shape":
             out.append(f'<path{meta} d="{e.path}" fill="none" stroke="{SOFT}" stroke-width="2"/>')
         elif e.kind == "badge":
             r = min(e.w, e.h) / 2
-            out.append(f'<g{meta}><circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{r:.0f}" fill="{INK}"/>'
+            shape = (f'<circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{r:.0f}" fill="{INK}"/>' if e.w < 1.3 * e.h else
+                     f'<rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{r:.0f}" fill="{INK}"/>')  # "99+": viên thuốc
+            out.append(f'<g{meta}>{shape}'
                        f'<text x="{e.cx:.0f}" y="{e.cy + r * 0.38:.0f}" font-size="{r * 1.1:.0f}" text-anchor="middle" '
                        f'font-weight="bold" fill="#fff">{html.escape(e.label)}</text></g>')
         elif e.kind == "tile":
-            out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{e.w // 4}" fill="none" '
+            out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{e.w // 4}" fill="#fff" '
                        f'stroke="{INK}" stroke-width="2"/><path d="{e.path}" fill="{INK}" fill-rule="evenodd"/></g>')
         elif e.kind == "radio":
             r = min(e.w, e.h) / 2
             dot = f'<circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{r * 0.5:.0f}" fill="{INK}"/>' if e.state == "checked" else ""
-            out.append(f'<g{meta}><circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{r - 2:.0f}" fill="none" stroke="{INK}" '
+            out.append(f'<g{meta}><circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{r - 2:.0f}" fill="#fff" stroke="{INK}" '
                        f'stroke-width="3"/>{dot}</g>')
         elif e.kind == "checkbox":
             on = e.state == "checked"
             tick = (f'<polyline points="{x1 + e.w * 0.22:.0f},{y1 + e.h * 0.52:.0f} {x1 + e.w * 0.42:.0f},{y1 + e.h * 0.72:.0f} '
                     f'{x1 + e.w * 0.78:.0f},{y1 + e.h * 0.3:.0f}" fill="none" stroke="#fff" stroke-width="{max(2, e.w // 8)}" '
                     f'stroke-linecap="round" stroke-linejoin="round"/>') if on else ""
-            out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="4" fill="{INK if on else "none"}" '
+            out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="4" fill="{INK if on else "#fff"}" '
                        f'stroke="{INK}" stroke-width="3"/>{tick}</g>')
         elif e.kind == "switch":
             r = e.h / 2
             on = e.state == "on"
             kx = x2 - r if on else x1 + r
             out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{r:.0f}" '
-                       f'fill="{SEL if on else "none"}" stroke="{INK}" stroke-width="3"/>'
+                       f'fill="{SEL if on else "#fff"}" stroke="{INK}" stroke-width="3"/>'
                        f'<circle cx="{kx:.0f}" cy="{e.cy:.0f}" r="{r * 0.62:.0f}" fill="{INK if on else "#fff"}" '
                        f'stroke="{INK}" stroke-width="3"/></g>')
+        elif e.kind == "slider" and e.thick:  # rãnh dày: viền viên thuốc, phần đã kéo tô xám đậm, núm tròn trắng
+            tx, r = int(e.path), e.h / 2
+            knob = (f'<circle cx="{tx}" cy="{e.cy:.0f}" r="{max(e.radius, int(r * 0.8))}" fill="#fff" stroke="{INK}" '
+                    f'stroke-width="3"/>')
+            out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{r:.0f}" fill="#fff" '
+                       f'stroke="{INK}" stroke-width="2"/><rect x="{x1}" y="{y1}" width="{max(0, tx - x1)}" '
+                       f'height="{e.h}" rx="{r:.0f}" fill="{SOFT}"/>{knob}</g>')
         elif e.kind == "slider":
             tx, cy = int(e.path), int(e.cy)
             out.append(f'<g{meta}><line x1="{x1}" y1="{cy}" x2="{tx}" y2="{cy}" stroke="{INK}" stroke-width="6"/>'
@@ -148,14 +174,14 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                        f'<circle cx="{tx}" cy="{cy}" r="{max(8, e.radius)}" fill="#fff" stroke="{INK}" stroke-width="3"/></g>')
         elif e.kind == "icon":
             if e.paths:
-                out.append(_icon_paths(e.paths, meta))
+                out.append(_icon_paths(e.paths, meta, SOFT if dimmed(e) else INK))
             elif e.path and e.track:  # nút tròn nổi trên ảnh
                 out.append(f'<g{meta}><circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{e.radius}" fill="#fff" stroke="{INK}" '
                            f'stroke-width="2"/><path d="{e.path}" fill="{INK}" fill-rule="evenodd"/></g>')
             elif e.path:
                 out.append(f'<path{meta} d="{e.path}" fill="{INK}" fill-rule="evenodd"/>')
             else:
-                out.append(f'<rect{meta} x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{e.w // 2}" fill="none" '
+                out.append(f'<rect{meta} x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{e.w // 2}" fill="#fff" '
                            f'stroke="{INK}" stroke-width="2"/>')
         elif e.kind in ("text", "glyph"):
             parts = e.lines or [(e.box, e.label, e.color, e.state)]
@@ -165,7 +191,7 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
                 if id(e) in right_limit:  # hộp OCR lấn sang dòng kế bên cùng hàng (nhãn "Mall" sát chữ): co lại
                     lx2 = max(lx1 + lh, min(lx2, right_limit[id(e)]))
                 # mờ / gạch ngang (giá cũ, không áp dụng): xám, để không lẫn với giá thật
-                col = SOFT if {st, e.state} & {"low-contrast", "strikethrough"} else INK
+                col = SOFT if {st, e.state} & {"low-contrast", "strikethrough"} or dimmed(e) else INK
                 spans.append(f'<tspan {_text_x(lx1, lx2, lab)} y="{ly2 - lh * 0.2:.0f}" font-size="{max(10, int(lh * 0.78))}"'
                              + (' font-weight="bold"' if e.bold else "")
                              + f' fill="{col}"{_text_fit(lx1, lx2, lab)}'
@@ -175,8 +201,9 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
     out.append("</svg>")
     svg = "\n".join(out)
     # wireframe: giản lược nét thêm (~0.7 dp) và viết toạ độ tương đối
-    eps = 0.7 * W / 360.0
-    svg = re.sub(r' d="([^"]*)"', lambda m: f' d="{compact_path(_absolute(m.group(1)), eps)}"', svg)
+    eps = WIRE_EPS_DP * W / 360.0
+    ms = WIRE_MIN_SIDE_DP * W / 360.0
+    svg = re.sub(r' d="([^"]*)"', lambda m: f' d="{compact_path(_absolute(m.group(1)), eps, ms)}"', svg)
     return svg
 
 

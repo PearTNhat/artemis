@@ -1,75 +1,73 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:#000;text-anchor:middle}.w3{fill:#9e9e9e;text-anchor:middle}.w4{fill:#fff;stroke:#d0d0d0;stroke-width:2px}</style>
 <rect width="720" height="1280" fill="#fff"/>
-<line x1="0" y1="1232" x2="720" y2="1232" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="51" y1="416" x2="370" y2="416" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="408" y1="778" x2="562" y2="778" stroke="#d0d0d0" stroke-width="2"/>
-<line x1="253" y1="1256" x2="469" y2="1256" stroke="#d0d0d0" stroke-width="2"/>
-<g data-kind="image" data-state="pictorial"><rect x="0" y="60" width="720" height="864" fill="none" stroke="#9e9e9e" stroke-width="2"/><path d="M0 60l720 864zM720 60l-720 864z" stroke="#d0d0d0" stroke-width="2"/></g>
-<rect data-kind="block" data-i="53" data-label="Hello The foodie drop" x="0" y="839" width="720" height="266" rx="62" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" x="0" y="1090" width="720" height="142" rx="55" fill="none" stroke="#d0d0d0" stroke-width="2"/>
-<rect data-kind="block" data-i="0" data-label="Search your home" x="25" y="65" width="672" height="96" rx="48" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" x="0" y="1233" width="720" height="47" rx="0" fill="none" stroke="#d0d0d0" stroke-width="2"/>
-<rect data-kind="block" data-i="47" data-label="See where you are" x="399" y="682" width="290" height="97" rx="48" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" x="43" y="1066" width="508" height="39" rx="19" fill="none" stroke="#d0d0d0" stroke-width="2"/>
-<rect data-kind="block" data-i="6" data-label="Restaurants" x="266" y="185" width="258" height="72" rx="36" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="4" data-label="Set home" x="26" y="185" width="226" height="72" rx="36" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="8" data-label="lon Hotels" x="538" y="185" width="182" height="72" rx="36" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="42" x="594" y="584" width="94" height="94" rx="31" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="58" x="58" y="1114" width="126" height="62" rx="31" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" data-i="13" x="614" y="294" width="78" height="78" rx="39" fill="none" stroke="#000" stroke-width="2.5"/>
-<rect data-kind="block" x="573" y="1067" width="139" height="37" rx="18" fill="none" stroke="#d0d0d0" stroke-width="2"/>
+<path d="M51 416H370M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<g data-kind="image" data-state="pictorial"><rect x="0" y="60" width="720" height="864" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><path d="M0 60l720 864zM720 60l-720 864z" stroke="#d0d0d0" stroke-width="2"/></g>
+<rect class="w1" data-kind="block" data-i="53" data-label="Hello The foodie drop" x="0" y="839" width="720" height="266" rx="62"/>
+<rect class="w4" data-kind="block" x="0" y="1090" width="720" height="142" rx="55"/>
+<rect class="w1" data-kind="block" data-i="0" data-label="Search your home" x="25" y="65" width="672" height="96" rx="48"/>
+<rect class="w4" data-kind="block" x="0" y="1233" width="720" height="47"/>
+<rect class="w1" data-kind="block" data-i="47" data-label="See where you are" x="399" y="682" width="290" height="97" rx="48"/>
+<rect class="w4" data-kind="block" x="43" y="1066" width="508" height="39" rx="19"/>
+<rect class="w1" data-kind="block" data-i="6" data-label="Restaurants" x="266" y="185" width="258" height="72" rx="36"/>
+<rect class="w1" data-kind="block" data-i="4" data-label="Set home" x="26" y="185" width="226" height="72" rx="36"/>
+<rect class="w1" data-kind="block" data-i="8" data-label="lon Hotels" x="538" y="185" width="182" height="72" rx="36"/>
+<rect class="w1" data-kind="block" data-i="42" x="594" y="584" width="94" height="94" rx="31"/>
+<rect class="w1" data-kind="block" data-i="58" x="58" y="1114" width="126" height="62" rx="31"/>
+<rect class="w1" data-kind="block" data-i="13" x="614" y="294" width="78" height="78" rx="39"/>
+<rect class="w4" data-kind="block" x="573" y="1067" width="139" height="37" rx="18"/>
 <g data-kind="slider" data-i="51" data-state="64%" data-label="Mexico"><line x1="321" y1="858" x2="372" y2="858" stroke="#000" stroke-width="6"/><line x1="372" y1="858" x2="401" y2="858" stroke="#9e9e9e" stroke-width="3"/><circle cx="372" cy="858" r="25" fill="#fff" stroke="#000" stroke-width="3"/></g>
-<path data-kind="icon" data-i="3" d="M632 84l-10 6 -8 12 0 21 5 9 11 8 6 2 19-2 7-4 8-11 2-6 -2-19 -4-7 -7-6 -10-4zM635 101l17 1 -1 2 -7 1 1 17 -2 3 -2-1 0-20 -6 0z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" d="M634 338l17 14 18-13 -3-3 -15 11 -14-11zM651 315l-17 14 18 13 12-10 -6 0 -7 5 -10-8 10-9zM662 312l0 5 -6 1 0 4 5 0 1 6 3 0 0-5 6-1 0-4 -5 0 -1-6z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="1"><path d="M72 87l-10 5 -5 9 0 13 2 5 16 19 4 0 17-24 0-14 -9-11zM75 96l6 1 6 8 -1 7 -6 5 -9-1 -5-8 1-6z" fill="none" stroke="#000" stroke-width="2"/><path d="M66 91l-6 5 -3 6 0 10 3 6 7 6 2-8 -4-8 3-9z" fill="#000" fill-rule="evenodd"/><path d="M96 112l-2 6 -17 20 -18-20 -2-5 2 6 16 19 4 0 2-5 13-15zM87 89l-15-2 -10 5 -4 7 1-3 5-5 4 0 1 8 -3 9 6 9 10-1 5-6 -1-8 -7-5 2 0 6 8 -1 7 -6 5 -7 0 -6-5 0-10 5-5 5-1 -6 0 -2-7 13-2 12 9 2 6 -4-9z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="52"><path d="M173 895l0 8 -2 1 -3-4 -2 2 1 6 -5 3 2 5 -5 4 4 5 5-1 9 11 11 0 7-6 4-21 -3-1 -6 5 -7-19 -3 3 0 7 -4-7zM163 919l2-1 2 3 -2 1z" fill="none" stroke="#000" stroke-width="2"/><path d="M163 913l1 3 -5 4 4 5 6 0 -2-4 -2 1 -2-2 2-2zM167 907l-2 2 6 7zM181 900l-2 3 3 8zM172 897l1 6 -2 1 5 9z" fill="#000" fill-rule="evenodd"/><path d="M195 909l3 0 0 5 1-6z" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" data-i="60" d="M599 1135l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM595 1124l-6 4 -9 11 0 11 4 6 9 7 15 0 4-2 7-9 0-15 -2-4 -11-9zM600 1128l11 4 6 12 -3 10 -6 5 -7 2 -12-5 -5-11 3-10 6-5z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-state="status-bar"><path d="M570 25l0 12 4 0 -2-2 0-6 2-2zM574 0l3 12 3 2 -3 6 5 5 -5 3 0 8 6 1 2-1 -5 0 -2-3 9-1 1 5 5-2 3 2 0-5 4-3 1 8 2 0 -2-12 5-7 -13-7 7-11zM579 29l3-1 1 2 -3 1z" fill="none" stroke="#000" stroke-width="2"/><path d="M574 0l3 12 3 2 15-5 4-6 0-3z" fill="#000" fill-rule="evenodd"/><path d="M596 32l-4 4 -4-3 1 4 4-2 3 1zM570 25l0 11 3 1 -2-2 1-8zM581 24l1 2 -5 4 0 4 3 3 4-1 -4 1 -2-2 1-3 8-1zM578 29l4-1 2 3 -5 1z" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" d="M116 1125l-9 8 -1 9 13 22 3 0 12-19 1-9 -6-9zM116 1136l3-2 5 1 2 3 -1 4 -3 2 -5-1 -2-3z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="2" d="M533 113l2 8 10 6 0 5 3 0 0-5 7-3 5-7 0-4 -3 0 -5 8 -6 2 -5-2 -5-8zM544 93l-3 3 0 19 3 3 5 0 3-3 0-19 -3-3z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="59" d="M348 1126l-2 2 0 33 12-4 15 4 0-35zM351 1130l20 1 -1 25 -7-3 -5 0 -5 3 -3-1z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" d="M631 627l1 9 5 4 7 0zM629 613l-3 4 27 26 3 0 -1-4 -5-4 -1-10 -5-4 -8 0z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="7" d="M309 206l-4 3 0 14 4 1 0 11 3 0 0-29zM285 206l0 12 6 5 0 12 3 0 0-12 6-5 0-12 -3 0 -1 10 -2-1 0-9 -3 0 -1 10 -2-1 0-9z" fill="#000" fill-rule="evenodd"/>
-<path data-kind="icon" data-i="5" d="M44 220l4 1 0 11 7 0 1-9 6 1 0 8 7 0 0-11 4-1 -14-13z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="56"><path d="M207 1098l0 5 2 0 0-5zM185 1100l2 3 4-2 11 2 -4-5 -11 0z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
-<path data-kind="icon" data-i="54" d="M569 1096l2 1 0 5 4 1 0-8 -3 2z" fill="#000" fill-rule="evenodd"/>
-<g data-kind="icon" data-i="55"><path d="M63 1106l0 2 25 0 0-2 -9-7 -11 0 -1 6zM70 1103l6-2 4 4 -7 1z" fill="none" stroke="#000" stroke-width="2"/><path d="M68 1100l0 4 2 0 1-3 7 0 5 3 -4-4z" fill="#000" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="57"><path d="M594 1100l0 3 8-2 9 2 -4-5 -11 0z" fill="none" stroke="#000" stroke-width="2"/><path d="" fill="#000" fill-rule="evenodd"/></g>
-<text data-kind="text"><tspan x="40" y="1021" font-size="38" fill="#000" textLength="313" lengthAdjust="spacingAndGlyphs">The foodie drop</tspan></text>
-<text data-kind="text"><tspan x="125" y="124" font-size="29" fill="#000" textLength="324" lengthAdjust="spacingAndGlyphs">Search your home</tspan></text>
-<text data-kind="text" data-i="49"><tspan x="30" y="811" font-size="39" fill="#000" textLength="200" lengthAdjust="spacingAndGlyphs">Google Maps</tspan></text>
-<text data-kind="text"><tspan x="420" y="752" font-size="26" fill="#000" textLength="246" lengthAdjust="spacingAndGlyphs">See where you are</tspan></text>
-<text data-kind="text"><tspan x="37" y="929" font-size="35" fill="#000" textLength="110" lengthAdjust="spacingAndGlyphs">Hello</tspan></text>
-<text data-kind="text"><tspan x="330" y="229" font-size="22" fill="#000" textLength="164" lengthAdjust="spacingAndGlyphs">Restaurants</tspan></text>
-<text data-kind="text"><tspan x="222" y="573" font-size="22" fill="#000" textLength="153" lengthAdjust="spacingAndGlyphs">United States</tspan></text>
-<text data-kind="text"><tspan x="88" y="229" font-size="24" fill="#000" textLength="134" lengthAdjust="spacingAndGlyphs">Set home</tspan></text>
-<text data-kind="text" data-i="63"><tspan x="538" y="1208" font-size="21" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Contribute</tspan></text>
-<text data-kind="text" data-i="61"><tspan x="74" y="1210" font-size="24" fill="#000" textLength="91" lengthAdjust="spacingAndGlyphs">Explore</tspan></text>
-<text data-kind="text"><tspan x="606" y="230" font-size="27" fill="#000" textLength="83" lengthAdjust="spacingAndGlyphs">Hotels</tspan></text>
-<text data-kind="text" data-i="48"><tspan x="242" y="787" font-size="22" fill="#000" textLength="87" lengthAdjust="spacingAndGlyphs">Mexico</tspan></text>
-<text data-kind="text" data-i="20" data-state="low-contrast"><tspan x="606" y="495" font-size="24" fill="#9e9e9e" textLength="79" lengthAdjust="spacingAndGlyphs">VITIME</tspan></text>
-<text data-kind="text" data-state="low-contrast"><tspan x="497" y="61" font-size="17" fill="#9e9e9e" textLength="94" lengthAdjust="spacingAndGlyphs">Passages</tspan></text>
-<text data-kind="text" data-state="status-bar"><tspan x="15" y="33" font-size="21" fill="#000" textLength="67" lengthAdjust="spacingAndGlyphs">2:25</tspan></text>
-<text data-kind="text" data-i="50"><tspan x="523" y="815" font-size="21" fill="#000" textLength="64" lengthAdjust="spacingAndGlyphs">Cuba</tspan></text>
-<text data-kind="text" data-i="62"><tspan x="335" y="1210" font-size="24" fill="#000" textLength="50" lengthAdjust="spacingAndGlyphs">You</tspan></text>
-<text data-kind="text" data-i="38"><tspan x="351" text-anchor="middle" y="635" font-size="26" fill="#000">OK</tspan></text>
-<text data-kind="text" data-state="strikethrough"><tspan x="553" y="230" font-size="27" fill="#9e9e9e" textLength="34" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">lon</tspan></text>
-<text data-kind="text" data-i="19"><tspan x="376" text-anchor="middle" y="474" font-size="24" fill="#000">MN</tspan></text>
-<text data-kind="text" data-i="36" data-state="low-contrast"><tspan x="530" text-anchor="middle" y="593" font-size="21" fill="#9e9e9e">wv</tspan></text>
-<text data-kind="text" data-i="40"><tspan x="466" text-anchor="middle" y="636" font-size="30" fill="#000">TN</tspan></text>
-<text data-kind="text" data-i="17"><tspan x="310" text-anchor="middle" y="454" font-size="24" fill="#000">ND</tspan></text>
-<text data-kind="text" data-i="39"><tspan x="401" text-anchor="middle" y="639" font-size="24" fill="#000">AR</tspan></text>
-<text data-kind="text" data-i="22" data-state="low-contrast"><tspan x="434" text-anchor="middle" y="498" font-size="24" fill="#9e9e9e">WI</tspan></text>
-<text data-kind="text" data-i="32"><tspan x="510" text-anchor="middle" y="561" font-size="24" fill="#000">OH</tspan></text>
-<text data-kind="text" data-i="29"><tspan x="568" text-anchor="middle" y="558" font-size="26" fill="#000">PA</tspan></text>
-<text data-kind="text" data-i="28" data-state="low-contrast"><tspan x="433" text-anchor="middle" y="555" font-size="28" fill="#9e9e9e">IL</tspan></text>
-<text data-kind="text" data-i="35"><tspan x="491" text-anchor="middle" y="604" font-size="24" fill="#000">KY</tspan></text>
-<text data-kind="text" data-i="31"><tspan x="473" text-anchor="middle" y="567" font-size="23" fill="#000">IN</tspan></text>
-<text data-kind="text" data-i="27" data-state="low-contrast"><tspan x="388" text-anchor="middle" y="540" font-size="23" fill="#9e9e9e">IA</tspan></text>
-<text data-kind="text" data-i="23" data-state="low-contrast"><tspan x="488" text-anchor="middle" y="510" font-size="17" fill="#9e9e9e">MI</tspan></text>
-<text data-kind="text"><tspan x="322" text-anchor="middle" y="545" font-size="17" fill="#000">NE</tspan></text>
-<text data-kind="text" data-state="low-contrast"><tspan x="608" text-anchor="middle" y="568" font-size="17" fill="#9e9e9e">NJ</tspan></text>
-<text data-kind="text" data-i="30"><tspan x="123" text-anchor="middle" y="571" font-size="19" fill="#000">NV</tspan></text>
-<text data-kind="text" data-i="33"><tspan x="180" text-anchor="middle" y="581" font-size="17" fill="#000">UT</tspan></text>
-<text data-kind="text" data-i="37"><tspan x="570" text-anchor="middle" y="606" font-size="16" fill="#000">VA</tspan></text>
+<path class="w0" data-kind="icon" data-i="3" d="M632 84l-10 6 -8 12 0 21 5 9 11 8 25 0 7-4 8-11 0-25 -11-13 -10-4zM635 101l17 1 -8 3 -1 20 -2-21 -6 0z"/>
+<path class="w0" data-kind="icon" d="M634 338l17 14 18-13 -3-3 -15 11 -14-11zM651 315l-17 14 18 13 12-10 -6 0 -7 5 -10-8 10-9zM662 312l0 5 -6 1 0 4 5 0 1 6 3 0 0-5 6-1 0-4 -5 0 -1-6z"/>
+<g data-kind="icon" data-i="1"><path class="w1" d="M72 87l-13 9 -2 18 18 24 4 0 17-24 0-14 -9-11zM75 96l6 1 6 8 -1 7 -6 5 -9-1 -5-8 1-6z"/><path class="w0" d="M66 91l-9 11 0 10 10 12 2-8 -4-8 3-9z"/><path class="w0" d="M96 112l-19 26 -20-25 18 25 4 0zM87 89l-15-2 -10 5 -4 7 1-3 9-5 -2 17 6 9 10-1 5-6 0-5 -8-8 7 5 0 10 -6 5 -7 0 -6-5 0-10 10-6 -6-1 0-7 10-1 7 3 8 12z"/></g>
+<g data-kind="icon" data-i="52"><path class="w1" d="M173 895l0 8 -5-3 -2 2 1 6 -5 3 2 5 -5 4 4 5 5-1 9 11 11 0 7-6 4-21 -3-1 -6 5 -7-19 -3 3 0 7z"/><path class="w0" d="M163 913l1 3 -5 4 4 5 6 0 -6-5zM167 907l-2 2 6 7zM181 900l-2 3 3 8zM172 897l-1 7 5 9z"/><path class="w0" d="M196 908l2 6 1-6z"/></g>
+<path class="w0" data-kind="icon" data-i="60" d="M599 1135l0 7 -8 1 0 3 7 0 1 8 3 0 0-7 8-1 0-3 -7 0 -1-8zM595 1124l-15 15 0 11 13 13 15 0 11-11 0-15 -13-13zM600 1128l11 4 6 12 -3 10 -13 7 -12-5 -5-11 3-10z"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M570 25l0 12 4 0 0-10zM574 0l6 14 -3 6 5 5 -5 3 0 8 6 1 2-1 -7-3 9-1 1 5 8 0 0-5 4-3 3 8 -2-12 5-7 -13-7 7-11z"/><path class="w0" d="M574 0l6 14 15-5 4-9z"/><path class="w0" d="M596 32l-4 4 -4-3 1 4 7-1zM570 25l0 11 3 1zM581 24l-4 6 3 7 4-1 -4 1 -1-5 8-1zM578 29l4-1 2 3 -5 1z"/></g>
+<path class="w0" data-kind="icon" d="M116 1125l-9 8 -1 9 13 22 3 0 12-19 1-9 -6-9zM116 1136l8-1 1 7 -8 1z"/>
+<path class="w0" data-kind="icon" data-i="2" d="M533 113l2 8 10 6 0 5 3 0 0-5 7-3 5-7 0-4 -3 0 -5 8 -6 2zM544 93l-3 3 0 19 8 3 3-3 0-19z"/>
+<path class="w0" data-kind="icon" data-i="59" d="M348 1126l-2 35 12-4 15 4 0-35zM351 1130l20 1 -1 25 -7-3 -13 2z"/>
+<path class="w0" data-kind="icon" d="M631 627l1 9 5 4 7 0zM629 613l-3 4 30 26 -6-8 -1-10 -5-4 -8 0z"/>
+<path class="w0" data-kind="icon" data-i="7" d="M305 209l0 14 4 1 0 11 3 0 0-29zM285 206l0 12 6 5 0 12 3 0 0-12 6-5 0-12 -3 0 -1 10 -2-10 -3 0 -1 10 -2-10z"/>
+<path class="w0" data-kind="icon" data-i="5" d="M44 220l4 1 0 11 7 0 1-9 6 1 0 8 7 0 0-11 4-1 -14-13z"/>
+<g data-kind="icon" data-i="56"><path class="w1" d="M185 1100l2 3 15 0 -4-5z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-i="54" d="M569 1096l2 6 4 1 0-8z"/>
+<g data-kind="icon" data-i="55"><path class="w1" d="M63 1106l25 2 -9-9 -11 0 -1 6zM70 1103l6-2 4 4 -7 1z"/><path class="w0" d="M68 1100l0 4 3-3 12 3 -4-4z"/></g>
+<g data-kind="icon" data-i="57"><path class="w1" d="M594 1100l0 3 17 0 -4-5z"/><path class="w0" d=""/></g>
+<text x="40" y="1021" font-size="38" fill="#000" textLength="313" lengthAdjust="spacingAndGlyphs">The foodie drop</text>
+<text x="125" y="124" font-size="29" fill="#000" textLength="324" lengthAdjust="spacingAndGlyphs">Search your home</text>
+<text data-i="49" x="30" y="811" font-size="39" fill="#000" textLength="200" lengthAdjust="spacingAndGlyphs">Google Maps</text>
+<text x="420" y="752" font-size="26" fill="#000" textLength="246" lengthAdjust="spacingAndGlyphs">See where you are</text>
+<text x="37" y="929" font-size="35" fill="#000" textLength="110" lengthAdjust="spacingAndGlyphs">Hello</text>
+<text x="330" y="229" font-size="22" fill="#000" textLength="164" lengthAdjust="spacingAndGlyphs">Restaurants</text>
+<text x="222" y="573" font-size="22" fill="#000" textLength="153" lengthAdjust="spacingAndGlyphs">United States</text>
+<text x="88" y="229" font-size="24" fill="#000" textLength="134" lengthAdjust="spacingAndGlyphs">Set home</text>
+<text data-i="63" x="538" y="1208" font-size="21" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Contribute</text>
+<text data-i="61" x="74" y="1210" font-size="24" fill="#000" textLength="91" lengthAdjust="spacingAndGlyphs">Explore</text>
+<text x="606" y="230" font-size="27" fill="#000" textLength="83" lengthAdjust="spacingAndGlyphs">Hotels</text>
+<text data-i="48" x="242" y="787" font-size="22" fill="#000" textLength="87" lengthAdjust="spacingAndGlyphs">Mexico</text>
+<text data-i="20" data-state="low-contrast" x="606" y="495" font-size="24" fill="#9e9e9e" textLength="79" lengthAdjust="spacingAndGlyphs">VITIME</text>
+<text data-state="low-contrast" x="497" y="61" font-size="17" fill="#9e9e9e" textLength="94" lengthAdjust="spacingAndGlyphs">Passages</text>
+<text data-state="status-bar" x="15" y="33" font-size="21" fill="#000" textLength="67" lengthAdjust="spacingAndGlyphs">2:25</text>
+<text data-i="50" x="523" y="815" font-size="21" fill="#000" textLength="64" lengthAdjust="spacingAndGlyphs">Cuba</text>
+<text data-i="62" x="335" y="1210" font-size="24" fill="#000" textLength="50" lengthAdjust="spacingAndGlyphs">You</text>
+<text class="w2" data-i="38" x="351" y="635" font-size="26">OK</text>
+<text data-state="strikethrough" x="553" y="230" font-size="27" fill="#9e9e9e" textLength="34" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">lon</text>
+<text class="w2" data-i="19" x="376" y="474" font-size="24">MN</text>
+<text class="w3" data-i="36" data-state="low-contrast" x="530" y="593" font-size="21">wv</text>
+<text class="w2" data-i="40" x="466" y="636" font-size="30">TN</text>
+<text class="w2" data-i="17" x="310" y="454" font-size="24">ND</text>
+<text class="w2" data-i="39" x="401" y="639" font-size="24">AR</text>
+<text class="w3" data-i="22" data-state="low-contrast" x="434" y="498" font-size="24">WI</text>
+<text class="w2" data-i="32" x="510" y="561" font-size="24">OH</text>
+<text class="w2" data-i="29" x="568" y="558" font-size="26">PA</text>
+<text class="w3" data-i="28" data-state="low-contrast" x="433" y="555" font-size="28">IL</text>
+<text class="w2" data-i="35" x="491" y="604" font-size="24">KY</text>
+<text class="w2" data-i="31" x="473" y="567" font-size="23">IN</text>
+<text class="w3" data-i="27" data-state="low-contrast" x="388" y="540" font-size="23">IA</text>
+<text class="w3" data-i="23" data-state="low-contrast" x="488" y="510" font-size="17">MI</text>
+<text class="w2" x="322" y="545" font-size="17">NE</text>
+<text class="w3" data-state="low-contrast" x="608" y="568" font-size="17">NJ</text>
+<text class="w2" data-i="30" x="123" y="571" font-size="19">NV</text>
+<text class="w2" data-i="33" x="180" y="581" font-size="17">UT</text>
+<text class="w2" data-i="37" x="570" y="606" font-size="16">VA</text>
 </svg>

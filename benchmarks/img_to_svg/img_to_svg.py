@@ -44,6 +44,9 @@ from captioned_icons import detect_pictorial, find_captioned_icons  # noqa: E402
 from icon_vector import paths_svg, vectorize  # noqa: E402
 from icon_vector import compact_path  # noqa: E402
 from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
+from svg_compact import compact_svg, prune_dividers  # noqa: E402
+from glyph_icons import fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
+from thick_slider import thick_sliders  # noqa: E402
 
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
 
@@ -70,7 +73,8 @@ class El:
     bg: str = ""                   # chữ: màu nền ngay sau chữ (đo trên ảnh)
     bold: bool = False             # chữ: nét dày (tiêu đề, nút)
     paths: list = field(default_factory=list)  # icon/avatar nhiều màu: [(màu, path)]
-    i: int = -1                    # số thứ tự cho phần tử bấm được
+    i: int = -1                    # số thứ tự cho phần tử bấm được (-2: thêm sau bước đánh số, chờ đánh lại)
+    thick: bool = False            # thanh trượt rãnh dày (viên thuốc tô một phần), không phải nét mảnh
 
     @property
     def w(self):
@@ -632,6 +636,59 @@ def lead_icons(img, texts: list[El]) -> tuple[list[El], list[tuple[int, int, int
     return [t for t in texts if id(t) not in drop], icons
 
 
+def dot_menu_box(img, t: El):
+    """Nút menu ⋮ / ⋯ bị OCR đọc thành "8", "i", ":"...: trong vùng quanh hộp chữ có đúng 3 chấm tròn bằng nhau,
+    thẳng hàng (dọc hoặc ngang), cách đều. Trả về hộp bao 3 chấm, hoặc None."""
+    if len(t.label.strip()) > 2:
+        return None
+    x1, y1, x2, y2 = t.box
+    p = max(2, t.h // 2)
+    X1, Y1 = max(0, x1 - p), max(0, y1 - p)
+    ink = _ink(img, (X1, Y1, x2 + p, y2 + p))
+    if ink is None:
+        return None
+    n, _, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), 8)
+    dots = [s for s in st[1:] if s[4] >= 4]
+    if len(dots) != 3:
+        return None
+    ws, hs, areas = [d[2] for d in dots], [d[3] for d in dots], [d[4] for d in dots]
+    if max(areas) > 1.5 * min(areas) or any(not 0.7 <= w / max(1, h) <= 1.4 or a < 0.5 * w * h
+                                             for w, h, a in zip(ws, hs, areas)):
+        return None
+    size = float(np.mean(ws))
+    cx = [d[0] + d[2] / 2 for d in dots]
+    cy = [d[1] + d[3] / 2 for d in dots]
+    for along, across in ((cy, cx), (cx, cy)):  # dọc (⋮) hoặc ngang (⋯)
+        if max(across) - min(across) <= 0.3 * size:
+            g = np.diff(sorted(along))
+            if g.min() >= size and g.max() <= 1.3 * g.min():
+                bx = [d[0] for d in dots] + [d[0] + d[2] for d in dots]
+                by = [d[1] for d in dots] + [d[1] + d[3] for d in dots]
+                return (int(X1 + min(bx)), int(Y1 + min(by)), int(X1 + max(bx)), int(Y1 + max(by)))
+    return None
+
+
+def dot_menu_paths(img, box) -> list[tuple[str, str]]:
+    """3 chấm của nút ⋮/⋯ vẽ lại thành 3 hình tròn đặc (đa giác 16 cạnh), màu mực thật: gọn hơn và rõ hơn
+    đường viền dò từ ảnh JPEG (ra bát giác rỗng)."""
+    x1, y1, x2, y2 = box
+    vertical = y2 - y1 > x2 - x1
+    r = (x2 - x1 if vertical else y2 - y1) / 2
+    p = max(2, (min(x2 - x1, y2 - y1)) // 2)
+    X1, Y1 = max(0, x1 - p), max(0, y1 - p)
+    ink = _ink(img, (X1, Y1, x2 + p, y2 + p))
+    crop = img[Y1:y2 + p, X1:x2 + p]
+    col = _hex(np.median(crop[ink], axis=0)) if ink is not None and ink.shape == crop.shape[:2] and ink.any() else "#000000"
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    span = (y2 - y1 if vertical else x2 - x1) / 2 - r
+    d = ""
+    for off in (-span, 0.0, span):
+        ox, oy = (cx, cy + off) if vertical else (cx + off, cy)
+        pts = [(round(ox + r * np.cos(a)), round(oy + r * np.sin(a))) for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
+        d += "M " + " L ".join(f"{px},{py}" for px, py in pts) + " Z "
+    return [(col, d.strip())]
+
+
 def _plus_sign(mask) -> bool:
     """Dấu "+": một vạch ngang và một vạch dọc đặc cắt nhau ở giữa, phần còn lại trống."""
     ys, xs = np.nonzero(mask)
@@ -794,7 +851,8 @@ def detect_outlines(img, texts: list[El], bg) -> list[El]:
         if w < 12 * unit or h < 12 * unit:
             continue
         box = (x, y, x + w, y + h)
-        if any(_inside(box, t.box, 0.6) for t in texts):
+        # hình nằm trong dòng chữ = nét của chữ; nhưng chữ nằm gọn trong hình (số "99+" trong badge) thì hình là nền chữ
+        if any(_inside(box, t.box, 0.6) and not _inside(t.box, box, 0.9) for t in texts):
             continue
         area = cv2.contourArea(c)
         peri = cv2.arcLength(c, True) or 1
@@ -808,6 +866,11 @@ def detect_outlines(img, texts: list[El], bg) -> list[El]:
             if _protrudes(img, box, lbg):
                 continue  # có nét chìa ra ngoài (tay cầm kính lúp, kim đồng hồ): là icon
             if kind == "radio" and not _radially_uniform(img, box, lbg):
+                fill = _pill_fill(img, box, lbg)
+                if fill is not None and any(x <= t.cx <= x + w and y <= t.cy <= y + h and len(t.label) <= 4
+                                            and any(ch.isdigit() for ch in t.label) for t in texts):
+                    # đĩa đặc có SỐ: badge đếm ("29"); đĩa có chữ cái là avatar, để bước dò icon vẽ
+                    found.append(El("badge", box, color=_hex(fill), state="unread"))
                 continue  # icon tròn đặc / icon có hình tròn bên trong, không phải radio
             if kind == "checkbox" and not _square_border(img, box, lbg):
                 continue
@@ -815,9 +878,14 @@ def detect_outlines(img, texts: list[El], bg) -> list[El]:
             found.append(_radio_state(img, el, lbg) if kind == "radio" else _with_state(img, el, lbg))
             continue
         if 1.5 <= ratio <= 2.6 and 14 * unit <= h <= 40 * unit and w <= 80 * unit and extent > 0.7:
-            sw = _switch_state(img, El("switch", box), _local_bg(img, box))
+            lbg = _local_bg(img, box)
+            sw = _switch_state(img, El("switch", box), lbg)
             if sw is not None:
                 found.append(sw)
+                continue
+            fill = _pill_fill(img, box, lbg)
+            if fill is not None:  # viên thuốc màu đặc không phải công tắc: có thể là badge số ("99+"), đọc chữ sau
+                found.append(El("badge", box, color=_hex(fill), state="unread"))
                 continue
         if w >= 60 * unit and h >= 28 * unit and w * h < 0.85 * W * H and area / (w * h) > 0.85:
             col = _border_color(img, box)
@@ -1088,7 +1156,9 @@ def _check_disc(img, cx, cy, r, unit):
         px = np.clip((cx + f * r * np.cos(ang)).astype(int), 0, W - 1)
         py = np.clip((cy + f * r * np.sin(ang)).astype(int), 0, H - 1)
         return np.linalg.norm(img[py, px].astype(np.int16) - disc, axis=1)
-    if (ring(0.88) < 28).mean() < 0.7 or (ring(1.18) > 28).mean() < 0.7:
+    # ngoài mép khác màu đĩa gần như khắp chu vi: vùng trắng của ô tìm kiếm quanh kính lúp chạy tiếp sang ngang
+    # (~30% chu vi ngoài vẫn trắng) không phải nút tròn nổi
+    if (ring(0.88) < 28).mean() < 0.7 or (ring(1.18) > 28).mean() < 0.85:
         return None
     gm = np.zeros(d.shape, np.uint8)
     gm[d < 0.85 * r] = glyph.astype(np.uint8)
@@ -1205,10 +1275,135 @@ def _switch_state(img, e: El, bg) -> El:
     if _dist(left, right) < 30:  # hai đầu cùng màu (vd tab đang chọn có icon ở giữa) -> không phải công tắc
         return None
     on = _dist(right, mid) > _dist(left, mid)  # núm khác rãnh (giữa) nhiều hơn phía kia
+    if not _knob_is_disc(img, e.box, on):
+        return None  # đầu "núm" là chữ/hình khác (badge "99+", tag "★ 4.6", "12-12"): viên thuốc màu, không phải công tắc
     e.state = "on" if on else "off"
     e.color = _hex(right if on else left)
     e.track = _hex(mid)
     return e
+
+
+def _pill_fill(img, box, bg):
+    """Màu nền của một viên thuốc đặc (>= 50% điểm trong hộp cùng một màu, khác hẳn nền quanh): badge số đếm.
+    Viên thuốc viền (tag "★ 4.6") hay ảnh/banner nhiều màu trả về None."""
+    x1, y1, x2, y2 = box
+    px = img[y1:y2, x1:x2].reshape(-1, 3).astype(np.float32)
+    if len(px) == 0:
+        return None
+    q = (px // 32).astype(np.int32)
+    keys, counts = np.unique(q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2], return_counts=True)
+    k = keys[np.argmax(counts)]
+    fill = px[(q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]) == k].mean(axis=0)
+    share = float((np.linalg.norm(px - fill, axis=1) < 40).mean())
+    if share < 0.5 or _dist(fill, bg) <= 80:
+        return None
+    h = y2 - y1
+    q = max(1, h // 4)
+    core = img[y1 + q:y2 - q, x1 + q:x2 - q].reshape(-1, 3).astype(np.float32)
+    glyph = float((np.linalg.norm(core - fill, axis=1) > 80).mean()) if len(core) else 0.0
+    return fill if glyph >= 0.05 else None  # lõi phải có nét chữ/số tương phản; viên màu trơn là mảnh ảnh/khối
+
+
+def _renumber(els: list[El], unit: float) -> None:
+    """Phần tử thêm sau bước đánh số (icon tách từ chữ, nút ⋮, thanh trượt rãnh dày: i == -2) cũng bấm được:
+    đánh số lại toàn bộ theo thứ tự hàng rồi cột như assemble()."""
+    if not any(e.i == -2 for e in els):
+        return
+    click = [e for e in els if e.i >= 0 or e.i == -2]
+    for n, e in enumerate(sorted(click, key=lambda e: (round(e.cy / (8 * unit)), e.box[0]))):
+        e.i = n
+
+
+def read_pill_badges(img, els: list[El], unit: float, k: int) -> list[El]:
+    """Viên thuốc màu đặc (badge "unread" từ detect_outlines): có chữ OCR nằm trong -> lấy làm nhãn; không có thì
+    đọc riêng vùng đó. Nhãn ngắn (1-4 ký tự, vd "99+", "12") -> badge số đếm; không đọc được -> bỏ (để icon/khối
+    khác vẽ). Icon bị badge đè lên góc được dò lại sau khi xoá vùng badge, để chữ số không lẫn vào nét icon."""
+    pills = [e for e in els if e.kind == "badge" and e.state == "unread"]
+    if not pills:
+        return els
+    texts = [e for e in els if e.kind == "text"]
+    unread = []
+    for p in pills:
+        inner = [t for t in texts if p.box[0] <= t.cx <= p.box[2] and p.box[1] <= t.cy <= p.box[3]]
+        if inner:
+            p.label = " ".join(t.label for t in inner)
+            els = [e for e in els if not any(e is t for t in inner)]
+        else:
+            unread.append(p)
+    if unread:
+        from artemis.utils.local_ocr import local_ocr_settings, read_unread
+        rs = [{"unread": True, "position": [{"x": p.box[0], "y": p.box[1]}, {"x": p.box[2], "y": p.box[3]}]} for p in unread]
+        read_unread(cv2.imencode(".jpg", img)[1].tobytes(), rs, local_ocr_settings())
+        for p, r in zip(unread, rs):
+            p.label = str(r.get("text") or "").strip()
+    out = []
+    for e in els:
+        if e.kind == "badge" and e.state == "unread":
+            if not 1 <= len(e.label) <= 4 or not any(c.isalnum() for c in e.label):
+                continue
+            e.state = ""
+            x1, y1, x2, y2 = e.box
+            q = max(1, e.h // 4)
+            core = img[y1 + q:y2 - q, x1 + q:x2 - q].reshape(-1, 3).astype(np.float32)
+            fill = np.asarray(_bgr(e.color), np.float32)
+            glyph = core[np.linalg.norm(core - fill, axis=1) > 80]
+            e.track = _hex(np.median(glyph, axis=0)) if len(glyph) else "#ffffff"  # màu chữ thật trong badge
+            nclus = _trailing_plus(img, e.box, fill)
+            if nclus and not e.label.endswith("+"):  # "99+": OCR bỏ dấu cộng cuối hoặc đọc nó thành "4"/"t"
+                e.label = e.label[:-1] + "+" if nclus == len(e.label) else e.label + "+"
+        out.append(e)
+    badges = [e for e in out if e.kind == "badge" and e.state == "" and e.label]
+    for ic in out:
+        if ic.kind != "icon" or not ic.paths or ic.label:
+            continue
+        hit = [b for b in badges if _overlap_frac(b.box, ic.box) > 0.5 and not _inside(ic.box, b.box, 0.8)]
+        if hit:
+            clean = img.copy()
+            for b in hit:
+                bx1, by1, bx2, by2 = b.box
+                pad = max(2, int(unit))
+                clean[max(0, by1 - pad):by2 + pad, max(0, bx1 - pad):bx2 + pad] = _local_bg(img, ic.box)
+            ic.paths = vectorize(clean, ic.box, unit, k=k, grow=False) or ic.paths
+    return out
+
+
+def _trailing_plus(img, box, fill) -> int:
+    """Cụm nét ngoài cùng bên phải của chữ trong badge là dấu "+": trả về số cụm nét, không thì 0."""
+    x1, y1, x2, y2 = box
+    crop = img[y1:y2, x1:x2].astype(np.float32)
+    mask = (np.linalg.norm(crop - np.asarray(fill, np.float32), axis=2) > 80).astype(np.uint8)
+    q = max(1, (y2 - y1) // 6)
+    mask[:q], mask[-q:], mask[:, :q], mask[:, -q:] = 0, 0, 0, 0  # bỏ góc nền ngoài viên thuốc
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mask, 8)
+    comps = [k for k in range(1, n) if st[k, 4] >= 6]
+    if len(comps) < 2:
+        return 0
+    k = max(comps, key=lambda c: st[c, 0])
+    return len(comps) if _plus_sign(lab == k) else 0  # số cụm nét (0 = cụm cuối không phải dấu "+")
+
+
+def _knob_is_disc(img, box, on: bool) -> bool:
+    """Núm công tắc = một đĩa tròn đặc một màu ở một đầu rãnh: các điểm cùng màu tâm núm tạo thành một cụm gần tròn
+    (rộng ~ cao), đặc (>= 60% hộp của nó) và to (>= 40% chiều cao rãnh). Đầu viên thuốc là chữ/số ("99+", "4.6",
+    "12-12") thì màu tâm lẫn chữ với nền, không ra đĩa."""
+    x1, y1, x2, y2 = box
+    h = y2 - y1
+    sx1, sx2 = (x2 - h, x2) if on else (x1, x1 + h)
+    sq = img[y1:y2, max(0, sx1):sx2].astype(np.int16)
+    if sq.size == 0:
+        return False
+    c = h // 2
+    core = sq[max(0, c - h // 10):c + h // 10 + 1, max(0, c - h // 10):c + h // 10 + 1].reshape(-1, 3)
+    knob = np.median(core, axis=0)
+    if float(np.linalg.norm(core - knob, axis=1).mean()) > 25:
+        return False  # tâm không phẳng một màu: chữ/hình, không phải núm
+    mask = (np.linalg.norm(sq - knob, axis=2) < 40).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mask, 8)
+    k = int(lab[c, c]) if lab[c, c] else 0
+    if not k:
+        return False
+    _, _, bw, bh, area = st[k]
+    return 0.7 <= bw / max(1, bh) <= 1.4 and min(bw, bh) >= 0.4 * h and area >= 0.6 * bw * bh and bw < 0.98 * h + 2
 
 
 def _radio_state(img, e: El, bg) -> El:
@@ -1301,6 +1496,21 @@ def detect_images(img, texts: list[El], unit: float) -> list[El]:
         if w * cell >= 40 * unit and h * cell >= 40 * unit and area / (w * h) > 0.45:
             out.append(El("image", (x * cell, y * cell, min(W, (x + w) * cell), min(H, (y + h) * cell))))
     return out
+
+
+def _over_text_block(box, blocks: list[El], texts: list[El]) -> bool:
+    """Vùng "ảnh" mà >= 40% diện tích đè lên một khối có chữ (ô tìm kiếm, nút) nhưng không nằm gọn trong khối đó:
+    là vùng icon/nền header bị dò nhầm (vd dải icon giỏ hàng/chat cạnh ô tìm kiếm), không phải ảnh."""
+    x1, y1, x2, y2 = box
+    area = max(1, (x2 - x1) * (y2 - y1))
+    for b in blocks:
+        bx1, by1, bx2, by2 = b.box
+        if not any(bx1 <= t.cx <= bx2 and by1 <= t.cy <= by2 for t in texts):
+            continue
+        ov = max(0, min(x2, bx2) - max(x1, bx1)) * max(0, min(y2, by2) - max(y1, by1))
+        if ov >= 0.4 * area and not _inside(box, b.box, 0.9):
+            return True
+    return False
 
 
 def _clip_by_blocks(boxes: list, blocks: list[El], unit: float = 2.0) -> list:
@@ -1627,7 +1837,9 @@ def to_svg(W, H, bg, els: list[El], dividers: list[El], show_index: bool = False
             out.append(f'<rect{meta} x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{0 if y1 == 0 else 10}" fill="{e.color}"/>')
         elif e.kind == "badge":
             r = min(e.w, e.h) / 2
-            out.append(f'<g{meta}><circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{r:.0f}" fill="{e.color}"/>'
+            shape = (f'<circle cx="{e.cx:.0f}" cy="{e.cy:.0f}" r="{r:.0f}" fill="{e.color}"/>' if e.w < 1.3 * e.h else
+                     f'<rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{r:.0f}" fill="{e.color}"/>')  # "99+": viên thuốc
+            out.append(f'<g{meta}>{shape}'
                        f'<text x="{e.cx:.0f}" y="{e.cy + r * 0.38:.0f}" font-size="{r * 1.1:.0f}" text-anchor="middle" '
                        f'font-weight="bold" fill="{e.track or "#fff"}">{html.escape(e.label)}</text></g>')
         elif e.kind == "block":
@@ -1653,6 +1865,12 @@ def to_svg(W, H, bg, els: list[El], dividers: list[El], show_index: bool = False
                     f'stroke-linecap="round" stroke-linejoin="round"/>') if e.state == "checked" else ""
             out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="4" fill="{fill}" '
                        f'stroke="{e.color}" stroke-width="3"/>{tick}</g>')
+        elif e.kind == "slider" and e.thick:  # rãnh dày: viên thuốc màu rãnh, phần trái tô màu nhấn, núm (nếu có)
+            tx, r = int(e.path), e.h / 2
+            act = e.children[0] if e.children else e.color
+            knob = f'<circle cx="{tx}" cy="{e.cy:.0f}" r="{e.radius}" fill="{e.color}"/>' if e.radius else ""
+            out.append(f'<g{meta}><rect x="{x1}" y="{y1}" width="{e.w}" height="{e.h}" rx="{r:.0f}" fill="{e.track}"/>'
+                       f'<rect x="{x1}" y="{y1}" width="{max(0, tx - x1)}" height="{e.h}" rx="{r:.0f}" fill="{act}"/>{knob}</g>')
         elif e.kind == "slider":
             tx, cy = int(e.path), int(e.cy)
             act = e.children[0] if e.children else e.color
@@ -1789,26 +2007,48 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
     # icon đầu nhãn bị đọc thành ký tự: tách sau khi dò hình (tách trước thì ô icon lộ ra, nối vùng ảnh sang thẻ bên
     # cạnh và làm hỏng bước dò ảnh), vẽ lại icon tại chỗ
     kept, lead = lead_icons(img, [e for e in els if e.kind == "text"])
-    if lead:
+    for tx in list(kept):  # nút menu ⋮ đọc thành "8": thành icon, bỏ các mảnh icon vụn trùng chỗ
+        db = dot_menu_box(img, tx)
+        if db is not None:
+            kept.remove(tx)
+            els = [e for e in els if not (e.kind == "icon" and (_overlap_frac(e.box, db) > 0.5 or (
+                db[0] <= e.cx <= db[2] and db[1] <= e.cy <= db[3] and e.w <= 3 * (db[2] - db[0]))))]
+            ic = El("icon", db, label="⋮" if db[3] - db[1] > db[2] - db[0] else "⋯", i=-2)
+            ic.paths = dot_menu_paths(img, db)
+            els.append(ic)
+        elif solid_glyph_icon(img, tx.box, tx.label):  # icon khối đặc đứng riêng đọc thành "18"/"8"/"0"
+            kept.remove(tx)
+            lead.append(ink_box(img, tx.box))
+        else:
+            tr = trail_icon(img, tx)  # icon cuối dòng đọc thành 2 ký tự ("455.240đ co")
+            if tr is not None:
+                lead.append(tr[0])
+                tx.box, tx.label = tr[1], tr[2]
+    if lead or len(kept) != sum(e.kind == "text" for e in els):
         kept_ids = {id(e) for e in kept}
         els = [e for e in els if e.kind != "text" or id(e) in kept_ids]
         for bx in lead:
-            ic = El("icon", bx)
+            ic = El("icon", bx, i=-2)
             ic.paths = vectorize(img, bx, unit, k=3 if output == "wire" else 4, grow=True)
             if ic.paths:
                 els.append(ic)
+    els = read_pill_badges(img, els, unit, k=3 if output == "wire" else 4)
+    els = thick_sliders(img, els, unit, lambda kind, box: El(kind, box))
+    els = fill_empty_buttons(img, els, unit, 3 if output == "wire" else 4, lambda box, paths: El("icon", box, paths=paths))
+    _renumber(els, unit)
     # cỡ chữ nhãn ngắn chỉ ảnh hưởng lúc vẽ: chỉnh sau khi dò hình (chữ giả trong icon, như "x" của ⌫, đã bị loại)
     fit_short_labels(img, [e for e in els if e.kind == "text"], els)
     even_key_rows([e for e in els if e.kind == "text"])
+    dividers = prune_dividers(dividers, els, unit)  # đường kẻ trùng đôi / trùng cạnh khung: nét thừa
     timing["shapes"] = time.perf_counter() - t
     svg = wire = ""
     if output in ("color", "both"):
         t = time.perf_counter()
-        svg = to_svg(W, H, bg, els, dividers)
+        svg = compact_svg(to_svg(W, H, bg, els, dividers), "s")
         timing["svg"] = time.perf_counter() - t
     if output in ("wire", "both"):
         t = time.perf_counter()
-        wire = to_wireframe(W, H, els, dividers)
+        wire = compact_svg(to_wireframe(W, H, els, dividers), "w")
         timing["wire"] = time.perf_counter() - t
     timing["total"] = time.perf_counter() - t0
     counts = {}
@@ -1845,6 +2085,7 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     images = detect_images(work, wtexts, wunit)
     for im, cb in zip(images, _clip_by_blocks([im.box for im in images], blocks, wunit)):
         im.box = cb
+    images = [im for im in images if not _over_text_block(im.box, blocks, wtexts)]
     # khung viền không nhãn bao một vùng ảnh chụp = mép bo của chính tấm ảnh (ảnh sản phẩm bo góc):
     # giữ ảnh với đúng hộp của khung (khít hơn lưới ô 8 dp), bỏ khung
     for o in list(outlines):

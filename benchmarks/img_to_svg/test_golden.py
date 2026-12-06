@@ -340,3 +340,100 @@ def test_lead_icon_not_read_as_letter():
     labels = [t["label"] for t in _texts("n03_grab_search_keyboard") if t["box"][1] < 1350]  # vùng chip, trên bàn phím
     assert any(l.startswith("Trà Sữa Maycha") for l in labels), labels
     assert not [l for l in labels if l in ("D", "1", "A") or l.startswith("D Trà")], labels
+
+
+def test_dot_menu_is_icon():
+    """n07, n09: nút menu ⋮ (3 chấm dọc, OCR đọc thành "8") là icon có nhãn "⋮", không còn chữ "8" hay mảnh icon vụn."""
+    for sid in ("n07_shopee_size_guide", "n09_shopee_variant_sheet"):
+        els = _els(sid)
+        dots = [e for e in els if e["kind"] == "icon" and e.get("label") == "⋮"]
+        assert len(dots) == 1, sid
+        b = dots[0]["box"]
+        assert not [e for e in els if e is not dots[0] and e["kind"] in ("text", "icon")
+                    and b[0] <= (e["box"][0] + e["box"][2]) / 2 <= b[2] and b[1] <= (e["box"][1] + e["box"][3]) / 2 <= b[3]], sid
+
+
+def test_count_badge_not_switch():
+    """n07: số "99+" trên giỏ hàng là badge (viên thuốc có chữ), không phải công tắc; tag "★ 4.6" / "12-12" trên thẻ
+    sản phẩm (n12) cũng không phải công tắc, còn công tắc thật ở Cài đặt (n17) vẫn giữ."""
+    badges = [e for e in _els("n07_shopee_size_guide") if e["kind"] == "badge"]
+    assert [e["label"] for e in badges] == ["99+"]
+    assert not [e for e in _els("n07_shopee_size_guide") if e["kind"] == "switch"]
+    assert not [e for e in _els("n12_shopee_search_grid") if e["kind"] == "switch"]
+    assert len([e for e in _els("n17_settings_date_disabled") if e["kind"] == "switch"]) == 4
+
+
+def test_plain_pill_in_photo_not_badge():
+    """case_08, case_15: mảng màu trơn trong ảnh chụp/hình minh hoạ không thành badge."""
+    for sid in ("case_08", "case_15"):
+        assert not [e for e in _els(sid) if e["kind"] == "badge"], sid
+
+
+def test_solid_toolbar_icons_not_digits():
+    """n03: icon lưới 4 ô và clipboard trên thanh công cụ bàn phím (OCR đọc "18", "8") là icon; "GIF" vẫn là chữ,
+    hàng phím số 1-0 vẫn là chữ. emu_s12: icon thùng rác không còn đọc thành "0"."""
+    els = _els("n03_grab_search_keyboard")
+    bar = [e for e in els if 1740 < (e["box"][1] + e["box"][3]) / 2 < 1840]
+    assert [e["label"] for e in bar if e["kind"] == "text"] == ["GIF"], [(e["kind"], e["label"]) for e in bar]
+    assert len([e for e in bar if e["kind"] == "icon"]) >= 4
+    digits = [t["label"] for t in _texts("n03_grab_search_keyboard") if 1860 < t["box"][1] < 2000]
+    assert len([d for d in digits if d.isdigit()]) >= 9, digits
+    assert not [t for t in _texts("emu_s12") if t["label"] == "0" and t["box"][0] < 120]
+
+
+def test_wire_shapes_opaque():
+    """Wireframe vẽ như giấy dán chồng: khung/khối/ảnh tô trắng đặc, không để nét lớp dưới lộ qua (n08: nút "+"
+    nổi che viền thẻ báo thức bên dưới)."""
+    from img_to_svg import convert as _c
+    from svg_compact import expand_classes
+    svg = expand_classes(_c(_image("n08_clock_alarms_off").read_bytes(), output="wire")["svg_wire"])
+    import re
+    rects = re.findall(r'<rect[^>]*data-kind="(?:block|outline)"[^>]*>', svg)
+    assert rects and not [r for r in rects if 'fill="none"' in r], rects[:3]
+
+
+def test_thick_sliders():
+    """n15 (3 thanh âm lượng), n16 (độ sáng): thanh trượt rãnh dày có núm là slider, đúng mức, có nhãn dòng trên;
+    không còn "công tắc" giả trên rãnh."""
+    sl = {e["label"]: int(e["state"].rstrip("%")) for e in _els("n15_settings_sound_dark") if e["kind"] == "slider"}
+    assert set(sl) >= {"Phương tiện", "Nhạc chuông", "Báo thức"}, sl
+    assert sl["Phương tiện"] < 25 and sl["Nhạc chuông"] > 85 and 55 < sl["Báo thức"] < 75, sl
+    br = [e for e in _els("n16_settings_display") if e["kind"] == "slider"]
+    assert len(br) == 1 and "Độ sáng" in br[0]["label"] and 30 < int(br[0]["state"].rstrip("%")) < 50
+    assert not [e for e in _els("n16_settings_display") if e["kind"] == "switch" and abs(e["box"][1] - br[0]["box"][1]) < 40]
+
+
+def test_storage_bar_not_slider():
+    """emu_s12: thanh bộ nhớ (không có núm kéo) là thanh tiến trình, không phải slider."""
+    assert not [e for e in _els("emu_s12") if e["kind"] == "slider"]
+
+
+def test_search_icon_no_floating_disc():
+    """n02: kính lúp trong ô tìm kiếm trắng trên nền ảnh không bị vẽ thành nút tròn nổi to."""
+    big = [e for e in _els("n02_grab_home") if e["kind"] == "icon" and 340 < e["box"][1] < 560 and e["box"][2] - e["box"][0] > 120]
+    assert not big, [e["box"] for e in big]
+
+
+def test_fab_icon_over_image():
+    """emu_s13: nút nổi "+" đè lên tranh minh hoạ có icon bên trong."""
+    els = _els("emu_s13")
+    fab = [e for e in els if e["kind"] == "block" and e["box"][0] > 540 and e["box"][1] > 1050]
+    assert fab
+    b = fab[0]["box"]
+    assert [e for e in els if e["kind"] == "icon" and b[0] < (e["box"][0] + e["box"][2]) / 2 < b[2]
+            and b[1] < (e["box"][1] + e["box"][3]) / 2 < b[3]]
+
+
+def test_header_icons_not_swallowed_by_fake_image():
+    """n11: dải header cam (ô tìm kiếm + giỏ + chat) không bị nhận thành ảnh nuốt mất icon giỏ hàng/chat; badge "99+"
+    còn; icon vé sau giá không còn đọc thành chữ "co"."""
+    els = _els("n11_shopee_home")
+    assert not [e for e in els if e["kind"] == "image" and e["box"][1] < 330 and e["box"][3] < 340]
+    assert len([e for e in els if e["kind"] == "icon" and e["box"][0] > 1000 and e["box"][3] < 300]) >= 2
+    assert any(t["label"].startswith("455.240") and not t["label"].endswith(" co") for t in _texts("n11_shopee_home"))
+
+
+def test_menu_and_badge_clickable():
+    """Icon thêm sau bước đánh số (⋮, icon tách từ chữ) vẫn có số thứ tự để AI bấm."""
+    dots = [e for e in _els("n07_shopee_size_guide") if e.get("label") == "⋮"]
+    assert dots and dots[0]["i"] >= 0

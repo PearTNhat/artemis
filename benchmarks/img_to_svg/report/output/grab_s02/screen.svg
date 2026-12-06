@@ -1,45 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
 <rect width="720" height="1280" fill="#14bc64"/>
 <line x1="101" y1="674" x2="621" y2="674" stroke="#16bd63" stroke-width="4"/>
-<line x1="105" y1="676" x2="617" y2="676" stroke="#3da66d" stroke-width="1"/>
-<line x1="103" y1="677" x2="619" y2="677" stroke="#d5fff1" stroke-width="1"/>
-<line x1="103" y1="678" x2="619" y2="678" stroke="#effff5" stroke-width="1"/>
-<line x1="95" y1="679" x2="627" y2="679" stroke="#fefffb" stroke-width="1"/>
-<line x1="95" y1="788" x2="627" y2="788" stroke="#d5fff1" stroke-width="1"/>
-<line x1="104" y1="789" x2="618" y2="789" stroke="#3da66d" stroke-width="1"/>
-<line x1="107" y1="790" x2="615" y2="790" stroke="#25b86a" stroke-width="1"/>
-<line x1="113" y1="791" x2="608" y2="791" stroke="#14bc64" stroke-width="1"/>
-<line x1="114" y1="808" x2="607" y2="808" stroke="#0fc15f" stroke-width="1"/>
 <line x1="113" y1="810" x2="624" y2="810" stroke="#15bd65" stroke-width="2"/>
-<line x1="105" y1="812" x2="617" y2="812" stroke="#3ea56e" stroke-width="1"/>
-<line x1="103" y1="813" x2="619" y2="813" stroke="#d6fff3" stroke-width="1"/>
-<line x1="103" y1="814" x2="619" y2="814" stroke="#f0fff7" stroke-width="1"/>
-<line x1="109" y1="815" x2="614" y2="815" stroke="#fffffb" stroke-width="1"/>
-<line x1="113" y1="924" x2="609" y2="924" stroke="#d5fff1" stroke-width="1"/>
-<line x1="104" y1="925" x2="618" y2="925" stroke="#3ba76b" stroke-width="1"/>
-<line x1="105" y1="926" x2="616" y2="926" stroke="#24b86a" stroke-width="1"/>
-<line x1="97" y1="1072" x2="625" y2="1072" stroke="#e3fff6" stroke-width="1"/>
-<line x1="103" y1="1073" x2="619" y2="1073" stroke="#ffffff" stroke-width="1"/>
-<line x1="103" y1="1184" x2="619" y2="1184" stroke="#2eb068" stroke-width="1"/>
-<line x1="97" y1="1185" x2="625" y2="1185" stroke="#14bf61" stroke-width="1"/>
-<line x1="0" y1="1232" x2="720" y2="1232" stroke="#000f00" stroke-width="1"/>
-<line x1="49" y1="1005" x2="314" y2="1005" stroke="#e3fff9" stroke-width="2"/>
-<line x1="409" y1="1005" x2="673" y2="1005" stroke="#e3fff9" stroke-width="2"/>
+<path d="M49 1005H314M409 1005H673" stroke="#e3fff9" stroke-width="2" fill="none"/>
 <line x1="253" y1="1256" x2="469" y2="1256" stroke="#ebebeb" stroke-width="2"/>
 <rect data-kind="image" data-i="8" x="48" y="1072" width="96" height="112" rx="6" fill="#d6ece0"/>
 <rect data-kind="block" data-i="9" data-label="Continue With Mobile Numb.." x="50" y="1074" width="622" height="110" rx="55" fill="#fcfcfc"/>
 <rect data-kind="block" data-i="5" data-label="Continue With Google" x="50" y="816" width="622" height="108" rx="54" fill="#fcfdfd"/>
 <rect data-kind="block" data-i="3" data-label="Continue With Facebook" x="50" y="680" width="622" height="108" rx="54" fill="#fcfcfc"/>
-<rect data-kind="block" x="0" y="1234" width="720" height="46" rx="0" fill="#010101"/>
-<rect data-kind="patch" x="0" y="0" width="720" height="52" rx="0" fill="#00b14f"/>
-<g data-kind="icon" data-i="6"><path d="M119 850l-1 2 -3 0 -5 2 -7 8 0 4 -2 1 0 5 2 1 0 4 2 1 1 3 3 3 2 0 2 2 15 0 2-1 6-7 1-3 0-9 -16 0 -1 1 0 5 1 1 8 0 1 2 -6 5 -7 0 -7-6 0-8 3-5 5-3 5 0 4 3 5-4 0-2 -3-2 -6-1 -1-2z" fill="#e56f38" fill-rule="evenodd"/><path d="M105 877l3 5 7 4 11 0 5-3 -4-4 -4 2 -5 0 -4-2 -4-5z" fill="#43a55c" fill-rule="evenodd"/><path d="M121 867l0 5 8 0 1 1 0 3 -2 3 3 3 2 0 4-8 0-7z" fill="#4b87e6" fill-rule="evenodd"/><path d="M101 867l0 5 1 0 0-5zM119 850l0 1 3 0 0-1z" fill="#d3dbd0" fill-rule="evenodd"/></g>
+<rect data-kind="block" x="0" y="1234" width="720" height="46" fill="#010101"/>
+<rect data-kind="patch" x="0" y="0" width="720" height="52" fill="#00b14f"/>
+<g data-kind="icon" data-i="6"><path d="M119 850l-1 2 -3 0 -5 2 -7 8 0 4 -2 1 0 5 2 1 0 4 2 1 1 3 3 3 2 0 2 2 15 0 2-1 6-7 1-3 0-9 -16 0 -1 1 0 5 1 1 8 0 1 2 -6 5 -7 0 -7-6 0-8 3-5 5-3 5 0 4 3 5-4 0-2 -3-2 -6-1 -1-2z" fill="#e57038" fill-rule="evenodd"/><path d="M105 877l3 5 7 4 11 0 5-3 -4-4 -4 2 -5 0 -4-2 -4-5z" fill="#43a55c" fill-rule="evenodd"/><path d="M121 867l0 5 8 0 1 1 0 3 -2 3 3 3 2 0 4-8 0-7z" fill="#4b87e6" fill-rule="evenodd"/><path d="M101 867l0 5 1 0 0-5zM119 850l0 1 3 0 0-1z" fill="#d3dbd0" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="4"><path d="M120 714l-1 2 -6 1 -5 4 -3 5 0 3 -2 1 0 8 2 1 2 5 5 5 6 1 0-11 -2 0 -2-2 0-2 2-2 2 0 0-5 3-5 2-1 5 0 1 1 0 3 -5 2 0 5 3 0 1 1 0 3 -2 2 -2 0 0 11 4 0 2-1 7-8 0-15 -2-4 -5-5 -7-1 -1-2z" fill="#1e77ea" fill-rule="evenodd"/><path d="M103 732l0 3 1 0 0-3z" fill="#71a3e4" fill-rule="evenodd"/></g>
-<g data-kind="icon" data-i="7"><path d="M375 998l-8 0 0 18 3 0 0-12 2-2 3 0zM351 998l-2 4 -3 2 0 7 1 0 4 5 9 0 3-4 -1-10 -3-4zM353 1002l4 0 2 2 1 6 -3 4 -4 0 -3-4 0-4z" fill="#dfffee" fill-rule="evenodd"/><path d="M351 1000l-2 2 2 1 1-1zM353 998l0 1 3 2 1-3z" fill="#a5efc5" fill-rule="evenodd"/><path d="M346 1006l0 4 1 0 0-4z" fill="#6bca93" fill-rule="evenodd"/></g>
+<g data-kind="icon" data-i="7"><path d="M375 998l-8 0 0 18 3 0 0-12 2-2 3 0zM351 998l-2 4 -3 2 0 7 1 0 4 5 9 0 3-4 -1-10 -3-4zM353 1002l4 0 2 2 1 6 -3 4 -4 0 -3-4 0-4z" fill="#dfffee" fill-rule="evenodd"/><path d="M351 1000l-2 2 2 1 1-1zM353 998l0 1 3 2 0-3z" fill="#a8f0c7" fill-rule="evenodd"/><path d="M346 1006l0 4 1 0 0-4z" fill="#78d29e" fill-rule="evenodd"/></g>
 <g data-kind="icon" data-i="0"><path d="M64 85l-19 20 18 17 3 0 0-3 -13-14 1-3 12-12 0-3 -1-2z" fill="#ebfff4" fill-rule="evenodd"/></g>
-<text data-kind="text" data-i="1" data-state="low-contrast"><tspan x="230" y="348" font-size="83" fill="#fcfdfc" textLength="263" lengthAdjust="spacingAndGlyphs">Grab</tspan></text>
-<text data-kind="text" data-i="2" data-state="low-contrast"><tspan x="131" y="428" font-size="30" fill="#d6fce8" textLength="459" lengthAdjust="spacingAndGlyphs">Your everyday everything app</tspan></text>
-<text data-kind="text"><tspan x="162" y="1139" font-size="25" fill="#000000" textLength="462" lengthAdjust="spacingAndGlyphs">Continue With Mobile Numb..</tspan></text>
-<text data-kind="text"><tspan x="222" y="882" font-size="30" fill="#010101" textLength="339" lengthAdjust="spacingAndGlyphs">Continue With Google</tspan></text>
-<text data-kind="text"><tspan x="202" y="744" font-size="26" fill="#000000" textLength="382" lengthAdjust="spacingAndGlyphs">Continue With Facebook</tspan></text>
-<text data-kind="text" data-state="status-bar"><tspan x="13" y="35" font-size="24" fill="#cdfee7" textLength="63" lengthAdjust="spacingAndGlyphs">2:33</tspan></text>
+<text data-i="1" data-state="low-contrast" x="230" y="348" font-size="83" fill="#fcfdfc" textLength="263" lengthAdjust="spacingAndGlyphs">Grab</text>
+<text data-i="2" data-state="low-contrast" x="131" y="428" font-size="30" fill="#d6fce8" textLength="459" lengthAdjust="spacingAndGlyphs">Your everyday everything app</text>
+<text x="162" y="1139" font-size="25" fill="#000" textLength="462" lengthAdjust="spacingAndGlyphs">Continue With Mobile Numb..</text>
+<text x="222" y="882" font-size="30" fill="#010101" textLength="339" lengthAdjust="spacingAndGlyphs">Continue With Google</text>
+<text x="202" y="744" font-size="26" fill="#000" textLength="382" lengthAdjust="spacingAndGlyphs">Continue With Facebook</text>
+<text data-state="status-bar" x="13" y="35" font-size="24" fill="#cdfee7" textLength="63" lengthAdjust="spacingAndGlyphs">2:33</text>
 </svg>
