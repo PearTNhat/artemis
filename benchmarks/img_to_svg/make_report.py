@@ -118,7 +118,7 @@ def image_path(sid: str) -> Path:
     return p if p.exists() else DATA / "data" / sid / "screen.jpg"
 
 
-def screen_block(sid: str, res: dict) -> str:
+def screen_block(sid: str, res: dict, seq: int | None = None) -> str:
     n_click = sum(1 for e in res["elements"] if e.get("i", -1) >= 0)
     counts = ", ".join(f"{k} {v}" for k, v in sorted(res["counts"].items()))
     t = res["timing_s"]
@@ -126,7 +126,8 @@ def screen_block(sid: str, res: dict) -> str:
     svg_kb = round(len(res["svg"].encode()) / 1024, 1)
     wire_kb = round(len(res["svg_wire"].encode()) / 1024, 1)
     key = re.sub(r"\W", "_", sid) + "_"  # nhiều SVG nhúng chung một trang: class của mỗi SVG phải riêng
-    return f"""<section class="screen" id="{sid}"><h3>{sid}</h3>
+    title = f"{seq}. {sid}" if seq is not None else sid
+    return f"""<section class="screen" id="{sid}"><h3>{title}</h3>
 <div class="badges"><span class="b ok">{n_click} phần tử bấm được</span><span class="b">⏱ ảnh → SVG + wireframe {t['total']} s (OCR {t['ocr']} · hình {t['shapes']} · vẽ wireframe {t.get('wire', 0) * 1000:.0f} ms)</span>
 <span class="b">Ảnh gốc {img_kb} KB ({res['size'][0]}×{res['size'][1]})</span><span class="b ok">SVG {svg_kb} KB ({svg_kb / img_kb:.0%} ảnh)</span><span class="b">{html.escape(counts)}</span></div>
 <div class="cols"><figure><figcaption>Ảnh thật (đầu vào) · {img_kb} KB</figcaption><img loading="lazy" src="{thumb(image_path(sid))}"></figure>
@@ -151,20 +152,27 @@ def main(argv=None) -> int:
 
     sids = [c.get("screen") or c["id"] for c in cases if (c.get("screen") or c["id"]) not in EXCLUDE]
     sids += sorted(p.name for p in NEW.iterdir() if (p / "screen.jpg").exists()) if NEW.exists() else []
+    out_root = args.out.parent / "output"
     rows, blocks = [], []
-    for sid in sids:
+    for seq, sid in enumerate(sids, 1):
         res = convert(image_path(sid).read_bytes())
-        od = args.out.parent / "output" / sid  # ảnh gốc + SVG xuất ra, để xem/so từng màn ngoài báo cáo
+        old_od = out_root / sid
+        if old_od.exists() and old_od.is_dir():
+            shutil.rmtree(old_od)
+        for stale in out_root.glob(f"*_{sid}") if out_root.exists() else []:
+            if stale.is_dir() and re.fullmatch(rf"\d+_{re.escape(sid)}", stale.name) and stale.name != f"{seq:02d}_{sid}":
+                shutil.rmtree(stale)
+        od = out_root / f"{seq:02d}_{sid}"  # ảnh gốc + SVG xuất ra, có đánh số thứ tự để dễ theo dõi
         od.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(image_path(sid), od / "screen.jpg")
         (od / "screen.svg").write_text(res["svg"], encoding="utf-8")
         (od / "screen_wire.svg").write_text(res["svg_wire"], encoding="utf-8")
         rows.append(res)
-        blocks.append(screen_block(sid, res))
-        print(sid, res["timing_s"]["total"], file=sys.stderr, flush=True)
+        blocks.append(screen_block(sid, res, seq=seq))
+        print(f"{seq:02d}_{sid}", res["timing_s"]["total"], file=sys.stderr, flush=True)
     img_avg = round(sum(image_path(x).stat().st_size for x in sids) / len(sids) / 1024, 1)
     avg = lambda f: round(sum(f(r) for r in rows) / len(rows), 2)  # noqa: E731
-    nav = "".join(f'<a href="#{x}">{x}</a>' for x in sids)
+    nav = "".join(f'<a href="#{x}">{i}. {x}</a>' for i, x in enumerate(sids, 1))
 
     page = f"""<!doctype html><html lang="vi"><meta charset="utf-8"><title>Báo cáo: ảnh màn hình → SVG</title><style>{CSS}</style><body>
 <header class="hero"><div class="wrap"><h1>Chuyển ảnh màn hình thành SVG có ngữ nghĩa</h1>

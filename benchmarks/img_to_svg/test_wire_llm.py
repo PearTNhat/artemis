@@ -242,12 +242,12 @@ def build_prompt(svg_payload: str, instr: str) -> str:
 def build_ollama_body(model: str, prompt: str, num_ctx: int, no_think: bool, max_out: int = 32) -> dict:
     return {
         "model": model,
-        "stream": False,
+        "stream": True,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": prompt},
         ],
-        "keep_alive": "1m",
+        "keep_alive": -1,
         **({"think": False} if no_think else {}),
         "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": max_out},
     }
@@ -263,20 +263,33 @@ def call_ollama_wire(ollama_url: str, body: dict, retries: int = 4) -> tuple[dic
                 json.dumps(body).encode("utf-8"),
                 {"Content-Type": "application/json"},
             )
+            content_parts: list[str] = []
+            thinking_parts: list[str] = []
+            final_chunk: dict = {}
             with urllib.request.urlopen(req, timeout=300) as resp:
-                data = json.load(resp)
+                for raw_line in resp:
+                    line = raw_line.decode("utf-8", errors="ignore").strip()
+                    if not line:
+                        continue
+                    chunk = json.loads(line)
+                    msg = chunk.get("message", {})
+                    if msg.get("content"):
+                        content_parts.append(msg["content"])
+                    if msg.get("thinking"):
+                        thinking_parts.append(msg["thinking"])
+                    if chunk.get("done"):
+                        final_chunk = chunk
             wall = time.time() - t0
-            msg = data.get("message", {})
             out = dict(
-                reply=msg.get("content", ""),
-                thinking=msg.get("thinking", ""),
+                reply="".join(content_parts),
+                thinking="".join(thinking_parts),
                 wall=wall,
-                in_tok=data.get("prompt_eval_count", 0),
-                out_tok=data.get("eval_count", 0),
-                prefill=data.get("prompt_eval_duration", 0) / 1e9,
-                gen=data.get("eval_duration", 0) / 1e9,
-                load=data.get("load_duration", 0) / 1e9,
-                server=data.get("total_duration", 0) / 1e9,
+                in_tok=final_chunk.get("prompt_eval_count", 0),
+                out_tok=final_chunk.get("eval_count", 0),
+                prefill=final_chunk.get("prompt_eval_duration", 0) / 1e9,
+                gen=final_chunk.get("eval_duration", 0) / 1e9,
+                load=final_chunk.get("load_duration", 0) / 1e9,
+                server=final_chunk.get("total_duration", 0) / 1e9,
             )
             num_ctx = body["options"]["num_ctx"]
             if out["in_tok"] >= num_ctx - 32:
@@ -349,6 +362,19 @@ def grade_wire_reply(reply: str, svg_els: list[dict], case: dict, targets: list[
 # 3. Chuẩn bị SVG & Load cases
 # --------------------------------------------------------------------------- #
 
+def _find_screen_dir(svg_dir: Path, sid: str) -> Path | None:
+    """Tìm thư mục màn hình trong report/output: hỗ trợ cả <sid> và <NN>_<sid>."""
+    direct = svg_dir / sid
+    if direct.is_dir():
+        return direct
+    if svg_dir.exists():
+        pat = re.compile(rf"^\d+_{re.escape(sid)}$")
+        for cand in sorted(svg_dir.iterdir()):
+            if cand.is_dir() and pat.fullmatch(cand.name):
+                return cand
+    return None
+
+
 def load_wire_svgs(screens: list[str], svg_dir: Path, regen: bool) -> dict[str, dict]:
     """Đọc (hoặc tái tạo) screen_wire.svg cho từng màn hình và parse sẵn các phần tử data-i."""
     store: dict[str, dict] = {}
@@ -356,8 +382,9 @@ def load_wire_svgs(screens: list[str], svg_dir: Path, regen: bool) -> dict[str, 
     if regen:
         from img_to_svg import convert as convert_fn  # noqa: E402
     for sid in screens:
-        wire_path = svg_dir / sid / "screen_wire.svg"
-        jpg_path = svg_dir / sid / "screen.jpg"
+        scr_dir = _find_screen_dir(svg_dir, sid)
+        wire_path = (scr_dir / "screen_wire.svg") if scr_dir else (svg_dir / sid / "screen_wire.svg")
+        jpg_path = (scr_dir / "screen.jpg") if scr_dir else (svg_dir / sid / "screen.jpg")
         if not jpg_path.exists():
             jpg_path = PG_DIR / "data" / sid / "screen.jpg"
         if regen or not wire_path.exists():
@@ -512,9 +539,11 @@ def build_html_report(
     # Index kết quả theo (step, mode)
     res_map = {(r["step"], r["mode"]): r for r in results}
     rows_js: list[dict] = []
+    seq = 0
     for c in cases:
         if c["screen"] not in screen_store:
             continue
+        seq += 1
         s = screen_store[c["screen"]]
         xml_els = bench.listing("list_compact", c)[1]
         tboxes = target_boxes_for_case(c, xml_els)
@@ -523,6 +552,7 @@ def build_html_report(
             prompt_txt = build_prompt(svg_txt, c["instr"])
             r = res_map.get((c["id"], m), {})
             rows_js.append(dict(
+                seq=seq,
                 id=c["id"],
                 screen=c["screen"],
                 mode=m,
@@ -791,18 +821,22 @@ const inspPickerMenu = document.getElementById("inspPickerMenu");
 const inspPickerSearch = document.getElementById("inspPickerSearch");
 const inspPickerList = document.getElementById("inspPickerList");
 
+function matchesQuery(c, q) {{
+  if (!q) return true;
+  const label = `${{c.seq}}. ${{c.id}}`.toLowerCase();
+  return label.includes(q) || String(c.seq) === q.replace(/[.]$/, "") || c.screen.toLowerCase().includes(q) || c.instr.toLowerCase().includes(q);
+}}
+
 function renderPickerList() {{
   const q = inspPickerSearch.value.trim().toLowerCase();
-  const filtered = uniqueCases.filter(c =>
-    !q || c.id.toLowerCase().includes(q) || c.screen.toLowerCase().includes(q) || c.instr.toLowerCase().includes(q)
-  );
+  const filtered = uniqueCases.filter(c => matchesQuery(c, q));
   inspPickerList.innerHTML = filtered.map(c => {{
     const row = DATA.rows.find(r => r.id === c.id && r.mode === curInspMode) || c;
     const st = row.status === "ok" ? '<span class="badge ok">OK</span>'
              : row.status === "bad" ? '<span class="badge bad">BAD</span>'
              : '<span class="badge pend">Chờ</span>';
     return `<button type="button" class="picker-item ${{c.id === curCaseId ? "active" : ""}}" data-cid="${{esc(c.id)}}">
-      ${{st}} <b>${{esc(c.id)}}</b> <span class="badge">${{esc(c.screen)}}</span>
+      ${{st}} <b>${{c.seq}}.</b> <b>${{esc(c.id)}}</b> <span class="badge">${{esc(c.screen)}}</span>
       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${{esc(c.instr)}}</span>
     </button>`;
   }}).join("");
@@ -879,7 +913,7 @@ function updateInspector(hoverBox=null) {{
   if (!row) return;
   const scr = DATA.screens[row.screen];
   document.getElementById("inspPickerTxt").textContent =
-    `[${{idxInList + 1}}/${{uniqueCases.length}}] ${{row.id}} (${{row.screen}}) — ${{row.instr}}`;
+    `${{row.seq}}. ${{row.id}} (${{row.screen}}) [${{idxInList + 1}}/${{uniqueCases.length}}] — ${{row.instr}}`;
   renderModePills("inspModeBtns", curInspMode, (m) => {{
     curInspMode = m;
     updateInspector();
@@ -946,7 +980,7 @@ function renderCards() {{
     r.mode === curFltMode &&
     (curFltStatus === "all" || r.status === curFltStatus) &&
     (curFltTag === "all" || r.tags.includes(curFltTag)) &&
-    (!q || r.id.toLowerCase().includes(q) || r.screen.toLowerCase().includes(q) || r.instr.toLowerCase().includes(q))
+    matchesQuery(r, q)
   );
   document.getElementById("fltCount").textContent = `${{list.length}} cases`;
   const grid = document.getElementById("casesGrid");
@@ -968,7 +1002,7 @@ function renderCards() {{
         <div class="frame-box">${{scr.wire_svg_html}}${{ov}}</div>
         <div class="card-meta">
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            <b>${{esc(r.id)}}</b> <span class="badge accent">${{esc(r.screen)}}</span> ${{stBadge}}
+            <b>${{r.seq}}. ${{esc(r.id)}}</b> <span class="badge accent">${{esc(r.screen)}}</span> ${{stBadge}}
             <button type="button" class="chip-btn btn-inspect-jump" data-cid="${{esc(r.id)}}" data-mode="${{esc(r.mode)}}">Xem ở Inspector ↑</button>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">${{tags}}</div>
@@ -1024,7 +1058,7 @@ def main(argv=None) -> int:
     ap.add_argument("--model", default="qwen3-vl:8b-32k")
     ap.add_argument("--num-ctx", type=int, default=32768)
     ap.add_argument("--think", action="store_true", help="Bật thinking (mặc định tắt: think=false)")
-    ap.add_argument("--cases", default=None, help="Lọc theo prefix/ID case, ví dụ: case_00,hard_")
+    ap.add_argument("--cases", default=None, help="Lọc theo số thứ tự (1,2,3 hoặc 1-20) hay prefix/ID (case_00,hard_)")
     ap.add_argument("--steps", type=int, default=None, help="Chỉ chạy N case đầu")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--report", type=Path, default=DEFAULT_REPORT)
@@ -1040,14 +1074,28 @@ def main(argv=None) -> int:
             raise SystemExit(f"Mode không hợp lệ: {m} (chọn wire_full hoặc wire_trim)")
 
     cases = bench.load_cases(args.steps)
-    if args.cases:
-        prefixes = [p.strip() for p in args.cases.split(",") if p.strip()]
-        cases = [c for c in cases if any(c["id"] == p or c["id"].startswith(p) for p in prefixes)]
-
     screens = sorted({c["screen"] for c in cases})
     screen_store = load_wire_svgs(screens, args.svg_dir, regen=args.regen)
     active_cases = [c for c in cases if c["screen"] in screen_store]
-    print(f"Loaded {len(active_cases)}/{len(cases)} cases across {len(screen_store)} screens with screen_wire.svg", flush=True)
+
+    if args.cases:
+        tokens = [p.strip() for p in args.cases.split(",") if p.strip()]
+        wanted_idx: set[int] = set()
+        prefixes: list[str] = []
+        for tok in tokens:
+            m_rng = re.fullmatch(r"(\d+)-(\d+)", tok)
+            if m_rng:
+                a, b = int(m_rng.group(1)), int(m_rng.group(2))
+                wanted_idx.update(range(min(a, b), max(a, b) + 1))
+            elif tok.isdigit():
+                wanted_idx.add(int(tok))
+            else:
+                prefixes.append(tok)
+        active_cases = [
+            c for seq_i, c in enumerate(active_cases, 1)
+            if seq_i in wanted_idx or any(c["id"] == p or c["id"].startswith(p) for p in prefixes)
+        ]
+    print(f"Loaded {len(active_cases)}/{len(cases)} cases across {len({c['screen'] for c in active_cases})} screens with screen_wire.svg", flush=True)
 
     results: list[dict] = []
     if args.out.exists():
@@ -1056,7 +1104,8 @@ def main(argv=None) -> int:
     if not args.dry_run and not args.report_only:
         done = {(r["step"], r["mode"]) for r in results}
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        for c in active_cases:
+        total_active = len(active_cases)
+        for seq_i, c in enumerate(active_cases, 1):
             s = screen_store[c["screen"]]
             xml_els = bench.listing("list_compact", c)[1]
             tboxes = target_boxes_for_case(c, xml_els)
@@ -1080,7 +1129,7 @@ def main(argv=None) -> int:
                     f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 results.append(row)
                 print(
-                    f"  [{c['id']:7s}] {m:9s} {'OK ' if g['ok'] else 'BAD'} "
+                    f"  [{seq_i:>3d}/{total_active} {c['id']:7s}] {m:9s} {'OK ' if g['ok'] else 'BAD'} "
                     f"{r['wall']:.2f}s in={r['in_tok']} idx={g['idx']} center={g['picked_center']}",
                     flush=True,
                 )
