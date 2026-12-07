@@ -1,0 +1,216 @@
+{"id": "b95ea0d0-ffd5-4a29-8168-84314a4d5649_chunked/step_07:pos", "variant": "pos", "label": "Nguyễn Duy Trinh", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "ce2d39d0-07f1-43f4-833f-74bb85cdd3dc_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Car\"", "fix_ok": true}
+{"id": "97626fda-f439-4725-9e98-d505090ad84b_chunked/step_14:pos", "variant": "pos", "label": "Add to Basket - 144.000", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "ae30ddf5-28bc-49fb-8808-941208614543_chunked/step_03:pos", "variant": "pos", "label": "Cart", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "fc368f9b-4a2c-46a9-9112-20df5b036bab_chunked/step_17:wrong", "variant": "wrong", "label": "Add to Basket - 85.000", "verdict": "BLOCK", "why": "tap is on \"You'll save 33.000đ after the discount.\"", "fix_ok": true}
+{"id": "7cbf0d0c-8921-443f-868e-241421689232_chunked/step_16:wrong", "variant": "wrong", "label": "Add to Basket - 53.000", "verdict": "BLOCK", "why": "tap is on \"You'll save 33.000d after the discount.\"", "fix_ok": true}
+{"id": "9e58f5dd-0fe5-430c-88d6-1a8afaa5614b_chunked/step_05:pos", "variant": "pos", "label": "Turn on", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "e3a89890-8003-41ec-b684-559776279a24_chunked/step_08:pos", "variant": "pos", "label": "Choose This Pickup", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "b95ea0d0-ffd5-4a29-8168-84314a4d5649_chunked/step_06:pos", "variant": "pos", "label": "Trà Sữa Kem Trứng Khè M", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "7ba35985-e6a0-4ad6-9786-855ca33f6df4_chunked/step_04:pos", "variant": "pos", "label": "Mua cùng Voucher", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "b715de3a-6ea4-4ccb-8c8a-9da1b6845361_chunked/step_06:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "0cdd2531-b4ff-4a81-b2f1-d485dccbd1c2_chunked/step_15:pos", "variant": "pos", "label": "Not applicable to this address", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "88512132-4cfe-48c8-8bdb-46423df33460_chunked/step_06:wrong", "variant": "wrong", "label": "Phở 24 - The Sun Avenue", "verdict": "BLOCK", "why": "tap is on \"5 S tar Eats\"", "fix_ok": true}
+{"id": "80dbe8d5-6cbc-46d8-bfbf-0bac02083f4e_chunked/step_06:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Bike\"", "fix_ok": true}
+{"id": "ce05a100-9a96-46a3-b864-74cc6a89e09e_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Payment\"", "fix_ok": true}
+{"id": "db7586c2-46e5-4abc-b9a3-0249d65eb5de_chunked/step_06:wrong", "variant": "wrong", "label": "trà sữa", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "302c10ac-2586-46ef-b057-87966a527622_chunked/step_12:pos", "variant": "pos", "label": "Apply", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "ec488adf-7453-497f-89b2-3ea48cd8bb98_chunked/step_18:wrong", "variant": "wrong", "label": "Add to Basket - 56.000", "verdict": "BLOCK", "why": "tap is on \"You'll save 33.000d after the discount.\"", "fix_ok": true}
+{"id": "eb1c9c6c-2166-4ea2-8736-a8d6b69da8be_chunked/step_01:pos", "variant": "pos", "label": "Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "b6adfbc7-5056-48c1-9fc9-ad858fc7fdba_chunked/step_10:pos", "variant": "pos", "label": "!!Tai Nghe Bluetooth TWS 5.4 Sleep Siêu Mỏng Êm…", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "ec488adf-7453-497f-89b2-3ea48cd8bb98_chunked/step_04:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "fa78b187-5dbd-451a-92b5-988b3498c515_chunked/step_19:pos", "variant": "pos", "label": "🛵 Low delivery fee Phở 24", "verdict": "BLOCK", "why": "tap is on \"noodle Soup)\"", "fix_ok": null}
+{"id": "279b0236-e7ba-415d-8ab5-e54f526d42da_chunked/step_08:pos", "variant": "pos", "label": "Pho With Rare Beef - Small", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "dbd0ef86-34c2-4943-8c70-59bdc6585411_chunked/step_06:pos", "variant": "pos", "label": "Phở 24", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "f77901a7-f455-4ffe-b902-b238d83fd3e7_chunked/step_02:wrong", "variant": "wrong", "label": "Shopee", "verdict": "BLOCK", "why": "tap is on \"Laz\"", "fix_ok": true}
+{"id": "6f8514ba-f139-48ba-b351-d1747b1f9216_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Bike\"", "fix_ok": true}
+{"id": "33735fde-63ed-4b34-b15a-45c15fb36705_chunked/step_06:wrong", "variant": "wrong", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "BLOCK", "why": "tap is on \"44% reordered\"", "fix_ok": true}
+{"id": "f3b40005-3ea2-46a2-ab95-d3ccfd2b2d58_chunked/step_04:pos", "variant": "pos", "label": "Search for \"phở bò\" in Restaurants", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "149c1bbd-52eb-4a59-be1b-6b1f21c2bfe6_chunked/step_11:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "7ab28bb2-ee96-4ea9-af26-af7f3a74702e_chunked/step_06:pos", "variant": "pos", "label": "!!!!Cáp Sạc USB to Type-C – Sạc Nhanh 3A/5A…", "verdict": "BLOCK", "why": "dup x4; tap is on \"to Type-C ? Sạc Nhanh 3A/5A.\"", "fix_ok": null}
+{"id": "7cbf0d0c-8921-443f-868e-241421689232_chunked/step_05:wrong", "variant": "wrong", "label": "trà sữa maycha", "verdict": "BLOCK", "why": "tap is on \"Recentsearches\"", "fix_ok": true}
+{"id": "7dafe7fe-dacd-4daa-9902-d367c9363c40_chunked/step_16:pos", "variant": "pos", "label": "Add to Basket - 58.000", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "149c1bbd-52eb-4a59-be1b-6b1f21c2bfe6_chunked/step_11:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "dup x7; tap is on \"Delivery\"", "fix_ok": false}
+{"id": "7cbf0d0c-8921-443f-868e-241421689232_chunked/step_16:pos", "variant": "pos", "label": "Add to Basket - 53.000", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "f58deac1-95a4-43a1-8af2-51a7461d848b_chunked/step_04:pos", "variant": "pos", "label": "Search for \"Phở 24\" in Restaurants", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "e3a89890-8003-41ec-b684-559776279a24_chunked/step_08:wrong", "variant": "wrong", "label": "Choose This Pickup", "verdict": "BLOCK", "why": "tap is on \"Add pickup details (e.g.near the gate)\"", "fix_ok": true}
+{"id": "b5022f76-cc57-4c4b-bf19-6c7cb701712d_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "21c83ffd-51b3-40e6-95c1-dbe01bb34169_chunked/step_05:pos", "variant": "pos", "label": "Nguyễn Duy Trinh", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "edf85bf8-d2a4-47ac-91f7-a3c9c3db56de_chunked/step_06:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "f77901a7-f455-4ffe-b902-b238d83fd3e7_chunked/step_02:pos", "variant": "pos", "label": "Shopee", "verdict": "BLOCK", "why": "tap is on \"1111\"", "fix_ok": null}
+{"id": "b95ea0d0-ffd5-4a29-8168-84314a4d5649_chunked/step_06:wrong", "variant": "wrong", "label": "Trà Sữa Kem Trứng Khè M", "verdict": "BLOCK", "why": "dup x2; tap is on \"33.000\"", "fix_ok": true}
+{"id": "fc368f9b-4a2c-46a9-9112-20df5b036bab_chunked/step_17:pos", "variant": "pos", "label": "Add to Basket - 85.000", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "594a6455-102c-4609-a180-0e657f69c05e_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "302c10ac-2586-46ef-b057-87966a527622_chunked/step_12:wrong", "variant": "wrong", "label": "Apply", "verdict": "BLOCK", "why": "tap is on \"Delivery Time\"", "fix_ok": true}
+{"id": "fb514357-4b0c-443e-91a2-7dbcc04593f9_chunked/step_14:pos", "variant": "pos", "label": "Phở Gánh 4", "verdict": "BLOCK", "why": "tap is on \"NHOMAI PHỞ\"", "fix_ok": null}
+{"id": "21c83ffd-51b3-40e6-95c1-dbe01bb34169_chunked/step_13:pos", "variant": "pos", "label": "Saver • 38 mins", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "19eb2bd7-3297-43e0-b647-3835355dacea_chunked/step_06:wrong", "variant": "wrong", "label": "Phở 24 - The Sun Avenue", "verdict": "BLOCK", "why": "tap is on \"5 S tar Eats\"", "fix_ok": true}
+{"id": "52e7a955-8639-434b-87d1-0d2cfa3c7c2c_chunked/step_04:wrong", "variant": "wrong", "label": "The Sun Avenue", "verdict": "BLOCK", "why": "tap is on \"4.5 (654) - Pho\"", "fix_ok": true}
+{"id": "783fdea2-af20-48c9-a5d5-866b536d3ec0_chunked/step_05:pos", "variant": "pos", "label": "Hồng Trà Sữa Tam Hảo - 104 Nguyễn Duy Trinh", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "f173365e-6cb4-4cf0-ad62-76bba13ccb08_chunked/step_05:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Bike\"", "fix_ok": true}
+{"id": "fa78b187-5dbd-451a-92b5-988b3498c515_chunked/step_09:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "f3b40005-3ea2-46a2-ab95-d3ccfd2b2d58_chunked/step_04:wrong", "variant": "wrong", "label": "Search for \"phở bò\" in Restaurants", "verdict": "BLOCK", "why": "tap is on \"Search for \"phở bò\" in Dishes\"", "fix_ok": true}
+{"id": "bb0505fa-ab34-4d73-bd77-ebb7700396ae_chunked/step_04:pos", "variant": "pos", "label": "Phở 24", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "9420ce72-07c9-408f-ad4c-91f04d3fd2a7_chunked/step_06:wrong", "variant": "wrong", "label": "What shall we deliver?", "verdict": "BLOCK", "why": "tap is on \"MÓN LAI RAI - 50%\"", "fix_ok": true}
+{"id": "691b0641-1220-41c3-8169-4bd612be18ca_chunked/step_08:pos", "variant": "pos", "label": "PHỞ HỒ TÂY - Kha Vạn Cân", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "f3b40005-3ea2-46a2-ab95-d3ccfd2b2d58_chunked/step_07:wrong", "variant": "wrong", "label": "PHỞ HỒ TÂY - Kha Vạn Cân", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "d1e046ca-04c2-4c18-a186-163db84d1fc8_chunked/step_30:wrong", "variant": "wrong", "label": "Edit", "verdict": "BLOCK", "why": "dup x2; tap is on \"Phở Bò Tái vừa\"", "fix_ok": true}
+{"id": "279b0236-e7ba-415d-8ab5-e54f526d42da_chunked/step_08:wrong", "variant": "wrong", "label": "Pho With Rare Beef - Small", "verdict": "BLOCK", "why": "dup x3; tap is on \"Most liked\"", "fix_ok": true}
+{"id": "22cd5415-757f-4189-af6a-2a060b0eb68e_chunked/step_02:pos", "variant": "pos", "label": "Turn on", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "e3a89890-8003-41ec-b684-559776279a24_chunked/step_07:pos", "variant": "pos", "label": "Trà Sữa Nọng Nguyễn Thị Định", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "df1ce3b7-b6bb-4dba-94b3-680e86140a0a_chunked/step_11:pos", "variant": "pos", "label": "Trà sữa trân châu củ năng M", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "594a6455-102c-4609-a180-0e657f69c05e_chunked/step_01:wrong", "variant": "wrong", "label": "Grab", "verdict": "BLOCK", "why": "dup x2; tap is on \"Search for/Gri in Play Store\"", "fix_ok": true}
+{"id": "a85e2423-dcbb-49bd-a73c-621d13773f97_chunked/step_04:pos", "variant": "pos", "label": "Search for \"phở bò\" in Restaurants", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "1fd74274-2d01-4cb5-a64d-30907d65924b_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Bike\"", "fix_ok": true}
+{"id": "21c83ffd-51b3-40e6-95c1-dbe01bb34169_chunked/step_13:wrong", "variant": "wrong", "label": "Saver • 38 mins", "verdict": "BLOCK", "why": "tap is on \"Standard 2 mins\"", "fix_ok": true}
+{"id": "fa78b187-5dbd-451a-92b5-988b3498c515_chunked/step_19:wrong", "variant": "wrong", "label": "🛵 Low delivery fee Phở 24", "verdict": "BLOCK", "why": "tap is on \"yanew way to search\"", "fix_ok": false}
+{"id": "33735fde-63ed-4b34-b15a-45c15fb36705_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "47436443-82c1-4a69-a68a-17a996285c6d_chunked/step_07:wrong", "variant": "wrong", "label": "Tai nghe không dây Bluetooth, màn hình hiển thị LED, micrô t…", "verdict": "BLOCK", "why": "dup x2; tap is on \"39.000đ217.000đ\"", "fix_ok": true}
+{"id": "f58deac1-95a4-43a1-8af2-51a7461d848b_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "ce2d39d0-07f1-43f4-833f-74bb85cdd3dc_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "691b0641-1220-41c3-8169-4bd612be18ca_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "ec488adf-7453-497f-89b2-3ea48cd8bb98_chunked/step_04:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "dup x7; tap is on \"Delivery\"", "fix_ok": false}
+{"id": "873427d9-2aff-4928-ba27-677a312077fe_chunked/step_02:wrong", "variant": "wrong", "label": "Cart", "verdict": "BLOCK", "why": "tap is on \"Order Again\"", "fix_ok": true}
+{"id": "22cd5415-757f-4189-af6a-2a060b0eb68e_chunked/step_02:wrong", "variant": "wrong", "label": "Turn on", "verdict": "BLOCK", "why": "tap is on \"No, thanks\"", "fix_ok": true}
+{"id": "0cdd2531-b4ff-4a81-b2f1-d485dccbd1c2_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "edf85bf8-d2a4-47ac-91f7-a3c9c3db56de_chunked/step_06:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "dup x7; tap is on \"Delivery\"", "fix_ok": false}
+{"id": "873427d9-2aff-4928-ba27-677a312077fe_chunked/step_01:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Bike\"", "fix_ok": true}
+{"id": "78c276ab-4381-4e00-b54a-795441f9923d_chunked/step_05:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "fba2b3f5-9450-49dd-a276-2b3d48575c49_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "9e58f5dd-0fe5-430c-88d6-1a8afaa5614b_chunked/step_08:pos", "variant": "pos", "label": "What shall we deliver?", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "edf85bf8-d2a4-47ac-91f7-a3c9c3db56de_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "6f8514ba-f139-48ba-b351-d1747b1f9216_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "88512132-4cfe-48c8-8bdb-46423df33460_chunked/step_06:pos", "variant": "pos", "label": "Phở 24 - The Sun Avenue", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "6f8514ba-f139-48ba-b351-d1747b1f9216_chunked/step_04:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "tap is on \"Recentsearches\"", "fix_ok": true}
+{"id": "62a3f568-4075-40b8-a4d7-eb1652d5f5a1_chunked/step_04:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "tap is on \"Recentsearches\"", "fix_ok": true}
+{"id": "594a6455-102c-4609-a180-0e657f69c05e_chunked/step_01:pos", "variant": "pos", "label": "Grab", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "f58deac1-95a4-43a1-8af2-51a7461d848b_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "fb514357-4b0c-443e-91a2-7dbcc04593f9_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "80dbe8d5-6cbc-46d8-bfbf-0bac02083f4e_chunked/step_06:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "4b744295-7983-45fb-9478-b911e3ffba61_chunked/step_12:wrong", "variant": "wrong", "label": "Add to Basket - 90.000", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "41350249-7881-4430-bd9d-261db5d20286_chunked/step_04:pos", "variant": "pos", "label": "Ad   Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "BLOCK", "why": "tap is on \"Trà sữa MayCha - Nguyễn Du..\"", "fix_ok": null}
+{"id": "a85e2423-dcbb-49bd-a73c-621d13773f97_chunked/step_11:pos", "variant": "pos", "label": "PHỞ HỒ TÂY - Kha Vạn Cân", "verdict": "BLOCK", "why": "tap is on \"14 S Star Eats\"", "fix_ok": null}
+{"id": "e678f373-20a3-4dd8-aff0-1bd76b01ab96_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "19eb2bd7-3297-43e0-b647-3835355dacea_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "cff3f998-9bd7-4ebc-a549-e2a6966e7099_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "b5022f76-cc57-4c4b-bf19-6c7cb701712d_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Payment\"", "fix_ok": true}
+{"id": "a99efb27-c7be-4045-b4d1-e535154d93f2_chunked/step_05:pos", "variant": "pos", "label": "What shall we deliver?", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "a85e2423-dcbb-49bd-a73c-621d13773f97_chunked/step_04:wrong", "variant": "wrong", "label": "Search for \"phở bò\" in Restaurants", "verdict": "BLOCK", "why": "tap is on \"Search for \"phở bò\" in Dishes\"", "fix_ok": true}
+{"id": "78c276ab-4381-4e00-b54a-795441f9923d_chunked/step_05:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "tap is on \"Hồng Trà Ngô Gia\"", "fix_ok": true}
+{"id": "db7586c2-46e5-4abc-b9a3-0249d65eb5de_chunked/step_06:pos", "variant": "pos", "label": "trà sữa", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "78c276ab-4381-4e00-b54a-795441f9923d_chunked/step_03:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "9420ce72-07c9-408f-ad4c-91f04d3fd2a7_chunked/step_06:pos", "variant": "pos", "label": "What shall we deliver?", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "fa78b187-5dbd-451a-92b5-988b3498c515_chunked/step_09:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Mart\"", "fix_ok": true}
+{"id": "ce05a100-9a96-46a3-b864-74cc6a89e09e_chunked/step_06:wrong", "variant": "wrong", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "BLOCK", "why": "tap is on \"44% reordered\"", "fix_ok": true}
+{"id": "b715de3a-6ea4-4ccb-8c8a-9da1b6845361_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "0cdd2531-b4ff-4a81-b2f1-d485dccbd1c2_chunked/step_15:wrong", "variant": "wrong", "label": "Not applicable to this address", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "783fdea2-af20-48c9-a5d5-866b536d3ec0_chunked/step_02:wrong", "variant": "wrong", "label": "Turn on", "verdict": "BLOCK", "why": "tap is on \"No, thanks\"", "fix_ok": true}
+{"id": "fba2b3f5-9450-49dd-a276-2b3d48575c49_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Bike\"", "fix_ok": true}
+{"id": "0cdd2531-b4ff-4a81-b2f1-d485dccbd1c2_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Express\"", "fix_ok": true}
+{"id": "ae30ddf5-28bc-49fb-8808-941208614543_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "52e7a955-8639-434b-87d1-0d2cfa3c7c2c_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "9e58f5dd-0fe5-430c-88d6-1a8afaa5614b_chunked/step_08:wrong", "variant": "wrong", "label": "What shall we deliver?", "verdict": "BLOCK", "why": "tap is on \"Chỉ từ 7h-10h\"", "fix_ok": true}
+{"id": "a85e2423-dcbb-49bd-a73c-621d13773f97_chunked/step_11:wrong", "variant": "wrong", "label": "PHỞ HỒ TÂY - Kha Vạn Cân", "verdict": "BLOCK", "why": "tap is on \"001000001195 Min.spend 25.000\"", "fix_ok": false}
+{"id": "f173365e-6cb4-4cf0-ad62-76bba13ccb08_chunked/step_05:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "62a3f568-4075-40b8-a4d7-eb1652d5f5a1_chunked/step_20:pos", "variant": "pos", "label": "Basket", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "7dafe7fe-dacd-4daa-9902-d367c9363c40_chunked/step_16:wrong", "variant": "wrong", "label": "Add to Basket - 58.000", "verdict": "BLOCK", "why": "tap is on \"You'll save 33.000d after the discount.\"", "fix_ok": true}
+{"id": "178f8fff-bddc-42a9-a885-073705014c97_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "df1ce3b7-b6bb-4dba-94b3-680e86140a0a_chunked/step_05:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "41350249-7881-4430-bd9d-261db5d20286_chunked/step_04:wrong", "variant": "wrong", "label": "Ad   Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "BLOCK", "why": "tap is on \"4.5 (2K+) ssss Milk Tea\"", "fix_ok": false}
+{"id": "a99efb27-c7be-4045-b4d1-e535154d93f2_chunked/step_05:wrong", "variant": "wrong", "label": "What shall we deliver?", "verdict": "BLOCK", "why": "tap is on \"ĐẤU GU CÀ PHÊ\"", "fix_ok": true}
+{"id": "9420ce72-07c9-408f-ad4c-91f04d3fd2a7_chunked/step_07:wrong", "variant": "wrong", "label": "trà sữa", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "1eb46821-413b-4cdb-a98f-31241f68f6ec_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "80dbe8d5-6cbc-46d8-bfbf-0bac02083f4e_chunked/step_14:pos", "variant": "pos", "label": "Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "aef0fc8c-b0b1-48d8-94cb-90229fad5fd4_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "b6adfbc7-5056-48c1-9fc9-ad858fc7fdba_chunked/step_08:pos", "variant": "pos", "label": "Tai Nghe Bluetooth", "verdict": "BLOCK", "why": "tap is on \"E C\"", "fix_ok": null}
+{"id": "ae30ddf5-28bc-49fb-8808-941208614543_chunked/step_03:wrong", "variant": "wrong", "label": "Cart", "verdict": "BLOCK", "why": "tap is on \"Phở Bò Tái vừa\"", "fix_ok": true}
+{"id": "b6adfbc7-5056-48c1-9fc9-ad858fc7fdba_chunked/step_08:wrong", "variant": "wrong", "label": "Tai Nghe Bluetooth", "verdict": "BLOCK", "why": "tap is on \"E C\"", "fix_ok": false}
+{"id": "d1e046ca-04c2-4c18-a186-163db84d1fc8_chunked/step_30:pos", "variant": "pos", "label": "Edit", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "cff3f998-9bd7-4ebc-a549-e2a6966e7099_chunked/step_06:wrong", "variant": "wrong", "label": "trà sữa", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "ce2d39d0-07f1-43f4-833f-74bb85cdd3dc_chunked/step_06:pos", "variant": "pos", "label": "Phở 24 - The Sun Avenue", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "b95ea0d0-ffd5-4a29-8168-84314a4d5649_chunked/step_07:wrong", "variant": "wrong", "label": "Nguyễn Duy Trinh", "verdict": "BLOCK", "why": "tap is on \"4.7 (4K+) - Milk Tea\"", "fix_ok": true}
+{"id": "df1ce3b7-b6bb-4dba-94b3-680e86140a0a_chunked/step_11:wrong", "variant": "wrong", "label": "Trà sữa trân châu củ năng M", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "302c10ac-2586-46ef-b057-87966a527622_chunked/step_10:pos", "variant": "pos", "label": "Sort By", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "7ba35985-e6a0-4ad6-9786-855ca33f6df4_chunked/step_04:wrong", "variant": "wrong", "label": "Mua cùng Voucher", "verdict": "BLOCK", "why": "tap is on \"49.000\"", "fix_ok": true}
+{"id": "bb0505fa-ab34-4d73-bd77-ebb7700396ae_chunked/step_03:pos", "variant": "pos", "label": "Phở 24", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "dbd0ef86-34c2-4943-8c70-59bdc6585411_chunked/step_03:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "f58deac1-95a4-43a1-8af2-51a7461d848b_chunked/step_04:wrong", "variant": "wrong", "label": "Search for \"Phở 24\" in Restaurants", "verdict": "BLOCK", "why": "tap is on \"Search for \"Phở 24\" in Dishes\"", "fix_ok": true}
+{"id": "1eb46821-413b-4cdb-a98f-31241f68f6ec_chunked/step_08:wrong", "variant": "wrong", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "BLOCK", "why": "tap is on \"bạn mới Min.spend 25.000\"", "fix_ok": false}
+{"id": "149c1bbd-52eb-4a59-be1b-6b1f21c2bfe6_chunked/step_12:wrong", "variant": "wrong", "label": "Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "BLOCK", "why": "tap is on \"\"Spicy rice paper is so goodl\"\"", "fix_ok": true}
+{"id": "ce05a100-9a96-46a3-b864-74cc6a89e09e_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "fba2b3f5-9450-49dd-a276-2b3d48575c49_chunked/step_04:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "dup x7; tap is on \"Delivery\"", "fix_ok": false}
+{"id": "80dbe8d5-6cbc-46d8-bfbf-0bac02083f4e_chunked/step_14:wrong", "variant": "wrong", "label": "Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "BLOCK", "why": "dup x2; tap is on \"4.5 (2K+) 15585 - Milk Tea\"", "fix_ok": true}
+{"id": "ae30ddf5-28bc-49fb-8808-941208614543_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "dbd0ef86-34c2-4943-8c70-59bdc6585411_chunked/step_03:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "178f8fff-bddc-42a9-a885-073705014c97_chunked/step_04:pos", "variant": "pos", "label": "Phở 24", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "ce2d39d0-07f1-43f4-833f-74bb85cdd3dc_chunked/step_06:wrong", "variant": "wrong", "label": "Phở 24 - The Sun Avenue", "verdict": "BLOCK", "why": "tap is on \"45 Star Eats\"", "fix_ok": true}
+{"id": "eb1c9c6c-2166-4ea2-8736-a8d6b69da8be_chunked/step_01:wrong", "variant": "wrong", "label": "Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "BLOCK", "why": "dup x2; tap is on \"4.5 (2K+) 15585 - Milk Tea\"", "fix_ok": true}
+{"id": "7cbf0d0c-8921-443f-868e-241421689232_chunked/step_05:pos", "variant": "pos", "label": "trà sữa maycha", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "a99efb27-c7be-4045-b4d1-e535154d93f2_chunked/step_10:wrong", "variant": "wrong", "label": "2", "verdict": "BLOCK", "why": "dup x2; tap is on \"150.000\"", "fix_ok": true}
+{"id": "302c10ac-2586-46ef-b057-87966a527622_chunked/step_10:wrong", "variant": "wrong", "label": "Sort By", "verdict": "BLOCK", "why": "tap is on \"Showing results in Delivery\"", "fix_ok": true}
+{"id": "873427d9-2aff-4928-ba27-677a312077fe_chunked/step_02:pos", "variant": "pos", "label": "Cart", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "21c83ffd-51b3-40e6-95c1-dbe01bb34169_chunked/step_05:wrong", "variant": "wrong", "label": "Nguyễn Duy Trinh", "verdict": "BLOCK", "why": "tap is on \"4.7 (4K+) - Milk Tea\"", "fix_ok": true}
+{"id": "279b0236-e7ba-415d-8ab5-e54f526d42da_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "ce05a100-9a96-46a3-b864-74cc6a89e09e_chunked/step_06:pos", "variant": "pos", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "b715de3a-6ea4-4ccb-8c8a-9da1b6845361_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Bike\"", "fix_ok": true}
+{"id": "873427d9-2aff-4928-ba27-677a312077fe_chunked/step_01:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "783fdea2-af20-48c9-a5d5-866b536d3ec0_chunked/step_02:pos", "variant": "pos", "label": "Turn on", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "47436443-82c1-4a69-a68a-17a996285c6d_chunked/step_05:wrong", "variant": "wrong", "label": "tai nghe bluetooth", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "178f8fff-bddc-42a9-a885-073705014c97_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Car\"", "fix_ok": true}
+{"id": "19eb2bd7-3297-43e0-b647-3835355dacea_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Car\"", "fix_ok": true}
+{"id": "fb514357-4b0c-443e-91a2-7dbcc04593f9_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Car\"", "fix_ok": true}
+{"id": "a99efb27-c7be-4045-b4d1-e535154d93f2_chunked/step_10:pos", "variant": "pos", "label": "2", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "97626fda-f439-4725-9e98-d505090ad84b_chunked/step_14:wrong", "variant": "wrong", "label": "Add to Basket - 144.000", "verdict": "BLOCK", "why": "tap is on \"You'll save 10.000d after the discount.\"", "fix_ok": true}
+{"id": "6f8514ba-f139-48ba-b351-d1747b1f9216_chunked/step_04:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "e678f373-20a3-4dd8-aff0-1bd76b01ab96_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Payment\"", "fix_ok": true}
+{"id": "149c1bbd-52eb-4a59-be1b-6b1f21c2bfe6_chunked/step_12:pos", "variant": "pos", "label": "Trà sữa MayCha - Nguyễn Duy Trinh", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "52e7a955-8639-434b-87d1-0d2cfa3c7c2c_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "594a6455-102c-4609-a180-0e657f69c05e_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "783fdea2-af20-48c9-a5d5-866b536d3ec0_chunked/step_05:wrong", "variant": "wrong", "label": "Hồng Trà Sữa Tam Hảo - 104 Nguyễn Duy Trinh", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "1eb46821-413b-4cdb-a98f-31241f68f6ec_chunked/step_08:pos", "variant": "pos", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "BLOCK", "why": "tap is on \"4.000011.000d: From 29 mins\"", "fix_ok": null}
+{"id": "df1ce3b7-b6bb-4dba-94b3-680e86140a0a_chunked/step_05:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Car\"", "fix_ok": true}
+{"id": "d1e046ca-04c2-4c18-a186-163db84d1fc8_chunked/step_06:wrong", "variant": "wrong", "label": "Phở 24 - The Sun Avenue", "verdict": "BLOCK", "why": "tap is on \"45 Star Eats\"", "fix_ok": true}
+{"id": "dbd0ef86-34c2-4943-8c70-59bdc6585411_chunked/step_06:wrong", "variant": "wrong", "label": "Phở 24", "verdict": "BLOCK", "why": "dup x2; tap is on \"Delivery\"", "fix_ok": true}
+{"id": "bb0505fa-ab34-4d73-bd77-ebb7700396ae_chunked/step_04:wrong", "variant": "wrong", "label": "Phở 24", "verdict": "BLOCK", "why": "tap is on \"Pho, Rice, Banh Mi\"", "fix_ok": true}
+{"id": "aef0fc8c-b0b1-48d8-94cb-90229fad5fd4_chunked/step_06:pos", "variant": "pos", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "fba2b3f5-9450-49dd-a276-2b3d48575c49_chunked/step_04:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "279b0236-e7ba-415d-8ab5-e54f526d42da_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "1eb46821-413b-4cdb-a98f-31241f68f6ec_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Payment\"", "fix_ok": true}
+{"id": "47436443-82c1-4a69-a68a-17a996285c6d_chunked/step_05:pos", "variant": "pos", "label": "tai nghe bluetooth", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "b715de3a-6ea4-4ccb-8c8a-9da1b6845361_chunked/step_06:wrong", "variant": "wrong", "label": "Trà Sữa Maycha", "verdict": "BLOCK", "why": "dup x7; tap is on \"Delivery\"", "fix_ok": false}
+{"id": "78c276ab-4381-4e00-b54a-795441f9923d_chunked/step_03:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Car\"", "fix_ok": true}
+{"id": "aef0fc8c-b0b1-48d8-94cb-90229fad5fd4_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Payment\"", "fix_ok": true}
+{"id": "cff3f998-9bd7-4ebc-a549-e2a6966e7099_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "f3b40005-3ea2-46a2-ab95-d3ccfd2b2d58_chunked/step_07:pos", "variant": "pos", "label": "PHỞ HỒ TÂY - Kha Vạn Cân", "verdict": "BLOCK", "why": "tap is on \"bạn mới Min. spend 25.000\"", "fix_ok": null}
+{"id": "f173365e-6cb4-4cf0-ad62-76bba13ccb08_chunked/step_09:pos", "variant": "pos", "label": "Let’s go!", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "9420ce72-07c9-408f-ad4c-91f04d3fd2a7_chunked/step_07:pos", "variant": "pos", "label": "trà sữa", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "ec488adf-7453-497f-89b2-3ea48cd8bb98_chunked/step_18:pos", "variant": "pos", "label": "Add to Basket - 56.000", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "62a3f568-4075-40b8-a4d7-eb1652d5f5a1_chunked/step_20:wrong", "variant": "wrong", "label": "Basket", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "691b0641-1220-41c3-8169-4bd612be18ca_chunked/step_08:wrong", "variant": "wrong", "label": "PHỞ HỒ TÂY - Kha Vạn Cân", "verdict": "BLOCK", "why": "tap is on \"4.7 (1K+) - 5555 Pho\"", "fix_ok": false}
+{"id": "b6adfbc7-5056-48c1-9fc9-ad858fc7fdba_chunked/step_10:wrong", "variant": "wrong", "label": "!!Tai Nghe Bluetooth TWS 5.4 Sleep Siêu Mỏng Êm…", "verdict": "BLOCK", "why": "dup x3; tap is on \"39.0004177.000đ178%\"", "fix_ok": true}
+{"id": "178f8fff-bddc-42a9-a885-073705014c97_chunked/step_04:wrong", "variant": "wrong", "label": "Phở 24", "verdict": "BLOCK", "why": "dup x2; tap is on \"Delivery\"", "fix_ok": true}
+{"id": "22cd5415-757f-4189-af6a-2a060b0eb68e_chunked/step_05:wrong", "variant": "wrong", "label": "Milk Tea", "verdict": "BLOCK", "why": "tap is on \"Juice\"", "fix_ok": true}
+{"id": "22cd5415-757f-4189-af6a-2a060b0eb68e_chunked/step_05:pos", "variant": "pos", "label": "Milk Tea", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "19eb2bd7-3297-43e0-b647-3835355dacea_chunked/step_06:pos", "variant": "pos", "label": "Phở 24 - The Sun Avenue", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "9e58f5dd-0fe5-430c-88d6-1a8afaa5614b_chunked/step_05:wrong", "variant": "wrong", "label": "Turn on", "verdict": "BLOCK", "why": "tap is on \"No, thanks\"", "fix_ok": true}
+{"id": "1fd74274-2d01-4cb5-a64d-30907d65924b_chunked/step_02:pos", "variant": "pos", "label": "Food", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "cff3f998-9bd7-4ebc-a549-e2a6966e7099_chunked/step_06:pos", "variant": "pos", "label": "trà sữa", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "aef0fc8c-b0b1-48d8-94cb-90229fad5fd4_chunked/step_06:wrong", "variant": "wrong", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "BLOCK", "why": "tap is on \"44% reordered\"", "fix_ok": true}
+{"id": "88512132-4cfe-48c8-8bdb-46423df33460_chunked/step_27:wrong", "variant": "wrong", "label": "Switch to cashless", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
+{"id": "e3a89890-8003-41ec-b684-559776279a24_chunked/step_07:wrong", "variant": "wrong", "label": "Trà Sữa Nọng Nguyễn Thị Định", "verdict": "BLOCK", "why": "tap is on \"0.9km - 18 Lê Hữu Kiều, P. Bình Trưng, TP.Hồ Chí Minh,\"", "fix_ok": true}
+{"id": "52e7a955-8639-434b-87d1-0d2cfa3c7c2c_chunked/step_04:pos", "variant": "pos", "label": "The Sun Avenue", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "bb0505fa-ab34-4d73-bd77-ebb7700396ae_chunked/step_03:wrong", "variant": "wrong", "label": "Phở 24", "verdict": "BLOCK", "why": "tap is on \"Popular Restaurants\"", "fix_ok": true}
+{"id": "db7586c2-46e5-4abc-b9a3-0249d65eb5de_chunked/step_07:wrong", "variant": "wrong", "label": "Ad   Trà Sữa MayCha - 38 Đường Số 3", "verdict": "BLOCK", "why": "tap is on \"Save up to đ12000 off delivery with\"", "fix_ok": true}
+{"id": "f173365e-6cb4-4cf0-ad62-76bba13ccb08_chunked/step_09:wrong", "variant": "wrong", "label": "Let’s go!", "verdict": "ALLOW", "why": "target not on map", "fix_ok": null}
+{"id": "33735fde-63ed-4b34-b15a-45c15fb36705_chunked/step_06:pos", "variant": "pos", "label": "Ad   Phở 24 - Nguyễn Cơ Thạch", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "4b744295-7983-45fb-9478-b911e3ffba61_chunked/step_12:pos", "variant": "pos", "label": "Add to Basket - 90.000", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "edf85bf8-d2a4-47ac-91f7-a3c9c3db56de_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Bike\"", "fix_ok": true}
+{"id": "691b0641-1220-41c3-8169-4bd612be18ca_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "dup x2; tap is on \"Car\"", "fix_ok": true}
+{"id": "d1e046ca-04c2-4c18-a186-163db84d1fc8_chunked/step_06:pos", "variant": "pos", "label": "Phở 24 - The Sun Avenue", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "fb514357-4b0c-443e-91a2-7dbcc04593f9_chunked/step_14:wrong", "variant": "wrong", "label": "Phở Gánh 4", "verdict": "BLOCK", "why": "tap is on \"bò 74g x tô\"", "fix_ok": false}
+{"id": "62a3f568-4075-40b8-a4d7-eb1652d5f5a1_chunked/step_04:pos", "variant": "pos", "label": "Trà Sữa Maycha", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "7ab28bb2-ee96-4ea9-af26-af7f3a74702e_chunked/step_06:wrong", "variant": "wrong", "label": "!!!!Cáp Sạc USB to Type-C – Sạc Nhanh 3A/5A…", "verdict": "BLOCK", "why": "dup x4; tap is on \"17.679425.900đ133% H\"", "fix_ok": false}
+{"id": "33735fde-63ed-4b34-b15a-45c15fb36705_chunked/step_02:wrong", "variant": "wrong", "label": "Food", "verdict": "BLOCK", "why": "tap is on \"Payment\"", "fix_ok": true}
+{"id": "db7586c2-46e5-4abc-b9a3-0249d65eb5de_chunked/step_07:pos", "variant": "pos", "label": "Ad   Trà Sữa MayCha - 38 Đường Số 3", "verdict": "ALLOW", "why": "tap nearest the target line", "fix_ok": null}
+{"id": "47436443-82c1-4a69-a68a-17a996285c6d_chunked/step_07:pos", "variant": "pos", "label": "Tai nghe không dây Bluetooth, màn hình hiển thị LED, micrô t…", "verdict": "BLOCK", "why": "dup x2; tap is on \"màn hình hiển thị LED, micrô t..\"", "fix_ok": null}
+{"id": "88512132-4cfe-48c8-8bdb-46423df33460_chunked/step_27:pos", "variant": "pos", "label": "Switch to cashless", "verdict": "ALLOW", "why": "tap nearest one of the duplicates", "fix_ok": null}
