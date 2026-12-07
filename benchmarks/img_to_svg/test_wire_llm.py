@@ -253,6 +253,69 @@ def build_ollama_body(model: str, prompt: str, num_ctx: int, no_think: bool, max
     }
 
 
+def build_openai_body(model: str, prompt: str, no_think: bool, max_out: int = 32) -> dict:
+    body: dict = {
+        "model": model,
+        "stream": False,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0,
+        "max_tokens": max_out,
+    }
+    if no_think and ":no_think" not in model:
+        body["enable_thinking"] = False
+    return body
+
+
+def call_openai_wire(base_url: str, body: dict, api_key: str = "", retries: int = 4) -> tuple[dict, float]:
+    url = base_url.rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url = f"{url}/chat/completions" if url.endswith("/v1") else f"{url}/v1/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    for attempt in range(retries):
+        t0 = time.time()
+        try:
+            req = urllib.request.Request(url, json.dumps(body).encode("utf-8"), headers)
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+            wall = time.time() - t0
+            choice = (res.get("choices") or [{}])[0]
+            msg = choice.get("message") or {}
+            usage = res.get("usage") or {}
+            timings = res.get("timings") or {}
+            cache_n = timings.get("cache_n")
+            if cache_n is None:
+                cache_n = (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0)
+            out = dict(
+                reply=msg.get("content") or "",
+                thinking=msg.get("reasoning_content") or "",
+                wall=wall,
+                in_tok=usage.get("prompt_tokens", 0),
+                out_tok=usage.get("completion_tokens", 0),
+                prefill=(timings.get("prompt_ms", 0) or 0) / 1000.0,
+                gen=(timings.get("predicted_ms", 0) or 0) / 1000.0,
+                load=0.0,
+                server=((timings.get("prompt_ms", 0) or 0) + (timings.get("predicted_ms", 0) or 0)) / 1000.0,
+                cache_n=cache_n or 0,
+            )
+            return out, wall
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
+                time.sleep(5 * (attempt + 1))
+                continue
+            raise RuntimeError(f"HTTP {e.code}: {e.read().decode(errors='ignore')[:300]}")
+        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+            if attempt < retries - 1:
+                time.sleep(5 * (attempt + 1))
+                continue
+            raise RuntimeError(f"Không kết nối được tới OpenAI endpoint ({url}): {e!r}")
+    raise RuntimeError("OpenAI call failed after retries")
+
+
 def call_ollama_wire(ollama_url: str, body: dict, retries: int = 4) -> tuple[dict, float]:
     url = f"{ollama_url.rstrip('/')}/api/chat"
     for attempt in range(retries):
@@ -309,10 +372,18 @@ def call_ollama_wire(ollama_url: str, body: dict, retries: int = 4) -> tuple[dic
 
 
 def target_boxes_for_case(case: dict, xml_els: list[dict]) -> list[list[int]]:
-    """Trả danh sách bounding box đáp án [x1, y1, x2, y2] để vẽ đối chiếu và chấm điểm."""
+    """Trả danh sách bounding box đáp án [x1, y1, x2, y2] để vẽ đối chiếu và chấm điểm.
+
+    Ưu tiên khớp chính xác (exact normalized label) trước để tránh việc chuỗi con như
+    "Alarm" khớp nhầm vào đáp án "Add alarm"; chỉ fallback sang bench.label_match khi
+    không có phần tử nào khớp chính xác (vd "Mua với voucher" -> "Mua với voucher 63.500₫").
+    """
     if case.get("accept_box"):
         return [list(map(int, b)) for b in case["accept_box"]]
-    targets = [t for t in xml_els if bench.label_match(t.get("text"), case.get("accept", []))]
+    acc_norm = {bench.norm(a) for a in case.get("accept", []) if a}
+    targets = [t for t in xml_els if bench.norm(t.get("text")) in acc_norm]
+    if not targets:
+        targets = [t for t in xml_els if bench.label_match(t.get("text"), case.get("accept", []))]
     if case.get("near_y") is not None and targets:
         best = min(abs(t["center"][1] - case["near_y"]) for t in targets)
         targets = [t for t in targets if abs(t["center"][1] - case["near_y"]) == best]
@@ -322,10 +393,13 @@ def target_boxes_for_case(case: dict, xml_els: list[dict]) -> list[list[int]]:
 def parse_reply_index(reply: str) -> int | None:
     if not reply:
         return None
-    m = re.search(r'"?index"?\s*:\s*\[?\s*(-?\d+)', reply)
+    m = re.search(r'"?(?:index|tapped_?[Ii]ndex|element_?[Ii]ndex|data-i|id)"?\s*:\s*\[?\s*"?\s*(-?\d+)', reply)
     if m:
         return int(m.group(1))
     m = re.search(r'data-i\s*=\s*"?(\d+)"?', reply)
+    if m:
+        return int(m.group(1))
+    m = re.search(r'\{\s*"[^"]+"\s*:\s*"?\s*(-?\d+)', reply)
     if m:
         return int(m.group(1))
     m = re.fullmatch(r"\s*(\d+)\s*", reply)
@@ -505,6 +579,21 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-
 .picker-item.active { background: var(--accent); color: #fff; }
 .picker-item.active .badge { background: rgba(255,255,255,0.22); color: #fff; }
 .pill-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.goal-box { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
+.goal-box .row { font-size: 0.88rem; }
+.goal-box b.lbl { color: var(--accent); }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.note-card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; font-size: 0.85rem; }
+.note-card h3 { font-size: 0.84rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; }
+.note-card ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 4px; }
+.acc-wrap { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.acc-bar { width: 72px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; display: inline-block; }
+.acc-bar i { display: block; height: 100%; background: var(--accent); }
+.acc-bar i.good { background: var(--ok); }
+.acc-bar i.mid { background: #e67700; }
+.exec-summary { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; font-size: 0.9rem; }
+.exec-summary ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 5px; }
+tr.highlight-row td { background: #f0fdf4; }
 @media (max-width: 960px) { .insp-grid, .screens-2 { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
 """
 
@@ -518,6 +607,7 @@ def build_html_report(
     ollama_url: str,
     dry_run: bool,
     out_html: Path,
+    artemis_results: list[dict] | None = None,
 ) -> None:
     """Tạo báo cáo HTML tự chứa hiển thị kết quả test + Inspector payload gửi lên AI."""
     # Chuẩn bị dữ liệu cho từng màn hình (chỉ nhúng ảnh + SVG 1 lần cho mỗi screen)
@@ -536,8 +626,19 @@ def build_html_report(
             els=s["els"],
         )
 
+    artemis_modes: list[str] = []
+    artemis_map: dict[tuple[str, str], dict] = {}
+    if artemis_results:
+        for r in artemis_results:
+            m = r["mode"]
+            if m not in artemis_modes:
+                artemis_modes.append(m)
+            artemis_map[(r["step"], m)] = r
+    all_modes = list(modes) + [m for m in artemis_modes if m not in modes]
+
     # Index kết quả theo (step, mode)
     res_map = {(r["step"], r["mode"]): r for r in results}
+    art_img_cache: dict[tuple[str, str], int] = {}
     rows_js: list[dict] = []
     seq = 0
     for c in cases:
@@ -547,10 +648,38 @@ def build_html_report(
         s = screen_store[c["screen"]]
         xml_els = bench.listing("list_compact", c)[1]
         tboxes = target_boxes_for_case(c, xml_els)
-        for m in modes:
-            svg_txt = s[m]
-            prompt_txt = build_prompt(svg_txt, c["instr"])
-            r = res_map.get((c["id"], m), {})
+        for m in all_modes:
+            if m in ("wire_full", "wire_trim"):
+                svg_txt = s[m]
+                prompt_txt = build_prompt(svg_txt, c["instr"])
+                payload_bytes = len(svg_txt.encode("utf-8"))
+                img_bytes = 0
+                r = res_map.get((c["id"], m), {})
+                if "ok" in r:
+                    g = grade_wire_reply(r.get("reply", ""), s["els"], c, tboxes)
+                    r = {**r, **g}
+                pbox = r.get("picked_box")
+                pcenter = r.get("picked_center")
+            else:
+                list_txt, art_els = bench.listing(m, c)
+                prompt_txt = bench.decide_prompt(list_txt, c["instr"], mode=m)
+                ckey = (c["screen"], m)
+                if ckey not in art_img_cache:
+                    kind = bench.IMAGE_MODES.get(m)
+                    unlabeled = [e for e in art_els if not e.get("text")]
+                    b64_img = (
+                        bench.som_image_v2(c["img"], unlabeled) if kind == "somU2"
+                        else bench.som_image(c["img"], unlabeled) if kind == "somU"
+                        else bench.som_image(c["img"], art_els) if kind == "som"
+                        else ""
+                    )
+                    art_img_cache[ckey] = len(base64.b64decode(b64_img)) if b64_img else 0
+                img_bytes = art_img_cache[ckey]
+                payload_bytes = len(list_txt.encode("utf-8")) + img_bytes
+                r = artemis_map.get((c["id"], m), {})
+                picked_el = next((e for e in art_els if e.get("index") == r.get("idx")), None) if "idx" in r else None
+                pbox = list(map(int, picked_el["bounds"])) if picked_el else None
+                pcenter = list(map(int, picked_el["center"])) if picked_el else None
             rows_js.append(dict(
                 seq=seq,
                 id=c["id"],
@@ -560,34 +689,138 @@ def build_html_report(
                 instr=c["instr"],
                 accept=c["accept"],
                 target_boxes=tboxes,
-                svg_bytes=len(svg_txt.encode("utf-8")),
+                svg_bytes=payload_bytes,
+                img_bytes=img_bytes,
                 prompt_chars=len(prompt_txt),
                 est_tokens=max(1, len(prompt_txt) // 3),
                 prompt=prompt_txt,
                 status=("ok" if r.get("ok") else "bad") if "ok" in r else "pending",
                 idx=r.get("idx"),
                 picked=r.get("picked", ""),
-                picked_box=r.get("picked_box"),
-                picked_center=r.get("picked_center"),
+                picked_box=pbox,
+                picked_center=pcenter,
                 reply=r.get("reply", ""),
                 wall=r.get("wall"),
                 prefill=r.get("prefill"),
                 gen=r.get("gen"),
                 in_tok=r.get("in_tok"),
                 out_tok=r.get("out_tok"),
+                ocr_s=(r.get("ocr_ms", 0) / 1000.0) if "ocr_ms" in r else None,
             ))
+
+    # Đọc thời gian tiền xử lý CPU từ report/evidence/timing.json (nếu có)
+    timing_path = HERE / "report" / "evidence" / "timing.json"
+    wire_prep_by_screen: dict[str, float] = {}
+    wire_ocr_by_screen: dict[str, float] = {}
+    wire_shape_by_screen: dict[str, float] = {}
+    wire_all_58_totals: list[float] = []
+    if timing_path.exists():
+        try:
+            tdata = json.loads(timing_path.read_text(encoding="utf-8"))
+            for sid, info in tdata.get("per_screen", {}).items():
+                if isinstance(info, dict) and "wire" in info and "total" in info["wire"]:
+                    wire_prep_by_screen[sid] = float(info["wire"]["total"])
+                    wire_ocr_by_screen[sid] = float(info["wire"].get("ocr", 0.0))
+                    wire_shape_by_screen[sid] = float(info["wire"].get("shapes", 0.0))
+                    wire_all_58_totals.append(float(info["wire"]["total"]))
+        except Exception:
+            pass
+
+    def _cpu_stat_row(name: str, vals: list[float], note: str = "") -> str:
+        if not vals:
+            return ""
+        sv = sorted(vals)
+        mn = sv[0]
+        med = statistics.median(sv)
+        avg = sum(sv) / len(sv)
+        p90 = sv[int(0.9 * (len(sv) - 1))]
+        mx = sv[-1]
+        return (
+            f"<tr><td><b>{html.escape(name)}</b>"
+            + (f"<br><span style='color:var(--muted);font-size:0.78rem'>{html.escape(note)}</span>" if note else "")
+            + f"</td><td class='num'>{len(sv)}</td>"
+            f"<td class='num'>{mn:.2f} s</td><td class='num'>{med:.2f} s</td>"
+            f"<td class='num'>{avg:.2f} s</td><td class='num'>{p90:.2f} s</td><td class='num'>{mx:.2f} s</td></tr>"
+        )
+
+    gap_38_ocr: list[float] = []
+    seen_gap: set[str] = set()
+    for x in rows_js:
+        if x["mode"] == "gapfill_somU2" and x["screen"] not in seen_gap and x.get("ocr_s") is not None:
+            seen_gap.add(x["screen"])
+            gap_38_ocr.append(float(x["ocr_s"]))
+
+    prep_table_rows = "".join([
+        _cpu_stat_row(
+            "Ảnh → Wireframe SVG (38 màn test)",
+            [wire_prep_by_screen[s] for s in used_screens if s in wire_prep_by_screen],
+            "Tổng trên CPU (timing.json), dùng cho wire_full & wire_trim",
+        ),
+        _cpu_stat_row(
+            "  ↳ Trong đó: OCR (RapidOCR + VietOCR)",
+            [wire_ocr_by_screen[s] for s in used_screens if s in wire_ocr_by_screen],
+        ),
+        _cpu_stat_row(
+            "  ↳ Trong đó: Hình học + Vẽ SVG",
+            [wire_shape_by_screen[s] for s in used_screens if s in wire_shape_by_screen],
+        ),
+        _cpu_stat_row(
+            "Ảnh → Wireframe SVG (58 màn đầy đủ)",
+            wire_all_58_totals,
+            "Bao gồm cả 20 màn lớn n01..n20 trong bao_cao_img_to_svg.html",
+        ),
+        _cpu_stat_row(
+            "gapfill_somU2 (OCR + dò icon OpenCV)",
+            gap_38_ocr,
+            "Chạy trên CPU để vá các phần tử thiếu trong cây XML",
+        ),
+        _cpu_stat_row(
+            "compact_somU (chỉ đọc XML có sẵn)",
+            [0.0] * len(used_screens),
+            "Không chạy OCR; chỉ định dạng cây Accessibility XML + vẽ khung đỏ",
+        ),
+    ])
+
+    for x in rows_js:
+        if x["mode"] in ("wire_full", "wire_trim"):
+            x["prep_s"] = wire_prep_by_screen.get(x["screen"])
+        elif x["mode"] == "compact_somU":
+            x["prep_s"] = 0.0
+        else:
+            x["prep_s"] = x.get("ocr_s")
 
     # Tổng hợp bảng thống kê theo mode & tag
     summary_rows = []
     all_tags = sorted({t for c in cases if c["screen"] in screen_store for t in c["tags"]})
-    for m in modes:
+    for m in all_modes:
         mr = [x for x in rows_js if x["mode"] == m]
         ran = [x for x in mr if x["status"] in ("ok", "bad")]
         ok_cnt = sum(1 for x in ran if x["status"] == "ok")
         walls = sorted(x["wall"] for x in ran if x["wall"] is not None)
+        # Lấy lượt đầu tiên gặp mỗi màn hình (không có KV prefix cache)
+        seen_scr: set[str] = set()
+        cold_walls: list[float] = []
+        cold_prefills: list[float] = []
+        for x in ran:
+            if x["screen"] not in seen_scr and x["wall"] is not None:
+                seen_scr.add(x["screen"])
+                cold_walls.append(x["wall"])
+                if x.get("prefill") is not None:
+                    cold_prefills.append(x["prefill"])
         prefills = [x["prefill"] for x in ran if x.get("prefill") is not None]
         gens = [x["gen"] for x in ran if x.get("gen") is not None]
         toks = [x["in_tok"] for x in ran if x["in_tok"]]
+        out_toks = [x["out_tok"] for x in ran if x.get("out_tok")]
+        if m in ("wire_full", "wire_trim"):
+            prep_vals = [wire_prep_by_screen[s] for s in used_screens if s in wire_prep_by_screen]
+        elif m == "compact_somU":
+            prep_vals = [0.0]
+        else:
+            prep_vals = [x["ocr_s"] for x in ran if x.get("ocr_s") is not None]
+        prep_med = round(statistics.median(prep_vals), 2) if prep_vals else None
+        cold_med = round(statistics.median(cold_walls), 2) if cold_walls else None
+        cold_pre_med = round(statistics.median(cold_prefills), 2) if cold_prefills else None
+        e2e_med = round(prep_med + cold_med, 2) if (prep_med is not None and cold_med is not None) else None
         summary_rows.append(dict(
             mode=m,
             total=len(mr),
@@ -598,6 +831,11 @@ def build_html_report(
             kb_max=round(max(x["svg_bytes"] for x in mr) / 1024, 2) if mr else 0,
             est_tok_med=int(statistics.median(x["est_tokens"] for x in mr)) if mr else 0,
             in_tok_med=int(statistics.median(toks)) if toks else None,
+            out_tok_med=int(statistics.median(out_toks)) if out_toks else None,
+            prep_med=prep_med,
+            cold_wall_med=cold_med,
+            cold_prefill_med=cold_pre_med,
+            e2e_med=e2e_med,
             wall_med=round(statistics.median(walls), 2) if walls else None,
             wall_avg=round(sum(walls) / len(walls), 2) if walls else None,
             wall_p90=round(walls[int(0.9 * (len(walls) - 1))], 2) if walls else None,
@@ -620,6 +858,11 @@ def build_html_report(
     def _fmt_row(s: dict) -> str:
         acc_str = f"{s['ok']}/{s['ran']} ({s['acc']:.1f}%)" if s["acc"] is not None else "<i>Chưa chạy</i>"
         in_tok_str = str(s["in_tok_med"]) if s["in_tok_med"] is not None else f"~{s['est_tok_med']}"
+        out_tok_str = str(s["out_tok_med"]) if s.get("out_tok_med") is not None else "—"
+        prep_str = f"{s['prep_med']:.2f} s" if s.get("prep_med") is not None else "—"
+        cold_str = f"{s['cold_wall_med']:.2f} s" if s.get("cold_wall_med") is not None else "—"
+        cold_pre_str = f"{s['cold_prefill_med']:.2f} s" if s.get("cold_prefill_med") is not None else "—"
+        e2e_str = f"<b>{s['e2e_med']:.2f} s</b>" if s.get("e2e_med") is not None else "—"
         wall_med = f"{s['wall_med']:.2f} s" if s["wall_med"] is not None else "—"
         wall_p90 = f"{s['wall_p90']:.2f} s" if s["wall_p90"] is not None else "—"
         prefill_s = f"{s['prefill_med']:.2f} s" if s["prefill_med"] is not None else "—"
@@ -633,6 +876,11 @@ def build_html_report(
             f"<td class='num'>{s['kb_med']:.2f} KB</td>"
             f"<td class='num'>{s['kb_max']:.2f} KB</td>"
             f"<td class='num'>{in_tok_str}</td>"
+            f"<td class='num'>{out_tok_str}</td>"
+            f"<td class='num'>{prep_str}</td>"
+            f"<td class='num'>{cold_str}</td>"
+            f"<td class='num'>{e2e_str}</td>"
+            f"<td class='num'>{cold_pre_str}</td>"
             f"<td class='num'>{wall_med}</td>"
             f"<td class='num'>{wall_p90}</td>"
             f"<td class='num'>{prefill_s}</td>"
@@ -643,11 +891,84 @@ def build_html_report(
 
     summary_table_html = "".join(_fmt_row(s) for s in summary_rows)
 
+    mode_desc = {
+        "wire_full": ("Wireframe SVG gốc (chỉ gửi code)", "Không ảnh, không XML"),
+        "wire_trim": ("Wireframe SVG rút gọn (chỉ gửi code)", "Bỏ phần thừa, không ảnh, không XML"),
+        "compact_somU": ("XML rút gọn + Ảnh thật", "Ảnh thật 768px khoanh đỏ nút không nhãn"),
+        "gapfill_somU2": ("ARTEMIS hiện tại (XML + OCR + Ảnh thật)", "Đầy đủ nhất: XML + vá OCR/icon + ảnh 768px"),
+    }
+
+    def _fmt_exec_row(s: dict) -> str:
+        title, sub = mode_desc.get(s["mode"], (s["mode"], ""))
+        acc_val = s["acc"] or 0.0
+        bar_cls = "good" if acc_val >= 85 else "mid" if acc_val >= 55 else ""
+        acc_cell = (
+            f"<span class='acc-wrap'><b>{s['ok']}/{s['ran']} ({acc_val:.1f}%)</b>"
+            f"<span class='acc-bar'><i class='{bar_cls}' style='width:{acc_val:.0f}%'></i></span></span>"
+            if s["acc"] is not None else "<i>Chưa chạy</i>"
+        )
+        prep_s = f"{s['prep_med']:.2f} s" if s.get("prep_med") is not None else "—"
+        ai_s = f"{s['cold_wall_med']:.2f} s" if s.get("cold_wall_med") is not None else "—"
+        e2e_s = f"<b>{s['e2e_med']:.2f} s</b>" if s.get("e2e_med") is not None else "—"
+        row_cls = " class='highlight-row'" if s["mode"] == "gapfill_somU2" else ""
+        return (
+            f"<tr{row_cls}>"
+            f"<td><b>{html.escape(title)}</b><br><span style='color:var(--muted);font-size:0.78rem'><code>{html.escape(s['mode'])}</code> · {html.escape(sub)}</span></td>"
+            f"<td class='num'>{acc_cell}</td>"
+            f"<td class='num'>{s['kb_med']:.2f} KB</td>"
+            f"<td class='num'>{prep_s}</td>"
+            f"<td class='num'>{ai_s}</td>"
+            f"<td class='num'>{e2e_s}</td>"
+            f"</tr>"
+        )
+
+    exec_table_html = "".join(_fmt_exec_row(s) for s in summary_rows)
+
+    by_mode = {s["mode"]: s for s in summary_rows}
+    w_best = by_mode.get("wire_trim") or mode0
+    g_best = by_mode.get("gapfill_somU2") or by_mode.get("compact_somU")
+    kpi2_lbl = f"Độ chính xác ({g_best['mode']})" if g_best and g_best.get("acc") is not None else f"Độ chính xác ({w_best['mode']})"
+    kpi2_val = f"{g_best['acc']:.1f}% ({g_best['ok']}/{g_best['ran']})" if g_best and g_best.get("acc") is not None else "Chờ chạy"
+    kpi2_sub = f"Tổng TG: {g_best['e2e_med']:.2f}s/bước · {g_best['kb_med']:.1f} KB" if g_best and g_best.get("e2e_med") is not None else ""
+    kpi3_val = f"{w_best['acc']:.1f}% ({w_best['ok']}/{w_best['ran']})" if w_best and w_best.get("acc") is not None else "Chờ chạy"
+    kpi3_sub = f"Tổng TG: {w_best['e2e_med']:.2f}s/bước · {w_best['kb_med']:.2f} KB" if w_best and w_best.get("e2e_med") is not None else f"{w_best['kb_med']:.2f} KB"
+
+    def _tag_acc(mode_name: str, tag_name: str) -> str:
+        sub = [x for x in rows_js if x["mode"] == mode_name and tag_name in x["tags"] and x["status"] in ("ok", "bad")]
+        if not sub:
+            return "—"
+        okc = sum(1 for x in sub if x["status"] == "ok")
+        return f"{okc * 100 // len(sub)}% ({okc}/{len(sub)})"
+
+    model_disp = "Qwen 8B" if "8b" in model_name.lower() else re.sub(r"\.gguf(:.*)?$", "", model_name)
+    exec_takeaways = ""
+    if any_ran and g_best and w_best and g_best.get("acc") is not None and w_best.get("acc") is not None:
+        ratio_kb = round(g_best["kb_med"] / max(0.1, w_best["kb_med"]), 1)
+        dt_e2e = round((g_best["e2e_med"] or 0) - (w_best["e2e_med"] or 0), 2)
+        verdict = (
+            f"vượt hoặc ngang <code>{html.escape(g_best['mode'])}</code>"
+            if w_best["acc"] >= g_best["acc"]
+            else "<b>chưa nên thay thế ngay</b> nếu cần độ chính xác tối đa"
+        )
+        speed_cmp = (
+            f"nhanh hơn <b>{dt_e2e:.2f} s/bước</b>"
+            if dt_e2e >= 0
+            else f"chậm hơn <b>{abs(dt_e2e):.2f} s/bước</b>"
+        )
+        exec_takeaways = f"""<div class="exec-summary">
+          <b>Kết luận ngắn để báo cáo sếp:</b>
+          <ul>
+            <li><b>Độ chính xác ({html.escape(model_disp)}):</b> Gửi mỗi code SVG (<code>{html.escape(w_best['mode'])}</code>) hiện đạt <b>{w_best['acc']:.1f}%</b>, so với cách ARTEMIS đang dùng (<code>{html.escape(g_best['mode'])}</code>, Qwen 8B baseline) là <b>{g_best['acc']:.1f}%</b> → {verdict}.</li>
+            <li><b>Lợi thế &amp; đánh đổi:</b> Wireframe SVG nhẹ băng thông hơn <b>~{ratio_kb}×</b> (<b>{w_best['kb_med']:.2f} KB</b> vs <b>{g_best['kb_med']:.2f} KB</b>) và {speed_cmp} (<b>{w_best['e2e_med']:.2f} s</b> vs <b>{g_best['e2e_med']:.2f} s</b>), nhưng mất thông tin hình ảnh.</li>
+            <li><b>Phân tích theo nhóm:</b> Ở nút có chữ (<code>labeled</code>) SVG đạt <b>{_tag_acc(w_best['mode'], 'labeled')}</b>, còn ở <b>icon không chữ</b> SVG đạt <b>{_tag_acc(w_best['mode'], 'icon')}</b> so với <b>{_tag_acc(g_best['mode'], 'icon')}</b> của ARTEMIS. Ở ca thiếu XML (<code>not_in_tree</code>), SVG đạt <b>{_tag_acc(w_best['mode'], 'not_in_tree')}</b> còn XML thuần (<code>compact_somU</code>) là <b>{_tag_acc('compact_somU', 'not_in_tree')}</b>.</li>
+          </ul>
+        </div>"""
+
     tag_table_html = ""
     if any_ran:
         hdr = "<tr><th>Mode</th>" + "".join(f"<th class='num'>{html.escape(t)}</th>" for t in all_tags) + "</tr>"
         bdy = []
-        for m in modes:
+        for m in all_modes:
             cells = []
             for t in all_tags:
                 sub = [x for x in rows_js if x["mode"] == m and t in x["tags"] and x["status"] in ("ok", "bad")]
@@ -665,7 +986,7 @@ def build_html_report(
         screens=screens_js,
         rows=rows_js,
         tags=all_tags,
-        modes=modes,
+        modes=all_modes,
     ), ensure_ascii=False).replace("</", "<\\/")
 
     acc_kpi = (
@@ -684,13 +1005,13 @@ def build_html_report(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Báo cáo Test Qwen 8B trên Wireframe SVG (Text-only)</title>
+<title>Báo cáo Test {html.escape(model_disp)} trên Wireframe SVG (Text-only)</title>
 <style>{REPORT_CSS}</style>
 </head>
 <body>
 <header class="hero">
   <div class="inner">
-    <h1>Đánh giá Qwen 8B đọc Wireframe SVG (chỉ gửi code, không gửi ảnh)</h1>
+    <h1>Đánh giá {html.escape(model_disp)} đọc Wireframe SVG (chỉ gửi code, không gửi ảnh)</h1>
     <p>Script: <code>benchmarks/img_to_svg/test_wire_llm.py</code> · Bộ test: <code>benchmarks/payload_grounding/cases.jsonl</code> · Model: <code>{html.escape(model_name)}</code></p>
   </div>
 </header>
@@ -699,20 +1020,72 @@ def build_html_report(
   <div class="{banner_cls}">{banner_msg}</div>
 
   <section class="kpis">
-    <div class="kpi"><div class="lbl">Test cases / Màn hình</div><div class="val">{total_cases} / {len(used_screens)}</div><div class="sub">Khớp trực tiếp với screen_wire.svg</div></div>
-    <div class="kpi"><div class="lbl">Độ chính xác ({html.escape(modes[0])})</div><div class="val">{acc_kpi}</div><div class="sub">Chấm theo accept / accept_box</div></div>
-    <div class="kpi"><div class="lbl">Dung lượng SVG trung vị</div><div class="val">{mode0.get('kb_med', 0):.2f} KB</div><div class="sub">Lớn nhất: {mode0.get('kb_max', 0):.2f} KB</div></div>
-    <div class="kpi"><div class="lbl">Thời gian hỏi AI (trung vị)</div><div class="val">{wall_kpi}</div><div class="sub">{wall_sub}</div></div>
+    <div class="kpi"><div class="lbl">Bộ kiểm thử</div><div class="val">{total_cases} câu / {len(used_screens)} màn</div><div class="sub">Chạy trên model {html.escape(model_name)}</div></div>
+    <div class="kpi"><div class="lbl">{html.escape(kpi2_lbl)}</div><div class="val">{kpi2_val}</div><div class="sub">{kpi2_sub}</div></div>
+    <div class="kpi"><div class="lbl">Wireframe SVG ({html.escape(w_best['mode'])})</div><div class="val">{kpi3_val}</div><div class="sub">{kpi3_sub}</div></div>
+    <div class="kpi"><div class="lbl">So tốc độ thực tế / bước</div><div class="val">{w_best.get('e2e_med', 0):.2f}s vs {g_best.get('e2e_med', 0):.2f}s</div><div class="sub">Đã tính CPU xử lý ảnh + GPU AI</div></div>
   </section>
 
   <section class="panel">
-    <h2>1. Tóm tắt theo biến thể Payload &amp; Thời gian hỏi AI</h2>
+    <h2>1. Tóm tắt so sánh (Tổng quan cho báo cáo)</h2>
     <div style="overflow:auto">
       <table>
-        <thead><tr><th>Mode</th><th class="num">Đã chạy</th><th class="num">Đúng (OK)</th><th class="num">SVG med</th><th class="num">SVG max</th><th class="num">Token vào</th><th class="num">Wall med</th><th class="num">Wall p90</th><th class="num">Prefill med</th><th class="num">Gen med</th><th class="num">Tổng TG</th></tr></thead>
-        <tbody>{summary_table_html}</tbody>
+        <thead><tr><th>Phương pháp</th><th class="num">Độ chính xác</th><th class="num">Dung lượng gửi</th><th class="num">Chuẩn bị ảnh (CPU)</th><th class="num">AI trả lời (GPU)</th><th class="num">Tổng TG / bước</th></tr></thead>
+        <tbody>{exec_table_html}</tbody>
       </table>
     </div>
+    {exec_takeaways}
+    <details>
+      <summary>Xem thông số kỹ thuật chi tiết cho Dev (Token, Prefill/Gen, Min/Max CPU, KV Cache)</summary>
+      <div style="display:grid;gap:14px;margin-top:12px">
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Mode</th><th class="num">Đã chạy</th><th class="num">Đúng (OK)</th><th class="num">Payload med</th><th class="num">Max</th><th class="num">Token vào</th><th class="num">Token ra</th><th class="num">Tiền xử lý CPU</th><th class="num">Wall (no-cache)</th><th class="num">Tổng E2E</th><th class="num">Prefill (no-cache)</th><th class="num">Wall med</th><th class="num">Wall p90</th><th class="num">Prefill med</th><th class="num">Gen med</th><th class="num">Tổng TG AI (batch)</th></tr></thead>
+            <tbody>{summary_table_html}</tbody>
+          </table>
+        </div>
+        <h3>Chi tiết thời gian Tiền xử lý CPU (Ảnh → Wireframe SVG vs OCR của gapfill_somU2)</h3>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Bước tiền xử lý (CPU)</th><th class="num">Số màn</th><th class="num">Min</th><th class="num">Trung vị (Med)</th><th class="num">Trung bình (Avg)</th><th class="num">P90</th><th class="num">Max</th></tr></thead>
+            <tbody>{prep_table_rows}</tbody>
+          </table>
+        </div>
+        <div class="notes-grid">
+          <div class="note-card">
+            <h3>Wireframe SVG (chỉ gửi code, KHÔNG gửi ảnh)</h3>
+            <ul>
+              <li><b><code>wire_full</code>:</b> Gửi nguyên bản file <code>screen_wire.svg</code> (nền trắng, nét đen/xám, chữ, icon path, <code>data-i</code>).</li>
+              <li><b><code>wire_trim</code>:</b> Rút gọn nhẹ chuỗi SVG trước khi gửi (bỏ <code>textLength</code>, <code>lengthAdjust</code>, <code>status-bar</code>, nền trắng gốc) — giảm ~15% token, giữ nguyên 100% góc cạnh &amp; tọa độ.</li>
+            </ul>
+          </div>
+          <div class="note-card">
+            <h3>Cách ARTEMIS hiện tại (XML + OCR + Ảnh thật)</h3>
+            <ul>
+              <li><b><code>compact_somU</code>:</b> Gửi danh sách phần tử rút gọn từ cây Accessibility XML + <b>ảnh thật 768px</b> (chỉ khoanh đỏ &amp; đánh số <code>[index]</code> lên các nút <i>không có chữ</i> = <i>Set-of-Marks Unlabeled</i>).</li>
+              <li><b><code>gapfill_somU2</code>:</b> Giữ danh sách XML rút gọn, <b>vá thêm (gap-fill)</b> các dòng chữ từ <b>OCR</b> (<code>ocr "..."</code>) và <b>icon</b> ngoài cây XML (<code>(icon) near "..."</code>), kèm ảnh thật 768px khoanh đỏ tối ưu (<code>som_image_v2</code>).</li>
+            </ul>
+          </div>
+          <div class="note-card">
+            <h3>Vì sao cần đoạn chú giải quy ước SVG?</h3>
+            <ul>
+              <li>Các ký hiệu trong <code>screen_wire.svg</code> là quy ước riêng của <code>wireframe.py</code>: <code>w1/w2</code> đen = nút bấm, <code>w3</code> (<code>#d0d0d0</code>) = khung chứa, <code>#e6e6e6</code> = đang chọn, nét đứt/<code>#9e9e9e</code> = disabled.</li>
+              <li>Nhắc AI chọn <code>data-i="N"</code> của thẻ cha khi chữ/icon con không mang <code>data-i</code> (~130 token chú giải).</li>
+              <li><b>Chấm điểm &amp; khung đỏ:</b> Ưu tiên khớp nhãn chính xác (<i>exact</i>) trước khi fallback chuỗi con, tránh việc nhãn <code>"Alarm"</code> khớp nhầm vào đáp án <code>"Add alarm"</code>.</li>
+            </ul>
+          </div>
+          <div class="note-card">
+            <h3>Giải thích các cột kỹ thuật</h3>
+            <ul>
+              <li><b>Token vào / Token ra:</b> Số token thật Ollama xử lý (<code>prompt_eval_count</code>, đã gồm vision tokens nếu có ảnh) và sinh ra (<code>eval_count</code>, ~8 token JSON).</li>
+              <li><b>Wall (no-cache) &amp; Tổng E2E:</b> Thời gian hỏi AI ở lần đầu gặp mỗi màn hình (38 màn không KV cache) và tổng <code>Tiền xử lý CPU + Wall (no-cache)</code> cho 1 bước thực tế.</li>
+              <li><b>Prefill / Gen:</b> <code>Prefill</code> = thời gian GPU đọc dữ liệu đầu vào; <code>Gen</code> = thời gian GPU sinh ~8 token đáp án (~0.21–0.22s).</li>
+              <li><b>KV Prefix Cache:</b> <code>Prefill med</code> (<code>0.08 s</code>) &amp; <code>Tổng TG AI (batch)</code> của <code>wire_*</code> thấp là do 72/110 lượt trùng màn hình dùng lại KV cache (còn <code>bench.py</code> phá cache mỗi lượt).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
   </section>
 
   <section class="panel" id="inspectorSection">
@@ -734,7 +1107,8 @@ def build_html_report(
     </div>
     <div class="insp-grid">
       <div style="display:grid;gap:10px;min-width:0">
-        <h3>System + User Prompt gửi lên Qwen 8B (text-only)</h3>
+        <div class="goal-box" id="inspGoalBox"></div>
+        <h3>Toàn bộ System + User Prompt gửi lên Qwen 8B</h3>
         <pre id="inspPrompt"></pre>
         <h3>Danh sách phần tử <code>data-i</code> &amp; tọa độ đọc từ SVG (rê chuột để highlight trên wireframe)</h3>
         <div class="els-table-wrap">
@@ -748,7 +1122,7 @@ def build_html_report(
         <div class="legend"><span><i class="tgt"></i>Đáp án đúng (Ground truth)</span><span><i class="pick"></i>AI chọn</span></div>
         <div class="screens-2">
           <div>
-            <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:4px">Ảnh thật (AI KHÔNG được xem)</div>
+            <div id="inspRealCap" style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:4px">Ảnh thật (AI KHÔNG được xem)</div>
             <div class="frame-box" id="inspRealBox"><img id="inspRealImg" alt="screen"><div id="inspRealOverlays"></div></div>
           </div>
           <div>
@@ -918,13 +1292,33 @@ function updateInspector(hoverBox=null) {{
     curInspMode = m;
     updateInspector();
   }});
+  const prepTxt = row.prep_s != null ? ` · CPU tiền xử lý ${{row.prep_s.toFixed(2)}}s` : "";
   const timingTxt = row.wall != null
-    ? ` · ⏱ ${{row.wall.toFixed(2)}}s (prefill ${{row.prefill?.toFixed(2) ?? "?"}}s, gen ${{row.gen?.toFixed(2) ?? "?"}}s)`
-    : "";
+    ? ` · ⏱ AI ${{row.wall.toFixed(2)}}s (prefill ${{row.prefill?.toFixed(2) ?? "?"}}s, gen ${{row.gen?.toFixed(2) ?? "?"}}s)${{prepTxt}}`
+    : prepTxt;
+  const sizeTxt = row.img_bytes
+    ? `${{(row.svg_bytes/1024).toFixed(2)}} KB (text ${{((row.svg_bytes - row.img_bytes)/1024).toFixed(2)}} + ảnh JPEG ${{(row.img_bytes/1024).toFixed(2)}})`
+    : `${{(row.svg_bytes/1024).toFixed(2)}} KB SVG`;
   document.getElementById("inspStats").textContent =
-    `${{(row.svg_bytes/1024).toFixed(2)}} KB SVG · ${{row.prompt_chars}} ký tự · ~${{row.est_tokens}} tokens · ${{scr.els.length}} nút data-i${{timingTxt}}`;
+    `${{sizeTxt}} · ${{row.prompt_chars}} ký tự · in=${{row.in_tok ?? ("~" + row.est_tokens)}} out=${{row.out_tok ?? "?"}} tok · ${{scr.els.length}} nút data-i${{timingTxt}}`;
+  const ansTxt = row.accept && row.accept.length ? esc(row.accept.join(" / ")) : `accept_box (${{(row.target_boxes||[]).length}} vùng)`;
+  const stPill = row.status === "ok" ? '<span class="badge ok">OK</span>'
+               : row.status === "bad" ? '<span class="badge bad">BAD</span>'
+               : '<span class="badge pend">Chưa chạy</span>';
+  const aiRes = row.status === "pending"
+    ? "Chưa chạy"
+    : `${{stPill}} chọn <b>#${{row.idx}}</b> ${{row.picked_center ? `@(${{row.picked_center.join(", ")}})` : ""}} · <code>${{esc(row.reply)}}</code>`;
+  document.getElementById("inspGoalBox").innerHTML = `
+    <div class="row"><b class="lbl">Yêu cầu AI chọn (Instruction):</b> ${{esc(row.instr)}}</div>
+    <div class="row"><b class="lbl">Đáp án đúng (Ground truth):</b> <code>${{ansTxt}}</code></div>
+    <div class="row"><b class="lbl">AI trả lời (${{esc(row.mode)}}):</b> ${{aiRes}}</div>
+  `;
+  const sysHdr = row.mode.startsWith("wire_") ? `[SYSTEM]\\n${{DATA.system_prompt}}\\n\\n` : "[CHẾ ĐỘ ARTEMIS: GỬI KÈM ẢNH THẬT + PROMPT BÊN DƯỚI]\\n\\n";
   document.getElementById("inspPrompt").textContent =
-    `[SYSTEM]\n${{DATA.system_prompt}}\n\n[USER]\n${{row.prompt}}`;
+    `${{sysHdr}}[USER]\n${{row.prompt}}`;
+  document.getElementById("inspRealCap").textContent = row.mode.startsWith("wire_")
+    ? "Ảnh thật (AI KHÔNG được xem)"
+    : "Ảnh thật (AI ĐƯỢC gửi kèm ảnh này)";
   document.getElementById("inspRealImg").src = scr.img;
   document.getElementById("inspWireSvg").innerHTML = scr.wire_svg_html;
   const ov = renderOverlays(row.target_boxes, row.picked_box, scr.w, scr.h, hoverBox);
@@ -991,9 +1385,10 @@ function renderCards() {{
                   : '<span class="badge pend">Chưa chạy</span>';
     const tags = r.tags.map(t => `<span class="badge">${{esc(t)}}</span>`).join(" ");
     const ov = renderOverlays(r.target_boxes, r.picked_box, scr.w, scr.h);
+    const prepPart = r.prep_s != null ? ` · CPU=${{r.prep_s.toFixed(2)}}s` : "";
     const timingLine = r.wall != null
-      ? `⏱ <b>${{r.wall.toFixed(2)}}s</b> (prefill ${{r.prefill?.toFixed(2) ?? "?"}}s · gen ${{r.gen?.toFixed(2) ?? "?"}}s · in=${{r.in_tok ?? "?"}})`
-      : "⏱ Chờ đo khi chạy AI";
+      ? `⏱ AI <b>${{r.wall.toFixed(2)}}s</b> (prefill ${{r.prefill?.toFixed(2) ?? "?"}}s · gen ${{r.gen?.toFixed(2) ?? "?"}}s · in=${{r.in_tok ?? "?"}} · out=${{r.out_tok ?? "?"}})${{prepPart}}`
+      : `⏱ Chờ đo khi chạy AI${{prepPart}}`;
     const aiInfo = r.status === "pending"
       ? `<div style="color:var(--muted);font-size:0.8rem">Sẵn sàng gửi: ${{(r.svg_bytes/1024).toFixed(2)}} KB (~${{r.est_tokens}} tok) · ${{scr.els.length}} nút <code>data-i</code> · ${{timingLine}}</div>`
       : `<div style="font-size:0.8rem">AI chọn: <b>data-i=${{r.idx}}</b> ${{r.picked_center ? `@(${{r.picked_center.join(",")}})` : ""}} · <code>${{esc(r.reply)}}</code><br>${{timingLine}}</div>`;
@@ -1053,8 +1448,12 @@ def main(argv=None) -> int:
                     help="Thư mục chứa <screen>/screen_wire.svg")
     ap.add_argument("--regen", action="store_true",
                     help="Chạy lại img_to_svg.convert() từ screen.jpg thay vì đọc file screen_wire.svg có sẵn")
-    ap.add_argument("--ollama-url", default="http://127.0.0.1:11435",
-                    help="URL Ollama (mặc định khớp scripts/8b-colab-start.sh: http://127.0.0.1:11435)")
+    ap.add_argument("--ollama-url", "--base-url", dest="ollama_url", default="http://127.0.0.1:11435",
+                    help="URL Ollama hoặc OpenAI-compatible /v1 (mặc định: http://127.0.0.1:11435)")
+    ap.add_argument("--api-type", choices=("auto", "ollama", "openai"), default="auto",
+                    help="Giao thức API: auto (tự nhận /v1 hoặc --api-key), ollama, hoặc openai")
+    ap.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""),
+                    help="Bearer API key nếu dùng OpenAI-compatible endpoint")
     ap.add_argument("--model", default="qwen3-vl:8b-32k")
     ap.add_argument("--num-ctx", type=int, default=32768)
     ap.add_argument("--think", action="store_true", help="Bật thinking (mặc định tắt: think=false)")
@@ -1062,6 +1461,9 @@ def main(argv=None) -> int:
     ap.add_argument("--steps", type=int, default=None, help="Chỉ chạy N case đầu")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--report", type=Path, default=DEFAULT_REPORT)
+    ap.add_argument("--artemis-results", type=Path,
+                    default=ROOT / "benchmarks/payload_grounding/results/qwen3-vl-8b-wire110.jsonl",
+                    help="File kết quả bench.py (compact_somU, gapfill_somU2...) để ghép bảng so sánh")
     ap.add_argument("--dry-run", action="store_true",
                     help="Không gọi Ollama; chỉ kiểm tra parse tọa độ SVG và xuất báo cáo xem trước data gửi AI")
     ap.add_argument("--report-only", action="store_true",
@@ -1104,6 +1506,10 @@ def main(argv=None) -> int:
     if not args.dry_run and not args.report_only:
         done = {(r["step"], r["mode"]) for r in results}
         args.out.parent.mkdir(parents=True, exist_ok=True)
+        use_openai = (
+            args.api_type == "openai"
+            or (args.api_type == "auto" and (bool(args.api_key) or args.ollama_url.rstrip("/").endswith("/v1")))
+        )
         total_active = len(active_cases)
         for seq_i, c in enumerate(active_cases, 1):
             s = screen_store[c["screen"]]
@@ -1113,8 +1519,12 @@ def main(argv=None) -> int:
                 if (c["id"], m) in done:
                     continue
                 prompt = build_prompt(s[m], c["instr"])
-                body = build_ollama_body(args.model, prompt, args.num_ctx, no_think=not args.think)
-                r, _ = call_ollama_wire(args.ollama_url, body)
+                if use_openai:
+                    body = build_openai_body(args.model, prompt, no_think=not args.think)
+                    r, _ = call_openai_wire(args.ollama_url, body, api_key=args.api_key)
+                else:
+                    body = build_ollama_body(args.model, prompt, args.num_ctx, no_think=not args.think)
+                    r, _ = call_ollama_wire(args.ollama_url, body)
                 g = grade_wire_reply(r["reply"], s["els"], c, tboxes)
                 row = dict(
                     step=c["id"],
@@ -1134,6 +1544,10 @@ def main(argv=None) -> int:
                     flush=True,
                 )
 
+    artemis_results: list[dict] = []
+    if args.artemis_results and args.artemis_results.exists():
+        artemis_results = [json.loads(ln) for ln in args.artemis_results.read_text(encoding="utf-8").splitlines() if ln.strip()]
+
     build_html_report(
         cases=active_cases,
         screen_store=screen_store,
@@ -1143,6 +1557,7 @@ def main(argv=None) -> int:
         ollama_url=args.ollama_url,
         dry_run=args.dry_run,
         out_html=args.report,
+        artemis_results=artemis_results,
     )
     return 0
 

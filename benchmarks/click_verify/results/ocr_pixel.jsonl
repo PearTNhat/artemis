@@ -1,0 +1,353 @@
+{"id": "case_00:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Alarm", "ocr_hit": true, "ocr_any": true, "target": "Add alarm", "ocr_s": 0.572}
+{"id": "case_00:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "8:30", "ocr_hit": false, "ocr_any": false, "target": "Add alarm", "ocr_s": 0.387}
+{"id": "case_00:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 191.73, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Add alarm", "ocr_s": 0.122}
+{"id": "case_01:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Thấp đến Cao", "ocr_hit": true, "ocr_any": true, "target": "Sắp xếp theo giá: Thấp đến Cao", "ocr_s": 0.222}
+{"id": "case_01:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Thấp đến Cao", "ocr_hit": true, "ocr_any": true, "target": "Sắp xếp theo giá: Thấp đến Cao", "ocr_s": 0.238}
+{"id": "case_01:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 136.08, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Sắp xếp theo giá: Thấp đến Cao", "ocr_s": 0.131}
+{"id": "case_02:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Bình Thường", "ocr_hit": true, "ocr_any": true, "target": "Bình Thường", "ocr_s": 0.231}
+{"id": "case_02:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "QỌN LƯỢNG ĐƯỜNG", "ocr_hit": false, "ocr_any": false, "target": "Bình Thường", "ocr_s": 0.232}
+{"id": "case_02:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 93.43, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Bình Thường", "ocr_s": 0.209}
+{"id": "case_03:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Meet at lobby", "ocr_s": 0.186}
+{"id": "case_03:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Meet at lobby", "ocr_s": 0.135}
+{"id": "case_03:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 171.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Meet at lobby", "ocr_s": 0.12}
+{"id": "case_04:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Mua với voucher", "ocr_hit": true, "ocr_any": true, "target": "Mua với voucher", "ocr_s": 0.37}
+{"id": "case_04:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "chinh noàt nhận ngay 150.000", "ocr_hit": false, "ocr_any": false, "target": "Mua với voucher", "ocr_s": 0.427}
+{"id": "case_04:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 64.16, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Mua với voucher", "ocr_s": 0.118}
+{"id": "case_05:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Alarm", "ocr_hit": true, "ocr_any": true, "target": "Add alarm", "ocr_s": 0.158}
+{"id": "case_05:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "6:30", "ocr_hit": false, "ocr_any": false, "target": "Add alarm", "ocr_s": 0.182}
+{"id": "case_05:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 173.82, "ocr_nearest": "Search yo", "ocr_hit": false, "ocr_any": false, "target": "Add alarm", "ocr_s": 0.216}
+{"id": "case_06:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "X", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.133}
+{"id": "case_06:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.124}
+{"id": "case_06:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 171.13, "ocr_nearest": ".00", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.132}
+{"id": "case_07:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Phở Bò Thuần Việt", "ocr_hit": true, "ocr_any": true, "target": "Ad   Phở Bò Thuần Việt", "ocr_s": 0.42}
+{"id": "case_07:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "5 Star Eats", "ocr_hit": false, "ocr_any": false, "target": "Ad   Phở Bò Thuần Việt", "ocr_s": 0.472}
+{"id": "case_07:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 43.17, "ocr_nearest": "Dine Out", "ocr_hit": false, "ocr_any": false, "target": "Ad   Phở Bò Thuần Việt", "ocr_s": 0.183}
+{"id": "case_08:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Q", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.181}
+{"id": "case_08:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Q", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.007}
+{"id": "case_08:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 64.39, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.229}
+{"id": "case_09:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Size M", "ocr_hit": true, "ocr_any": true, "target": "Size M", "ocr_s": 0.223}
+{"id": "case_09:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Size L", "ocr_hit": false, "ocr_any": false, "target": "Size M", "ocr_s": 0.221}
+{"id": "case_09:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 29.57, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Size M", "ocr_s": 0.182}
+{"id": "case_10:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Home", "ocr_s": 0.181}
+{"id": "case_10:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "chess.co", "ocr_hit": false, "ocr_any": false, "target": "Home", "ocr_s": 0.003}
+{"id": "case_10:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 132.23, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Home", "ocr_s": 0.186}
+{"id": "case_11:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Thấp đến Cao", "ocr_hit": true, "ocr_any": true, "target": "Sắp xếp theo giá: Thấp đến Cao", "ocr_s": 0.179}
+{"id": "case_11:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Thấp đến Cao", "ocr_hit": true, "ocr_any": true, "target": "Sắp xếp theo giá: Thấp đến Cao", "ocr_s": 0.18}
+{"id": "case_11:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 83.18, "ocr_nearest": "bóng đá đã đến rồi", "ocr_hit": false, "ocr_any": false, "target": "Sắp xếp theo giá: Thấp đến Cao", "ocr_s": 0.21}
+{"id": "case_12:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "X", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.167}
+{"id": "case_12:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Q", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.163}
+{"id": "case_12:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 64.78, "ocr_nearest": "E", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.207}
+{"id": "case_13:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Near Me", "ocr_hit": false, "ocr_any": false, "target": "Ad   Phở 24 - The Sun Avenue", "ocr_s": 0.214}
+{"id": "case_13:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Offers", "ocr_hit": false, "ocr_any": false, "target": "Ad   Phở 24 - The Sun Avenue", "ocr_s": 0.183}
+{"id": "case_13:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 177.54, "ocr_nearest": "Timer", "ocr_hit": false, "ocr_any": false, "target": "Ad   Phở 24 - The Sun Avenue", "ocr_s": 0.194}
+{"id": "case_14:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "44", "ocr_hit": false, "ocr_any": false, "target": "≥4", "ocr_s": 0.222}
+{"id": "case_14:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "5", "ocr_hit": false, "ocr_any": false, "target": "≥4", "ocr_s": 0.251}
+{"id": "case_14:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 92.32, "ocr_nearest": "Continue With Fa", "ocr_hit": false, "ocr_any": false, "target": "≥4", "ocr_s": 0.158}
+{"id": "case_15:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Update your app", "ocr_hit": true, "ocr_any": true, "target": "UPDATE", "ocr_s": 0.258}
+{"id": "case_15:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 167.55, "ocr_nearest": "others when making", "ocr_hit": false, "ocr_any": false, "target": "UPDATE", "ocr_s": 0.266}
+{"id": "case_16:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Phở 24 - The Sun Aver", "ocr_hit": true, "ocr_any": true, "target": "Ad   Phở 24 - The Sun Avenue", "ocr_s": 0.397}
+{"id": "case_16:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "5 Star Eats", "ocr_hit": false, "ocr_any": false, "target": "Ad   Phở 24 - The Sun Avenue", "ocr_s": 0.47}
+{"id": "case_16:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 32.32, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Ad   Phở 24 - The Sun Avenue", "ocr_s": 0.154}
+{"id": "case_17:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "môn đăng hộ", "ocr_hit": true, "ocr_any": true, "target": "KHÔNG MÔN ĐĂNG HỘ ĐỐI  - NGUYỄN VĨ | THÁI HỌC (LIVE)| Tại hai ta không môn đăng hộ đối... - 5 minutes, 20 seconds - Go to channel Nguyễn Thái Học Official - Nguyễn Thái Học Official, Official Artist Channel - 358 thousand views - 6 days ago - play video", "ocr_s": 0.183}
+{"id": "case_17:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Shorts", "ocr_hit": false, "ocr_any": false, "target": "KHÔNG MÔN ĐĂNG HỘ ĐỐI  - NGUYỄN VĨ | THÁI HỌC (LIVE)| Tại hai ta không môn đăng hộ đối... - 5 minutes, 20 seconds - Go to channel Nguyễn Thái Học Official - Nguyễn Thái Học Official, Official Artist Channel - 358 thousand views - 6 days ago - play video", "ocr_s": 0.182}
+{"id": "case_17:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 85.05, "ocr_nearest": "Gra", "ocr_hit": false, "ocr_any": false, "target": "KHÔNG MÔN ĐĂNG HỘ ĐỐI  - NGUYỄN VĨ | THÁI HỌC (LIVE)| Tại hai ta không môn đăng hộ đối... - 5 minutes, 20 seconds - Go to channel Nguyễn Thái Học Official - Nguyễn Thái Học Official, Official Artist Channel - 358 thousand views - 6 days ago - play video", "ocr_s": 0.175}
+{"id": "hard_00:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_00:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_00:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 127.7}
+{"id": "hard_01:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_01:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_01:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 200.38}
+{"id": "hard_02:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_02:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_02:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 191.31}
+{"id": "hard_03:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_03:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_03:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 200.38}
+{"id": "hard_04:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_04:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_04:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 186.61}
+{"id": "hard_05:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_05:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_05:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 73.66}
+{"id": "hard_06:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_06:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_06:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 80.19}
+{"id": "hard_07:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_07:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_07:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 63.88}
+{"id": "hard_08:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_08:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_08:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 64.61}
+{"id": "hard_09:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_09:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_09:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 69.98}
+{"id": "hard_10:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_10:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_10:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 165.77}
+{"id": "hard_11:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_11:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_11:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 35.08}
+{"id": "hard_12:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_12:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_12:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 81.54}
+{"id": "hard_13:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_13:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_13:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 165.77}
+{"id": "hard_14:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_14:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_14:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 58.82}
+{"id": "hard_15:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_15:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_15:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 59.36}
+{"id": "hard_16:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_16:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_16:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 157.45}
+{"id": "hard_17:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_17:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_17:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 63.97}
+{"id": "hard_18:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_18:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_18:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 34.1}
+{"id": "hard_19:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_19:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_19:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 81.5}
+{"id": "hard_20:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_20:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_20:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 32.77}
+{"id": "hard_21:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_21:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_21:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 90.07}
+{"id": "hard_22:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_22:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_22:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 108.51}
+{"id": "hard_23:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_23:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_23:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 89.14}
+{"id": "hard_24:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_24:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_24:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 102.08}
+{"id": "hard_25:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_25:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_25:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 19.56}
+{"id": "hard_26:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_26:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_26:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 19.56}
+{"id": "hard_27:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_27:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_27:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 30.24}
+{"id": "hard_28:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_28:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_28:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 64.87}
+{"id": "hard_29:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_29:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_29:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 63.16}
+{"id": "hard_30:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_30:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_30:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 63.9}
+{"id": "hard_31:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_31:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_31:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 19.59}
+{"id": "hard_32:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_32:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_32:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 95.57}
+{"id": "hard_33:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "hard_33:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "hard_33:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 82.63}
+{"id": "tree_00:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "tree_00:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "tree_00:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 189.36}
+{"id": "tree_01:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "tree_01:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "tree_01:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 37.28}
+{"id": "tree_02:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "tree_02:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "tree_02:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 32.77}
+{"id": "tree_03:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "tree_03:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "tree_03:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 33.59}
+{"id": "emu_00:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Search settings", "ocr_hit": true, "ocr_any": true, "target": "Search settings", "ocr_s": 0.17}
+{"id": "emu_00:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "letwork & interne", "ocr_hit": false, "ocr_any": false, "target": "Search settings", "ocr_s": 0.197}
+{"id": "emu_00:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 177.81, "ocr_nearest": "Update your", "ocr_hit": false, "ocr_any": false, "target": "Search settings", "ocr_s": 0.207}
+{"id": "emu_01:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "onnected device", "ocr_hit": true, "ocr_any": true, "target": "Connected devices", "ocr_s": 0.235}
+{"id": "emu_01:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Bluetooth, pairing", "ocr_hit": false, "ocr_any": false, "target": "Connected devices", "ocr_s": 0.212}
+{"id": "emu_01:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 61.67, "ocr_nearest": "Install", "ocr_hit": false, "ocr_any": false, "target": "Connected devices", "ocr_s": 0.197}
+{"id": "emu_02:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "T", "ocr_hit": false, "ocr_any": false, "target": "Profile picture, double tap to open Google Account", "ocr_s": 0.116}
+{"id": "emu_02:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "rch settings", "ocr_hit": false, "ocr_any": false, "target": "Profile picture, double tap to open Google Account", "ocr_s": 0.144}
+{"id": "emu_02:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 59.97, "ocr_nearest": "More", "ocr_hit": false, "ocr_any": false, "target": "Profile picture, double tap to open Google Account", "ocr_s": 0.159}
+{"id": "emu_03:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Internet", "ocr_hit": true, "ocr_any": true, "target": "Internet", "ocr_s": 0.229}
+{"id": "emu_03:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "AndroidWifi", "ocr_hit": false, "ocr_any": true, "target": "Internet", "ocr_s": 0.199}
+{"id": "emu_03:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 38.28, "ocr_nearest": "ck//lloor//nuin tho tho tho hoi tho hoi tho hoi tho hoi tho hoi", "ocr_hit": false, "ocr_any": false, "target": "Internet", "ocr_s": 0.194}
+{"id": "emu_04:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Airplane mode", "ocr_hit": true, "ocr_any": true, "target": "Airplane mode", "ocr_s": 0.215}
+{"id": "emu_04:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "otspot & tetherin", "ocr_hit": false, "ocr_any": false, "target": "Airplane mode", "ocr_s": 0.184}
+{"id": "emu_04:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 32.32, "ocr_nearest": "Phở Bò Tái vừa", "ocr_hit": false, "ocr_any": false, "target": "Airplane mode", "ocr_s": 0.217}
+{"id": "emu_05:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Navigate up", "ocr_s": 0.136}
+{"id": "emu_05:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Internet", "ocr_hit": false, "ocr_any": false, "target": "Navigate up", "ocr_s": 0.234}
+{"id": "emu_05:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 68.58, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Navigate up", "ocr_s": 0.202}
+{"id": "emu_06:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Brightness level", "ocr_hit": true, "ocr_any": true, "target": "Brightness level", "ocr_s": 0.182}
+{"id": "emu_06:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "83%", "ocr_hit": false, "ocr_any": false, "target": "Brightness level", "ocr_s": 0.236}
+{"id": "emu_06:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 180.86, "ocr_nearest": "An update is availa", "ocr_hit": false, "ocr_any": false, "target": "Brightness level", "ocr_s": 0.25}
+{"id": "emu_07:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Screen timeout", "ocr_hit": true, "ocr_any": true, "target": "Screen timeout", "ocr_s": 0.234}
+{"id": "emu_07:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Notset", "ocr_hit": false, "ocr_any": true, "target": "Screen timeout", "ocr_s": 0.19}
+{"id": "emu_07:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 18.36, "ocr_nearest": "Thời gian gia", "ocr_hit": false, "ocr_any": false, "target": "Screen timeout", "ocr_s": 0.264}
+{"id": "emu_08:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "emu_08:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "emu_08:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 29.57}
+{"id": "emu_09:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "blume", "ocr_hit": false, "ocr_any": false, "target": "Ring volume", "ocr_s": 0.113}
+{"id": "emu_09:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Ring volume", "ocr_s": 0.128}
+{"id": "emu_09:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 191.31, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Ring volume", "ocr_s": 0.104}
+{"id": "emu_10:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "ation volume", "ocr_hit": true, "ocr_any": true, "target": "Notification volume", "ocr_s": 0.134}
+{"id": "emu_10:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Notification volume", "ocr_s": 0.169}
+{"id": "emu_10:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 29.98, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Notification volume", "ocr_s": 0.13}
+{"id": "emu_11:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "splay size and te", "ocr_hit": true, "ocr_any": true, "target": "Display size and text", "ocr_s": 0.19}
+{"id": "emu_11:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Colorandmotion", "ocr_hit": false, "ocr_any": false, "target": "Display size and text", "ocr_s": 0.23}
+{"id": "emu_11:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 87.35, "ocr_nearest": "LIVEBAND", "ocr_hit": false, "ocr_any": false, "target": "Display size and text", "ocr_s": 0.207}
+{"id": "emu_12:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Magnification", "ocr_hit": true, "ocr_any": true, "target": "Magnification", "ocr_s": 0.206}
+{"id": "emu_12:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Off", "ocr_hit": false, "ocr_any": true, "target": "Magnification", "ocr_s": 0.203}
+{"id": "emu_12:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 20.46, "ocr_nearest": "Giao 2 giờ", "ocr_hit": false, "ocr_any": false, "target": "Magnification", "ocr_s": 0.226}
+{"id": "emu_13:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Battery usage", "ocr_hit": true, "ocr_any": true, "target": "Battery usage", "ocr_s": 0.206}
+{"id": "emu_13:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "usage since last full ch", "ocr_hit": false, "ocr_any": false, "target": "Battery usage", "ocr_s": 0.202}
+{"id": "emu_13:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 57.16, "ocr_nearest": "cùng Babymonster", "ocr_hit": false, "ocr_any": false, "target": "Battery usage", "ocr_s": 0.285}
+{"id": "emu_14:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "battery percentage in sta", "ocr_hit": true, "ocr_any": true, "target": "Battery percentage", "ocr_s": 0.214}
+{"id": "emu_14:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "idget", "ocr_hit": false, "ocr_any": false, "target": "Battery percentage", "ocr_s": 0.261}
+{"id": "emu_14:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 24.87, "ocr_nearest": "Giao trong ngày", "ocr_hit": false, "ocr_any": false, "target": "Battery percentage", "ocr_s": 0.268}
+{"id": "emu_15:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "D", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.124}
+{"id": "emu_15:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.125}
+{"id": "emu_15:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 31.36, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.16}
+{"id": "emu_16:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "More options", "ocr_s": 0.002}
+{"id": "emu_16:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "D", "ocr_hit": false, "ocr_any": false, "target": "More options", "ocr_s": 0.002}
+{"id": "emu_16:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 32.83, "ocr_nearest": "X", "ocr_hit": false, "ocr_any": false, "target": "More options", "ocr_s": 0.152}
+{"id": "emu_17:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Android Auto", "ocr_hit": true, "ocr_any": true, "target": "Android Auto", "ocr_s": 0.188}
+{"id": "emu_17:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "193 KB", "ocr_hit": false, "ocr_any": true, "target": "Android Auto", "ocr_s": 0.182}
+{"id": "emu_17:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 31.36, "ocr_nearest": "Xin chào", "ocr_hit": false, "ocr_any": false, "target": "Android Auto", "ocr_s": 0.4}
+{"id": "emu_18:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "05:00", "ocr_hit": false, "ocr_any": false, "target": "Start 5 minutes timer", "ocr_s": 0.119}
+{"id": "emu_18:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "05:00", "ocr_hit": false, "ocr_any": false, "target": "Start 5 minutes timer", "ocr_s": 0.128}
+{"id": "emu_18:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 189.36, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Start 5 minutes timer", "ocr_s": 0.111}
+{"id": "emu_19:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "X", "ocr_hit": false, "ocr_any": false, "target": "Delete 1 minute timer", "ocr_s": 0.137}
+{"id": "emu_19:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "1m Timer", "ocr_hit": false, "ocr_any": false, "target": "Delete 1 minute timer", "ocr_s": 0.152}
+{"id": "emu_19:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 188.76, "ocr_nearest": "Sort By", "ocr_hit": false, "ocr_any": false, "target": "Delete 1 minute timer", "ocr_s": 0.282}
+{"id": "emu_20:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "t", "ocr_hit": false, "ocr_any": false, "target": "Add timer", "ocr_s": 0.11}
+{"id": "emu_20:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "ID", "ocr_hit": false, "ocr_any": false, "target": "Add timer", "ocr_s": 0.155}
+{"id": "emu_20:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 155.81, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Add timer", "ocr_s": 0.286}
+{"id": "emu_21:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Stopw...Bedt", "ocr_hit": false, "ocr_any": false, "target": "Stopwatch", "ocr_s": 0.151}
+{"id": "emu_21:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Stopw...Bedtime", "ocr_hit": false, "ocr_any": false, "target": "Stopwatch", "ocr_s": 0.004}
+{"id": "emu_21:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 188.76, "ocr_nearest": "25.000d off", "ocr_hit": false, "ocr_any": false, "target": "Stopwatch", "ocr_s": 0.317}
+{"id": "emu_22:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Missed", "ocr_hit": true, "ocr_any": true, "target": "Missed", "ocr_s": 0.193}
+{"id": "emu_22:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Search contacts", "ocr_hit": false, "ocr_any": false, "target": "Missed", "ocr_s": 0.173}
+{"id": "emu_22:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 44.61, "ocr_nearest": "ng by cash? For a speed", "ocr_hit": false, "ocr_any": false, "target": "Missed", "ocr_s": 0.268}
+{"id": "emu_23:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.245}
+{"id": "emu_23:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Non-spam", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.162}
+{"id": "emu_23:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 30.24, "ocr_nearest": "Completed", "ocr_hit": false, "ocr_any": false, "target": "Close", "ocr_s": 0.168}
+{"id": "emu_24:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Keypad", "ocr_hit": true, "ocr_any": true, "target": "Keypad", "ocr_s": 0.122}
+{"id": "emu_24:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Home", "ocr_hit": false, "ocr_any": false, "target": "Keypad", "ocr_s": 0.119}
+{"id": "emu_24:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 55.83, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Keypad", "ocr_s": 0.149}
+{"id": "emu_25:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Time", "ocr_hit": true, "ocr_any": true, "target": "Set time automatically", "ocr_s": 0.19}
+{"id": "emu_25:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "22:29 PM", "ocr_hit": false, "ocr_any": true, "target": "Set time automatically", "ocr_s": 0.167}
+{"id": "emu_25:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 31.36, "ocr_nearest": "O", "ocr_hit": false, "ocr_any": false, "target": "Set time automatically", "ocr_s": 0.232}
+{"id": "emu_26:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Usellocation", "ocr_hit": true, "ocr_any": true, "target": "Use location", "ocr_s": 0.226}
+{"id": "emu_26:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Setautomatically", "ocr_hit": false, "ocr_any": false, "target": "Use location", "ocr_s": 0.234}
+{"id": "emu_26:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 31.36, "ocr_nearest": "Đá Riêng", "ocr_hit": false, "ocr_any": false, "target": "Use location", "ocr_s": 0.193}
+{"id": "emu_27:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Images", "ocr_hit": true, "ocr_any": true, "target": "Images", "ocr_s": 0.204}
+{"id": "emu_27:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Downloads", "ocr_hit": false, "ocr_any": false, "target": "Images", "ocr_s": 0.189}
+{"id": "emu_27:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 76.42, "ocr_nearest": "Mới nhất", "ocr_hit": false, "ocr_any": false, "target": "Images", "ocr_s": 0.178}
+{"id": "emu_28:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "E", "ocr_hit": false, "ocr_any": false, "target": "List view", "ocr_s": 0.128}
+{"id": "emu_28:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "D", "ocr_hit": false, "ocr_any": false, "target": "List view", "ocr_s": 0.13}
+{"id": "emu_28:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 205.81, "ocr_nearest": "O", "ocr_hit": false, "ocr_any": false, "target": "List view", "ocr_s": 0.112}
+{"id": "emu_29:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "e", "ocr_hit": false, "ocr_any": false, "target": "Show roots", "ocr_s": 0.2}
+{"id": "emu_29:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Downloads", "ocr_hit": false, "ocr_any": false, "target": "Show roots", "ocr_s": 0.187}
+{"id": "emu_29:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 43.48, "ocr_nearest": "10:15", "ocr_hit": false, "ocr_any": false, "target": "Show roots", "ocr_s": 0.135}
+{"id": "emu_30:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Free up space", "ocr_hit": true, "ocr_any": true, "target": "Free up space", "ocr_s": 0.197}
+{"id": "emu_30:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Free up space", "ocr_s": 0.151}
+{"id": "emu_30:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 63.88, "ocr_nearest": "quyền: 41.275d", "ocr_hit": false, "ocr_any": false, "target": "Free up space", "ocr_s": 0.415}
+{"id": "emu_31:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "System", "ocr_s": 0.127}
+{"id": "emu_31:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "System", "ocr_s": 0.137}
+{"id": "emu_31:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 63.88, "ocr_nearest": "5.000đ nếu đơn giao sau thời", "ocr_hit": false, "ocr_any": false, "target": "System", "ocr_s": 0.334}
+{"id": "emu_32:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Notnow", "ocr_hit": true, "ocr_any": true, "target": "Not now", "ocr_s": 0.329}
+{"id": "emu_32:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "led about birthdays of 1", "ocr_hit": false, "ocr_any": false, "target": "Not now", "ocr_s": 0.246}
+{"id": "emu_32:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 38.22, "ocr_nearest": "2000 off delivery with", "ocr_hit": false, "ocr_any": false, "target": "Not now", "ocr_s": 0.268}
+{"id": "emu_33:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Jump to Today", "ocr_s": 0.181}
+{"id": "emu_33:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Jump to Today", "ocr_s": 0.176}
+{"id": "emu_33:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 42.33, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Jump to Today", "ocr_s": 0.255}
+{"id": "emu_34:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "t", "ocr_hit": false, "ocr_any": false, "target": "Creation menu", "ocr_s": 0.119}
+{"id": "emu_34:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "MM", "ocr_hit": false, "ocr_any": false, "target": "Creation menu", "ocr_s": 0.155}
+{"id": "emu_34:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 45.06, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Creation menu", "ocr_s": 0.128}
+{"id": "emu_35:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Incognito", "ocr_hit": true, "ocr_any": true, "target": "New Incognito tab", "ocr_s": 0.152}
+{"id": "emu_35:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "1", "ocr_hit": false, "ocr_any": false, "target": "New Incognito tab", "ocr_s": 0.157}
+{"id": "emu_35:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 173.31, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "New Incognito tab", "ocr_s": 0.096}
+{"id": "emu_36:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Search with your camera using Google Lens", "ocr_s": 0.137}
+{"id": "emu_36:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "1", "ocr_hit": false, "ocr_any": false, "target": "Search with your camera using Google Lens", "ocr_s": 0.004}
+{"id": "emu_36:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 74.38, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Search with your camera using Google Lens", "ocr_s": 0.103}
+{"id": "emu_37:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "15", "ocr_hit": false, "ocr_any": false, "target": "See 15 tabs", "ocr_s": 0.131}
+{"id": "emu_37:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "See 15 tabs", "ocr_s": 0.003}
+{"id": "emu_37:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 35.88, "ocr_nearest": "PIR", "ocr_hit": false, "ocr_any": false, "target": "See 15 tabs", "ocr_s": 0.168}
+{"id": "emu_38:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Facebook", "ocr_hit": true, "ocr_any": true, "target": "Facebook: m.facebook.com", "ocr_s": 0.158}
+{"id": "emu_38:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Home", "ocr_hit": false, "ocr_any": false, "target": "Facebook: m.facebook.com", "ocr_s": 0.148}
+{"id": "emu_38:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 73.36, "ocr_nearest": "SHOPEE", "ocr_hit": false, "ocr_any": false, "target": "Facebook: m.facebook.com", "ocr_s": 0.383}
+{"id": "emu_39:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Start", "ocr_hit": true, "ocr_any": true, "target": "Start", "ocr_s": 0.115}
+{"id": "emu_39:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "x", "ocr_hit": false, "ocr_any": false, "target": "Start", "ocr_s": 0.167}
+{"id": "emu_39:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 133.67, "ocr_nearest": "LIVEBAND", "ocr_hit": false, "ocr_any": false, "target": "Start", "ocr_s": 0.178}
+{"id": "emu_40:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Stopw...Bedtime", "ocr_hit": false, "ocr_any": false, "target": "Bedtime", "ocr_s": 0.153}
+{"id": "emu_40:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Stopw...Bedt", "ocr_hit": false, "ocr_any": false, "target": "Bedtime", "ocr_s": 0.16}
+{"id": "emu_40:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 179.3, "ocr_nearest": "Cart", "ocr_hit": false, "ocr_any": false, "target": "Bedtime", "ocr_s": 0.183}
+{"id": "emu_41:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Q", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.165}
+{"id": "emu_41:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "q", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.004}
+{"id": "emu_41:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 84.49, "ocr_nearest": "T", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.159}
+{"id": "emu_42:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Music", "ocr_hit": true, "ocr_any": true, "target": "Music", "ocr_s": 0.147}
+{"id": "emu_42:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Live", "ocr_hit": false, "ocr_any": false, "target": "Music", "ocr_s": 0.172}
+{"id": "emu_42:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 102.85, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Music", "ocr_s": 0.101}
+{"id": "emu_43:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Shorts", "ocr_s": 0.231}
+{"id": "emu_43:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "TikTok [ Tiktok", "ocr_hit": false, "ocr_any": false, "target": "Shorts", "ocr_s": 0.166}
+{"id": "emu_43:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 99.03, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Shorts", "ocr_s": 0.103}
+{"id": "emu_44:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Restaurants", "ocr_hit": true, "ocr_any": true, "target": "Restaurants", "ocr_s": 0.191}
+{"id": "emu_44:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "arch your home", "ocr_hit": false, "ocr_any": false, "target": "Restaurants", "ocr_s": 0.222}
+{"id": "emu_44:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 177.1, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Restaurants", "ocr_s": 0.11}
+{"id": "emu_45:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "E", "ocr_hit": false, "ocr_any": false, "target": "Layers", "ocr_s": 0.207}
+{"id": "emu_45:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "In Hotels", "ocr_hit": false, "ocr_any": false, "target": "Layers", "ocr_s": 0.188}
+{"id": "emu_45:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 59.36, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Layers", "ocr_s": 0.163}
+{"id": "emu_46:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "See where you are", "ocr_hit": false, "ocr_any": false, "target": "Directions", "ocr_s": 0.223}
+{"id": "emu_46:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Directions", "ocr_s": 0.286}
+{"id": "emu_46:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 64.78, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Directions", "ocr_s": 0.138}
+{"id": "emu_47:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "O", "ocr_hit": false, "ocr_any": false, "target": "8:30 AM alarm", "ocr_s": 0.114}
+{"id": "emu_47:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "t", "ocr_hit": false, "ocr_any": false, "target": "8:30 AM alarm", "ocr_s": 0.112}
+{"id": "emu_47:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 16.17, "ocr_nearest": "O", "ocr_hit": false, "ocr_any": false, "target": "8:30 AM alarm", "ocr_s": 0.119}
+{"id": "emu_48:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "t", "ocr_hit": false, "ocr_any": false, "target": "Add alarm", "ocr_s": 0.003}
+{"id": "emu_48:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "In", "ocr_hit": false, "ocr_any": false, "target": "Add alarm", "ocr_s": 0.158}
+{"id": "emu_48:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 213.16, "ocr_nearest": "Optional, max 6", "ocr_hit": false, "ocr_any": false, "target": "Add alarm", "ocr_s": 0.17}
+{"id": "emu_49:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Call", "ocr_hit": true, "ocr_any": true, "target": "Call", "ocr_s": 0.115}
+{"id": "emu_49:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "O", "ocr_hit": false, "ocr_any": false, "target": "Call", "ocr_s": 0.126}
+{"id": "emu_49:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 35.89, "ocr_nearest": "Phở Tuấn", "ocr_hit": false, "ocr_any": false, "target": "Call", "ocr_s": 0.219}
+{"id": "grab_00:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Login", "ocr_hit": true, "ocr_any": true, "target": "Log In", "ocr_s": 0.121}
+{"id": "grab_00:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "ew to Grab? Sign 1", "ocr_hit": false, "ocr_any": false, "target": "Log In", "ocr_s": 0.172}
+{"id": "grab_00:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 120.69, "ocr_nearest": "t", "ocr_hit": false, "ocr_any": false, "target": "Log In", "ocr_s": 0.112}
+{"id": "grab_01:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "ew to Grab? Sign 1", "ocr_hit": true, "ocr_any": true, "target": "New to Grab? Sign up!", "ocr_s": 0.006}
+{"id": "grab_01:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Login", "ocr_hit": false, "ocr_any": false, "target": "New to Grab? Sign up!", "ocr_s": 0.004}
+{"id": "grab_01:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 84.11, "ocr_nearest": "Getin the Game", "ocr_hit": false, "ocr_any": false, "target": "New to Grab? Sign up!", "ocr_s": 0.154}
+{"id": "grab_02:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "ontinue With Goog", "ocr_hit": true, "ocr_any": true, "target": "Continue With Google", "ocr_s": 0.219}
+{"id": "grab_02:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Antinue With Facebo", "ocr_hit": false, "ocr_any": false, "target": "Continue With Google", "ocr_s": 0.182}
+{"id": "grab_02:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 97.46, "ocr_nearest": "PHỞ TÁI NẠM", "ocr_hit": false, "ocr_any": false, "target": "Continue With Google", "ocr_s": 0.226}
+{"id": "grab_03:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "nue With Mobile Nu", "ocr_hit": true, "ocr_any": true, "target": "Continue With Mobile Number", "ocr_s": 0.16}
+{"id": "grab_03:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "or", "ocr_hit": false, "ocr_any": false, "target": "Continue With Mobile Number", "ocr_s": 0.232}
+{"id": "grab_03:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 112.27, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Continue With Mobile Number", "ocr_s": 0.099}
+{"id": "grab_04:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "grab_04:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "grab_04:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 93.7}
+{"id": "grab_05:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "(555) 123-4567", "ocr_hit": true, "ocr_any": true, "target": "(555) 123-4567", "ocr_s": 0.341}
+{"id": "grab_05:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "at store the phone numl", "ocr_hit": false, "ocr_any": false, "target": "(555) 123-4567", "ocr_s": 0.3}
+{"id": "grab_05:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 169.19, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "(555) 123-4567", "ocr_s": 0.121}
+{"id": "grab_06:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "X", "ocr_hit": false, "ocr_any": false, "target": "Cancel", "ocr_s": 0.128}
+{"id": "grab_06:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "phonenumb", "ocr_hit": false, "ocr_any": false, "target": "Cancel", "ocr_s": 0.256}
+{"id": "grab_06:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 38.93, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Cancel", "ocr_s": 0.101}
+{"id": "grab_07:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "+1", "ocr_hit": true, "ocr_any": true, "target": "+1", "ocr_s": 0.135}
+{"id": "grab_07:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "v", "ocr_hit": false, "ocr_any": false, "target": "+1", "ocr_s": 0.163}
+{"id": "grab_07:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 21.63, "ocr_nearest": "Chuyến", "ocr_hit": false, "ocr_any": false, "target": "+1", "ocr_s": 0.328}
+{"id": "grab_08:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "grab_08:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "grab_08:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 198.71}
+{"id": "grab_09:pos", "variant": "pos", "kind": "icon", "expect": true, "pix": 0.0}
+{"id": "grab_09:wrong", "variant": "wrong", "kind": "icon", "expect": false, "pix": 0.0}
+{"id": "grab_09:changed", "variant": "changed", "kind": "icon", "expect": false, "pix": 76.59}
+{"id": "grab_10:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "Vietnam (VN)", "ocr_hit": true, "ocr_any": true, "target": "Vietnam (VN)", "ocr_s": 0.225}
+{"id": "grab_10:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Venezuela (VE)", "ocr_hit": false, "ocr_any": false, "target": "Vietnam (VN)", "ocr_s": 0.212}
+{"id": "grab_10:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 51.32, "ocr_nearest": "Ít Đá", "ocr_hit": false, "ocr_any": false, "target": "Vietnam (VN)", "ocr_s": 0.25}
+{"id": "grab_11:pos", "variant": "pos", "kind": "text", "expect": true, "pix": 0.0, "ocr_nearest": "", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.168}
+{"id": "grab_11:wrong", "variant": "wrong", "kind": "text", "expect": false, "pix": 0.0, "ocr_nearest": "Country / Region", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.141}
+{"id": "grab_11:changed", "variant": "changed", "kind": "text", "expect": false, "pix": 61.35, "ocr_nearest": "hall we deliver?", "ocr_hit": false, "ocr_any": false, "target": "Search", "ocr_s": 0.169}
