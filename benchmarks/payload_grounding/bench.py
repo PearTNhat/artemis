@@ -898,14 +898,18 @@ def label_match(label, accept):
     return any(lab == tt or (len(tt) > 3 and len(lab) > 3 and (tt in lab or lab in tt)) for tt in map(norm, accept))
 
 
+def _parse_index(reply):
+    m = re.search(r'"?(?:index|tapped_?[Ii]ndex|element_?[Ii]ndex|id)"?\s*:\s*\[?\s*"?\s*(\d+)', reply or "")
+    return int(m.group(1)) if m else None
+
+
 def grade(reply, els, case):
     """Correct if the chosen element carries an accepted label, or is an unlabeled control
     (radio / checkbox / toggle) on the same row as an accepted label. When the accepted label
     occurs more than once, case["near_y"] (screen px) picks the intended row."""
-    m = re.search(r'"?index"?\s*:\s*\[?\s*(\d+)', reply or "")
-    if not m:
+    idx = _parse_index(reply)
+    if idx is None:
         return False, None, ""
-    idx = int(m.group(1))
     e = next((e for e in els if e["index"] == idx), None)
     if not e:
         return False, idx, ""
@@ -934,10 +938,9 @@ def evaluate(reply, mode, case, els=None):
     if els is None:
         els = listing(mode, case)[1]
     if case.get("accept_box"):
-        m = re.search(r'"?index"?\s*:\s*\[?\s*(\d+)', reply or "")
-        if not m:
+        idx = _parse_index(reply)
+        if idx is None:
             return False, None, ""
-        idx = int(m.group(1))
         e = next((e for e in els if e["index"] == idx), None)
         if not e:
             return False, idx, ""
@@ -946,10 +949,9 @@ def evaluate(reply, mode, case, els=None):
         return ok, idx, norm(e.get("text"))
     if mode not in NO_TREE_MODES:
         return grade(reply, els, case)
-    m = re.search(r'"?index"?\s*:\s*\[?\s*(\d+)', reply or "")
-    if not m:
+    idx = _parse_index(reply)
+    if idx is None:
         return False, None, ""
-    idx = int(m.group(1))
     e = next((e for e in els if e["index"] == idx), None)
     if not e:
         return False, idx, ""
@@ -972,7 +974,7 @@ def post(url, body, headers, retries=6):
             req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
             return json.load(urllib.request.urlopen(req, timeout=300)), time.time() - t
         except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 503):
+            if e.code in (429, 500, 502, 503, 504):
                 print(f"  HTTP {e.code}, backoff {15 * (attempt + 1)}s", flush=True)
                 time.sleep(15 * (attempt + 1))
                 continue
@@ -981,6 +983,37 @@ def post(url, body, headers, retries=6):
             print(f"  connection error {e!r}, retry in 20s", flush=True)
             time.sleep(20)
     raise RuntimeError("gave up after retries")
+
+
+def call_openai(args, prompt, image=None, max_out=32):
+    base = args.ollama_url.rstrip("/")
+    url = base if base.endswith("/chat/completions") else (f"{base}/chat/completions" if base.endswith("/v1") else f"{base}/v1/chat/completions")
+    headers = {"Authorization": f"Bearer {args.api_key}"} if getattr(args, "api_key", "") else {}
+    content = [{"type": "text", "text": prompt}]
+    if image:
+        content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image}"}})
+    nonce = {"role": "system", "content": f"run {random.getrandbits(48):012x}"}
+    body = {
+        "model": args.model,
+        "stream": False,
+        "messages": [nonce, {"role": "user", "content": content}],
+        "temperature": 0,
+        "max_tokens": max_out,
+    }
+    if getattr(args, "no_think", False) and ":no_think" not in (args.model or ""):
+        body["enable_thinking"] = False
+    r, wall = post(url, body, headers)
+    msg = (r.get("choices") or [{}])[0].get("message") or {}
+    u = r.get("usage") or {}
+    t = r.get("timings") or {}
+    return dict(
+        reply=msg.get("content") or "",
+        wall=wall,
+        in_tok=u.get("prompt_tokens", 0),
+        out_tok=u.get("completion_tokens", 0),
+        prefill=(t.get("prompt_ms", 0) or 0) / 1000.0,
+        gen=(t.get("predicted_ms", 0) or 0) / 1000.0,
+    )
 
 
 def call_ollama(args, prompt, image=None, max_out=20):
@@ -1138,10 +1171,10 @@ def model_digest(args):
 # ------------------------------------------------------------------ run / summary
 def run(args):
     from PIL import Image
-    call = call_ollama if args.backend == "ollama" else call_gemini
+    call = call_ollama if args.backend == "ollama" else call_openai if args.backend == "openai" else call_gemini
     # RAM guard / rests only matter when the model runs on this laptop
     local_model = args.backend == "ollama" and re.search(r"(127\.0\.0\.1|localhost):11434", args.ollama_url)
-    pause = args.pause if args.pause is not None else (2.5 if args.backend == "ollama" else (1.0 if getattr(args, "workers", 1) > 1 else 4.5))
+    pause = args.pause if args.pause is not None else (2.5 if args.backend == "ollama" else 0.0 if args.backend == "openai" else (1.0 if getattr(args, "workers", 1) > 1 else 4.5))
     modes = args.modes.split(",")
     steps = load_cases(args.steps)
     if args.cases:
@@ -1298,9 +1331,10 @@ def summary(paths):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--backend", choices=["ollama", "gemini"], default="ollama")
+    ap.add_argument("--backend", choices=["ollama", "gemini", "openai"], default="ollama")
     ap.add_argument("--model", default=None)
-    ap.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    ap.add_argument("--ollama-url", "--base-url", dest="ollama_url", default="http://127.0.0.1:11434")
+    ap.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""))
     ap.add_argument("--out")
     ap.add_argument("--steps", type=int, default=None, help="only the first N cases")
     ap.add_argument("--cases", default=None, help="comma list of case IDs or prefixes to run (e.g. emu_,grab_)")

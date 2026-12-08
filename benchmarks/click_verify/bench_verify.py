@@ -104,10 +104,14 @@ def build_items():
             tgt = t["c"]
             desc = f'the element labeled "{c["accept"][0]}"'
             kind = "text"
-        base = dict(case=c["id"], kind=kind, desc=desc, tags=c.get("tags", []))
+        tbox = tuple(boxes[0]) if kind == "icon" else t["b"]  # what the agent aimed at, on the decision screen
+        base = dict(case=c["id"], kind=kind, desc=desc, instruction=c.get("instruction") or desc, tags=c.get("tags", []),
+                    tgt_box=tbox, tgt_screen=sid)
         items.append(dict(base, id=f'{c["id"]}:pos', variant="pos", expect=True, screen=sid, pt=tgt))
         # hard negative: nearest other element whose center is clearly outside the target
         min_d = 0.06 * W
+        tc = clickable_at(S, tgt)
+        same_action = lambda p: tc is not None and (clickable_at(S, p) or {}).get("i") == tc["i"]
         cands = [e for e in S["els"]
                  if (e["lab"] or e["click"])
                  and (e["b"][2] - e["b"][0]) * (e["b"][3] - e["b"][1]) < 0.15 * W * H
@@ -115,7 +119,8 @@ def build_items():
                  and not any(inside(tgt, e["b"]) for _ in [0])
                  and not label_match(e["lab"], c.get("accept") or [])
                  and math.dist(e["c"], tgt) >= min_d
-                 and not occluded(e, S["els"])]  # never a node hidden under a menu / sheet
+                 and not occluded(e, S["els"])  # never a node hidden under a menu / sheet
+                 and not same_action(e["c"])]  # a summary line inside the target's row fires the same action
         if cands:
             n = min(cands, key=lambda e: math.dist(e["c"], tgt))
             items.append(dict(base, id=f'{c["id"]}:wrong', variant="wrong", expect=False, screen=sid,
@@ -208,16 +213,46 @@ def parse_point(reply, img_px):
     return x / scale, y / scale
 
 
+def ref_image(item, screens, pad_frac=0.02, max_side=224, min_side=64):
+    """The target as the agent saw it: its box cut from the decision-time screenshot."""
+    S = screens[item["tgt_screen"]]
+    im = Image.open(S["img"]).convert("RGB")
+    sx, sy = im.width / S["w"], im.height / S["h"]
+    p = pad_frac * S["w"]
+    b = item["tgt_box"]
+    box = (max(0, (b[0] - p) * sx), max(0, (b[1] - p) * sy), min(im.width, (b[2] + p) * sx), min(im.height, (b[3] + p) * sy))
+    cr = im.crop(tuple(int(v) for v in box))
+    k = min(max_side / max(cr.size), max(1.0, min_side / min(cr.size)))
+    return cr.resize((max(1, int(cr.width * k)), max(1, int(cr.height * k))))
+
+
+def clickable_at(S, pt):
+    """The clickable node a tap at pt would trigger: the topmost (last in pre-order) clickable containing pt.
+    Full-screen containers are skipped. Two points with the same clickable_at fire the same action
+    (a bottom-nav tab = icon + label, a settings row = title + summary)."""
+    W, H = S["w"], S["h"]
+    hits = [e for e in S["els"] if e["click"] and inside(pt, e["b"])
+            and (e["b"][2] - e["b"][0]) * (e["b"][3] - e["b"][1]) < 0.25 * W * H]
+    return max(hits, key=lambda e: e["i"]) if hits else None
+
+
+def judge_q(S, pt, q, tol_frac=0.05):
+    """Tap at pt is confirmed by the model point q (screen coords) when q lands on the element under the tap,
+    hits the same clickable as the tap, or is within tol of it."""
+    e = element_at(S, pt)
+    m = 0.01 * S["w"]
+    on_el = bool(e) and e["b"][0] - m <= q[0] <= e["b"][2] + m and e["b"][1] - m <= q[1] <= e["b"][3] + m
+    c = clickable_at(S, pt)
+    same_click = c is not None and (clickable_at(S, q) or {}).get("i") == c["i"]
+    return on_el or same_click or math.dist(q, pt) <= tol_frac * S["w"]
+
+
 def judge_point(uv, mapping, S, pt, tol_frac=0.05):
-    """Tap is confirmed when the model's point lands on the element under the tap, or within tol of it."""
     if uv is None:
         return None, None
     x0, y0, w, h = mapping
     q = (x0 + uv[0] * w, y0 + uv[1] * h)
-    e = element_at(S, pt)
-    m = 0.01 * S["w"]
-    on_el = bool(e) and e["b"][0] - m <= q[0] <= e["b"][2] + m and e["b"][1] - m <= q[1] <= e["b"][3] + m
-    return on_el or math.dist(q, pt) <= tol_frac * S["w"], q
+    return judge_q(S, pt, q, tol_frac), q
 
 
 PROMPTS = {
@@ -229,9 +264,53 @@ PROMPTS = {
              "First describe in a few words the UI element under the red circle, then decide if it is the element "
              "the agent wants. Reply only JSON: {{\"under_circle\": \"...\", \"match\": true or false}}"),
     # no ring: the model only has to find the target; the code decides if it is where we will tap
+    # same, but the model may say the target is not there (it otherwise always returns some point)
+    "ground_null": ("{intro}\nFind this UI element: {desc}\n"
+                    "If it is visible, reply only JSON with its center point: {{\"point_2d\": [x, y]}}\n"
+                    "If it is NOT in the image, reply only: {{\"point_2d\": null}}"),
+    # visual exemplar instead of words: image 1 = the target cut from the decision-time screenshot
+    "ground_ref": ("Image 1 is a UI element cut from an earlier screenshot of an Android phone. "
+                   "Image 2 is a crop of the phone screen now.\nFind the same element in image 2.\n"
+                   "If it is there, reply only JSON with its center point in image 2: {{\"point_2d\": [x, y]}}\n"
+                   "If it is not in image 2, reply only: {{\"point_2d\": null}}"),
     "ground": ("{intro}\nFind this UI element: {desc}\n"
                "Reply only JSON with its center point: {{\"point_2d\": [x, y]}}"),
+    # official grounding prompts of GUI-specialist 2B models (both answer in 0..1000 coordinates and may refuse)
+    # UI-Venus-1.5: inclusionAI/UI-Venus@UI-Venus-1.5 models/grounding/ui_venus1_5_gd.py (refusal -> [-1,-1])
+    "ground_venus": ("Output the center point of the position corresponding to the following instruction: \n{desc}. \n\n"
+                     "The output should just be the coordinates of a point, in the format [x,y]. Additionally, if the "
+                     "task is infeasible (e.g., the task is not related to the image), the output should be [-1,-1]."),
+    # GUI-Owl-1.5: X-PLUG/MobileAgent Mobile-Agent-v3.5/grounding_and_kb/eval_grounding_benchmarks.py
+    # (system prompt below; user turn = the bare instruction; refusal -> terminate/failure)
+    "ground_owl": "{desc}",
 }
+
+SYSTEMS = {
+    "ground_owl": (
+        '# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function '
+        'signatures within <tools></tools> XML tags:\n<tools>\n{"type": "function", "function": {"name": "computer_use", '
+        '"description": "Use a mouse to interact with a computer.\\n* The screen\'s resolution is 1000x1000.\\n* Make sure '
+        'to click any buttons, links, icons, etc with the cursor tip in the center of the element. Don\'t click boxes on '
+        'their edges unless asked.\\n* don\'t use any other computer use tool like type, key, scroll, left_click_drag and '
+        'so on.\\n* you can only use the left_click and mouse_move action to interact with the computer. if you can\'t '
+        'find the element, you should terminate the task and report the failure.", "parameters": {"properties": '
+        '{"action": {"description": "The action to perform. The available actions are:\\n* `mouse_move`: Move the cursor '
+        'to a specified (x, y) pixel coordinate on the screen.\\n* `left_click`: Click the left mouse button with '
+        'coordinate (x, y) pixel coordinate on the screen.", "enum": ["mouse_move", "left_click"], "type": "string"}, '
+        '"coordinate": {"description": "(x, y): The x (pixels from the left edge) and y (pixels from the top edge) '
+        'coordinates to move the mouse to. Required only by `action=mouse_move` and `action=left_click`.", "type": '
+        '"array"}}, "required": ["action"], "type": "object"}}}\n</tools>\n\nFor each function call, return a json object '
+        'with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{"name": '
+        '<function-name>, "arguments": <args-json-object>}\n</tool_call>\n'
+        '\nAdditionally, if you think the task is infeasible (e.g., the task is not related to the image), return '
+        '<tool_call>\n{"name": "computer_use", "arguments": {"action": "terminate", "status": "failure"}}\n</tool_call>'),
+}
+
+
+def refused(reply):
+    """The model says the target is not in the image (ground_null / UI-Venus [-1,-1] / GUI-Owl terminate)."""
+    r = reply or ""
+    return bool(re.search(r"\bnull\b|\[\s*-1\s*,\s*-1\s*\]|\"terminate\"", r))
 
 
 def parse(prompt, reply):
@@ -249,9 +328,10 @@ def b64(im):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def call(url, model, prompt, imgs, max_out):
+def call(url, model, prompt, imgs, max_out, system=None):
+    msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt, "images": imgs}]
     body = {"model": model, "stream": False, "think": False, "keep_alive": "2m",
-            "messages": [{"role": "user", "content": prompt, "images": imgs}],
+            "messages": msgs,
             "options": {"temperature": 0, "num_ctx": 4096, "num_predict": max_out}}
     t = time.time()
     req = urllib.request.Request(f"{url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
@@ -280,7 +360,7 @@ def run(a):
     os.makedirs(RES, exist_ok=True)
     os.makedirs(CROPS, exist_ok=True)
     tag = f"{a.model.replace(':', '_').replace('/', '_')}__{a.prompt}__f{int(a.frac * 100)}"
-    tag += f"__{a.view}__v2" + (f"__j{int(a.jitter * 100)}" if a.jitter else "")  # v2: ring r=0.07, wrong taps never on nodes hidden under a menu/sheet
+    tag += f"__{a.view}__v2" + (f"__j{int(a.jitter * 100)}" if a.jitter else "") + ("__instr" if a.desc == "instruction" else "")  # v2: ring r=0.07, wrong taps never on nodes hidden under a menu/sheet
     path = os.path.join(RES, tag + ".jsonl")
     done = {json.loads(l)["id"] for l in open(path)} if os.path.exists(path) else set()
     todo = [it for it in items if it["id"] not in done]
@@ -291,15 +371,22 @@ def run(a):
             cp = os.path.join(CROPS, f'{it["id"].replace(":", "_")}_f{int(a.frac * 100)}_v2.jpg')
             if not os.path.exists(cp):
                 cr.save(cp, quality=85)
-            if a.prompt == "ground":
+            if a.prompt.startswith("ground"):
                 gim, mapping = ground_view(it, screens[it["screen"]], a.view, a.frac, a.px, a.jitter)
-                prompt = PROMPTS["ground"].format(desc=it["desc"], intro=INTRO[a.view])
+                desc = it["instruction"] if a.desc == "instruction" else it["desc"]
+                desc = desc.rstrip(".") if a.prompt == "ground_venus" else desc
+                prompt = PROMPTS[a.prompt].format(desc=desc, intro=INTRO[a.view])
+                imgs = [ref_image(it, screens), gim] if a.prompt == "ground_ref" else [gim]
                 if a.min_ram and mem_available_gb() < a.min_ram:
                     print(f"  RAM {mem_available_gb():.1f}GB < {a.min_ram}GB -> unload model", flush=True)
                     unload(a.url, a.model)
                     time.sleep(3)
-                r = call(a.url, a.model, prompt, [b64(gim)], 40)
-                pred, q = judge_point(parse_point(r["reply"], gim.width), mapping, screens[it["screen"]], it["pt"], a.tol)
+                r = call(a.url, a.model, prompt, [b64(x) for x in imgs], 80 if a.prompt == "ground_owl" else 40,
+                         system=SYSTEMS.get(a.prompt))
+                if refused(r["reply"]):
+                    pred, q = False, None  # model says the target is not there -> block
+                else:
+                    pred, q = judge_point(parse_point(r["reply"], gim.width), mapping, screens[it["screen"]], it["pt"], a.tol)
                 rec = dict(id=it["id"], case=it["case"], variant=it["variant"], kind=it["kind"], expect=it["expect"],
                            pred=pred, ok=pred == it["expect"], model=a.model, prompt=a.prompt, frac=a.frac, view=a.view,
                            tol=a.tol, pt=it["pt"], pred_pt=q, **r)
@@ -325,6 +412,37 @@ def run(a):
             if i % 20 == 0:
                 print(f"  {i}/{len(todo)} {it['id']} -> {r['reply'][:60]!r} {r['wall']:.2f}s", flush=True)
             time.sleep(a.pause)
+
+
+def rescore():
+    """Re-judge saved runs after a scoring/dataset fix, without calling any model:
+    drop rows whose sample changed (tap point differs from the current build -> rerun them with the
+    original command, it resumes), and recompute pred/ok of point-based prompts from the saved pred_pt."""
+    items, screens = build_items()
+    cur = {it["id"]: it for it in items}
+    for p in sorted(glob.glob(os.path.join(RES, "*__v2*.jsonl"))):
+        rs = [json.loads(l) for l in open(p) if l.strip()]
+        if not rs or "expect" not in rs[0] or "pt" not in rs[0]:
+            continue
+        keep, dropped, flipped = [], 0, 0
+        for r in rs:
+            it = cur.get(r["id"])
+            if it is None or [round(v, 3) for v in r["pt"]] != [round(v, 3) for v in it["pt"]]:
+                dropped += 1
+                continue
+            if r["prompt"].startswith("ground"):
+                if refused(r.get("reply")):
+                    pred = False
+                elif r.get("pred_pt"):
+                    pred = judge_q(screens[it["screen"]], it["pt"], r["pred_pt"], r.get("tol", 0.05))
+                else:
+                    pred = None
+                flipped += pred != r["pred"]
+                r["pred"], r["ok"] = pred, pred == r["expect"]
+            keep.append(r)
+        with open(p, "w") as f:
+            f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in keep)
+        print(f"{os.path.basename(p)}: dropped {dropped} stale rows, re-judged {flipped} changed verdicts")
 
 
 def summary():
@@ -359,15 +477,20 @@ if __name__ == "__main__":
     ap.add_argument("--px", type=int, default=448)
     ap.add_argument("--jitter", type=float, default=0.0, help="ground: shift the crop window by up to this fraction of its side")
     ap.add_argument("--tol", type=float, default=0.05, help="ground: max distance to the tap point, fraction of screen width")
+    ap.add_argument("--desc", choices=["label", "instruction"], default="label",
+                    help="target text sent to the model: 'the element labeled X' (icons: the instruction) or the case instruction")
     ap.add_argument("--url", default="http://127.0.0.1:11434")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--pause", type=float, default=0.3)
     ap.add_argument("--min-ram", type=float, default=2.5, help="unload the model when MemAvailable drops below this (GB)")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--rescore", action="store_true", help="re-judge saved results after a scoring fix (no model calls)")
     ap.add_argument("--build-only", action="store_true")
     a = ap.parse_args()
     if a.summary:
         summary()
+    elif a.rescore:
+        rescore()
     elif a.build_only:
         items, screens = build_items()
         from collections import Counter
