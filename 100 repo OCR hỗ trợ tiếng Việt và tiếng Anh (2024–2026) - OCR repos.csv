@@ -1,0 +1,101 @@
+﻿STT,Tên,Tiếng Việt,Ưu tiên cho ARTEMIS,Nhóm,Link,Phổ biến (ước lượng),Mốc 2024–2026,License,Chạy CPU,Ghi chú
+1,VietOCR (pbcquoc),Chuyên tiếng Việt,1 - Thử ngay,A. Chuyên tiếng Việt,https://github.com/pbcquoc/vietocr,Cao,"Ra 2020, vẫn là chuẩn đọc dòng tiếng Việt",Apache-2.0,Có,"Đang dùng. Cần sửa khoảng trắng khi ghép hộp; số sai ~38% dòng có số"
+2,Vintern-1B-v3.5 (5CD-AI),Chuyên tiếng Việt,1 - Thử ngay,A. Chuyên tiếng Việt,https://huggingface.co/5CD-AI/Vintern-1B-v3_5,Model HF,2024–2025,Xem model card,Có (GGUF qua llama.cpp),"VLM 1B học nhiều dữ liệu OCR tiếng Việt; dùng cho dòng khó (số, giá) thay vì cả màn"
+3,Vintern-3B-beta (5CD-AI),Chuyên tiếng Việt,2 - Đáng thử,A. Chuyên tiếng Việt,https://huggingface.co/5CD-AI/Vintern-3B-beta,Model HF,2024–2025,Xem model card,Chậm,"Bản lớn hơn, cần GPU"
+4,vintern-realtime-demo (ngxson),Chuyên tiếng Việt,2 - Đáng thử,A. Chuyên tiếng Việt,https://github.com/ngxson/vintern-realtime-demo,Thấp,2025,Xem repo,Có,Mẫu chạy Vintern thời gian thực trên CPU bằng llama.cpp
+5,SenOCR-Vi (VietAlpha Lab),Chuyên tiếng Việt,2 - Đáng thử,A. Chuyên tiếng Việt,https://huggingface.co/VietAlphaLabs/SenOCR-Vi,Model HF,2026,Apache-2.0,Chậm (0.96B),"PaddleOCR-VL-1.6 tinh chỉnh tiếng Việt; hợp tài liệu hơn màn app"
+6,tre-ocr (ternlabs),Chuyên tiếng Việt,1 - Thử ngay,A. Chuyên tiếng Việt,https://github.com/ternlabs/tre-ocr,Thấp,2026,Xem repo,Có,"PP-OCRv6 medium fine-tune tiếng Việt; mẫu tốt để tự fine-tune"
+7,PP-OCRv5-mobile-rec-vi (Vphuc),Chuyên tiếng Việt,2 - Đáng thử,A. Chuyên tiếng Việt,https://huggingface.co/Vphuc/PP-OCRv5-mobile-rec-vi,Model HF,2025,Apache-2.0,Có,"Bị gated; tự báo WER 32% trên đề thi"
+8,dict-guided + VinText (VinAI),Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://github.com/VinAIResearch/dict-guided,Trung bình,"Ra 2021; dữ liệu VinText vẫn dùng",Xem repo,Không,Dữ liệu chữ tiếng Việt trong ảnh thật
+9,vietnamese-ocr-toolbox (kaylode),Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://github.com/kaylode/vietnamese-ocr-toolbox,Thấp,Cũ hơn 2024,Xem repo,Có,Pipeline hoá đơn / giấy tờ
+10,vietnamese-ocr (bmd1905),Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://github.com/bmd1905/vietnamese-ocr,Thấp,2023–2024,Xem repo,Có,"PaddleOCR dò vùng + VietOCR đọc, giống cách ARTEMIS đang làm"
+11,vnhtr,Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://github.com/nguyenhoanganh2002/vnhtr,Thấp,2024,Xem repo,Chậm,"Chữ viết tay, dựa TrOCR + VietOCR"
+12,Vietnamese-OCR-from-scratch,Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://github.com/sonhm3029/Vietnamese-OCR-from-scratch-pytorch,Thấp,2024,MIT,Có,"CRNN tự viết, để học"
+13,VieBookRead,Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://github.com/thaodod/VieBookRead,Thấp,2024–2025,Xem repo,—,Dữ liệu sách tiếng Việt cũ
+14,Fine-tuned PaddleOCRv5 Hán Nôm,Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://huggingface.co/spaces/MinhDS/Fine-tuned-PaddleOCRv5,Space HF,2025,Xem space,—,Chỉ cho Hán Nôm
+15,Viet-OCR-VQA (dataset),Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://huggingface.co/datasets/5CD-AI/Viet-OCR-VQA,Dataset HF,2024,Xem dataset,—,Dữ liệu để fine-tune VLM
+16,Viet-Doc-VQA (dataset),Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://huggingface.co/datasets/5CD-AI/Viet-Doc-VQA,Dataset HF,2024,Xem dataset,—,Dữ liệu tài liệu tiếng Việt
+17,ColVintern-1B,Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://huggingface.co/5CD-AI/ColVintern-1B-v1,Model HF,2025,Xem model card,Chậm,"Tìm kiếm tài liệu bằng ảnh, không phải OCR thuần"
+18,VietOCR GUI cho Tesseract (Quan Nguyen),Chuyên tiếng Việt,3 - Tham khảo,A. Chuyên tiếng Việt,https://vietocr.sourceforge.net,Trung bình,"Cũ, vẫn cập nhật",Apache-2.0,Có,Trùng tên với VietOCR ở trên nhưng là dự án khác
+19,PaddleOCR (PP-OCRv6),Có sẵn (vi),1 - Thử ngay,B. OCR cổ điển (dò + đọc),https://github.com/PaddlePaddle/PaddleOCR,Rất cao,PP-OCRv6 ra 06/2026,Apache-2.0,Có,"Một model đọc 50 ngôn ngữ, bảng ký tự mở rộng ~200 ký tự có dấu; có bản tiny/small/medium"
+20,PP-OCRv6_medium_rec,Có sẵn (vi),1 - Thử ngay,B. OCR cổ điển (dò + đọc),https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec,Model HF,2026,Apache-2.0,Có (ONNX),"Ứng viên số 1 thay latin_PP-OCRv5_mobile_rec; giữ nguyên bộ dò RapidOCR"
+21,latin_PP-OCRv5_mobile_rec,Yếu / không công bố vi,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://paddlepaddle.github.io/PaddleOCR/main/en/version3.x/algorithm/PP-OCRv5/PP-OCRv5_multi_languages.html,Model,2025,Apache-2.0,Có,"Đang dùng làm phương án dự phòng; thiếu ký tự tiếng Việt nên rơi chữ"
+22,RapidOCR,Đa ngôn ngữ – cần thử,1 - Thử ngay,B. OCR cổ điển (dò + đọc),https://github.com/RapidAI/RapidOCR,Cao,Cập nhật liên tục,Apache-2.0,Có,"Đang dùng để dò vùng chữ; nạp được model rec PP-OCRv6 ONNX"
+23,OnnxOCR,Đa ngôn ngữ – cần thử,2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/jingsongliujing/OnnxOCR,Trung bình,2024–2025,Apache-2.0,Có,"PaddleOCR chạy ONNX, không cần Paddle"
+24,PaddleOCR-json,Đa ngôn ngữ – cần thử,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/hiroi-sora/PaddleOCR-json,Trung bình,2024,Apache-2.0,Có,PaddleOCR dạng tiến trình JSON
+25,Umi-OCR,Đa ngôn ngữ – cần thử,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/hiroi-sora/Umi-OCR,Rất cao,2024–2025,MIT,Có,"App desktop offline; không dùng làm thư viện"
+26,EasyOCR,Có sẵn (vi),2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/JaidedAI/EasyOCR,Rất cao,Cập nhật chậm,Apache-2.0,Có (chậm),"Đã đo: ~55% chữ có dấu đúng; bộ dò CRAFT ~9.5 s/màn trên CPU"
+27,Tesseract,Có sẵn (vi),2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/tesseract-ocr/tesseract,Rất cao,Vẫn bảo trì,Apache-2.0,Có,"Có model vie; kém với chữ trên nền màu của app"
+28,tessdata_best,Có sẵn (vi),2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/tesseract-ocr/tessdata_best,Trung bình,—,Apache-2.0,Có,Chứa vie.traineddata chính xác nhất
+29,tesserocr,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/sirfz/tesserocr,Trung bình,2024–2025,MIT,Có,Gọi Tesseract từ Python nhanh hơn pytesseract
+30,pytesseract,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/madmaze/pytesseract,Cao,—,Apache-2.0,Có,Wrapper Python đơn giản
+31,tesseract.js,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/naptha/tesseract.js,Rất cao,Cập nhật liên tục,Apache-2.0,Có,Chạy trong trình duyệt / Node
+32,docTR (Mindee),Phải fine-tune,2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/mindee/doctr,Cao,Cập nhật liên tục,Apache-2.0,Có,"Có bảng ký tự tiếng Việt; cần train model rec"
+33,Surya,Có sẵn (vi),2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/datalab-to/surya,Rất cao,Có surya-ocr-2,Giấy phép sửa đổi (hạn chế thương mại),Chậm,"90+ ngôn ngữ; kiểm license trước khi dùng"
+34,OpenOCR (SVTRv2),Phải fine-tune,2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/Topdu/OpenOCR,Trung bình,2024–2025,Apache-2.0,Có,"Bộ đọc mạnh; cần train trên dữ liệu tiếng Việt"
+35,MMOCR,Phải fine-tune,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/open-mmlab/mmocr,Cao,Ít cập nhật,Apache-2.0,Có,Khung nghiên cứu
+36,MindOCR,Phải fine-tune,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/mindspore-lab/mindocr,Thấp,2024,Apache-2.0,Có,Dựa MindSpore
+37,PaddleX,Có sẵn (vi),2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/PaddlePaddle/PaddleX,Cao,Cập nhật liên tục,Apache-2.0,Có,Công cụ fine-tune và xuất model Paddle
+38,Paddle2ONNX,—,2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/PaddlePaddle/Paddle2ONNX,Trung bình,—,Apache-2.0,—,Đổi model Paddle đã fine-tune sang ONNX
+39,PARSeq,Phải fine-tune,2 - Đáng thử,B. OCR cổ điển (dò + đọc),https://github.com/baudm/parseq,Trung bình,Ra 2022,Apache-2.0,Có,"Bộ đọc chữ cảnh tốt, train lại tiếng Việt được"
+40,deep-text-recognition-benchmark,Phải fine-tune,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/clovaai/deep-text-recognition-benchmark,Cao,Cũ,Apache-2.0,Có,"Nền của EasyOCR; để train"
+41,CRAFT-pytorch,—,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/clovaai/CRAFT-pytorch,Cao,Cũ,MIT,Chậm,Chỉ dò vùng chữ
+42,DBNet,—,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/MhLiao/DB,Cao,Cũ,Xem repo,Có,"Chỉ dò vùng chữ; RapidOCR dùng kiến trúc này"
+43,kraken,Phải fine-tune,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/mittagessen/kraken,Trung bình,Cập nhật liên tục,Apache-2.0,Có,Mạnh về văn bản lịch sử
+44,Calamari,Phải fine-tune,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/Calamari-OCR/calamari,Thấp,—,Apache-2.0,Có,"Đọc dòng, phải train"
+45,ocrs (Rust),Yếu / không công bố vi,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/robertknight/ocrs,Trung bình,2024–2025,Apache-2.0 / MIT,Có,Nhanh nhưng chủ yếu chữ Latin không dấu
+46,OCRmyPDF,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/ocrmypdf/OCRmyPDF,Rất cao,Cập nhật liên tục,MPL-2.0,Có,Thêm lớp chữ cho PDF bằng Tesseract
+47,ocrd_all (OCR-D),Phải fine-tune,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/OCR-D/ocrd_all,Thấp,—,Apache-2.0,Có,Bộ công cụ số hoá thư viện
+48,gImageReader,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/manisandro/gImageReader,Trung bình,—,GPL-3.0,Có,App giao diện cho Tesseract
+49,NormCap,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/dynobo/normcap,Trung bình,2024–2025,GPL-3.0,Có,Chụp vùng màn hình ra chữ (Tesseract)
+50,Text-Grab,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/TheJoeFin/Text-Grab,Trung bình,2024–2025,MIT,Có,"Windows, dùng OCR của Windows"
+51,Frog,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/TenderOwl/Frog,Trung bình,2024,MIT,Có,"Linux, Tesseract"
+52,Scribe OCR,Có sẵn (vi),3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/scribeocr/scribeocr,Thấp,2024–2025,AGPL-3.0,Có,OCR trong trình duyệt
+53,Pix2Text,Yếu / không công bố vi,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/breezedeen/Pix2Text,Cao,2024–2025,MIT,Có,Mạnh tiếng Trung + công thức
+54,TrOCR (microsoft/unilm),Phải fine-tune,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://github.com/microsoft/unilm/tree/master/trocr,Rất cao,Cũ,MIT,Chậm,Nền cho nhiều model chữ viết tay tiếng Việt
+55,PaddleOCR ONNX đa ngôn ngữ (Mrdhnto),Đa ngôn ngữ – cần thử,3 - Tham khảo,B. OCR cổ điển (dò + đọc),https://huggingface.co/Mrdhnto/paddleocr-onnx,Model HF,2025,Apache-2.0,Có,Gói sẵn model PP-OCRv5 dạng ONNX
+56,PaddleOCR-VL-1.6,Đa ngôn ngữ – cần thử,2 - Đáng thử,C. VLM đọc tài liệu,https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6,Model HF,05/2026,Apache-2.0,Chậm (0.9B),"Điểm tài liệu tiếng Việt 80.9; có người dùng báo PDF tiếng Việt ra kém"
+57,Chandra OCR 2,Đa ngôn ngữ – cần thử,2 - Đáng thử,C. VLM đọc tài liệu,https://github.com/datalab-to/chandra,Cao,03/2026,OpenRAIL-M sửa đổi,Không (5B),"Điểm tài liệu tiếng Việt 85.6, cao nhất bảng so sánh của SenOCR-Vi"
+58,MonkeyOCR,Đa ngôn ngữ – cần thử,2 - Đáng thử,C. VLM đọc tài liệu,https://github.com/Yuliang-Liu/MonkeyOCR,Cao,2025–2026,Xem repo,Chậm,Bản v2 đạt 83.2 trên bộ tiếng Việt
+59,dots.ocr,Đa ngôn ngữ – cần thử,2 - Đáng thử,C. VLM đọc tài liệu,https://github.com/rednote-hilab/dots.ocr,Cao,2025–2026,MIT,Không,"Đa ngôn ngữ, đọc bố cục tốt"
+60,DeepSeek-OCR,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/deepseek-ai/DeepSeek-OCR,Rất cao,10/2025,MIT,Không,"Nén ngữ cảnh bằng ảnh; hợp tài liệu dài"
+61,DeepSeek-OCR-2,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/deepseek-ai/DeepSeek-OCR-2,Cao,01/2026,Apache-2.0,Không,Bản kế tiếp
+62,GLM-OCR,Yếu / không công bố vi,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/zai-org/GLM-OCR,Cao,02/2026,"Code Apache-2.0, model MIT",Chậm (0.9B),Model card không liệt kê tiếng Việt
+63,Unlimited-OCR (1 và 2),Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/baidu/Unlimited-OCR,Cao,"06/2026, bản 2 ra 10/2026",MIT,Không,Chuyên tài liệu rất dài
+64,HunyuanOCR,Đa ngôn ngữ – cần thử,2 - Đáng thử,C. VLM đọc tài liệu,https://github.com/Tencent-Hunyuan/HunyuanOCR,Cao,2025–2026,Giấy phép cộng đồng Hunyuan,Chậm (1B),"Có tìm vùng chữ (text spotting); có đường chạy llama.cpp"
+65,TeleOCR,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/XingChen-AGI/TeleOCR,Model HF,08/2026,Apache-2.0,Chậm (1.2B),"Top OmniDocBench v1.6; có GGUF"
+66,OvisOCR2,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/ATH-MaaS/OvisOCR2,Model HF,07/2026,Apache-2.0,Chậm (0.8B),Dựa Qwen3.5-0.8B
+67,GOT-OCR2.0,Yếu / không công bố vi,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/Ucas-HaoranWei/GOT-OCR2.0,Rất cao,2024,Xem repo,Chậm,Chủ yếu tiếng Trung / Anh
+68,Dolphin (ByteDance),Yếu / không công bố vi,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/bytedance/Dolphin,Cao,2025,MIT,Chậm,Tài liệu tiếng Trung / Anh
+69,olmOCR (AllenAI),Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/allenai/olmocr,Rất cao,2025–2026,Apache-2.0,Không,PDF sang văn bản quy mô lớn
+70,Nanonets-OCR,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/nanonets/Nanonets-OCR-s,Model HF,2025,Xem model card,Không,Dựa Qwen2.5-VL
+71,RolmOCR (Reducto),Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/reducto/RolmOCR,Model HF,2025,Apache-2.0,Không,Dựa Qwen2.5-VL
+72,granite-docling-258M,Yếu / không công bố vi,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/ibm-granite/granite-docling-258M,Model HF,2025,Apache-2.0,Có,"Nhỏ, chủ yếu tiếng Anh"
+73,SmolDocling,Yếu / không công bố vi,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/ds4sd/SmolDocling-256M-preview,Model HF,2025,Apache-2.0,Có,"Nhỏ, chủ yếu tiếng Anh"
+74,Florence-2,Yếu / không công bố vi,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/microsoft/Florence-2-large,Model HF,2024,MIT,Có,"Có chế độ OCR, yếu tiếng Việt"
+75,MinerU,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/opendatalab/MinerU,Rất cao,MinerU2.5-Pro 2026,Xem repo,Có (bản pipeline),PDF sang Markdown
+76,PDF-Extract-Kit,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/opendatalab/PDF-Extract-Kit,Cao,2024–2025,Xem repo,Có,Bộ công cụ nền của MinerU
+77,Marker,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/datalab-to/marker,Rất cao,Cập nhật liên tục,GPL-3.0 + giới hạn model,Có,"PDF sang Markdown, dùng Surya"
+78,Docling,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/docling-project/docling,Rất cao,Cập nhật liên tục,MIT,Có,"Chọn được bộ OCR (EasyOCR, Tesseract...)"
+79,Unstructured,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/Unstructured-IO/unstructured,Rất cao,Cập nhật liên tục,Apache-2.0,Có,Tiền xử lý tài liệu cho RAG
+80,Zerox,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://github.com/getomni-ai/zerox,Cao,2024–2025,MIT,Phụ thuộc model,Gửi từng trang cho VLM
+81,LightOnOCR,Đa ngôn ngữ – cần thử,3 - Tham khảo,C. VLM đọc tài liệu,https://huggingface.co/lightonai,Model HF,2025–2026,Xem model card,Chậm,VLM OCR cỡ ~1B
+82,Qwen3-VL,Có sẵn (vi),1 - Thử ngay,D. VLM đa năng,https://github.com/QwenLM/Qwen3-VL,Rất cao,2025–2026,Apache-2.0,Bản nhỏ qua Ollama,"Đang dùng 4B/8B; đọc tiếng Việt khá, dùng được để soát dòng OCR nghi sai"
+83,InternVL,Đa ngôn ngữ – cần thử,2 - Đáng thử,D. VLM đa năng,https://github.com/OpenGVLab/InternVL,Rất cao,2024–2026,MIT,Bản nhỏ,Nền của Vintern
+84,MiniCPM-V,Đa ngôn ngữ – cần thử,2 - Đáng thử,D. VLM đa năng,https://github.com/OpenBMB/MiniCPM-V,Rất cao,2024–2026,Xem repo,Bản nhỏ,Mạnh OCR trên thiết bị biên
+85,Ovis,Đa ngôn ngữ – cần thử,3 - Tham khảo,D. VLM đa năng,https://github.com/AIDC-AI/Ovis,Cao,2024–2026,Apache-2.0,Bản nhỏ,Nền của OvisOCR2
+86,Gemma 3,Đa ngôn ngữ – cần thử,3 - Tham khảo,D. VLM đa năng,https://huggingface.co/google/gemma-3-4b-it,Model HF,2025,Gemma terms,Bản nhỏ,Đa ngôn ngữ
+87,Kimi-VL,Đa ngôn ngữ – cần thử,3 - Tham khảo,D. VLM đa năng,https://github.com/MoonshotAI/Kimi-VL,Cao,2025,MIT,Không,"MoE, cần GPU"
+88,GLM-V,Đa ngôn ngữ – cần thử,3 - Tham khảo,D. VLM đa năng,https://github.com/zai-org/GLM-V,Cao,2025–2026,MIT,Không,GLM-4.1V / 4.5V
+89,Moondream,Yếu / không công bố vi,3 - Tham khảo,D. VLM đa năng,https://github.com/vikhyat/moondream,Rất cao,2024–2025,Apache-2.0,Có,"Nhỏ, yếu tiếng Việt"
+90,llama.cpp,—,2 - Đáng thử,D. VLM đa năng,https://github.com/ggml-org/llama.cpp,Rất cao,Cập nhật liên tục,MIT,Có,"Chạy GGUF của Vintern, HunyuanOCR, TeleOCR trên CPU"
+91,OmniParser (Microsoft),Đa ngôn ngữ – cần thử,1 - Thử ngay,E. Phân tích màn hình GUI,https://github.com/microsoft/OmniParser,Rất cao,"V2 2025, thêm YOLOv9-E 07/2026",Xem repo (model có giấy phép riêng),Chậm,"Dò icon tương tác thay OpenCV; phần OCR bên trong đổi sang bộ đọc tiếng Việt"
+92,UI-TARS,Đa ngôn ngữ – cần thử,3 - Tham khảo,E. Phân tích màn hình GUI,https://github.com/bytedance/UI-TARS,Rất cao,2025,Apache-2.0,Không,Agent GUI đầu-cuối
+93,ShowUI,Đa ngôn ngữ – cần thử,3 - Tham khảo,E. Phân tích màn hình GUI,https://github.com/showlab/ShowUI,Cao,2024–2025,Apache-2.0,Không,Định vị phần tử UI
+94,OS-Atlas,Đa ngôn ngữ – cần thử,3 - Tham khảo,E. Phân tích màn hình GUI,https://github.com/OS-Copilot/OS-Atlas,Trung bình,2024–2025,Apache-2.0,Không,Định vị phần tử UI đa nền tảng
+95,UGround,Đa ngôn ngữ – cần thử,3 - Tham khảo,E. Phân tích màn hình GUI,https://github.com/OSU-NLP-Group/UGround,Trung bình,2024–2025,Apache-2.0,Không,Định vị phần tử UI bằng thị giác
+96,GUI-Actor,Đa ngôn ngữ – cần thử,3 - Tham khảo,E. Phân tích màn hình GUI,https://github.com/microsoft/GUI-Actor,Trung bình,2025,MIT,Không,Định vị không cần toạ độ chữ
+97,Mobile-Agent,Đa ngôn ngữ – cần thử,3 - Tham khảo,E. Phân tích màn hình GUI,https://github.com/X-PLUG/MobileAgent,Cao,2024–2025,MIT,Không,Agent điện thoại dùng OCR + dò icon
+98,CogAgent,Đa ngôn ngữ – cần thử,3 - Tham khảo,E. Phân tích màn hình GUI,https://github.com/THUDM/CogAgent,Cao,2024,Xem repo,Không,VLM cho GUI
+99,OmniDocBench,—,3 - Tham khảo,F. Benchmark / danh sách,https://github.com/opendatalab/OmniDocBench,Cao,v1.6 năm 2026,Xem repo,—,Bảng xếp hạng OCR tài liệu phổ biến nhất
+100,AWESOME-OCR-LLM,—,3 - Tham khảo,F. Benchmark / danh sách,https://github.com/Yuliang-Liu/AWESOME-OCR-LLM,Trung bình,Cập nhật tới 2026,—,—,Danh sách cập nhật các model OCR mới

@@ -401,10 +401,26 @@ def run_svg(a):
     """--input svg: text-only verifier on the wireframe SVG of the tap-time screen (see svg_input.py)."""
     import svg_input
     items, screens = build_items()
+    enrich = tuple(x for x in a.svg_enrich.split(",") if x)
+    if a.ocr_clean:
+        cases = {c["id"]: c for c in (json.loads(l) for l in open(os.path.join(SRC, "cases.jsonl"), encoding="utf-8") if l.strip())}
+        ov_path = os.path.join(HERE, "case_overrides.json")
+        ov = json.load(open(ov_path, encoding="utf-8")) if os.path.exists(ov_path) else {}
+        cases = {k: {**c, **ov.get(k, {})} for k, c in cases.items()}
+        excl = svg_input.ocr_excluded(items, screens, cases, SRC)
+        json.dump(excl, open(os.path.join(HERE, "svg_ocr_excluded.json"), "w"), indent=1)
+        items = [it for it in items if it["case"] not in excl]
+        print(f"OCR filter: dropped {len(excl)} cases {sorted(excl)}", flush=True)
+    if a.extra:  # harder set: off-centre right taps, wrong taps next to the target, same-app screen changes
+        import extra_items
+        items = extra_items.build_extra_items(items, screens)
     if a.limit:
         items = items[: a.limit]
     os.makedirs(RES, exist_ok=True)
-    tag = f"{a.model.replace(':', '_').replace('/', '_')}__svg_{a.svg_mode}__v2" + ("__instr" if a.desc == "instruction" else "")
+    tag = (f"{a.model.replace(':', '_').replace('/', '_')}__svg_{a.svg_mode}"
+           + (f"__e-{'-'.join(enrich)}" if enrich else "") + ({"yesno": "__yesno", "card": "__card__h2"}.get(a.svg_ask, "")) + ("__pre" if a.precheck else "")
+           + ("__ocr" if a.ocr_clean else "") + "__v2" + ("__instr" if a.desc == "instruction" else "")
+           + ("__x" if a.extra else ""))
     path = os.path.join(RES, tag + ".jsonl")
     done = {json.loads(l)["id"] for l in open(path)} if os.path.exists(path) else set()
     todo = [it for it in items if it["id"] not in done]
@@ -413,17 +429,34 @@ def run_svg(a):
     with open(path, "a") as f:
         for i, it in enumerate(todo):
             S = screens[it["screen"]]
-            svg = svg_input.load_svg(it["screen"], S["img"])
+            svg = svg_input.load_svg(it["screen"], S["img"], enrich)
             desc = it["instruction"] if a.desc == "instruction" else it["desc"]
-            prompt = svg_input.build_prompt(svg[a.svg_mode], desc)
+            if a.svg_ask == "yesno":
+                prompt, hit = svg_input.build_yesno_prompt(svg, a.svg_mode, S, it["pt"], desc)
+            elif a.svg_ask == "card":
+                prompt, hit = svg_input.build_card_prompt(svg, a.svg_mode, S, it["pt"], desc)
+            else:
+                prompt = svg_input.build_prompt(svg[a.svg_mode], desc, enrich)
             if not remote and a.min_ram and mem_available_gb() < a.min_ram:
                 print(f"  RAM {mem_available_gb():.1f}GB < {a.min_ram}GB -> unload model", flush=True)
                 unload(a.url, a.model)
                 time.sleep(3)
-            r = svg_input.call(a.url, a.model, prompt, num_ctx=a.num_ctx)
-            j = svg_input.judge_reply(r["reply"], svg, S, it["pt"], judge_q, refused, a.tol)
+            verdict, why = (svg_input.precheck(svg, a.svg_mode, hit, desc) if a.precheck and a.svg_ask == "card"
+                            else (None, ""))
+            if verdict is not None:  # decided by code, no model call
+                r = dict(reply=f"precheck:{why}", wall=0.0, in_tok=0, prefill=0.0, gen=0.0, load=0.0)
+            else:
+                r = svg_input.call(a.url, a.model, prompt, num_ctx=a.num_ctx, system=a.svg_ask != "card")
+            if a.svg_ask in ("yesno", "card"):
+                j = dict(pred=verdict if verdict is not None else svg_input.parse_match(r["reply"]), pred_pt=None, hit_idx=hit["index"] if hit else None,
+                         hit_label=(hit or {}).get("label", ""), picked_box=None,
+                         hit_box=[v * S["w"] / svg["w"] if k % 2 == 0 else v * S["h"] / svg["h"]
+                                  for k, v in enumerate(hit["bounds"])] if hit else None)
+            else:
+                j = svg_input.judge_reply(r["reply"], svg, S, it["pt"], judge_q, refused, a.tol)
             rec = dict(id=it["id"], case=it["case"], variant=it["variant"], kind=it["kind"], expect=it["expect"],
                        pred=j["pred"], ok=j["pred"] == it["expect"], model=a.model, prompt=f"svg_{a.svg_mode}",
+                       svg_enrich=list(enrich), svg_ask=a.svg_ask,
                        input="svg", desc_mode=a.desc, tol=a.tol, pt=it["pt"], svg_bytes=len(svg[a.svg_mode]),
                        **{k: v for k, v in j.items() if k != "pred"}, **r)
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -512,7 +545,9 @@ def rescore():
             if it is None or [round(v, 3) for v in r["pt"]] != [round(v, 3) for v in it["pt"]]:
                 dropped += 1
                 continue
-            if r["prompt"].startswith("svg"):
+            if r.get("svg_ask") in ("yesno", "card"):
+                pass  # the model's own yes/no: nothing to re-judge
+            elif r["prompt"].startswith("svg"):
                 import svg_input
                 S = screens[it["screen"]]
                 if refused(r.get("reply")):
@@ -573,6 +608,14 @@ if __name__ == "__main__":
     ap.add_argument("--input", choices=["image", "svg"], default="image",
                     help="svg: send the img_to_svg wireframe as text (no image); the model picks a data-i (svg_input.py)")
     ap.add_argument("--svg-mode", choices=["trim", "full"], default="trim", help="--input svg: wire_trim or wire_full SVG")
+    ap.add_argument("--svg-enrich", default="", help="--input svg: comma list of steps: group,shape,role (svg_enrich), icon (Material glyph match on the image)")
+    ap.add_argument("--extra", action="store_true",
+                    help="--input svg: run the harder extra set (extra_items.py) instead of the base set")
+    ap.add_argument("--precheck", action="store_true",
+                    help="--svg-ask card: decide by code first (tapped text = wanted text, wanted text shown elsewhere, icon shape conflict)")
+    ap.add_argument("--svg-ask", choices=["pick", "yesno", "card"], default="pick",
+                    help="--input svg: pick = which data-i is the target; yesno = code finds the element under the tap, model says match or not")
+    ap.add_argument("--ocr-clean", action="store_true", help="--input svg: drop cases whose target text the SVG OCR misread")
     ap.add_argument("--num-ctx", type=int, default=8192, help="--input svg: context window (SVG prompts are ~3k tokens)")
     ap.add_argument("--desc", choices=["label", "instruction"], default="label",
                     help="target text sent to the model: 'the element labeled X' (icons: the instruction) or the case instruction")

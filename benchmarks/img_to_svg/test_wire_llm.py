@@ -305,11 +305,13 @@ def call_openai_wire(base_url: str, body: dict, api_key: str = "", retries: int 
             return out, wall
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
+                print(f"  [retry {attempt + 1}] HTTP error {e.code} after {time.time() - t0:.1f}s", file=sys.stderr, flush=True)
                 time.sleep(5 * (attempt + 1))
                 continue
             raise RuntimeError(f"HTTP {e.code}: {e.read().decode(errors='ignore')[:300]}")
         except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
             if attempt < retries - 1:
+                print(f"  [retry {attempt + 1}] connection error after {time.time() - t0:.1f}s: {e!r}", file=sys.stderr, flush=True)
                 time.sleep(5 * (attempt + 1))
                 continue
             raise RuntimeError(f"Không kết nối được tới OpenAI endpoint ({url}): {e!r}")

@@ -247,3 +247,128 @@ nó qua `judge_q`. Code ở `svg_input.py`; báo cáo riêng `report_svg.html` (
   trong SVG icon chỉ còn là `<path>`, model 2B không biết đó là icon gì.
 - Nhưng khi đích không có trên màn, nó trả `null` tốt (`changed` chặn 110/118), khác hẳn khi nhìn ảnh (78/118).
 - Chưa chạy model chữ lớn hơn (8B / 35B) vì cần Colab: `--url http://127.0.0.1:11435` (Ollama) hoặc `.../v1` (llama-server).
+
+## Làm giàu SVG chỉ từ ảnh (`--svg-enrich`, `--svg-ask`, `--ocr-clean`, 2026-12-08)
+
+Ràng buộc: chỉ có ảnh, không có XML. Các bước chạy trên chính `screen_wire.svg`, code ở `img_to_svg/svg_enrich.py`:
+- `group`: khối nút có `data-i` bọc icon/chữ nằm gọn bên trong → `<g data-i data-kind="button">`; icon ngay trên nhãn chữ → `<g data-kind="tab">`.
+- `shape`: `data-shape` đặt bằng luật hình học trên đường vẽ (plus, close, arrow-left/right, search, more-vert/horiz, menu, play, chevron-*).
+  Kiểm bằng nhãn XML (chỉ để đo): 82/294 icon được đặt tên, chưa thấy tên sai. Còn thiếu: micro, nhà, chuông, ảnh đại diện, icon riêng của app.
+- `role`: `data-role` = top-bar / bottom-nav / floating-button theo vị trí.
+- `--svg-ask yesno`: code tìm phần tử SVG dưới điểm bấm (không trúng gì thì lấy phần tử gần nhất cùng hàng), model chỉ trả `{"match": true/false}`.
+- `--ocr-clean`: bỏ 4 ca có chữ của đích bị OCR đọc sai/bỏ sót (`svg_ocr_excluded.json`: case_02, case_09, emu_26, grab_07). Sửa OCR làm sau.
+
+`qwen3-vl:2b-instruct`, cùng 341 mẫu:
+
+| Cách | Đúng | pos cho qua | pos có chữ | pos icon | wrong chặn | changed chặn |
+|---|---|---|---|---|---|---|
+| SVG gốc, chọn data-i | 79.5% | 56/114 | 41/72 | 15/42 | 108/113 | 107/114 |
+| + gộp nhóm | 79.2% | 56/114 | 44/72 | 12/42 | 108/113 | 106/114 |
+| + tên hình icon | **81.2%** | 66/114 | 48/72 | 18/42 | **109/113** | 102/114 |
+| + vai trò bố cục | 80.4% | 64/114 | 46/72 | 18/42 | 108/113 | 102/114 |
+| SVG gốc, hỏi có/không | 75.4% | 57/114 | 45/72 | 12/42 | 93/113 | 107/114 |
+| đủ 3 bước, hỏi có/không | 80.1% | **83/114** | **59/72** | **24/42** | 89/113 | 101/114 |
+
+Đọc kết quả:
+- Tên hình icon là bước có ích nhất khi hỏi chọn data-i; vai trò bố cục không giúp thêm.
+- Hỏi có/không + làm giàu cho qua nhiều cú bấm đúng nhất (56 → 83), nhưng để lọt nhiều cú bấm sai hơn (5 → 24). Model 2B hay trả "match: true"
+  cho icon không tên hoặc dòng chữ cạnh đích. Tổng độ đúng gần như không đổi (~80%).
+- So với ảnh: UI-Venus-1.5-2B cho qua 104/118 và chặn 117/117. SVG cho model 2B vẫn kém xa; chỗ nghẽn là icon chưa có tên (24/42).
+- Bước tiếp nếu tiếp tục hướng SVG: phủ thêm tên icon (so mẫu với bộ Material Icons), rồi chạy model lớn (35B-A3B) trên SVG đã làm giàu để biết trần.
+
+`Qwen4-35B-A3B-Uncensored-Q4_K_M` (llama-server OpenAI, `enable_thinking: false`), cùng 341 mẫu đã bỏ ca OCR sai:
+
+| Cách | Đúng | pos cho qua | pos có chữ | pos icon | wrong chặn | changed chặn | Thời gian (trung vị) |
+|---|---|---|---|---|---|---|---|
+| SVG gốc, chọn data-i | 89.4% | 94/114 | 60/72 | 34/42 | 106/113 | 105/114 | 2.6s |
+| SVG gốc, hỏi có/không | 88.6% | **107/114** | 68/72 | **39/42** | 94/113 | 101/114 | 2.3s |
+| + gộp nhóm + tên hình, chọn data-i | 91.8% | 95/114 | 60/72 | 35/42 | **110/113** | **108/114** | 3.3s |
+| đủ 3 bước, hỏi có/không | **92.4%** | **107/114** | **69/72** | 38/42 | 105/113 | 103/114 | 3.2s |
+
+Đọc kết quả 35B:
+- 35B hơn 2B khoảng 10–12 điểm ở mọi cấu hình; khác biệt lớn nhất là nút icon (34–39/42 so với 12–24/42).
+- Làm giàu SVG giúp 35B ít hơn 2B (+2–4 điểm), chủ yếu ở việc chặn cú bấm sai khi hỏi có/không (94 → 105/113).
+- Cấu hình tốt nhất (đủ 3 bước, có/không, 92.4%) gần ngang UI-Venus-1.5-2B với ảnh (93.2%), nhưng UI-Venus vẫn chặn cú bấm sai tốt hơn
+  (117/117 so với 105/113) và nhanh hơn (~1.2s trên laptop so với ~3s trên server).
+- Kết luận: SVG đủ thông tin cho model lớn; chỗ nghẽn của 2B là model, không chỉ là SVG.
+- Server: không có lỗi HTTP hay câu trả lời rỗng (4×341 lần gọi). Một số lần phải chờ hàng đợi (lâu nhất 58s ở `grab_03:changed`), không ảnh hưởng kết quả.
+
+### Model 2B: hỏi bằng thẻ mô tả ngắn thay vì gửi cả SVG (`--svg-ask card`)
+
+Code tìm phần tử SVG dưới điểm bấm, đổi nó thành một dòng chữ (loại, chữ trên phần tử, tên hình icon bằng lời, vai trò, vị trí
+trên màn), rồi hỏi: `Wanted element: … / Tapped element: … / Is the tapped element the wanted element? Answer yes or no.`
+Không gửi SVG, không prompt hệ thống, không bắt trả JSON (bản đầu có prompt hệ thống + JSON: model 2B trả "false" cho gần hết, 5/114).
+
+`qwen3-vl:2b-instruct`, cùng 341 mẫu:
+
+| Cách | Đúng | pos cho qua | pos có chữ | pos icon | wrong chặn | changed chặn | Token vào | Thời gian |
+|---|---|---|---|---|---|---|---|---|
+| Cả SVG đủ 3 bước, hỏi có/không (tốt nhất trước đó) | 80.1% | 83/114 | 59/72 | 24/42 | 89/113 | 101/114 | ~2.760 | 0.35s |
+| Thẻ ngắn, SVG gốc | 79.8% | 79/114 | 47/72 | 32/42 | 93/113 | 100/114 | ~55 | 0.04s |
+| **Thẻ ngắn, SVG đủ 3 bước làm giàu** | **83.3%** | **92/114** | 58/72 | **34/42** | **92/113** | 100/114 | **~60** | **0.05s** |
+
+- Nút icon tăng từ 24 lên 34/42, ngang 35B đọc SVG gốc; prompt ngắn 45 lần, nhanh gấp 7 lần.
+- Lỗi còn lại: icon chưa có tên hình (`icon shape unknown`), và model 2B vẫn trả "yes" cho vài cặp rõ ràng khác nhau
+  ("Close" ↔ ba chấm dọc, "Start 5 minutes timer" ↔ cả thẻ timer).
+
+### So chữ bằng code trước khi hỏi (`--precheck`) và thử model chữ khác
+
+`--precheck` (chỉ với `--svg-ask card`, code ở `svg_input.precheck`) tự quyết, không gọi model, khi:
+- phần tử bị bấm có chữ trùng chữ đích → đúng;
+- phần tử bị bấm có chữ khác, và chữ đích nằm trên phần tử khác (không nằm trong ô bị bấm) → sai;
+- icon bị bấm có tên hình mà nghĩa trái với mọi từ chỉ icon trong mô tả (ví dụ mô tả "close/clear/delete" mà hình là ba chấm) → sai.
+Tự quyết 85/341 mẫu, 0 ca sai; mất dưới 1ms. Các mẫu còn lại vẫn hỏi model.
+
+Cùng 341 mẫu, thẻ ngắn từ SVG đủ 3 bước làm giàu:
+
+| Model | So chữ trước | Đúng | pos cho qua | pos icon | wrong chặn | changed chặn | Lần gọi model | Thời gian/lần |
+|---|---|---|---|---|---|---|---|---|
+| **UI-Venus-1.5-2B** | có | **87.7%** | 84/114 | 30/42 | **108/113** | **107/114** | 256 | 0.04s |
+| UI-Venus-1.5-2B | không | 85.3% | 78/114 | 29/42 | 107/113 | 106/114 | 341 | 0.04s |
+| qwen3-vl:2b-instruct | có | 85.3% | **95/114** | **34/42** | 95/113 | 101/114 | 256 | 0.05s |
+| qwen3-vl:2b-instruct | không | 83.3% | 92/114 | 34/42 | 92/113 | 100/114 | 341 | 0.05s |
+| qwen3:1.7b | có | 84.2% | 88/114 | 33/42 | 94/113 | **105/114** | 256 | 0.06s |
+| qwen3:1.7b | không | 79.2% | 77/114 | 32/42 | 90/113 | 103/114 | 341 | 0.13s |
+| llama3.2:1b | có | 78.0% | 50/114 | 10/42 | 108/113 | 108/114 | 256 | 0.04s |
+| gemma3:1b | có | 63.6% | 99/114 | 33/42 | 61/113 | 57/114 | 256 | 0.05s |
+
+- So chữ trước giúp mọi model (+2 đến +13 điểm), lợi nhất với model yếu.
+- `llama3.2:1b` gần như luôn trả "No" (318/341), `gemma3:1b` gần như luôn trả "Yes": cả hai không dùng được.
+- `qwen3:1.7b` (model chữ thuần) ngang `qwen3-vl:2b` khi có so chữ trước; `qwen3-vl:2b` vẫn nhỉnh hơn ở cú bấm đúng được cho qua.
+- UI-Venus-1.5-2B (cũng là model đang tốt nhất khi gửi ảnh) đúng nhiều nhất với thẻ ngắn: chặn cú bấm sai tốt hơn hẳn (108 so với 95/113)
+  nhưng cho qua ít cú bấm đúng hơn (84 so với 95/114), vì hay trả "no" (249/341). Chọn UI-Venus nếu ưu tiên không bấm nhầm;
+  chọn qwen3-vl:2b nếu ưu tiên ít chặn oan.
+- Dùng chung một model UI-Venus cho cả hai đường (ảnh và SVG) thì máy chỉ phải nạp một model.
+
+`report_svg.html` chỉ hiện 6 lượt: UI-Venus-1.5-2B thẻ ngắn có so chữ trước, qwen3-vl:2b thẻ ngắn (có/không so chữ trước), qwen3:1.7b thẻ ngắn có so chữ trước, và 2 lượt 35B
+làm mốc. Các lượt khác chỉ ghi trong README (danh sách giữ lại: `KEEP_RUNS` trong `make_report_svg.py`).
+`gemma3:1b` và `llama3.2:1b` đã gỡ khỏi Ollama; file kết quả vẫn còn trong `results/`.
+
+### Bộ test bổ sung (`--extra`, `extra_items.py`) và 4 model mới (2026-12-08)
+
+Bộ cũ dễ hơn thực tế: cú bấm đúng luôn ở tâm, cú bấm sai cách đích ≥ 0.13 bề ngang, màn đổi luôn là app khác, và cách hỏi/luật
+so chữ được chỉnh trên chính bộ đó. Bộ bổ sung sinh tự động từ cùng ảnh/XML (XML chỉ dùng để gán nhãn):
+- `pos_off` (114): cú bấm đúng lệch tâm, 70% đường từ tâm ra một cạnh, vẫn trong cùng control.
+- `wrong_near` (78): cú bấm sai trên control ngay cạnh đích (khe giữa hai khung ≤ 6% bề ngang; khoảng cách trung vị 0.11 bề ngang).
+- `changed_same` (69): màn đổi trong cùng app (theo package/trace), bỏ ca mà chỗ bấm vẫn là đích hoặc cùng nhãn.
+Đã soát bằng mắt 12 mẫu ngẫu nhiên.
+
+Thẻ ngắn + so chữ trước, SVG đủ 3 bước làm giàu:
+
+| Model | Tải | Bộ cũ (341) | Bộ bổ sung (261) | pos_off | wrong_near | changed_same | Gộp (602) |
+|---|---|---|---|---|---|---|---|
+| **gemma4:e2b** | 4.6GB | **89.1%** | **79.7%** | 72/114 | 75/78 | 61/69 | **85.0%** |
+| UI-Venus-1.5-2B | 1.7GB | 87.7% | 78.9% | 70/114 | 75/78 | 61/69 | 83.9% |
+| qwen3-vl:2b-instruct | 1.9GB | 85.3% | 78.5% | **77/114** | 69/78 | 59/69 | 82.4% |
+| qwen3:1.7b | 1.4GB | 84.2% | 75.1% | 70/114 | 66/78 | 60/69 | 80.2% |
+| granite4:1b | 3.3GB | 81.8% | 73.9% | 52/114 | 74/78 | **67/69** | 78.4% |
+| qwen3.5:2b | 2.7GB | 82.4% | 72.8% | 72/114 | 63/78 | 55/69 | 78.2% |
+| qwen3.5:0.8b | 1.3GB | 79.5% | 69.7% | 38/114 | **78/78** | 66/69 | 75.2% |
+
+- Mọi model tụt 7–10 điểm trên bộ bổ sung: con số trên bộ cũ là lạc quan.
+- Phần tụt chủ yếu ở `pos_off`. Với UI-Venus: 17/114 cú bấm lệch tâm rơi vào phần tử SVG khác với khi bấm đúng tâm (khoảng trống
+  trong nút, dòng chữ phụ trong thẻ), nên thẻ mô tả sai phần tử. Lỗi nằm ở bước tìm phần tử dưới điểm bấm, không phải ở model.
+- Luật so chữ trên bộ bổ sung: đúng 51/52 (sai `case_07:pos_off`: bấm vào thân thẻ món, chữ đích nằm ở tiêu đề cùng thẻ).
+- gemma4:e2b hơn UI-Venus không có ý nghĩa thống kê (19 so với 12 mẫu, p = 0.28); hơn qwen3-vl:2b có ý nghĩa (p = 0.02).
+  gemma4:e2b nặng hơn nhiều (4.6GB, ~2B tham số hiệu dụng). UI-Venus vẫn là lựa chọn hợp lý vì dùng chung được cho đường ảnh.
+- qwen3.5:0.8b và granite4:1b gần như luôn trả "No"; qwen3.5:2b kém qwen3-vl:2b.

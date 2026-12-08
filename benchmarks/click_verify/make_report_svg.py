@@ -110,6 +110,72 @@ def overlay(W, H, pt, box, color="#1971c2") -> str:
     return f'<svg class="ov" viewBox="0 0 {W} {H}" preserveAspectRatio="none">{"".join(shapes)}</svg>'
 
 
+STEP_TXT = {"group": "gộp nhóm", "shape": "tên hình icon", "role": "vai trò bố cục"}
+
+
+def run_desc(rs: list[dict]) -> str:
+    r = rs[0]
+    en = r.get("svg_enrich") or []
+    steps = " + ".join(STEP_TXT.get(x, x) for x in en) or "SVG gốc"
+    ask = {"yesno": "hỏi có/không về phần tử dưới điểm bấm", "card": "hỏi có/không bằng thẻ mô tả ngắn (không gửi SVG)"}.get(r.get("svg_ask"), "hỏi chọn data-i")
+    return f"{steps} · {ask}"
+
+
+KEEP_RUNS = [
+    "gemma4_e2b__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",  # most accurate small model (4.6GB)
+    "hf.co_mradermacher_UI-Venus-1.5-2B-GGUF_Q4_K_M__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",  # best 2B
+    "qwen3-vl_2b-instruct__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",
+    "qwen3-vl_2b-instruct__svg_trim__e-group-shape-role__card__ocr__v2.jsonl",
+    "qwen3_1.7b__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",
+    "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf__svg_trim__e-group-shape-role__yesno__ocr__v2.jsonl",  # large-model reference
+    "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf__svg_trim__e-group-shape__ocr__v2.jsonl",
+]
+
+
+def ablation_section(runs, by_id: dict, excluded: dict) -> str:
+    """All SVG runs scored on the same samples: the OCR-clean set every --ocr-clean run covers."""
+    clean = [r for _, mode, r, _ in runs if "__ocr" in mode]
+    if not clean:
+        return ""
+    common = set.intersection(*[{x["id"] for x in rs} for rs in clean])
+    rows = []
+    order = sorted(runs, key=lambda t: ("__ocr" in t[1], t[2][0].get("svg_ask") or "", len(t[2][0].get("svg_enrich") or [])))
+    for model, mode, rs, _ in order:
+        sub = [r for r in rs if r["id"] in common]
+        if len(sub) < len(common):
+            continue
+        def cnt(var, want, kind=None):
+            xs = [r for r in sub if by_id[r["id"]]["variant"] == var and (kind is None or by_id[r["id"]]["kind"] == kind)]
+            return f"{sum(r['pred'] is want for r in xs)}/{len(xs)}"
+        acc = sum(r["ok"] for r in sub) / len(sub)
+        tok = sorted(r.get("in_tok", 0) for r in sub)[len(sub) // 2]
+        unread = sum(r["pred"] is None for r in sub)
+        base = "__ocr" not in mode
+        rows.append(
+            f'<tr{"" if base else " class=hi"}><td><b>{html.escape(run_desc(rs))}</b>'
+            f'{"<br><small>(lượt cũ, lọc lại cùng mẫu)</small>" if base else ""}</td><td>{html.escape(model)}</td>'
+            f"<td><b>{acc:.1%}</b></td><td>{cnt('pos', True)}</td><td>{cnt('pos', True, 'text')}</td><td>{cnt('pos', True, 'icon')}</td>"
+            f"<td>{cnt('wrong', False)}</td><td>{cnt('changed', False)}</td><td>{unread}</td><td>~{tok}</td></tr>"
+        )
+    ex = ", ".join(f"{k} ({'OCR đọc sai' if v == 'misread' else 'OCR bỏ sót'})" for k, v in sorted(excluded.items()))
+    return f"""
+  <section id="ablation">
+    <h2>2. Làm giàu SVG từng bước (cùng {len(common)} mẫu, đã bỏ ca OCR sai)</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Cách</th><th>Model</th><th>Đúng</th><th>pos cho qua</th><th>pos có chữ</th><th>pos icon</th>
+      <th>wrong chặn</th><th>changed chặn</th><th>Không đọc được</th><th>Token vào</th></tr></thead>
+      <tbody>{"".join(rows)}</tbody></table></div>
+    <div class="note">
+      <b>Chỉ dùng ảnh, không XML.</b> Các bước làm trên chính <code>screen_wire.svg</code> (<code>img_to_svg/svg_enrich.py</code>):
+      <b>gộp nhóm</b> = khối nút bọc icon/chữ nằm trong nó, icon + nhãn chữ bên dưới thành một tab;
+      <b>tên hình icon</b> = <code>data-shape</code> (plus, close, arrow-left, search, more-vert, chevron-down…) từ luật hình học trên đường vẽ;
+      <b>vai trò bố cục</b> = <code>data-role</code> (top-bar, bottom-nav, floating-button).
+      <b>Hỏi có/không</b>: code tìm phần tử SVG dưới điểm bấm, model chỉ trả lời nó có phải đích không.
+      Ca bị loại vì chữ của đích bị OCR sai (sửa sau trong img_to_svg): {html.escape(ex) or "không có"}.
+    </div>
+  </section>"""
+
+
 def kpi_card(title: str, big: str, sub: str) -> str:
     return f"<div><span>{html.escape(title)}</span><b>{html.escape(big)}</b><span>{html.escape(sub)}</span></div>"
 
@@ -121,7 +187,10 @@ def main():
         c["id"]: c
         for c in (json.loads(l) for l in open(os.path.join(bv.SRC, "cases.jsonl"), encoding="utf-8") if l.strip())
     }
-    svg_runs = sorted(glob.glob(os.path.join(bv.RES, "*__svg_*__v2*.jsonl")))
+    # only the configurations worth showing; every run tried is listed with its numbers in README.md
+    svg_runs = [os.path.join(bv.RES, f) for f in KEEP_RUNS if os.path.exists(os.path.join(bv.RES, f))]
+    ex_path = os.path.join(HERE, "svg_ocr_excluded.json")
+    excluded = json.load(open(ex_path)) if os.path.exists(ex_path) else {}
 
     # image baselines on the same samples
     v_full = mr.load_jsonl(VENUS + "full__v2.jsonl")
@@ -139,6 +208,7 @@ def main():
         summary_row("Qwen3-VL-2B ground (crop)", "ảnh", s_qimg, q_ground),
     ]
     runs = []
+    enrich_of: dict[str, tuple] = {}
     best_svg_st = None
     best_svg_name = ""
     for p in svg_runs:
@@ -148,6 +218,7 @@ def main():
         model, mode = run_label(p)
         st = mr.vlm_stats(rs)
         runs.append((model, mode, rs, st))
+        enrich_of[f"{model} {mode}"] = tuple(rs[0].get("svg_enrich") or ())
         rows_html.append(summary_row(f"{model} ({mode})", "SVG", st, rs, hi=True))
         if st and (best_svg_st is None or st["acc"] > best_svg_st["acc"]):
             best_svg_st = st
@@ -166,6 +237,18 @@ def main():
             f'<td>{len(s["full"]):,}</td><td>{len(s["trim"]):,}</td><td>{len(s["els"])}</td><td>{n_used}</td>'
             f'<td><button type="button" class="view-btn" onclick="showSrc(\'{sid}\')">Xem</button></td></tr>'
         )
+
+    # enriched SVGs actually sent by each run (key "<screen>|<steps>"; plain screen id = original screen_wire.svg)
+    def svg_key(sid, enrich):
+        return sid if not enrich else f"{sid}|{'-'.join(enrich)}"
+
+    for en in sorted(set(enrich_of.values())):
+        if not en:
+            continue
+        for sid in sorted({it["screen"] for it in items}):
+            s = svg_input.load_svg(sid, screens[sid]["img"], en)
+            svg_txt[svg_key(sid, en)] = dict(trim=s["trim"], full=s["full"], path=svg_txt[sid]["path"],
+                                             real=svg_txt[sid]["real"])
 
     # Group cards by (run_key, case_id) so pos / wrong / changed sit side-by-side like report.html
     case_cards = []
@@ -212,7 +295,9 @@ def main():
                 r, it = pair
                 S = screens[it["screen"]]
                 W, H = S["w"], S["h"]
-                ov = overlay(W, H, it["pt"], r.get("picked_box"))
+                skey = svg_key(it["screen"], enrich_of.get(run_key, ()))
+                yesno = r.get("svg_ask") in ("yesno", "card")
+                ov = overlay(W, H, it["pt"], r.get("hit_box") if yesno else r.get("picked_box"))
                 mode_key = r.get("prompt", "svg_trim").replace("svg_", "") or "trim"
                 is_ok = bool(r["ok"])
                 if is_ok:
@@ -223,7 +308,10 @@ def main():
                     f'<span class="badge {"ok" if is_ok else "bad"}">{v}: {"OK" if is_ok else "SAI"}</span>'
                 )
                 verdict = (
-                    "REFUSED (null)"
+                    (f'trúng data-i={r.get("hit_idx")} "{r.get("hit_label", "")}" → match={r["pred"]}'
+                     if r.get("hit_idx") is not None else f"trúng vùng trống → match={r['pred']}")
+                    if yesno
+                    else "REFUSED (null)"
                     if bv.refused(r.get("reply"))
                     else (
                         f'data-i={r.get("picked_idx")} "{r.get("picked_label", "")}"'
@@ -258,7 +346,7 @@ def main():
                     f'</div>'
                     f'<div class="pane pane-svg">'
                     f'<div class="imgbox" onclick="openZoom(this)" data-title="{html.escape(tile_title)}" data-verdict="{html.escape(verdict)}">'
-                    f'<img loading="lazy" data-svg="{html.escape(it["screen"])}" data-mode="{html.escape(mode_key)}" alt="{html.escape(r["id"])} svg">{ov}</div>'
+                    f'<img loading="lazy" data-svg="{html.escape(skey)}" data-mode="{html.escape(mode_key)}" alt="{html.escape(r["id"])} svg">{ov}</div>'
                     f'<div class="cap"><span>SVG (wire_{html.escape(mode_key)})</span>'
                     f'<a href="{html.escape(svg_rel)}" target="_blank">mở .svg</a></div>'
                     f'</div>'
@@ -269,7 +357,7 @@ def main():
                     f'<div class="rsub mono">{r["wall"]:.2f}s · {r.get("in_tok", 0)} tok · {r.get("svg_bytes", 0)}B</div>'
                     f'<pre class="reply-pre">{html.escape((r.get("reply") or "").strip())}</pre>'
                     f'</div>'
-                    f'<details ontoggle="fillSvg(this)" data-svg="{html.escape(it["screen"])}" data-mode="{html.escape(mode_key)}">'
+                    f'<details ontoggle="fillSvg(this)" data-svg="{html.escape(skey)}" data-mode="{html.escape(mode_key)}">'
                     f'<summary>Xem nguyên văn SVG đã gửi ({r.get("svg_bytes", 0)} bytes)</summary>'
                     f'<pre class="svgtxt"></pre></details>'
                     f'</div>'
@@ -360,9 +448,10 @@ def main():
 <nav class="toc">
   <div class="wrap">
     <a href="#summary">1. Tóm tắt &amp; So sánh</a>
-    <a href="#how">2. Cách chạy</a>
-    <a href="#sources">3. Nguồn SVG ({len(src_rows)} màn)</a>
-    <a href="#cases">4. Duyệt từng case</a>
+    <a href="#ablation">2. Làm giàu SVG</a>
+    <a href="#how">3. Cách chạy</a>
+    <a href="#sources">4. Nguồn SVG ({len(src_rows)} màn)</a>
+    <a href="#cases">5. Duyệt từng case</a>
   </div>
 </nav>
 <main class="wrap">
@@ -382,8 +471,9 @@ def main():
     </div>
   </section>
 
+{ablation_section(runs, by_id, excluded)}
   <section id="how">
-    <h2>2. Cách chạy &amp; Luật chấm</h2>
+    <h2>3. Cách chạy &amp; Luật chấm</h2>
     <div class="box">
       <ol style="margin:0 0 10px;padding-left:20px">
         <li>Lấy SVG của màn hình lúc bấm (<code>screen_wire.svg</code>, bản rút gọn <code>wire_trim</code>).</li>
@@ -397,7 +487,7 @@ def main():
   </section>
 
   <section id="sources">
-    <h2>3. Nguồn SVG đang test ({len(src_rows)} màn hình)</h2>
+    <h2>4. Nguồn SVG đang test ({len(src_rows)} màn hình)</h2>
     <div class="box">
       <p style="margin-top:0">Gửi cho AI bản <b>wire_trim</b> = <code>screen_wire.svg</code> bỏ thanh trạng thái, nền trắng, <code>xmlns</code>,
       <code>font-family</code>, <code>textLength</code> (<code>img_to_svg/test_wire_llm.py::trim_wire_svg</code>).
@@ -432,7 +522,7 @@ def main():
   </section>
 
   <section id="cases">
-    <h2>4. Duyệt từng case (gom 3 biến thể pos / wrong / changed)</h2>
+    <h2>5. Duyệt từng case (gom 3 biến thể pos / wrong / changed)</h2>
     <div class="filters">
       <label>Lần chạy: <select id="f-run">{run_opts}</select></label>
       <label>Hiển thị:
