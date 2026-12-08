@@ -1,0 +1,9 @@
+{
+  "_doc": "Per-case fixes for the click_verify benchmark only (payload_grounding/cases.jsonl stays untouched). desc / instruction: text sent to the verifier; accept: replaces the target label; same_action: labels on the same screen that fire the same action as the target (never used as a 'wrong' tap).",
+  "case_02": {"desc": "the \"Bình Thường\" option under \"CHỌN LƯỢNG ĐƯỜNG\"",
+              "instruction": "Select \"Bình Thường\" in the \"CHỌN LƯỢNG ĐƯỜNG\" (sugar level) group."},
+  "case_17": {"accept": ["Install"], "instruction": "Tap the Install button of the sponsored TikTok ad."},
+  "hard_32": {"desc": "the \"Mới\" (new) chip under \"Tình Trạng\"",
+              "instruction": "Tap the \"Mới\" (new) chip under \"Tình Trạng\" to show only new items."},
+  "emu_18": {"same_action": ["05:00"]}
+}

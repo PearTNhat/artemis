@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M158 384H689M55 465H667M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<rect data-kind="block" x="0" y="53" width="720" height="458" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<rect class="w1" data-kind="block" data-i="9" data-label="(555) 123-4567" x="51" y="969" width="620" height="112" rx="41"/>
+<g data-kind="icon" data-i="4"><path class="w1" d="M66 538l-14 13 -3 14 6 10 9 6 18 0 10-11 0-13 -19 0 0 8 11 2 -6 6 -12-1 -6-7 0-9 6-7 8-2 7 3 6-5 -8-7z"/><path class="w0" d="M54 570l11 11 15 0 6-4 -6-5 -14 1 -6-8z"/><path class="w0" d="M73 557l0 7 10 1 -2 7 6 5 5-8 0-12z"/></g>
+<g data-kind="icon" data-i="10"><path class="w1" d="M104 1004l-2 5 9 20 18 13 12 1 0-12 -9-2 -6 6 -5-2 -9-10 6-8 -3-11z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-i="5" d="M613 546l-3 4 11 11 -11 11 5 1 10-9 12 9 -9-12 9-10 -1-5 -11 11z"/>
+<path class="w0" data-kind="icon" data-i="0" d="M64 85l-19 20 21 17 -14-17 14-15z"/>
+<text data-i="8"><tspan x="44" y="840" font-size="30" fill="#000" textLength="267" lengthAdjust="spacingAndGlyphs">it only with this app.</tspan><tspan x="47" y="896" font-size="26" fill="#000" textLength="552" lengthAdjust="spacingAndGlyphs">Google won&#x27;t store the phone number you</tspan><tspan x="45" y="939" font-size="28" fill="#000" textLength="562" lengthAdjust="spacingAndGlyphs">share with this app in your Google account</tspan></text>
+<text data-i="7"><tspan x="48" y="752" font-size="21" fill="#000" textLength="507" lengthAdjust="spacingAndGlyphs">You can choose a phone number that&#x27;s</tspan><tspan x="48" y="796" font-size="25" fill="#000" textLength="600" lengthAdjust="spacingAndGlyphs">assigned to your phone, and Google will share</tspan></text>
+<text data-i="11"><tspan x="48" y="1133" font-size="27" fill="#000" textLength="567" lengthAdjust="spacingAndGlyphs">You can update your phone number sharing</tspan><tspan x="46" y="1174" font-size="25" fill="#000" textLength="452" lengthAdjust="spacingAndGlyphs">preference in your device settings.</tspan></text>
+<text data-i="6" x="52" y="686" font-size="30" fill="#000" textLength="499" lengthAdjust="spacingAndGlyphs">Chooseaphone number</text>
+<text x="164" y="1034" font-size="26" fill="#000" textLength="199" lengthAdjust="spacingAndGlyphs">(555) 123-4567</text>
+<text data-i="1" x="272" y="114" font-size="25" fill="#000" textLength="180" lengthAdjust="spacingAndGlyphs">Get Started</text>
+<text data-i="2" x="28" y="239" font-size="25" fill="#000" textLength="99" lengthAdjust="spacingAndGlyphs">Mobile</text>
+<text data-state="status-bar" x="14" y="33" font-size="21" fill="#000" textLength="72" lengthAdjust="spacingAndGlyphs">2:33</text>
+<text data-i="3" x="48" y="347" font-size="22" fill="#000" textLength="54" lengthAdjust="spacingAndGlyphs">tly</text>
+</svg>

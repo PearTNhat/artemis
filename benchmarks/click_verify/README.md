@@ -227,3 +227,23 @@ Tham số: `--frac` (cạnh vùng cắt / bề ngang màn, mặc định 0.4), `
 
 Kết quả: `results/<model>__<prompt>__f<frac>.jsonl`, mỗi dòng một lần gọi (`reply`, `pred`, `ok`, `wall`,
 `in_tok`, `prefill`, `gen`, `load`).
+
+## Gửi SVG thay cho ảnh (`--input svg`, 2026-12-08)
+
+AI không nhận ảnh, chỉ nhận `screen_wire.svg` (bản rút gọn `wire_trim`) do `benchmarks/img_to_svg` tạo từ ảnh chụp
+(OCR + OpenCV, không XML). 38/42 màn lấy từ `img_to_svg/report/output/`; 4 màn chưa có ở đó (`emu_s19`, `grab_s01/03/04`)
+được tạo bằng đúng lời gọi `convert()` của `img_to_svg/make_report.py` và lưu ở `click_verify/svg/`.
+Model chỉ trả `{"index": N}` (data-i) hoặc `{"index": null}`; **code** quyết định: cho bấm nếu điểm bấm nằm trong phần tử
+được chọn, khung đó chồng ≥ 50% lên phần tử dưới điểm bấm (khung SVG do OpenCV cắt, không trùng khung XML), hoặc tâm của
+nó qua `judge_q`. Code ở `svg_input.py`; báo cáo riêng `report_svg.html` (`make_report_svg.py`).
+
+| Model | Đầu vào | Đúng | Để lọt cú bấm sai | Chặn nhầm cú bấm đúng | `pos` icon | Token vào |
+|---|---|---|---|---|---|---|
+| Qwen3-VL-2B | SVG `wire_trim` | 78.1% | 15/234 | **62/118** | 14/42 | ~2420 |
+| Qwen3-VL-2B | ảnh crop (`ground`) | 82.7% | 56/234 | 5/118 | 39/42 | ~1080 |
+| UI-Venus-1.5-2B | ảnh, full → hỏi lại | 93.2% | 8/234 | 16/118 | 36/42 | ~1110 |
+
+- 2B đọc SVG chặn nhầm hơn nửa cú bấm đúng: 59/62 ca là **chọn nhầm data-i** (không phải từ chối), nặng nhất ở icon (14/42) —
+  trong SVG icon chỉ còn là `<path>`, model 2B không biết đó là icon gì.
+- Nhưng khi đích không có trên màn, nó trả `null` tốt (`changed` chặn 110/118), khác hẳn khi nhìn ảnh (78/118).
+- Chưa chạy model chữ lớn hơn (8B / 35B) vì cần Colab: `--url http://127.0.0.1:11435` (Ollama) hoặc `.../v1` (llama-server).

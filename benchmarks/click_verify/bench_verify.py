@@ -72,6 +72,9 @@ def inside(p, b):
 # ------------------------------------------------------------------ dataset
 def build_items():
     cases = [json.loads(l) for l in open(os.path.join(SRC, "cases.jsonl"), encoding="utf-8") if l.strip()]
+    ov_path = os.path.join(HERE, "case_overrides.json")  # benchmark-only fixes: clearer target text, same-action labels
+    overrides = json.load(open(ov_path, encoding="utf-8")) if os.path.exists(ov_path) else {}
+    cases = [{**c, **overrides.get(c["id"], {})} for c in cases]
     screens = {}
     for c in cases:
         sid = c.get("screen", c["id"])
@@ -88,7 +91,7 @@ def build_items():
         if c.get("accept_box"):
             boxes = [tuple(b) for b in c["accept_box"]]
             tgt = ((boxes[0][0] + boxes[0][2]) / 2, (boxes[0][1] + boxes[0][3]) / 2)
-            desc = c["instruction"]
+            desc = c.get("desc") or c["instruction"]
             kind = "icon"
         else:
             ts = [e for e in S["els"] if exact_match(e["lab"], c["accept"])] or [
@@ -102,7 +105,7 @@ def build_items():
             t = min(ts, key=lambda e: (e["b"][2] - e["b"][0]) * (e["b"][3] - e["b"][1]))
             boxes = [e["b"] for e in ts]
             tgt = t["c"]
-            desc = f'the element labeled "{c["accept"][0]}"'
+            desc = c.get("desc") or f'the element labeled "{c["accept"][0]}"'
             kind = "text"
         tbox = tuple(boxes[0]) if kind == "icon" else t["b"]  # what the agent aimed at, on the decision screen
         base = dict(case=c["id"], kind=kind, desc=desc, instruction=c.get("instruction") or desc, tags=c.get("tags", []),
@@ -117,7 +120,10 @@ def build_items():
                  and (e["b"][2] - e["b"][0]) * (e["b"][3] - e["b"][1]) < 0.15 * W * H
                  and not any(inside(e["c"], b) for b in boxes)
                  and not any(inside(tgt, e["b"]) for _ in [0])
-                 and not label_match(e["lab"], c.get("accept") or [])
+                 # same label = a legit target, not a wrong tap; a non-clickable title merely containing the word is fine
+                 and not exact_match(e["lab"], c.get("accept") or [])
+                 and not (e["click"] and label_match(e["lab"], c.get("accept") or []))
+                 and not exact_match(e["lab"], c.get("same_action") or [])
                  and math.dist(e["c"], tgt) >= min_d
                  and not occluded(e, S["els"])  # never a node hidden under a menu / sheet
                  and not same_action(e["c"])]  # a summary line inside the target's row fires the same action
@@ -226,12 +232,14 @@ def ref_image(item, screens, pad_frac=0.02, max_side=224, min_side=64):
     return cr.resize((max(1, int(cr.width * k)), max(1, int(cr.height * k))))
 
 
-def clickable_at(S, pt):
-    """The clickable node a tap at pt would trigger: the topmost (last in pre-order) clickable containing pt.
-    Full-screen containers are skipped. Two points with the same clickable_at fire the same action
-    (a bottom-nav tab = icon + label, a settings row = title + summary)."""
+def clickable_at(S, pt, margin=0.0):
+    """The clickable node a tap at pt would trigger: the topmost (last in pre-order) clickable containing pt
+    (bounds grown by margin px). Full-screen containers are skipped. Two points with the same clickable_at fire
+    the same action (a bottom-nav tab = icon + label, a settings row = title + summary)."""
     W, H = S["w"], S["h"]
-    hits = [e for e in S["els"] if e["click"] and inside(pt, e["b"])
+    m = margin
+    hits = [e for e in S["els"] if e["click"]
+            and e["b"][0] - m <= pt[0] <= e["b"][2] + m and e["b"][1] - m <= pt[1] <= e["b"][3] + m
             and (e["b"][2] - e["b"][0]) * (e["b"][3] - e["b"][1]) < 0.25 * W * H]
     return max(hits, key=lambda e: e["i"]) if hits else None
 
@@ -243,7 +251,9 @@ def judge_q(S, pt, q, tol_frac=0.05):
     m = 0.01 * S["w"]
     on_el = bool(e) and e["b"][0] - m <= q[0] <= e["b"][2] + m and e["b"][1] - m <= q[1] <= e["b"][3] + m
     c = clickable_at(S, pt)
-    same_click = c is not None and (clickable_at(S, q) or {}).get("i") == c["i"]
+    # the model point may sit a pixel off a small button inside a clickable card: look with the same 1% margin,
+    # so the button (topmost) wins over the card around it
+    same_click = c is not None and (clickable_at(S, q, m) or {}).get("i") == c["i"]
     return on_el or same_click or math.dist(q, pt) <= tol_frac * S["w"]
 
 
@@ -254,6 +264,40 @@ def judge_point(uv, mapping, S, pt, tol_frac=0.05):
     q = (x0 + uv[0] * w, y0 + uv[1] * h)
     return judge_q(S, pt, q, tol_frac), q
 
+
+
+def block_reason(r, it, S):
+    """Why a 'wrong' tap was blocked. Well-founded: 'target' = the model found the real target (so it knows the
+    tap is off); 'not_in_view' = it said "not here" and the target is indeed outside the crop it got.
+    By luck: 'refused' = "not here" although the target is in what it got; 'elsewhere' = it pointed at some other
+    element. The lucky ones would block the correct tap just the same.
+    None for anything that is not a blocked 'wrong' sample."""
+    if it.get("variant") != "wrong" or r.get("pred") is not False:
+        return None
+    b = it["tgt_box"]
+    m = 0.01 * S["w"]
+    if refused(r.get("reply")):
+        if r.get("view") == "crop" and not r.get("jitter"):  # the crop window is centred on the (wrong) tap point
+            side = r.get("frac", 0.4) * S["w"]
+            x0 = min(max(it["pt"][0] - side / 2, 0), S["w"] - side)
+            y0 = min(max(it["pt"][1] - side / 2, 0), S["h"] - side)
+            cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            if not (x0 <= cx <= x0 + side and y0 <= cy <= y0 + side):
+                return "not_in_view"  # the target really is not in the image it got: a well-founded "not here"
+        return "refused"
+    if r.get("picked_box"):  # --input svg: the picked element box
+        pb = r["picked_box"]
+        ix = max(0, min(pb[2], b[2]) - max(pb[0], b[0])) * max(0, min(pb[3], b[3]) - max(pb[1], b[1]))
+        small = min((pb[2] - pb[0]) * (pb[3] - pb[1]), (b[2] - b[0]) * (b[3] - b[1]))
+        if small > 0 and ix / small >= 0.5:
+            return "target"
+    q = r.get("pred_pt")
+    if not q:
+        return "elsewhere"
+    on = b[0] - m <= q[0] <= b[2] + m and b[1] - m <= q[1] <= b[3] + m
+    c = clickable_at(S, ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2))
+    same = c is not None and (clickable_at(S, q, m) or {}).get("i") == c["i"]
+    return "target" if on or same else "elsewhere"
 
 PROMPTS = {
     "yesno": ("{intro} A red circle marks the exact point an automation agent "
@@ -353,7 +397,45 @@ def unload(url, model):
     urllib.request.urlopen(urllib.request.Request(f"{url}/api/generate", body, {"Content-Type": "application/json"}), timeout=60).read()
 
 
+def run_svg(a):
+    """--input svg: text-only verifier on the wireframe SVG of the tap-time screen (see svg_input.py)."""
+    import svg_input
+    items, screens = build_items()
+    if a.limit:
+        items = items[: a.limit]
+    os.makedirs(RES, exist_ok=True)
+    tag = f"{a.model.replace(':', '_').replace('/', '_')}__svg_{a.svg_mode}__v2" + ("__instr" if a.desc == "instruction" else "")
+    path = os.path.join(RES, tag + ".jsonl")
+    done = {json.loads(l)["id"] for l in open(path)} if os.path.exists(path) else set()
+    todo = [it for it in items if it["id"] not in done]
+    print(f"{len(items)} items, {len(todo)} to run -> {path}", flush=True)
+    remote = not a.url.startswith(("http://127.0.0.1:11434", "http://localhost:11434"))
+    with open(path, "a") as f:
+        for i, it in enumerate(todo):
+            S = screens[it["screen"]]
+            svg = svg_input.load_svg(it["screen"], S["img"])
+            desc = it["instruction"] if a.desc == "instruction" else it["desc"]
+            prompt = svg_input.build_prompt(svg[a.svg_mode], desc)
+            if not remote and a.min_ram and mem_available_gb() < a.min_ram:
+                print(f"  RAM {mem_available_gb():.1f}GB < {a.min_ram}GB -> unload model", flush=True)
+                unload(a.url, a.model)
+                time.sleep(3)
+            r = svg_input.call(a.url, a.model, prompt, num_ctx=a.num_ctx)
+            j = svg_input.judge_reply(r["reply"], svg, S, it["pt"], judge_q, refused, a.tol)
+            rec = dict(id=it["id"], case=it["case"], variant=it["variant"], kind=it["kind"], expect=it["expect"],
+                       pred=j["pred"], ok=j["pred"] == it["expect"], model=a.model, prompt=f"svg_{a.svg_mode}",
+                       input="svg", desc_mode=a.desc, tol=a.tol, pt=it["pt"], svg_bytes=len(svg[a.svg_mode]),
+                       **{k: v for k, v in j.items() if k != "pred"}, **r)
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.flush()
+            if i % 20 == 0:
+                print(f"  {i}/{len(todo)} {it['id']} -> {r['reply'][:40]!r} {r['wall']:.2f}s tok={r['in_tok']}", flush=True)
+            time.sleep(a.pause)
+
+
 def run(a):
+    if a.input == "svg":
+        return run_svg(a)
     items, screens = build_items()
     if a.limit:
         items = items[: a.limit]
@@ -430,7 +512,18 @@ def rescore():
             if it is None or [round(v, 3) for v in r["pt"]] != [round(v, 3) for v in it["pt"]]:
                 dropped += 1
                 continue
-            if r["prompt"].startswith("ground"):
+            if r["prompt"].startswith("svg"):
+                import svg_input
+                S = screens[it["screen"]]
+                if refused(r.get("reply")):
+                    pred = False
+                elif r.get("picked_box"):  # saved in screen coords
+                    pred, _, _ = svg_input.judge_box(S, it["pt"], r["picked_box"], (S["w"], S["h"]), judge_q, r.get("tol", 0.05))
+                else:
+                    pred = None
+                flipped += pred != r["pred"]
+                r["pred"], r["ok"] = pred, pred == r["expect"]
+            elif r["prompt"].startswith("ground"):
                 if refused(r.get("reply")):
                     pred = False
                 elif r.get("pred_pt"):
@@ -477,6 +570,10 @@ if __name__ == "__main__":
     ap.add_argument("--px", type=int, default=448)
     ap.add_argument("--jitter", type=float, default=0.0, help="ground: shift the crop window by up to this fraction of its side")
     ap.add_argument("--tol", type=float, default=0.05, help="ground: max distance to the tap point, fraction of screen width")
+    ap.add_argument("--input", choices=["image", "svg"], default="image",
+                    help="svg: send the img_to_svg wireframe as text (no image); the model picks a data-i (svg_input.py)")
+    ap.add_argument("--svg-mode", choices=["trim", "full"], default="trim", help="--input svg: wire_trim or wire_full SVG")
+    ap.add_argument("--num-ctx", type=int, default=8192, help="--input svg: context window (SVG prompts are ~3k tokens)")
     ap.add_argument("--desc", choices=["label", "instruction"], default="label",
                     help="target text sent to the model: 'the element labeled X' (icons: the instruction) or the case instruction")
     ap.add_argument("--url", default="http://127.0.0.1:11434")

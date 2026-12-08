@@ -237,6 +237,28 @@ def opencv_section(r_tpl, r_stress) -> str:
   </section>"""
 
 
+REASON_TXT = {
+    "target": "chặn có căn cứ: tìm thấy đích thật",
+    "not_in_view": "chặn có căn cứ: đích không nằm trong ảnh cắt",
+    "refused": "chặn NHỜ MAY: từ chối dù đích có trong ảnh",
+    "elsewhere": "chặn NHỜ MAY: chỉ sang phần tử khác",
+}
+
+
+def founded_str(rows: list[dict], by_item: dict, screens: dict) -> str:
+    """Blocked 'wrong' taps that were well-founded, e.g. "94/117 (may: 14 từ chối, 9 chỉ chỗ khác)"."""
+    c = Counter()
+    n = 0
+    for r in rows:
+        it = by_item.get(r["id"])
+        if not it or it["variant"] != "wrong":
+            continue
+        n += 1
+        c[bv.block_reason(r, it, screens[it["screen"]])] += 1
+    return (f"<b>{c['target'] + c['not_in_view']}/{n}</b> <small>(may: {c['refused']} từ chối, "
+            f"{c['elsewhere']} chỉ chỗ khác)</small>")
+
+
 def venus_cascade(m_first: dict[str, dict], m_retry: dict[str, dict]) -> list[dict]:
     """Rows of the two-call strategy: first call decides, a refusal ([-1,-1]) asks again with the retry config."""
     out = []
@@ -249,7 +271,7 @@ def venus_cascade(m_first: dict[str, dict], m_retry: dict[str, dict]) -> list[di
     return out
 
 
-def venus_section(items, s_crop, s_full, s_best, m_crop, m_full, m_crop_instr) -> str:
+def venus_section(items, s_crop, s_full, s_best, m_crop, m_full, m_crop_instr, founded=None) -> str:
     """Section 4: UI-Venus-1.5-2B, only the configurations worth keeping."""
     def sum_pair(c: dict[str, str], var: str) -> str:
         parts = [c[f"{var}_{k}"].split("/") for k in ("text", "icon") if "/" in c.get(f"{var}_{k}", "")]
@@ -268,7 +290,8 @@ def venus_section(items, s_crop, s_full, s_best, m_crop, m_full, m_crop_instr) -
         rows.append(
             f"<tr{cls}><td><b>{html.escape(label)}</b></td>"
             f"<td><b>{st['acc']:.1%}</b></td><td>{st['miss']}</td><td>{st['fb']}</td>"
-            f"<td>{sum_pair(c, 'pos')}</td><td>{sum_pair(c, 'wrong')}</td><td>{sum_pair(c, 'changed')}</td>"
+            f"<td>{sum_pair(c, 'pos')}</td><td>{sum_pair(c, 'wrong')}</td><td>{(founded or {}).get(label, '-')}</td>"
+            f"<td>{sum_pair(c, 'changed')}</td>"
             f"<td>{calls or st.get('calls', '-')}</td><td>{st['med']:.2f}s</td></tr>"
         )
 
@@ -280,13 +303,16 @@ def venus_section(items, s_crop, s_full, s_best, m_crop, m_full, m_crop_instr) -
     Từ chối = chặn. Còn lại <b>code</b> quyết định: cho bấm nếu điểm model nằm trên phần tử dưới điểm bấm, trúng cùng phần tử bấm được với điểm bấm, hoặc cách ≤ 5% bề ngang.</p>
     <table>
       <thead><tr><th>Cấu hình</th><th>Đúng</th><th>Để lọt cú bấm sai</th><th>Chặn nhầm cú bấm đúng</th>
-      <th>pos (cho qua)</th><th>wrong (chặn)</th><th>changed (chặn)</th><th>Lượt / cú bấm</th><th>Thời gian (trung vị)</th></tr></thead>
+      <th>pos (cho qua)</th><th>wrong (chặn)</th><th>wrong: chặn có căn cứ</th><th>changed (chặn)</th><th>Lượt / cú bấm</th><th>Thời gian (trung vị)</th></tr></thead>
       <tbody>{"".join(rows)}</tbody>
     </table>
     <ul>
       <li><b>Biết nói "không có":</b> chặn 114–115/118 ca màn đã đổi và 110–115/116 ca nhắm nhầm phần tử bên cạnh.</li>
       <li><b>Điểm yếu:</b> chặn nhầm khoảng 23–25% cú bấm đúng khi chỉ hỏi 1 lượt, phần lớn là từ chối nhầm (nhãn trợ năng không hiện thành chữ trên màn,
       hoặc mô tả theo vị trí mà ảnh cắt mất ngữ cảnh). Hỏi lại khi bị từ chối kéo cú bấm đúng lên 102/118, vẫn chặn 115/116 cú nhắm nhầm.</li>
+      <li><b>"Chặn có căn cứ"</b>: model tìm thấy đích thật (nên biết điểm bấm lệch), hoặc nói "không có" khi đích thật sự nằm ngoài ảnh cắt.
+      Ca "nhờ may" (từ chối dù đích có trong ảnh, hoặc chỉ sang phần tử khác) vẫn tính là chặn đúng ở cột <i>wrong (chặn)</i>,
+      nhưng cùng câu trả lời đó cũng sẽ chặn cú bấm đúng — thường gặp ở ảnh toàn màn 540px với icon nhỏ (back, share, +, filter).</li>
       <li><b>Mô tả đích</b> nên tả hình dạng / chữ của phần tử, không kèm vị trí trên màn ("góc phải trên" của ảnh cắt khác góc phải trên của màn).</li>
       <li>Cách hỏi lại được chọn trên chính bộ mẫu này → cần kiểm lại trên bộ dữ liệu riêng.</li>
     </ul>
@@ -339,6 +365,12 @@ def main():
     s_best = vlm_stats(r_best)
     if s_best:
         s_best["calls"] = f"{sum(r['calls'] for r in r_best) / len(r_best):.2f}"
+    by_item = {it["id"]: it for it in items}
+    founded = {
+        "Ảnh cắt 40% + nhãn (1 lượt)": founded_str(r_venus_crop, by_item, screens),
+        "Toàn màn hình + nhãn (1 lượt)": founded_str(r_venus_full, by_item, screens),
+        "Toàn màn hình + nhãn; từ chối → hỏi lại ảnh cắt + câu mô tả": founded_str(r_best, by_item, screens),
+    }
 
     case_cards = []
     for cid in case_order:
@@ -439,9 +471,14 @@ def main():
                     gp = rs.get("pred_pt")
                     is_ref = bv.refused(rs.get("reply", ""))
                     gp_txt = "REFUSED" if is_ref else (f"({gp[0]:.0f},{gp[1]:.0f})" if gp else "None")
+                    why = bv.block_reason(rs, it, S)
+                    if why in ("refused", "elsewhere"):
+                        cls = "neutral"
+                        flags.add("luck_" + ("best" if rs is rs_best else "full" if rs is rs_venus_full else "crop"))
+                    why_html = f'<div class="rsub"><b>{REASON_TXT[why]}</b></div>' if why else ""
                     rows_html.append(
                         f'<div class="rrow {cls}"><div class="rtop"><span>{lbl} ({rs["wall"]:.2f}s)</span>{fmt_badge(rs["ok"])}</div>'
-                        f'<div class="rsub">pred={rs["pred"]} · pt={gp_txt} · {html.escape(rs["reply"].strip())}</div></div>'
+                        f'<div class="rsub">pred={rs["pred"]} · pt={gp_txt} · {html.escape(rs["reply"].strip())}</div>{why_html}</div>'
                     )
 
             tiles_html.append(
@@ -650,7 +687,7 @@ def main():
     <b>nhắm nhầm phần tử bên cạnh</b> → UI-Venus-1.5-2B (mục 3). Khi UI-Venus chặn, chuyển cho AI chính nhìn lại thay vì huỷ cú bấm.</p>
   </section>
 {opencv_section(r_tpl, r_stress)}
-{venus_section(items, s_venus_crop, s_venus_full, s_best, m_venus_crop, m_venus_full, m_venus_crop_instr)}
+{venus_section(items, s_venus_crop, s_venus_full, s_best, m_venus_crop, m_venus_full, m_venus_crop_instr, founded)}
 
   <section id="cases">
     <h2>5. Duyệt chi tiết {len(case_order)} cases ({len(items)} mẫu: UI-Venus + OpenCV context)</h2>
@@ -680,6 +717,9 @@ def main():
         <select id="f-err">
           <option value="all">Tất cả</option>
           <option value="best_err">UI-Venus tốt nhất (full → hỏi lại) sai</option>
+          <option value="luck_best">wrong: tốt nhất chặn NHỜ MAY</option>
+          <option value="luck_full">wrong: full chặn NHỜ MAY</option>
+          <option value="luck_crop">wrong: crop chặn NHỜ MAY</option>
           <option value="venus_full_err">UI-Venus full sai</option>
           <option value="venus_crop_err">UI-Venus crop sai</option>
           <option value="venus_pos_refuse">UI-Venus từ chối nhầm ở pos ([-1,-1])</option>

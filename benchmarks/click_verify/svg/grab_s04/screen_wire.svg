@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M33 383H689M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<rect data-kind="block" data-i="5" data-state="low-contrast" data-label="Next" x="66" y="1061" width="590" height="107" rx="53" fill="#fff" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="10,6"/>
+<rect data-kind="block" x="0" y="1233" width="720" height="47" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<g data-kind="icon" data-i="3"><path d="M95 335l6 6 6-4zM56 332l0 5 -7 4 6 0 1 7 3 0 0-6 6-1 0-3 -5 0 -1-6zM76 327l-7 6 6 0 0 16 3 0z" fill="#fff" stroke="#000" stroke-width="2"/><path d="M96 335l6 6 5-5z" fill="#000" fill-rule="evenodd"/></g>
+<path data-kind="icon" data-i="0" d="M64 85l-19 20 21 17 -14-17 14-15z" fill="#000" fill-rule="evenodd"/>
+<text data-i="4" x="46" y="998" font-size="26" fill="#000" textLength="630" lengthAdjust="spacingAndGlyphs">Send me a verification code through SMS</text>
+<text data-i="1" x="271" y="115" font-size="27" fill="#000" textLength="180" lengthAdjust="spacingAndGlyphs">Get Started</text>
+<text data-state="low-contrast" x="318" y="1127" font-size="32" font-weight="bold" fill="#9e9e9e" textLength="86" lengthAdjust="spacingAndGlyphs">Next</text>
+<text data-i="2" x="30" y="238" font-size="23" fill="#000" textLength="95" lengthAdjust="spacingAndGlyphs">Mobile</text>
+<text data-state="status-bar" x="13" y="35" font-size="24" fill="#000" textLength="71" lengthAdjust="spacingAndGlyphs">2:33</text>
+</svg>
