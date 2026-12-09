@@ -30,6 +30,8 @@ def _meta(e) -> str:
         m += f' data-state="{e.state}"'
     if e.label and e.kind not in ("text", "glyph"):
         m += f' data-label="{html.escape(e.label, quote=True)}"'
+    if getattr(e, "icon", ""):
+        m += f' data-icon="{html.escape(e.icon, quote=True)}"'
     return m
 
 

@@ -1,0 +1,122 @@
+{"sid": "case_00", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "case_00", "i": 2, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "Settings", "raw_tok": 217, "n24": "Battery icon", "n24_tok": 318}
+{"sid": "case_00", "i": 7, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "Settings", "raw_tok": 221, "n24": "Settings", "n24_tok": 327}
+{"sid": "case_00", "i": 14, "gt": "Alarm", "shape": "", "cnn": "access alarms", "raw": "Battery icon", "raw_tok": 208, "n24": "Settings", "n24_tok": 335}
+{"sid": "case_00", "i": 16, "gt": "Timer", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 136, "n24": "Battery icon", "n24_tok": 178}
+{"sid": "case_00", "i": 17, "gt": "Bedtime", "shape": "", "cnn": "hotel", "raw": "Battery icon", "raw_tok": 149, "n24": "Battery icon", "n24_tok": 212}
+{"sid": "case_02", "i": 0, "gt": "Vị trà đen đậm đà hòa cùng sữa béo ngậy, chuẩn vị truyền thống.", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 176, "n24": "Settings", "n24_tok": 241}
+{"sid": "case_02", "i": 2, "gt": "Vị trà đen đậm đà hòa cùng sữa béo ngậy, chuẩn vị truyền thống.", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 226, "n24": "Settings", "n24_tok": 353}
+{"sid": "case_04", "i": 33, "gt": "0[CHỐNG SỐC CAO CẤP] ốp lưng điẹn thoại túi khí trong suốt cho iphone 18 17 air 16 15 14 13 12 11 Pro max", "shape": "", "cnn": "amp stories", "raw": "Battery icon", "raw_tok": 115, "n24": "Battery icon", "n24_tok": 134}
+{"sid": "case_04", "i": 35, "gt": "0[CHỐNG SỐC CAO CẤP] ốp lưng điẹn thoại túi khí trong suốt cho iphone 18 17 air 16 15 14 13 12 11 Pro max", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 90, "n24": "Battery icon", "n24_tok": 106}
+{"sid": "case_05", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "case_05", "i": 2, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "Settings", "raw_tok": 217, "n24": "Battery icon", "n24_tok": 318}
+{"sid": "case_05", "i": 7, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "Settings", "raw_tok": 221, "n24": "Settings", "n24_tok": 327}
+{"sid": "case_05", "i": 12, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "Settings", "raw_tok": 222, "n24": "Settings", "n24_tok": 336}
+{"sid": "case_05", "i": 17, "gt": "Alarm", "shape": "", "cnn": "access alarms", "raw": "Battery icon", "raw_tok": 208, "n24": "Settings", "n24_tok": 335}
+{"sid": "case_05", "i": 19, "gt": "Timer", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 136, "n24": "Battery icon", "n24_tok": 178}
+{"sid": "case_05", "i": 20, "gt": "Bedtime", "shape": "", "cnn": "hotel", "raw": "Battery icon", "raw_tok": 149, "n24": "Battery icon", "n24_tok": 212}
+{"sid": "case_06", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 127, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "case_06", "i": 2, "gt": "Close", "shape": "close", "cnn": "", "raw": "Checkmark", "raw_tok": 128, "n24": "Battery icon", "n24_tok": 180}
+{"sid": "case_08", "i": 0, "gt": "YouTube", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 212, "n24": "Settings", "n24_tok": 319}
+{"sid": "case_08", "i": 2, "gt": "Notifications", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 177, "n24": "Settings", "n24_tok": 285}
+{"sid": "case_08", "i": 3, "gt": "Search", "shape": "search", "cnn": "", "raw": "Battery icon", "raw_tok": 155, "n24": "Settings", "n24_tok": 243}
+{"sid": "case_08", "i": 11, "gt": "More options", "shape": "more-horiz", "cnn": "", "raw": "Battery icon", "raw_tok": 128, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "case_08", "i": 18, "gt": "Home", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 131, "n24": "Battery icon", "n24_tok": 191}
+{"sid": "case_08", "i": 19, "gt": "Shorts", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 196, "n24": "Settings", "n24_tok": 301}
+{"sid": "case_08", "i": 20, "gt": "Create", "shape": "", "cnn": "add circle outline", "raw": "Battery icon", "raw_tok": 222, "n24": "Settings", "n24_tok": 359}
+{"sid": "case_08", "i": 21, "gt": "You", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 153, "n24": "Battery icon", "n24_tok": 202}
+{"sid": "case_10", "i": 0, "gt": "Switch or close tabs", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 183, "n24": "Settings", "n24_tok": 289}
+{"sid": "case_10", "i": 1, "gt": "Home", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 132, "n24": "Battery icon", "n24_tok": 191}
+{"sid": "case_10", "i": 3, "gt": "Connection is secure", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 156, "n24": "Battery icon", "n24_tok": 220}
+{"sid": "case_10", "i": 4, "gt": "Update available. More options", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 201, "n24": "Battery icon", "n24_tok": 313}
+{"sid": "case_12", "i": 0, "gt": "Close sheet", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 116, "n24": "Battery icon", "n24_tok": 162}
+{"sid": "case_12", "i": 3, "gt": "Close sheet", "shape": "", "cnn": "mic", "raw": "Battery icon", "raw_tok": 143, "n24": "Battery icon", "n24_tok": 221}
+{"sid": "case_12", "i": 4, "gt": "Close sheet", "shape": "", "cnn": "cast", "raw": "Battery icon", "raw_tok": 180, "n24": "Battery icon", "n24_tok": 280}
+{"sid": "case_12", "i": 5, "gt": "Close sheet", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 124, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "case_12", "i": 12, "gt": "Search Google Play", "shape": "search", "cnn": "", "raw": "Battery icon", "raw_tok": 151, "n24": "Battery icon", "n24_tok": 232}
+{"sid": "case_12", "i": 13, "gt": "Close", "shape": "close", "cnn": "", "raw": "Checkmark", "raw_tok": 128, "n24": "Battery icon", "n24_tok": 180}
+{"sid": "case_12", "i": 36, "gt": "Screenshot 4 of 8", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 170, "n24": "Battery icon", "n24_tok": 265}
+{"sid": "case_17", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 115, "n24": "Battery icon", "n24_tok": 161}
+{"sid": "case_17", "i": 3, "gt": "Voice search", "shape": "", "cnn": "", "raw": "Settings", "raw_tok": 165, "n24": "Battery icon", "n24_tok": 276}
+{"sid": "case_17", "i": 4, "gt": "Cast. Disconnected", "shape": "", "cnn": "cast", "raw": "Battery icon", "raw_tok": 186, "n24": "Battery icon", "n24_tok": 288}
+{"sid": "case_17", "i": 5, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 124, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "case_17", "i": 22, "gt": "Home", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 131, "n24": "Battery icon", "n24_tok": 191}
+{"sid": "case_17", "i": 23, "gt": "Shorts", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 189, "n24": "Settings", "n24_tok": 290}
+{"sid": "case_17", "i": 24, "gt": "Create", "shape": "", "cnn": "add circle outline", "raw": "Battery icon", "raw_tok": 223, "n24": "Settings", "n24_tok": 368}
+{"sid": "case_17", "i": 25, "gt": "You", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 153, "n24": "Battery icon", "n24_tok": 202}
+{"sid": "emu_s01", "i": 0, "gt": "Profile picture, double tap to open Google Account", "shape": "", "cnn": "title", "raw": "Battery icon", "raw_tok": 107, "n24": "Battery icon", "n24_tok": 140}
+{"sid": "emu_s02", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s03", "i": 0, "gt": "Display", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s04", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s05", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s05", "i": 5, "gt": "On", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 161, "n24": "Battery icon", "n24_tok": 248}
+{"sid": "emu_s06", "i": 0, "gt": "Battery", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s06", "i": 3, "gt": "100 %", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 181, "n24": "Settings", "n24_tok": 272}
+{"sid": "emu_s07", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s07", "i": 1, "gt": "Search", "shape": "", "cnn": "find in page", "raw": "Battery icon", "raw_tok": 183, "n24": "Settings", "n24_tok": 293}
+{"sid": "emu_s07", "i": 2, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "emu_s08", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "emu_s08", "i": 2, "gt": "Delete 1 minute timer", "shape": "close", "cnn": "", "raw": "Battery icon", "raw_tok": 126, "n24": "Battery icon", "n24_tok": 170}
+{"sid": "emu_s08", "i": 3, "gt": "Delete 5 minutes timer", "shape": "close", "cnn": "", "raw": "Clock", "raw_tok": 126, "n24": "Battery icon", "n24_tok": 170}
+{"sid": "emu_s08", "i": 11, "gt": "Alarms", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 243, "n24": "Settings", "n24_tok": 394}
+{"sid": "emu_s08", "i": 12, "gt": "World Clock", "shape": "", "cnn": "language", "raw": "Settings", "raw_tok": 303, "n24": "Settings", "n24_tok": 484}
+{"sid": "emu_s08", "i": 13, "gt": "Timers", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 178, "n24": "Settings", "n24_tok": 286}
+{"sid": "emu_s09", "i": 10, "gt": "Close", "shape": "close", "cnn": "", "raw": "Clock", "raw_tok": 126, "n24": "Battery icon", "n24_tok": 170}
+{"sid": "emu_s09", "i": 19, "gt": "Home", "shape": "", "cnn": "home filled", "raw": "Battery icon", "raw_tok": 119, "n24": "Battery icon", "n24_tok": 152}
+{"sid": "emu_s09", "i": 21, "gt": "Voicemail", "shape": "", "cnn": "voicemail", "raw": "Battery icon", "raw_tok": 170, "n24": "Battery icon", "n24_tok": 263}
+{"sid": "emu_s10", "i": 0, "gt": "Date & time", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s11", "i": 0, "gt": "Show roots", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 103, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s11", "i": 2, "gt": "Search", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 141, "n24": "Battery icon", "n24_tok": 205}
+{"sid": "emu_s11", "i": 3, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 124, "n24": "Battery icon", "n24_tok": 182}
+{"sid": "emu_s11", "i": 6, "gt": "Images", "shape": "", "cnn": "crop original", "raw": "Battery icon", "raw_tok": 136, "n24": "Battery icon", "n24_tok": 198}
+{"sid": "emu_s11", "i": 8, "gt": "Audio", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 139, "n24": "Battery icon", "n24_tok": 209}
+{"sid": "emu_s11", "i": 10, "gt": "Videos", "shape": "", "cnn": "movie", "raw": "Battery icon", "raw_tok": 161, "n24": "Settings", "n24_tok": 246}
+{"sid": "emu_s11", "i": 11, "gt": "Documents", "shape": "", "cnn": "insert drive file", "raw": "Battery icon", "raw_tok": 132, "n24": "Battery icon", "n24_tok": 177}
+{"sid": "emu_s11", "i": 14, "gt": "List view", "shape": "", "cnn": "", "raw": "Settings", "raw_tok": 496, "n24": "Settings", "n24_tok": 802}
+{"sid": "emu_s12", "i": 0, "gt": "Storage", "shape": "arrow-left", "cnn": "", "raw": "Battery icon", "raw_tok": 108, "n24": "Battery icon", "n24_tok": 143}
+{"sid": "emu_s12", "i": 10, "gt": "0 B", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 225, "n24": "Settings", "n24_tok": 363}
+{"sid": "emu_s13", "i": 3, "gt": "December", "shape": "", "cnn": "", "raw": "Checkmark", "raw_tok": 83, "n24": "Battery icon", "n24_tok": 95}
+{"sid": "emu_s13", "i": 4, "gt": "Search", "shape": "search", "cnn": "", "raw": "Battery icon", "raw_tok": 148, "n24": "Battery icon", "n24_tok": 223}
+{"sid": "emu_s13", "i": 5, "gt": "Jump to Today", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 163, "n24": "Battery icon", "n24_tok": 242}
+{"sid": "emu_s13", "i": 6, "gt": "Open Tasks", "shape": "", "cnn": "task alt", "raw": "Battery icon", "raw_tok": 173, "n24": "Settings", "n24_tok": 260}
+{"sid": "emu_s13", "i": 7, "gt": "Signed in as [redacted] [redacted]\nAccount and settings.", "shape": "", "cnn": "", "raw": "Settings", "raw_tok": 170, "n24": "Settings", "n24_tok": 250}
+{"sid": "emu_s13", "i": 8, "gt": "Show Calendar List and Settings drawer", "shape": "menu", "cnn": "", "raw": "Three horizontal lines", "raw_tok": 126, "n24": "Battery icon", "n24_tok": 180}
+{"sid": "emu_s13", "i": 33, "gt": "Creation menu", "shape": "plus", "cnn": "", "raw": "Battery icon", "raw_tok": 131, "n24": "Battery icon", "n24_tok": 184}
+{"sid": "emu_s14", "i": 0, "gt": "Open the home page", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 158, "n24": "Settings", "n24_tok": 239}
+{"sid": "emu_s14", "i": 1, "gt": "Signed in as [redacted]. [redacted] Opens settings.", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 156, "n24": "Settings", "n24_tok": 230}
+{"sid": "emu_s14", "i": 2, "gt": "Customize and control Google Chrome", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 182}
+{"sid": "emu_s14", "i": 5, "gt": "Open the context popup", "shape": "plus", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 184}
+{"sid": "emu_s14", "i": 6, "gt": "Start voice search", "shape": "", "cnn": "mic", "raw": "Battery icon", "raw_tok": 149, "n24": "Battery icon", "n24_tok": 229}
+{"sid": "emu_s14", "i": 7, "gt": "Search with your camera using Google Lens", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 202, "n24": "Settings", "n24_tok": 326}
+{"sid": "emu_s14", "i": 12, "gt": "Available offline", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 124, "n24": "Battery icon", "n24_tok": 171}
+{"sid": "emu_s14", "i": 13, "gt": "YouTube: m.youtube.com", "shape": "", "cnn": "", "raw": "Settings", "raw_tok": 375, "n24": "Settings", "n24_tok": 607}
+{"sid": "emu_s15", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "emu_s15", "i": 6, "gt": "Timers", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 181, "n24": "Battery icon", "n24_tok": 279}
+{"sid": "emu_s15", "i": 7, "gt": "Stopwatch", "shape": "", "cnn": "timer", "raw": "Battery icon", "raw_tok": 154, "n24": "Battery icon", "n24_tok": 205}
+{"sid": "emu_s16", "i": 0, "gt": "YouTube", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 185, "n24": "Settings", "n24_tok": 289}
+{"sid": "emu_s16", "i": 2, "gt": "Notifications", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 178, "n24": "Settings", "n24_tok": 285}
+{"sid": "emu_s16", "i": 3, "gt": "Search", "shape": "search", "cnn": "", "raw": "Settings", "raw_tok": 164, "n24": "Settings", "n24_tok": 253}
+{"sid": "emu_s16", "i": 9, "gt": "Tap to mute or unmute playback audio", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 215, "n24": "Settings", "n24_tok": 338}
+{"sid": "emu_s16", "i": 12, "gt": "Sponsored - Video bài học TikTok | TikTok - 21 seconds - Tụ tập bạn bè và xem bói trực tuyến - 4.4 stars\nFREE - Link opens in new window", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 136, "n24": "Battery icon", "n24_tok": 199}
+{"sid": "emu_s16", "i": 16, "gt": "More options", "shape": "more-horiz", "cnn": "", "raw": "Battery icon", "raw_tok": 133, "n24": "Battery icon", "n24_tok": 182}
+{"sid": "emu_s16", "i": 18, "gt": "Home", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 131, "n24": "Battery icon", "n24_tok": 191}
+{"sid": "emu_s16", "i": 19, "gt": "Shorts", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 199, "n24": "Settings", "n24_tok": 310}
+{"sid": "emu_s16", "i": 20, "gt": "Create", "shape": "", "cnn": "add circle outline", "raw": "Battery icon", "raw_tok": 215, "n24": "Settings", "n24_tok": 340}
+{"sid": "emu_s16", "i": 22, "gt": "You", "shape": "", "cnn": "", "raw": "Settings", "raw_tok": 163, "n24": "Battery icon", "n24_tok": 230}
+{"sid": "emu_s17", "i": 1, "gt": "Search your home", "shape": "", "cnn": "", "raw": "Settings", "raw_tok": 307, "n24": "Settings", "n24_tok": 515}
+{"sid": "emu_s17", "i": 2, "gt": "Voice search", "shape": "", "cnn": "mic", "raw": "Settings", "raw_tok": 149, "n24": "Settings", "n24_tok": 242}
+{"sid": "emu_s17", "i": 3, "gt": "Account and settings.", "shape": "", "cnn": "", "raw": "Settings", "raw_tok": 159, "n24": "Settings", "n24_tok": 230}
+{"sid": "emu_s17", "i": 13, "gt": "Layers", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 200, "n24": "Settings", "n24_tok": 312}
+{"sid": "emu_s17", "i": 42, "gt": "Location services disabled. Enable location services to re-center map to your location.", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 123, "n24": "Battery icon", "n24_tok": 168}
+{"sid": "emu_s17", "i": 53, "gt": "Local vibe", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 256, "n24": "Settings", "n24_tok": 404}
+{"sid": "emu_s17", "i": 55, "gt": "Paige's Places. 🌊. Paige Bueckers. 89 places", "shape": "", "cnn": "android", "raw": "Battery icon", "raw_tok": 142, "n24": "Battery icon", "n24_tok": 196}
+{"sid": "emu_s17", "i": 58, "gt": "Explore", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 131, "n24": "Battery icon", "n24_tok": 179}
+{"sid": "emu_s18", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "Battery icon", "raw_tok": 125, "n24": "Battery icon", "n24_tok": 181}
+{"sid": "emu_s18", "i": 14, "gt": "Alarms", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 176, "n24": "Settings", "n24_tok": 268}
+{"sid": "emu_s18", "i": 15, "gt": "World Clock", "shape": "", "cnn": "language", "raw": "Settings", "raw_tok": 303, "n24": "Settings", "n24_tok": 484}
+{"sid": "emu_s19", "i": 0, "gt": "backspace", "shape": "", "cnn": "backspace", "raw": "Battery icon", "raw_tok": 287, "n24": "Settings", "n24_tok": 504}
+{"sid": "emu_s19", "i": 25, "gt": "Keypad", "shape": "", "cnn": "dialpad", "raw": "Battery icon", "raw_tok": 286, "n24": "Settings", "n24_tok": 447}
+{"sid": "grab_s02", "i": 7, "gt": "or", "shape": "chevron-down", "cnn": "", "raw": "Battery icon", "raw_tok": 182, "n24": "Battery icon", "n24_tok": 268}
+{"sid": "grab_s03", "i": 5, "gt": "Cancel", "shape": "close", "cnn": "", "raw": "Clock", "raw_tok": 126, "n24": "Battery icon", "n24_tok": 170}
+{"sid": "grab_s04", "i": 3, "gt": "+1", "shape": "", "cnn": "", "raw": "Battery icon", "raw_tok": 173, "n24": "Battery icon", "n24_tok": 276}
+{"sid": "grab_s05", "i": 1, "gt": "Search", "shape": "search", "cnn": "", "raw": "Battery icon", "raw_tok": 156, "n24": "Battery icon", "n24_tok": 233}

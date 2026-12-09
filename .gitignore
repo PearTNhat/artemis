@@ -122,3 +122,9 @@ Thumbs.db
 # Local binaries
 bin/
 benchmarks/payload_grounding/gallery/
+benchmarks/img_to_svg/assets/icon_cnn/icon_cnn.onnx
+benchmarks/img_to_svg/assets/icon_cnn/icon_cnn.pt
+benchmarks/img_to_svg/assets/dekho/dekho-ui-classify-small.onnx
+benchmarks/img_to_svg/assets/siglip2/
+benchmarks/click_verify/svg_trace_cache/
+benchmarks/click_verify/icon_crops/

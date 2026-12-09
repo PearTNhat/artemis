@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M0 718H720M593 907H675M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<g data-kind="switch" data-i="13" data-state="off" data-label="Airplane mode"><rect x="575" y="904" width="115" height="59" rx="30" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="604" cy="934" r="18" fill="#fff" stroke="#000" stroke-width="3"/></g>
+<path class="w0" data-kind="icon" data-i="3" data-icon="wireless signal" d="M65 464l-17 12 23 27 3 0 21-29 -15-10z"/>
+<path class="w0" data-kind="icon" data-i="18" data-icon="data saver off" d="M75 1206l0 6 11 7 1 13 4 2 -2-19zM68 1206l-16 15 0 11 13 13 15 0 8-7 -4-2 -6 5 -7 1 -6-2 -7-8 1-13 11-7z"/>
+<path class="w0" data-kind="icon" data-i="11" data-icon="flight" d="M70 913l-1 14 -17 10 0 4 16-4 1 10 -4 5 13 0 -4-5 0-9 15 3 0-4 -15-10 0-12z"/>
+<path class="w0" data-kind="icon" data-i="15" data-icon="broadcast" d="M70 1069l-1 5 5 2 2-5zM65 1063l-4 6 0 8 6 5 -3-10 9-8 7 5 1 4 -4 7 3 2 4-6 -2-11 -6-4zM67 1052l-15 15 0 11 8 10 3 0 -6-10 0-11 10-10 11 0 10 10 0 11 -7 9 4 1 6-7 -1-19 -12-10z"/>
+<path class="w0" data-kind="icon" data-i="6" data-icon="perm phone msg" d="M73 622l0 20 6-6 10 0 0-14zM76 627l10-1 1 6 -10 1zM54 622l0 8 8 15 17 12 10 0 0-11 -8-1 -7 5 -10-9 -1-4 5-5 -2-10z"/>
+<path class="w0" data-kind="icon" data-i="9" data-icon="shower" d="M79 807l0 3 3 0 0-3zM63 807l0 3 3 0 0-3zM71 803l0 7 3 0 0-7zM79 795l0 7 3 0 0-7zM71 795l0 3 3 0 0-3zM63 795l0 7 3 0 0-7zM68 776l-12 12 0 26 31 1 0-37zM71 780l14 1 -1 32 -24-1 0-21z"/>
+<path class="w0" data-kind="icon" data-i="0" data-icon="left arrow" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
+<g data-kind="icon" data-state="status-bar"><path d="M653 11l-5 4 0 21 15 0 0-22 -3-3z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
+<text data-i="1" x="51" y="335" font-size="44" fill="#000" textLength="594" lengthAdjust="spacingAndGlyphs">Network &amp; internet</text>
+<text data-i="14" x="143" y="1067" font-size="33" fill="#000" textLength="346" lengthAdjust="spacingAndGlyphs">Hotspot &amp; tethering</text>
+<text data-i="12" x="143" y="949" font-size="32" fill="#000" textLength="262" lengthAdjust="spacingAndGlyphs">Airplane mode</text>
+<text data-i="5" x="146" y="634" font-size="28" fill="#000" textLength="216" lengthAdjust="spacingAndGlyphs">Calls &amp; SMS</text>
+<text data-i="17" x="142" y="1220" font-size="29" fill="#000" textLength="197" lengthAdjust="spacingAndGlyphs">Data Saver</text>
+<text data-i="2" x="141" y="481" font-size="32" fill="#000" textLength="147" lengthAdjust="spacingAndGlyphs">Internet</text>
+<text data-i="4" x="142" y="521" font-size="23" fill="#000" textLength="150" lengthAdjust="spacingAndGlyphs">AndroidWifi</text>
+<text data-i="8" x="141" y="791" font-size="31" fill="#000" textLength="99" lengthAdjust="spacingAndGlyphs">SIMS</text>
+<text data-i="7" x="141" y="677" font-size="25" fill="#000" textLength="114" lengthAdjust="spacingAndGlyphs">T-Mobile</text>
+<text data-i="10" x="141" y="833" font-size="25" fill="#000" textLength="114" lengthAdjust="spacingAndGlyphs">T-Mobile</text>
+<text data-state="status-bar" x="17" y="34" font-size="27" fill="#000" textLength="52" lengthAdjust="spacingAndGlyphs">2:23</text>
+<text data-i="16" x="140" y="1108" font-size="26" fill="#000" textLength="49" lengthAdjust="spacingAndGlyphs">Off</text>
+<text data-i="19" x="140" y="1264" font-size="26" fill="#000" textLength="49" lengthAdjust="spacingAndGlyphs">Off</text>
+</svg>

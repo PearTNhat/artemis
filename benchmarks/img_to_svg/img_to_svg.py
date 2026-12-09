@@ -88,6 +88,7 @@ class El:
     paths: list = field(default_factory=list)  # icon/avatar nhiều màu: [(màu, path)]
     i: int = -1                    # số thứ tự cho phần tử bấm được (-2: thêm sau bước đánh số, chờ đánh lại)
     thick: bool = False            # thanh trượt rãnh dày (viên thuốc tô một phần), không phải nét mảnh
+    icon: str = ""                 # tên icon do model nhận icon đặt (icon_names.py) -> data-icon
 
     @property
     def w(self):
@@ -1927,7 +1928,8 @@ def to_svg(W, H, bg, els: list[El], dividers: list[El], show_index: bool = False
         meta = f' data-kind="{e.kind}"' + (f' data-i="{e.i}"' if e.i >= 0 else "") \
             \
             + (f' data-state="{e.state}"' if e.state else "") \
-            + (f' data-label="{html.escape(e.label, quote=True)}"' if e.label and e.kind not in ("text", "glyph") else "")
+            + (f' data-label="{html.escape(e.label, quote=True)}"' if e.label and e.kind not in ("text", "glyph") else "") \
+            + (f' data-icon="{html.escape(e.icon, quote=True)}"' if e.icon else "")
         if e.kind == "image":
             if e.paths:  # avatar/icon app: vẽ hình nhiều màu
                 out.append(paths_svg(e.paths, meta))
@@ -2089,10 +2091,12 @@ def _scale_el(e: El, k: float) -> El:
 
 
 def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | None = None,
-            recognizer: str | None = None, skip_on_images: bool = True, output: str = "both") -> dict:
+            recognizer: str | None = None, skip_on_images: bool = True, output: str = "both",
+            icon_names: bool = True) -> dict:
     """output: "color" (chỉ SVG màu) | "wire" (chỉ wireframe đen trắng, bỏ các bước chỉ cần cho màu) | "both".
     shape_width: chạy phần hình học trên ảnh thu nhỏ còn chừng này px ngang (None = ảnh gốc).
-    det_width: OCR tìm dòng trên ảnh thu nhỏ (đọc chữ vẫn trên ảnh gốc). recognizer: "paddle" để đọc nhanh hơn."""
+    det_width: OCR tìm dòng trên ảnh thu nhỏ (đọc chữ vẫn trên ảnh gốc). recognizer: "paddle" để đọc nhanh hơn.
+    icon_names: đặt tên icon không chữ từ ảnh thật (Dekho -> CNN, icon_names.py), ghi data-icon vào SVG."""
     t0 = time.perf_counter()
     img = cv2.imdecode(np.frombuffer(img_bytes, np.uint8), cv2.IMREAD_COLOR)
     H, W = img.shape[:2]
@@ -2183,6 +2187,11 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
     normalize_key_rows(els, unit)  # sau fit_short_labels: chữ cùng hàng phím về chung cỡ/vị trí
     dividers = prune_dividers(dividers, els, unit)  # đường kẻ trùng đôi / trùng cạnh khung: nét thừa
     timing["shapes"] = time.perf_counter() - t
+    if icon_names:  # icon nhận trên ảnh thật, trước khi bị đơn giản hoá thành path
+        t = time.perf_counter()
+        from icon_names import name_icons
+        name_icons(img, els)
+        timing["icons"] = time.perf_counter() - t
     svg = wire = ""
     if output in ("color", "both"):
         t = time.perf_counter()

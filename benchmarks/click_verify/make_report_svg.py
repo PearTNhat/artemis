@@ -72,6 +72,10 @@ pre.svgtxt{max-height:360px;overflow:auto;font-size:.71rem;background:#0f172a;co
 def run_label(path: str) -> tuple[str, str]:
     name = os.path.basename(path)[: -len(".jsonl")]
     model, rest = name.split("__svg_", 1)
+    pretty = {"hf.co_mradermacher_UI-Venus-1.5-2B-GGUF_Q4_K_M": "UI-Venus-1.5-2B",
+              "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf": "Qwen 35B-A3B (mốc model lớn)"}
+    if model in pretty:
+        return pretty[model], "svg_" + rest
     return model.replace("hf.co_", "").replace("_", ":", 1) if model.startswith("qwen") else model, "svg_" + rest
 
 
@@ -117,18 +121,21 @@ def run_desc(rs: list[dict]) -> str:
     r = rs[0]
     en = r.get("svg_enrich") or []
     steps = " + ".join(STEP_TXT.get(x, x) for x in en) or "SVG gốc"
-    ask = {"yesno": "hỏi có/không về phần tử dưới điểm bấm", "card": "hỏi có/không bằng thẻ mô tả ngắn (không gửi SVG)"}.get(r.get("svg_ask"), "hỏi chọn data-i")
+    ask = {"yesno": "hỏi có/không về phần tử dưới điểm bấm", "card": "hỏi có/không bằng câu mô tả phần tử dưới điểm bấm", "element": "hỏi có/không, gửi đúng dòng SVG của phần tử dưới điểm bấm", "snippet": "hỏi có/không, gửi đoạn SVG cắt quanh điểm bấm + toạ độ"}.get(r.get("svg_ask"), "hỏi chọn data-i")
     return f"{steps} · {ask}"
 
 
+YES_THRESHOLD = 0.3  # chosen on the base set (88.0%), checked on the extra set (80.5% -> 83.1%)
+
 KEEP_RUNS = [
-    "gemma4_e2b__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",  # most accurate small model (4.6GB)
-    "hf.co_mradermacher_UI-Venus-1.5-2B-GGUF_Q4_K_M__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",  # best 2B
-    "qwen3-vl_2b-instruct__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",
-    "qwen3-vl_2b-instruct__svg_trim__e-group-shape-role__card__ocr__v2.jsonl",
-    "qwen3_1.7b__svg_trim__e-group-shape-role__card__pre__ocr__v2.jsonl",
-    "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf__svg_trim__e-group-shape-role__yesno__ocr__v2.jsonl",  # large-model reference
-    "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf__svg_trim__e-group-shape__ocr__v2.jsonl",
+    # best: UI-Venus-1.5-2B, short card, clear target descriptions (desc_clear.json), icon names: rules -> Dekho (screenshot crop) -> tiny CNN
+    "hf.co_mradermacher_UI-Venus-1.5-2B-GGUF_Q4_K_M__svg_trim__e-group-shape-role-icondekho__card__h3__pre__ocr__v2__clear.jsonl",
+    # best small model: UI-Venus-1.5-2B, short text card + code text check, 48dp icon touch targets
+    "hf.co_mradermacher_UI-Venus-1.5-2B-GGUF_Q4_K_M__svg_trim__e-group-shape-role__card__h3__pre__ocr__v2.jsonl",
+    # same pipeline, but the model gets the raw SVG line of the tapped element instead of an English sentence
+    "hf.co_mradermacher_UI-Venus-1.5-2B-GGUF_Q4_K_M__svg_full__e-group-shape-role__elem__h3__pre__ocr__v2.jsonl",
+    # large-model reference (35B-A3B on the whole enriched SVG)
+    "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf__svg_trim__e-group-shape-role__yesno__ocr__v2.jsonl",
 ]
 
 
@@ -205,7 +212,6 @@ def main():
     rows_html = [
         summary_row("UI-Venus-1.5-2B full → hỏi lại khi từ chối", "ảnh", s_vbest, v_best),
         summary_row("UI-Venus-1.5-2B full", "ảnh", s_vfull, v_full),
-        summary_row("Qwen3-VL-2B ground (crop)", "ảnh", s_qimg, q_ground),
     ]
     runs = []
     enrich_of: dict[str, tuple] = {}
@@ -220,7 +226,7 @@ def main():
         runs.append((model, mode, rs, st))
         enrich_of[f"{model} {mode}"] = tuple(rs[0].get("svg_enrich") or ())
         rows_html.append(summary_row(f"{model} ({mode})", "SVG", st, rs, hi=True))
-        if st and (best_svg_st is None or st["acc"] > best_svg_st["acc"]):
+        if st and best_svg_st is None:  # KEEP_RUNS[0] is the recommended small-model setup
             best_svg_st = st
             best_svg_name = f"{model} ({mode})"
 
@@ -249,6 +255,41 @@ def main():
             s = svg_input.load_svg(sid, screens[sid]["img"], en)
             svg_txt[svg_key(sid, en)] = dict(trim=s["trim"], full=s["full"], path=svg_txt[sid]["path"],
                                              real=svg_txt[sid]["real"])
+
+    def svg_summary(r):
+        ask = r.get("svg_ask")
+        n = r.get("svg_bytes", 0)
+        if ask == "card":
+            return f"SVG cả màn mà code đọc để viết câu mô tả ({n} bytes) — KHÔNG gửi cho model"
+        if ask in ("element", "box"):
+            return f"SVG cả màn mà code đọc ({n} bytes) — model chỉ nhận phần cắt ở khung prompt bên dưới"
+        return f"Nguyên văn SVG đã gửi model ({n} bytes)"
+
+    def sent_prompt_html(r, it, S, run_key):
+        """Exact text sent to the model for this sample (rebuilt with the same builder), or the code decision."""
+        ask = r.get("svg_ask")
+        if ask not in ("card", "element", "snippet", "yesno", "box"):
+            return ""
+        if (r.get("reply") or "").startswith("precheck"):
+            body = f"Không gọi model: code so chữ tự quyết ({r['reply']})."
+        else:
+            sv = svg_input.load_svg(it["screen"], S["img"], tuple(r.get("svg_enrich") or ()))
+            mode = (r.get("prompt") or "svg_trim").replace("svg_", "") or "trim"
+            desc = (it.get("desc_clear") or it["desc"]) if r.get("desc_mode") == "clear" else it["instruction"] if r.get("desc_mode") == "instruction" else it["desc"]
+            if ask == "card":
+                body = svg_input.build_card_prompt(sv, mode, S, it["pt"], desc)[0]
+            elif ask == "element":
+                body = svg_input.build_element_prompt(sv, mode, S, it["pt"], desc)[0]
+            elif ask == "box":
+                body = svg_input.build_box_prompt(sv, mode, S, it["pt"], desc)[0]
+            elif ask == "snippet":
+                body = svg_input.build_snippet_prompt(sv, mode, S, it["pt"], desc)[0]
+            else:
+                body = svg_input.build_yesno_prompt(sv, mode, S, it["pt"], desc)[0]
+                body = "… (SVG ở trên) …\n" + body[-600:]
+            if r.get("p_yes") is not None:
+                body += f"\n\n→ model trả: {(r.get('reply') or '').strip()} · P(yes) = {r['p_yes']:.2f}"
+        return (f'<details open><summary>Prompt đã gửi model</summary><pre class="svgtxt">{html.escape(body)}</pre></details>')
 
     # Group cards by (run_key, case_id) so pos / wrong / changed sit side-by-side like report.html
     case_cards = []
@@ -296,7 +337,7 @@ def main():
                 S = screens[it["screen"]]
                 W, H = S["w"], S["h"]
                 skey = svg_key(it["screen"], enrich_of.get(run_key, ()))
-                yesno = r.get("svg_ask") in ("yesno", "card")
+                yesno = r.get("svg_ask") in ("yesno", "card", "element", "snippet", "box")
                 ov = overlay(W, H, it["pt"], r.get("hit_box") if yesno else r.get("picked_box"))
                 mode_key = r.get("prompt", "svg_trim").replace("svg_", "") or "trim"
                 is_ok = bool(r["ok"])
@@ -358,8 +399,9 @@ def main():
                     f'<pre class="reply-pre">{html.escape((r.get("reply") or "").strip())}</pre>'
                     f'</div>'
                     f'<details ontoggle="fillSvg(this)" data-svg="{html.escape(skey)}" data-mode="{html.escape(mode_key)}">'
-                    f'<summary>Xem nguyên văn SVG đã gửi ({r.get("svg_bytes", 0)} bytes)</summary>'
+                    f'<summary>{svg_summary(r)}</summary>'
                     f'<pre class="svgtxt"></pre></details>'
+                    f'{sent_prompt_html(r, it, S, run_key)}'
                     f'</div>'
                 )
 
@@ -390,13 +432,14 @@ def main():
     if items:
         it0 = items[0]
         s0 = svg_input.load_svg(it0["screen"], screens[it0["screen"]]["img"])
-        sample_prompt = svg_input.build_prompt(s0["trim"], it0["desc"])
+        s0 = svg_input.load_svg(it0["screen"], screens[it0["screen"]]["img"], ("group", "shape", "role"))
+        sample_prompt = svg_input.build_card_prompt(s0, "trim", screens[it0["screen"]], it0["pt"], it0["desc"])[0]
 
     kpi_cards = []
     if best_svg_st:
         kpi_cards.append(
             kpi_card(
-                f"SVG tốt nhất: {best_svg_name}",
+                f"SVG, model nhỏ đề xuất: {best_svg_name.split(' (')[0]}",
                 f"{best_svg_st['acc']:.1%} ({best_svg_st['ok']}/{best_svg_st['n']})",
                 f"Lọt sai {best_svg_st['miss']} · Chặn nhầm {best_svg_st['fb']} · {best_svg_st['med']:.2f}s",
             )
@@ -405,15 +448,7 @@ def main():
             kpi_card(
                 "SVG: pos icon & token",
                 f"{best_svg_st['cells']['pos_icon']} icon",
-                f"~{best_svg_st['in_tok']} token/lần · chỉ gửi text SVG (không gửi ảnh)",
-            )
-        )
-    if s_qimg:
-        kpi_cards.append(
-            kpi_card(
-                "Cùng model (Qwen 2B) gửi ảnh crop",
-                f"{s_qimg['acc']:.1%} ({s_qimg['ok']}/{s_qimg['n']})",
-                f"Lọt sai {s_qimg['miss']} · Chặn nhầm {s_qimg['fb']} · {s_qimg['med']:.2f}s",
+                f"~{best_svg_st['in_tok']} token/lần · chỉ gửi 1 dòng chữ mô tả phần tử dưới điểm bấm",
             )
         )
     if s_vbest:
@@ -424,6 +459,52 @@ def main():
                 f"Lọt sai {s_vbest['miss']} · Chặn nhầm {s_vbest['fb']} · {s_vbest['med']:.2f}s",
             )
         )
+
+    def thr_rows(br, xr, cell, t=YES_THRESHOLD):
+        """Same runs, deciding by P(yes) >= t (Ollama logprobs) instead of the literal yes/no."""
+        if not all(r.get("p_yes") is not None or r["reply"].startswith("precheck") for r in br + xr):
+            return ""
+        def re_ok(rs):
+            out = []
+            for r in rs:
+                pred = r["pred"] if r["reply"].startswith("precheck") else r["p_yes"] >= t
+                out.append(dict(r, ok=pred == r["expect"]))
+            return out
+        b2, x2 = re_ok(br), re_ok(xr)
+        a2 = b2 + x2
+        return (f"<tr class='hi'><td><b>Bộ cũ, quyết theo xác suất yes ≥ {t}</b></td><td>{len(b2)}</td><td><b>{sum(r['ok'] for r in b2)/len(b2):.1%}</b></td>"
+                f"<td>{cell(b2, 'pos')}</td><td>{cell(b2, 'wrong')}</td><td>{cell(b2, 'changed')}</td></tr>"
+                f"<tr class='hi'><td><b>Bộ bổ sung, quyết theo xác suất yes ≥ {t}</b></td><td>{len(x2)}</td><td><b>{sum(r['ok'] for r in x2)/len(x2):.1%}</b></td>"
+                f"<td>{cell(x2, 'pos_off')}</td><td>{cell(x2, 'wrong_near')}</td><td>{cell(x2, 'changed_same')}</td></tr>"
+                f"<tr class='hi'><td><b>Gộp, ngưỡng {t}</b> (ngưỡng chọn trên bộ cũ)</td><td>{len(a2)}</td><td><b>{sum(r['ok'] for r in a2)/len(a2):.1%}</b></td><td></td><td></td><td></td></tr>")
+
+    # recommended setup on the harder extra set (extra_items.py): same pipeline, results file with the __x suffix
+    extra_html = ""
+    if KEEP_RUNS:
+        xp = os.path.join(bv.RES, KEEP_RUNS[0].replace(".jsonl", "__x.jsonl"))
+        if os.path.exists(xp):
+            xr = [json.loads(l) for l in open(xp) if l.strip()]
+            br = mr.load_jsonl(KEEP_RUNS[0])
+            def cell(rs, v):
+                xs = [r for r in rs if r["variant"] == v]
+                return f"{sum(r['ok'] for r in xs)}/{len(xs)}"
+            allr = br + xr
+            extra_html = f"""
+    <div class="box" style="margin-top:14px">
+      <b>Cấu hình đề xuất:</b> UI-Venus-1.5-2B (2B, file 1.7GB, ~2.2GB VRAM) · SVG làm giàu bằng code · code tìm phần tử dưới điểm bấm
+      (icon nới vùng chạm 48dp) · code so chữ trước · model chỉ trả yes/no trên 1 dòng mô tả (~60 token, ~0.05s).
+      <div class="table-wrap" style="margin-top:8px"><table>
+        <thead><tr><th>Bộ test</th><th>N</th><th>Đúng</th><th>Cú bấm đúng được cho qua</th><th>Cú bấm sai bị chặn</th><th>Màn đổi bị chặn</th></tr></thead>
+        <tbody>
+          <tr><td>Bộ cũ (bấm đúng tâm, bấm sai cách xa, màn của app khác)</td><td>{len(br)}</td><td><b>{sum(r['ok'] for r in br)/len(br):.1%}</b></td>
+              <td>{cell(br, 'pos')}</td><td>{cell(br, 'wrong')}</td><td>{cell(br, 'changed')}</td></tr>
+          <tr><td>Bộ bổ sung (bấm lệch tâm, bấm sai sát bên, màn đổi trong cùng app)</td><td>{len(xr)}</td><td><b>{sum(r['ok'] for r in xr)/len(xr):.1%}</b></td>
+              <td>{cell(xr, 'pos_off')}</td><td>{cell(xr, 'wrong_near')}</td><td>{cell(xr, 'changed_same')}</td></tr>
+          <tr><td><b>Gộp</b></td><td>{len(allr)}</td><td><b>{sum(r['ok'] for r in allr)/len(allr):.1%}</b></td><td></td><td></td><td></td></tr>
+          {thr_rows(br, xr, cell)}
+        </tbody></table></div>
+      <div style="margin-top:6px;color:#555">Các model và cách hỏi khác đã thử (qwen3-vl:2b, qwen3:1.7b, qwen3.5, gemma, granite, llama, gửi cả SVG…) chỉ ghi số liệu trong README.md.</div>
+    </div>"""
 
     doc = f"""<!doctype html>
 <html lang="vi">
@@ -458,6 +539,7 @@ def main():
   <section id="summary">
     <h2>1. Tóm tắt &amp; So sánh với gửi ảnh ({len(items)} mẫu)</h2>
     <div class="kpi">{"".join(kpi_cards)}</div>
+    {extra_html}
     <div class="table-wrap">
       <table>
         <thead><tr><th>Model / cách</th><th>Đầu vào</th><th>N</th><th>Đúng</th><th>Để lọt cú bấm sai</th><th>Chặn nhầm cú bấm đúng</th>
@@ -466,7 +548,7 @@ def main():
       </table>
     </div>
     <div class="note">
-      <b>Ghi chú đọc bảng:</b> Hàng tô xanh là kết quả chạy bằng <b>SVG (text-only)</b>; ba hàng đầu là baseline chạy bằng <b>ảnh</b> từ báo cáo chính (<code>report.html</code>).
+      <b>Ghi chú đọc bảng:</b> Hàng tô xanh là kết quả chạy bằng <b>SVG (text-only)</b>; hai hàng đầu là UI-Venus chạy bằng <b>ảnh</b> từ báo cáo chính (<code>report.html</code>), để so.
       Thời gian trung vị của SVG thấp (~0.30s) vì 3 mẫu cùng màn hình dùng lại prompt cache của Ollama; lần gọi đầu cho một màn mới mất khoảng 1–3s trên laptop.
     </div>
   </section>
@@ -477,11 +559,13 @@ def main():
     <div class="box">
       <ol style="margin:0 0 10px;padding-left:20px">
         <li>Lấy SVG của màn hình lúc bấm (<code>screen_wire.svg</code>, bản rút gọn <code>wire_trim</code>).</li>
-        <li>Hỏi model: <i>"agent sắp bấm phần tử: &lt;mô tả&gt;. Đó là data-i nào? Không có trên màn thì trả null."</i></li>
-        <li><b>Code quyết định:</b> cho bấm nếu điểm bấm nằm trong phần tử model chọn, khung phần tử đó chồng ≥ 50% lên phần tử dưới điểm bấm
-        (khung SVG do OpenCV cắt nên không trùng khung XML), hoặc tâm của nó trúng cùng phần tử bấm được / cách ≤ 5% bề ngang. <code>null</code> = chặn. Trả lời không đọc được hoặc <code>data-i</code> không tồn tại = tính bất lợi cho model.</li>
+        <li>Làm giàu SVG chỉ bằng code (<code>svg_enrich.py</code>): gộp icon/chữ vào nút, đặt tên hình icon (+, X, ba chấm, mũi tên…), vai trò (thanh trên/dưới, nút nổi).</li>
+        <li>Code tìm phần tử SVG dưới điểm bấm. Icon được nới vùng chạm thành ô 48dp (chuẩn Android) nếu nó là phần tử gần điểm bấm nhất.</li>
+        <li>Code so chữ trước (<code>--precheck</code>): chữ trên phần tử bị bấm trùng chữ đích → đúng; chữ khác và chữ đích nằm ở chỗ khác → sai; hình icon trái nghĩa mô tả → sai. Không gọi model.</li>
+        <li>Còn lại: code viết phần tử đó thành 1 dòng chữ, model nhỏ chỉ trả <b>yes / no</b>. Model không chọn toạ độ, không đọc cả SVG.</li>
+        <li>Hàng 35B là mốc so sánh: model lớn đọc cả SVG đã làm giàu và hỏi có/không.</li>
       </ol>
-      <pre>uv run python benchmarks/click_verify/bench_verify.py --input svg --model &lt;model&gt; [--svg-mode trim|full] [--url http://127.0.0.1:11435]</pre>
+      <pre>uv run python benchmarks/click_verify/bench_verify.py --input svg --ocr-clean --svg-enrich group,shape,role --svg-ask card --precheck --model hf.co/mradermacher/UI-Venus-1.5-2B-GGUF:Q4_K_M [--extra]</pre>
       <details><summary>Xem nguyên văn prompt mẫu ({html.escape(items[0]["id"]) if items else ""})</summary><pre>{html.escape(sample_prompt)}</pre></details>
     </div>
   </section>

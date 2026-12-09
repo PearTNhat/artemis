@@ -1,0 +1,122 @@
+{"sid": "case_00", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 197}
+{"sid": "case_00", "i": 2, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "three dots", "raw_tok": 233, "n24": "magnifier", "n24_tok": 334}
+{"sid": "case_00", "i": 7, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "three dots", "raw_tok": 237, "n24": "plus", "n24_tok": 343}
+{"sid": "case_00", "i": 14, "gt": "Alarm", "shape": "", "cnn": "access alarms", "raw": "plus", "raw_tok": 224, "n24": "three dots", "n24_tok": 351}
+{"sid": "case_00", "i": 16, "gt": "Timer", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 152, "n24": "three dots", "n24_tok": 194}
+{"sid": "case_00", "i": 17, "gt": "Bedtime", "shape": "", "cnn": "hotel", "raw": "three dots", "raw_tok": 165, "n24": "three dots", "n24_tok": 228}
+{"sid": "case_02", "i": 0, "gt": "Vị trà đen đậm đà hòa cùng sữa béo ngậy, chuẩn vị truyền thống.", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 192, "n24": "three dots", "n24_tok": 257}
+{"sid": "case_02", "i": 2, "gt": "Vị trà đen đậm đà hòa cùng sữa béo ngậy, chuẩn vị truyền thống.", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 242, "n24": "three dots", "n24_tok": 369}
+{"sid": "case_04", "i": 33, "gt": "0[CHỐNG SỐC CAO CẤP] ốp lưng điẹn thoại túi khí trong suốt cho iphone 18 17 air 16 15 14 13 12 11 Pro max", "shape": "", "cnn": "amp stories", "raw": "plus", "raw_tok": 131, "n24": "three dots", "n24_tok": 150}
+{"sid": "case_04", "i": 35, "gt": "0[CHỐNG SỐC CAO CẤP] ốp lưng điẹn thoại túi khí trong suốt cho iphone 18 17 air 16 15 14 13 12 11 Pro max", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 106, "n24": "location pin", "n24_tok": 122}
+{"sid": "case_05", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 197}
+{"sid": "case_05", "i": 2, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "three dots", "raw_tok": 233, "n24": "magnifier", "n24_tok": 334}
+{"sid": "case_05", "i": 7, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "three dots", "raw_tok": 237, "n24": "plus", "n24_tok": 343}
+{"sid": "case_05", "i": 12, "gt": "Expand alarm", "shape": "chevron-down", "cnn": "", "raw": "three dots", "raw_tok": 238, "n24": "plus", "n24_tok": 352}
+{"sid": "case_05", "i": 17, "gt": "Alarm", "shape": "", "cnn": "access alarms", "raw": "plus", "raw_tok": 224, "n24": "three dots", "n24_tok": 351}
+{"sid": "case_05", "i": 19, "gt": "Timer", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 152, "n24": "three dots", "n24_tok": 194}
+{"sid": "case_05", "i": 20, "gt": "Bedtime", "shape": "", "cnn": "hotel", "raw": "three dots", "raw_tok": 165, "n24": "three dots", "n24_tok": 228}
+{"sid": "case_06", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 143, "n24": "three dots", "n24_tok": 197}
+{"sid": "case_06", "i": 2, "gt": "Close", "shape": "close", "cnn": "", "raw": "three dots", "raw_tok": 144, "n24": "three dots", "n24_tok": 196}
+{"sid": "case_08", "i": 0, "gt": "YouTube", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 228, "n24": "three dots", "n24_tok": 335}
+{"sid": "case_08", "i": 2, "gt": "Notifications", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 193, "n24": "three dots", "n24_tok": 301}
+{"sid": "case_08", "i": 3, "gt": "Search", "shape": "search", "cnn": "", "raw": "three dots", "raw_tok": 171, "n24": "three dots", "n24_tok": 259}
+{"sid": "case_08", "i": 11, "gt": "More options", "shape": "more-horiz", "cnn": "", "raw": "three dots", "raw_tok": 144, "n24": "three dots", "n24_tok": 197}
+{"sid": "case_08", "i": 18, "gt": "Home", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 147, "n24": "three dots", "n24_tok": 207}
+{"sid": "case_08", "i": 19, "gt": "Shorts", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 212, "n24": "three dots", "n24_tok": 317}
+{"sid": "case_08", "i": 20, "gt": "Create", "shape": "", "cnn": "add circle outline", "raw": "three dots", "raw_tok": 238, "n24": "three dots", "n24_tok": 375}
+{"sid": "case_08", "i": 21, "gt": "You", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 169, "n24": "three dots", "n24_tok": 218}
+{"sid": "case_10", "i": 0, "gt": "Switch or close tabs", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 199, "n24": "three dots", "n24_tok": 305}
+{"sid": "case_10", "i": 1, "gt": "Home", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 148, "n24": "three dots", "n24_tok": 207}
+{"sid": "case_10", "i": 3, "gt": "Connection is secure", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 172, "n24": "three dots", "n24_tok": 236}
+{"sid": "case_10", "i": 4, "gt": "Update available. More options", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 217, "n24": "three dots", "n24_tok": 329}
+{"sid": "case_12", "i": 0, "gt": "Close sheet", "shape": "arrow-left", "cnn": "", "raw": "plus", "raw_tok": 132, "n24": "three dots", "n24_tok": 178}
+{"sid": "case_12", "i": 3, "gt": "Close sheet", "shape": "", "cnn": "mic", "raw": "three dots", "raw_tok": 159, "n24": "three dots", "n24_tok": 237}
+{"sid": "case_12", "i": 4, "gt": "Close sheet", "shape": "", "cnn": "cast", "raw": "three dots", "raw_tok": 196, "n24": "three dots", "n24_tok": 296}
+{"sid": "case_12", "i": 5, "gt": "Close sheet", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 140, "n24": "three dots", "n24_tok": 197}
+{"sid": "case_12", "i": 12, "gt": "Search Google Play", "shape": "search", "cnn": "", "raw": "three dots", "raw_tok": 167, "n24": "three dots", "n24_tok": 248}
+{"sid": "case_12", "i": 13, "gt": "Close", "shape": "close", "cnn": "", "raw": "three dots", "raw_tok": 144, "n24": "three dots", "n24_tok": 196}
+{"sid": "case_12", "i": 36, "gt": "Screenshot 4 of 8", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 186, "n24": "three dots", "n24_tok": 281}
+{"sid": "case_17", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "plus", "raw_tok": 131, "n24": "three dots", "n24_tok": 177}
+{"sid": "case_17", "i": 3, "gt": "Voice search", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 181, "n24": "three dots", "n24_tok": 292}
+{"sid": "case_17", "i": 4, "gt": "Cast. Disconnected", "shape": "", "cnn": "cast", "raw": "three dots", "raw_tok": 202, "n24": "magnifier", "n24_tok": 304}
+{"sid": "case_17", "i": 5, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 140, "n24": "three dots", "n24_tok": 197}
+{"sid": "case_17", "i": 22, "gt": "Home", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 147, "n24": "three dots", "n24_tok": 207}
+{"sid": "case_17", "i": 23, "gt": "Shorts", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 205, "n24": "three dots", "n24_tok": 306}
+{"sid": "case_17", "i": 24, "gt": "Create", "shape": "", "cnn": "add circle outline", "raw": "three dots", "raw_tok": 239, "n24": "three dots", "n24_tok": 384}
+{"sid": "case_17", "i": 25, "gt": "You", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 169, "n24": "three dots", "n24_tok": 218}
+{"sid": "emu_s01", "i": 0, "gt": "Profile picture, double tap to open Google Account", "shape": "", "cnn": "title", "raw": "three dots", "raw_tok": 123, "n24": "three dots", "n24_tok": 156}
+{"sid": "emu_s02", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s03", "i": 0, "gt": "Display", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s04", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s05", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s05", "i": 5, "gt": "On", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 177, "n24": "three dots", "n24_tok": 264}
+{"sid": "emu_s06", "i": 0, "gt": "Battery", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s06", "i": 3, "gt": "100 %", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 197, "n24": "three dots", "n24_tok": 288}
+{"sid": "emu_s07", "i": 0, "gt": "Navigate up", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s07", "i": 1, "gt": "Search", "shape": "", "cnn": "find in page", "raw": "three dots", "raw_tok": 199, "n24": "three dots", "n24_tok": 309}
+{"sid": "emu_s07", "i": 2, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 197}
+{"sid": "emu_s08", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 197}
+{"sid": "emu_s08", "i": 2, "gt": "Delete 1 minute timer", "shape": "close", "cnn": "", "raw": "three dots", "raw_tok": 142, "n24": "three dots", "n24_tok": 186}
+{"sid": "emu_s08", "i": 3, "gt": "Delete 5 minutes timer", "shape": "close", "cnn": "", "raw": "three dots", "raw_tok": 142, "n24": "three dots", "n24_tok": 186}
+{"sid": "emu_s08", "i": 11, "gt": "Alarms", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 259, "n24": "three dots", "n24_tok": 410}
+{"sid": "emu_s08", "i": 12, "gt": "World Clock", "shape": "", "cnn": "language", "raw": "plus", "raw_tok": 319, "n24": "three dots", "n24_tok": 500}
+{"sid": "emu_s08", "i": 13, "gt": "Timers", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 194, "n24": "three dots", "n24_tok": 302}
+{"sid": "emu_s09", "i": 10, "gt": "Close", "shape": "close", "cnn": "", "raw": "three dots", "raw_tok": 142, "n24": "three dots", "n24_tok": 186}
+{"sid": "emu_s09", "i": 19, "gt": "Home", "shape": "", "cnn": "home filled", "raw": "plus", "raw_tok": 135, "n24": "three dots", "n24_tok": 168}
+{"sid": "emu_s09", "i": 21, "gt": "Voicemail", "shape": "", "cnn": "voicemail", "raw": "three dots", "raw_tok": 186, "n24": "three dots", "n24_tok": 279}
+{"sid": "emu_s10", "i": 0, "gt": "Date & time", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s11", "i": 0, "gt": "Show roots", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 119, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s11", "i": 2, "gt": "Search", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 157, "n24": "three dots", "n24_tok": 221}
+{"sid": "emu_s11", "i": 3, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 140, "n24": "three dots", "n24_tok": 198}
+{"sid": "emu_s11", "i": 6, "gt": "Images", "shape": "", "cnn": "crop original", "raw": "plus", "raw_tok": 152, "n24": "three dots", "n24_tok": 214}
+{"sid": "emu_s11", "i": 8, "gt": "Audio", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 155, "n24": "three dots", "n24_tok": 225}
+{"sid": "emu_s11", "i": 10, "gt": "Videos", "shape": "", "cnn": "movie", "raw": "three dots", "raw_tok": 177, "n24": "three dots", "n24_tok": 262}
+{"sid": "emu_s11", "i": 11, "gt": "Documents", "shape": "", "cnn": "insert drive file", "raw": "plus", "raw_tok": 148, "n24": "three dots", "n24_tok": 193}
+{"sid": "emu_s11", "i": 14, "gt": "List view", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 512, "n24": "three dots", "n24_tok": 818}
+{"sid": "emu_s12", "i": 0, "gt": "Storage", "shape": "arrow-left", "cnn": "", "raw": "three dots", "raw_tok": 124, "n24": "three dots", "n24_tok": 159}
+{"sid": "emu_s12", "i": 10, "gt": "0 B", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 241, "n24": "three dots", "n24_tok": 379}
+{"sid": "emu_s13", "i": 3, "gt": "December", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 99, "n24": "three dots", "n24_tok": 111}
+{"sid": "emu_s13", "i": 4, "gt": "Search", "shape": "search", "cnn": "", "raw": "three dots", "raw_tok": 164, "n24": "three dots", "n24_tok": 239}
+{"sid": "emu_s13", "i": 5, "gt": "Jump to Today", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 179, "n24": "three dots", "n24_tok": 258}
+{"sid": "emu_s13", "i": 6, "gt": "Open Tasks", "shape": "", "cnn": "task alt", "raw": "three dots", "raw_tok": 189, "n24": "three dots", "n24_tok": 276}
+{"sid": "emu_s13", "i": 7, "gt": "Signed in as [redacted] [redacted]\nAccount and settings.", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 186, "n24": "three dots", "n24_tok": 266}
+{"sid": "emu_s13", "i": 8, "gt": "Show Calendar List and Settings drawer", "shape": "menu", "cnn": "", "raw": "three dots", "raw_tok": 142, "n24": "three dots", "n24_tok": 196}
+{"sid": "emu_s13", "i": 33, "gt": "Creation menu", "shape": "plus", "cnn": "", "raw": "three dots", "raw_tok": 147, "n24": "three dots", "n24_tok": 200}
+{"sid": "emu_s14", "i": 0, "gt": "Open the home page", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 174, "n24": "three dots", "n24_tok": 255}
+{"sid": "emu_s14", "i": 1, "gt": "Signed in as [redacted]. [redacted] Opens settings.", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 172, "n24": "three dots", "n24_tok": 246}
+{"sid": "emu_s14", "i": 2, "gt": "Customize and control Google Chrome", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 198}
+{"sid": "emu_s14", "i": 5, "gt": "Open the context popup", "shape": "plus", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 200}
+{"sid": "emu_s14", "i": 6, "gt": "Start voice search", "shape": "", "cnn": "mic", "raw": "three dots", "raw_tok": 165, "n24": "three dots", "n24_tok": 245}
+{"sid": "emu_s14", "i": 7, "gt": "Search with your camera using Google Lens", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 218, "n24": "three dots", "n24_tok": 342}
+{"sid": "emu_s14", "i": 12, "gt": "Available offline", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 140, "n24": "magnifying glass", "n24_tok": 187}
+{"sid": "emu_s14", "i": 13, "gt": "YouTube: m.youtube.com", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 391, "n24": "three dots", "n24_tok": 623}
+{"sid": "emu_s15", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 197}
+{"sid": "emu_s15", "i": 6, "gt": "Timers", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 197, "n24": "three dots", "n24_tok": 295}
+{"sid": "emu_s15", "i": 7, "gt": "Stopwatch", "shape": "", "cnn": "timer", "raw": "three dots", "raw_tok": 170, "n24": "three dots", "n24_tok": 221}
+{"sid": "emu_s16", "i": 0, "gt": "YouTube", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 201, "n24": "three dots", "n24_tok": 305}
+{"sid": "emu_s16", "i": 2, "gt": "Notifications", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 194, "n24": "three dots", "n24_tok": 301}
+{"sid": "emu_s16", "i": 3, "gt": "Search", "shape": "search", "cnn": "", "raw": "three dots", "raw_tok": 180, "n24": "three dots", "n24_tok": 269}
+{"sid": "emu_s16", "i": 9, "gt": "Tap to mute or unmute playback audio", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 231, "n24": "magnifier", "n24_tok": 354}
+{"sid": "emu_s16", "i": 12, "gt": "Sponsored - Video bài học TikTok | TikTok - 21 seconds - Tụ tập bạn bè và xem bói trực tuyến - 4.4 stars\nFREE - Link opens in new window", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 152, "n24": "three dots", "n24_tok": 215}
+{"sid": "emu_s16", "i": 16, "gt": "More options", "shape": "more-horiz", "cnn": "", "raw": "three dots", "raw_tok": 149, "n24": "three dots", "n24_tok": 198}
+{"sid": "emu_s16", "i": 18, "gt": "Home", "shape": "", "cnn": "", "raw": "1", "raw_tok": 147, "n24": "three dots", "n24_tok": 207}
+{"sid": "emu_s16", "i": 19, "gt": "Shorts", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 215, "n24": "three dots", "n24_tok": 326}
+{"sid": "emu_s16", "i": 20, "gt": "Create", "shape": "", "cnn": "add circle outline", "raw": "plus", "raw_tok": 231, "n24": "three dots", "n24_tok": 356}
+{"sid": "emu_s16", "i": 22, "gt": "You", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 179, "n24": "three dots", "n24_tok": 246}
+{"sid": "emu_s17", "i": 1, "gt": "Search your home", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 323, "n24": "three dots", "n24_tok": 531}
+{"sid": "emu_s17", "i": 2, "gt": "Voice search", "shape": "", "cnn": "mic", "raw": "three dots", "raw_tok": 165, "n24": "three dots", "n24_tok": 258}
+{"sid": "emu_s17", "i": 3, "gt": "Account and settings.", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 175, "n24": "three dots", "n24_tok": 246}
+{"sid": "emu_s17", "i": 13, "gt": "Layers", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 216, "n24": "three dots", "n24_tok": 328}
+{"sid": "emu_s17", "i": 42, "gt": "Location services disabled. Enable location services to re-center map to your location.", "shape": "", "cnn": "", "raw": "three dots", "raw_tok": 139, "n24": "three dots", "n24_tok": 184}
+{"sid": "emu_s17", "i": 53, "gt": "Local vibe", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 272, "n24": "three dots", "n24_tok": 420}
+{"sid": "emu_s17", "i": 55, "gt": "Paige's Places. 🌊. Paige Bueckers. 89 places", "shape": "", "cnn": "android", "raw": "plus", "raw_tok": 158, "n24": "three dots", "n24_tok": 212}
+{"sid": "emu_s17", "i": 58, "gt": "Explore", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 147, "n24": "three dots", "n24_tok": 195}
+{"sid": "emu_s18", "i": 1, "gt": "More options", "shape": "more-vert", "cnn": "", "raw": "three dots", "raw_tok": 141, "n24": "three dots", "n24_tok": 197}
+{"sid": "emu_s18", "i": 14, "gt": "Alarms", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 192, "n24": "three dots", "n24_tok": 284}
+{"sid": "emu_s18", "i": 15, "gt": "World Clock", "shape": "", "cnn": "language", "raw": "plus", "raw_tok": 319, "n24": "three dots", "n24_tok": 500}
+{"sid": "emu_s19", "i": 0, "gt": "backspace", "shape": "", "cnn": "backspace", "raw": "three dots", "raw_tok": 303, "n24": "three dots", "n24_tok": 520}
+{"sid": "emu_s19", "i": 25, "gt": "Keypad", "shape": "", "cnn": "dialpad", "raw": "three dots", "raw_tok": 302, "n24": "three dots", "n24_tok": 463}
+{"sid": "grab_s02", "i": 7, "gt": "or", "shape": "chevron-down", "cnn": "", "raw": "three dots", "raw_tok": 198, "n24": "magnifier", "n24_tok": 284}
+{"sid": "grab_s03", "i": 5, "gt": "Cancel", "shape": "close", "cnn": "", "raw": "three dots", "raw_tok": 142, "n24": "three dots", "n24_tok": 186}
+{"sid": "grab_s04", "i": 3, "gt": "+1", "shape": "", "cnn": "", "raw": "plus", "raw_tok": 189, "n24": "three dots", "n24_tok": 292}
+{"sid": "grab_s05", "i": 1, "gt": "Search", "shape": "search", "cnn": "", "raw": "plus", "raw_tok": 172, "n24": "three dots", "n24_tok": 249}

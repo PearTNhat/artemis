@@ -1,0 +1,19 @@
+{
+  "architecture": "mobilenetv4_conv_small.e2400_r224_in1k",
+  "epoch": 150,
+  "input_size": 96,
+  "resize": "Lanczos, aspect-preserving fit on square canvas",
+  "fill": "channel-wise median of the four crop corners",
+  "channel_order": "RGB",
+  "pixel_scale": "divide by 255",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ]
+}

@@ -1,0 +1,3202 @@
+{
+"case_00_1": {
+"sid": "case_00",
+"i": 1,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9999341214108409
+],
+"siglip_name": [
+"ellipsis vertical",
+0.17262554168701172
+],
+"siglip_lib": [
+"wifi 1 bar",
+"material",
+0.893220841884613
+],
+"cnn": "more vert",
+"omni": "a user profile or account.",
+"tinyclip": "moon dark mode",
+"smolvlm": "Slice.",
+"moondream": "三个点坐标值为0.17,0.24,0.38,",
+"siglip32_name": [
+"ellipsis vertical",
+0.16256824135780334
+]
+},
+"case_00_2": {
+"sid": "case_00",
+"i": 2,
+"xml": "Expand alarm",
+"shape": "chevron-down",
+"dekho_s": [
+"heart",
+0.681
+],
+"dekho_m": [
+"down chevron",
+0.9944108489916478
+],
+"siglip_name": [
+"circle caret down",
+0.17735739052295685
+],
+"siglip_lib": [
+"chevron down circle",
+"ionicons",
+0.9181438684463501
+],
+"cnn": "keyboard arrow down",
+"omni": "A check mark indicating a positive or negative emotion.",
+"tinyclip": "volume speaker",
+"smolvlm": "Confirm.",
+"moondream": "A black circle with a white diagonal line through it.",
+"siglip32_name": [
+"circle caret down",
+0.16879314184188843
+]
+},
+"case_00_7": {
+"sid": "case_00",
+"i": 7,
+"xml": "Expand alarm",
+"shape": "chevron-down",
+"dekho_s": [
+"heart",
+0.695
+],
+"dekho_m": [
+"down chevron",
+0.9914777125829238
+],
+"siglip_name": [
+"circle caret down",
+0.17776434123516083
+],
+"siglip_lib": [
+"expand circle down",
+"material",
+0.914512038230896
+],
+"cnn": "keyboard arrow down",
+"omni": "A symbol or icon indicating a check mark or approval.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Start.",
+"moondream": "A white arrow pointing downwards is centered within a black circle.",
+"siglip32_name": [
+"circle caret down",
+0.16695408523082733
+]
+},
+"case_00_14": {
+"sid": "case_00",
+"i": 14,
+"xml": "Alarm",
+"shape": "",
+"dekho_s": [
+"videocassette",
+0.269
+],
+"dekho_m": [
+"safe",
+0.6525182478710974
+],
+"siglip_name": [
+"alarm minus",
+0.18245530128479004
+],
+"siglip_lib": [
+"alarm",
+"tabler",
+0.8618046045303345
+],
+"cnn": "",
+"omni": "Refresh or restart function.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Clock.",
+"moondream": "",
+"siglip32_name": [
+"alarm off",
+0.17766568064689636
+]
+},
+"case_00_16": {
+"sid": "case_00",
+"i": 16,
+"xml": "Timer",
+"shape": "",
+"dekho_s": [
+"hourglass",
+1.0
+],
+"dekho_m": [
+"hourglass",
+0.9998154358984308
+],
+"siglip_name": [
+"hourglass off",
+0.17557424306869507
+],
+"siglip_lib": [
+"hourglass bottom",
+"material",
+0.9084341526031494
+],
+"cnn": "",
+"omni": "A low profile or low angle indicator.",
+"tinyclip": "chevron left",
+"smolvlm": "Company.",
+"moondream": "!!!!!!!",
+"siglip32_name": [
+"hourglass off",
+0.17440886795520782
+]
+},
+"case_00_17": {
+"sid": "case_00",
+"i": 17,
+"xml": "Bedtime",
+"shape": "",
+"dekho_s": [
+"bed",
+0.521
+],
+"dekho_m": [
+"bed",
+0.993538616540168
+],
+"siglip_name": [
+"bed off",
+0.1678764671087265
+],
+"siglip_lib": [
+"hotel",
+"material",
+0.9292351603507996
+],
+"cnn": "hotel",
+"omni": "A simple marker or pointer.",
+"tinyclip": "scan",
+"smolvlm": "Home.",
+"moondream": "A minimalist white circle with a gray outline, resembling a bed, is centrally positioned against a dark blue background.",
+"siglip32_name": [
+"bed off",
+0.16354526579380035
+]
+},
+"case_05_1": {
+"sid": "case_05",
+"i": 1,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9999341214108409
+],
+"siglip_name": [
+"ellipsis vertical",
+0.17262554168701172
+],
+"siglip_lib": [
+"wifi 1 bar",
+"material",
+0.893220841884613
+],
+"cnn": "more vert",
+"omni": "a user profile or account.",
+"tinyclip": "moon dark mode",
+"smolvlm": "Slice.",
+"moondream": "三个点坐标值为0.17,0.24,0.37,",
+"siglip32_name": [
+"ellipsis vertical",
+0.16256824135780334
+]
+},
+"case_05_2": {
+"sid": "case_05",
+"i": 2,
+"xml": "Expand alarm",
+"shape": "chevron-down",
+"dekho_s": [
+"heart",
+0.681
+],
+"dekho_m": [
+"down chevron",
+0.9944108489916478
+],
+"siglip_name": [
+"circle caret down",
+0.17735739052295685
+],
+"siglip_lib": [
+"chevron down circle",
+"ionicons",
+0.9181438684463501
+],
+"cnn": "keyboard arrow down",
+"omni": "A check mark indicating a positive or negative emotion.",
+"tinyclip": "volume speaker",
+"smolvlm": "Confirm.",
+"moondream": "A white arrow with a diagonal line through it, pointing downwards.",
+"siglip32_name": [
+"circle caret down",
+0.16879314184188843
+]
+},
+"case_05_7": {
+"sid": "case_05",
+"i": 7,
+"xml": "Expand alarm",
+"shape": "chevron-down",
+"dekho_s": [
+"heart",
+0.695
+],
+"dekho_m": [
+"down chevron",
+0.9914777125829238
+],
+"siglip_name": [
+"circle caret down",
+0.17776434123516083
+],
+"siglip_lib": [
+"expand circle down",
+"material",
+0.914512038230896
+],
+"cnn": "keyboard arrow down",
+"omni": "A symbol or icon indicating a check mark or approval.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Start.",
+"moondream": "A white arrow pointing downwards is centered within a black circle.",
+"siglip32_name": [
+"circle caret down",
+0.16695408523082733
+]
+},
+"case_05_12": {
+"sid": "case_05",
+"i": 12,
+"xml": "Expand alarm",
+"shape": "chevron-down",
+"dekho_s": [
+"heart",
+0.707
+],
+"dekho_m": [
+"down chevron",
+0.9934514383706063
+],
+"siglip_name": [
+"circle caret down",
+0.18282335996627808
+],
+"siglip_lib": [
+"expand circle down",
+"material",
+0.9317656755447388
+],
+"cnn": "keyboard arrow down",
+"omni": "A tick or tick mark indicating a tick or check mark.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Tick.",
+"moondream": "A white arrow pointing downwards is centered within a black circle.",
+"siglip32_name": [
+"circle caret down",
+0.1668679416179657
+]
+},
+"case_05_17": {
+"sid": "case_05",
+"i": 17,
+"xml": "Alarm",
+"shape": "",
+"dekho_s": [
+"videocassette",
+0.459
+],
+"dekho_m": [
+"safe",
+0.6247847304285521
+],
+"siglip_name": [
+"alarm minus",
+0.18056720495224
+],
+"siglip_lib": [
+"alarm",
+"tabler",
+0.8568671941757202
+],
+"cnn": "",
+"omni": "Refresh or restart function.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Clock.",
+"moondream": "",
+"siglip32_name": [
+"alarm off",
+0.1768406480550766
+]
+},
+"case_05_19": {
+"sid": "case_05",
+"i": 19,
+"xml": "Timer",
+"shape": "",
+"dekho_s": [
+"hourglass",
+1.0
+],
+"dekho_m": [
+"hourglass",
+0.9998154358984308
+],
+"siglip_name": [
+"hourglass off",
+0.17557424306869507
+],
+"siglip_lib": [
+"hourglass bottom",
+"material",
+0.9084341526031494
+],
+"cnn": "",
+"omni": "A low profile or low angle indicator.",
+"tinyclip": "chevron left",
+"smolvlm": "Company.",
+"moondream": "!!!!!!!",
+"siglip32_name": [
+"hourglass off",
+0.17440886795520782
+]
+},
+"case_05_20": {
+"sid": "case_05",
+"i": 20,
+"xml": "Bedtime",
+"shape": "",
+"dekho_s": [
+"bed",
+0.521
+],
+"dekho_m": [
+"bed",
+0.993538616540168
+],
+"siglip_name": [
+"bed off",
+0.1678764671087265
+],
+"siglip_lib": [
+"hotel",
+"material",
+0.9292351603507996
+],
+"cnn": "hotel",
+"omni": "A simple marker or pointer.",
+"tinyclip": "scan",
+"smolvlm": "Home.",
+"moondream": "A minimalist white circle with a gray outline, resembling a bed, is centrally positioned against a dark blue background.",
+"siglip32_name": [
+"bed off",
+0.16354526579380035
+]
+},
+"case_06_1": {
+"sid": "case_06",
+"i": 1,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9982457488631916
+],
+"siglip_name": [
+"ellipsis vertical",
+0.15227344632148743
+],
+"siglip_lib": [
+"signal cellular alt 1 bar",
+"material",
+0.8912281394004822
+],
+"cnn": "more vert",
+"omni": "A black dot or circle shape.",
+"tinyclip": "scan",
+"smolvlm": "3",
+"moondream": "三个大页面线",
+"siglip32_name": [
+"ellipsis horizontal",
+0.15158504247665405
+]
+},
+"case_06_2": {
+"sid": "case_06",
+"i": 2,
+"xml": "Close",
+"shape": "close",
+"dekho_s": [
+"close",
+0.994
+],
+"dekho_m": [
+"close",
+0.9866716232400573
+],
+"siglip_name": [
+"sidebar close",
+0.18532274663448334
+],
+"siglip_lib": [
+"clear",
+"material",
+0.945868194103241
+],
+"cnn": "clear",
+"omni": "A close or cancel icon.",
+"tinyclip": "paperclip attach",
+"smolvlm": "x",
+"moondream": "xt symbol in black against white background.",
+"siglip32_name": [
+"cross off",
+0.1725284308195114
+]
+},
+"case_08_2": {
+"sid": "case_08",
+"i": 2,
+"xml": "Notifications",
+"shape": "",
+"dekho_s": [
+"notifications",
+0.998
+],
+"dekho_m": [
+"notifications",
+0.8503641985050309
+],
+"siglip_name": [
+"bell exclamation",
+0.19155006110668182
+],
+"siglip_lib": [
+"notifications none",
+"material",
+0.9748684167861938
+],
+"cnn": "",
+"omni": "A simple line or shape.",
+"tinyclip": "download",
+"smolvlm": "Bell",
+"moondream": "A black and white line drawing of a bell, with a small hole in the center and a small light at the bottom.",
+"siglip32_name": [
+"bell exclamation",
+0.18642713129520416
+]
+},
+"case_08_3": {
+"sid": "case_08",
+"i": 3,
+"xml": "Search",
+"shape": "search",
+"dekho_s": [
+"search",
+0.989
+],
+"dekho_m": [
+"search",
+0.9742676922184362
+],
+"siglip_name": [
+"find in page",
+0.17007693648338318
+],
+"siglip_lib": [
+"search",
+"lucide",
+0.9728820323944092
+],
+"cnn": "",
+"omni": "A magnifying glass symbol.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Q",
+"moondream": "A black and white circular icon with a small hole in the center.",
+"siglip32_name": [
+"filter 2 search",
+0.16344712674617767
+]
+},
+"case_08_11": {
+"sid": "case_08",
+"i": 11,
+"xml": "More options",
+"shape": "more-horiz",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"horizontal dots",
+0.9196599371949254
+],
+"siglip_name": [
+"message dots",
+0.1521148979663849
+],
+"siglip_lib": [
+"wifi 1 bar",
+"material",
+0.8998381495475769
+],
+"cnn": "keyboard control",
+"omni": "A black dot or spot.",
+"tinyclip": "three horizontal dots more options",
+"smolvlm": "Three",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"ellipsis horizontal",
+0.155380979180336
+]
+},
+"case_08_18": {
+"sid": "case_08",
+"i": 18,
+"xml": "Home",
+"shape": "",
+"dekho_s": [
+"house",
+0.996
+],
+"dekho_m": [
+"house",
+0.9883563711272325
+],
+"siglip_name": [
+"home minus",
+0.16703389585018158
+],
+"siglip_lib": [
+"home",
+"material",
+0.969115138053894
+],
+"cnn": "",
+"omni": "Home or profile icon.",
+"tinyclip": "scan",
+"smolvlm": "House",
+"moondream": "A black and white icon of a house with a triangular roof and a small window on the right side.",
+"siglip32_name": [
+"home minus",
+0.16532543301582336
+]
+},
+"case_08_19": {
+"sid": "case_08",
+"i": 19,
+"xml": "Shorts",
+"shape": "",
+"dekho_s": [
+"link",
+0.051
+],
+"dekho_m": [
+"link",
+0.9476007028160685
+],
+"siglip_name": [
+"brand bilibili",
+0.16823819279670715
+],
+"siglip_lib": [
+"slow motion video",
+"material",
+0.8965334892272949
+],
+"cnn": "",
+"omni": "A simple symbol or symbol related to something related to motion or movement.",
+"tinyclip": "user profile avatar",
+"smolvlm": "B",
+"moondream": "!!!B!!! in a bold black font.",
+"siglip32_name": [
+"switch video",
+0.15650634467601776
+]
+},
+"case_08_20": {
+"sid": "case_08",
+"i": 20,
+"xml": "Create",
+"shape": "",
+"dekho_s": [
+"add",
+0.735
+],
+"dekho_m": [
+"add",
+0.9649780437172213
+],
+"siglip_name": [
+"circle plus minus",
+0.18716317415237427
+],
+"siglip_lib": [
+"add circle outline",
+"material",
+0.9779067039489746
+],
+"cnn": "add circle outline",
+"omni": "A circle with a plus button in it.",
+"tinyclip": "download",
+"smolvlm": "+",
+"moondream": "!!!",
+"siglip32_name": [
+"circle plus minus",
+0.18712282180786133
+]
+},
+"case_08_21": {
+"sid": "case_08",
+"i": 21,
+"xml": "You",
+"shape": "",
+"dekho_s": [
+"stop",
+0.432
+],
+"dekho_m": [
+"alarm clock",
+0.03327673277343453
+],
+"siglip_name": [
+"circle letter t",
+0.18028201162815094
+],
+"siglip_lib": [
+"brand thingiverse",
+"tabler",
+0.9111050367355347
+],
+"cnn": "",
+"omni": "A simple simple design or icon.",
+"tinyclip": "link",
+"smolvlm": "T",
+"moondream": "A white circle with a purple border and the letter \"T\" in the center.",
+"siglip32_name": [
+"circle dotted letter t",
+0.16929134726524353
+]
+},
+"case_10_1": {
+"sid": "case_10",
+"i": 1,
+"xml": "Home",
+"shape": "",
+"dekho_s": [
+"home",
+0.993
+],
+"dekho_m": [
+"upload",
+0.979547983364792
+],
+"siglip_name": [
+"home minus",
+0.16980606317520142
+],
+"siglip_lib": [
+"gite",
+"material",
+0.9462234377861023
+],
+"cnn": "",
+"omni": "A simple home button.",
+"tinyclip": "chevron left",
+"smolvlm": "House.",
+"moondream": "A white house with a triangular roof is centered against a black background.",
+"siglip32_name": [
+"home minus",
+0.16237697005271912
+]
+},
+"case_10_3": {
+"sid": "case_10",
+"i": 3,
+"xml": "Connection is secure",
+"shape": "",
+"dekho_s": [
+"lock",
+0.999
+],
+"dekho_m": [
+"lock",
+0.9772924037921061
+],
+"siglip_name": [
+"lock square",
+0.16670846939086914
+],
+"siglip_lib": [
+"bag remove",
+"ionicons",
+0.927970290184021
+],
+"cnn": "lock",
+"omni": "A square shape with a handle for entering or entering a password.",
+"tinyclip": "scan",
+"smolvlm": "Bag.",
+"moondream": "A white suitcase with a handle and a lock on the front.",
+"siglip32_name": [
+"shopping bag code",
+0.1636962890625
+]
+},
+"case_10_4": {
+"sid": "case_10",
+"i": 4,
+"xml": "Update available. More options",
+"shape": "",
+"dekho_s": [
+"radio button",
+0.897
+],
+"dekho_m": [
+"eye",
+0.11140029660664375
+],
+"siglip_name": [
+"swipe up alt",
+0.16451334953308105
+],
+"siglip_lib": [
+"chevron up circle",
+"ionicons",
+0.9042874574661255
+],
+"cnn": "",
+"omni": "A button or increase the height or direction.",
+"tinyclip": "heart",
+"smolvlm": "Door.",
+"moondream": "A red house with a white roof is depicted in the center of a white circle, with a red arrow pointing upwards.",
+"siglip32_name": [
+"arrow up from dot",
+0.1599135845899582
+]
+},
+"case_12_0": {
+"sid": "case_12",
+"i": 0,
+"xml": "Close sheet",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+1.0
+],
+"dekho_m": [
+"left arrow",
+0.9999757969875255
+],
+"siglip_name": [
+"arrow autofit width",
+0.1791510432958603
+],
+"siglip_lib": [
+"west",
+"material",
+0.9457420110702515
+],
+"cnn": "arrow back",
+"omni": "A push pin or push pin.",
+"tinyclip": "back arrow",
+"smolvlm": "Left Arrow",
+"moondream": "",
+"siglip32_name": [
+"arrow narrow left",
+0.17162373661994934
+]
+},
+"case_12_3": {
+"sid": "case_12",
+"i": 3,
+"xml": "Close sheet",
+"shape": "",
+"dekho_s": [
+"microphone",
+0.63
+],
+"dekho_m": [
+"microphone",
+0.992151659423538
+],
+"siglip_name": [
+"microphone off",
+0.16882601380348206
+],
+"siglip_lib": [
+"mic circle",
+"ionicons",
+0.9483603239059448
+],
+"cnn": "",
+"omni": "Micrometer",
+"tinyclip": "scan",
+"smolvlm": "Microphone.",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"record voice over",
+0.16676464676856995
+]
+},
+"case_12_4": {
+"sid": "case_12",
+"i": 4,
+"xml": "Close sheet",
+"shape": "",
+"dekho_s": [
+"cast",
+0.913
+],
+"dekho_m": [
+"cast",
+0.4865008474213915
+],
+"siglip_name": [
+"rss feed",
+0.16704848408699036
+],
+"siglip_lib": [
+"cast",
+"material",
+0.9464994072914124
+],
+"cnn": "cast",
+"omni": "A simple, flat, rectangular shape.",
+"tinyclip": "scan",
+"smolvlm": "Radio.",
+"moondream": "A black and white icon of a television screen with a square frame and a black border, featuring a black dot in the center.",
+"siglip32_name": [
+"rss feed",
+0.15909476578235626
+]
+},
+"case_12_5": {
+"sid": "case_12",
+"i": 5,
+"xml": "Close sheet",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"eight",
+0.998030755556914
+],
+"siglip_name": [
+"ellipsis horizontal",
+0.15799421072006226
+],
+"siglip_lib": [
+"wifi 0",
+"tabler",
+0.9115129113197327
+],
+"cnn": "more vert",
+"omni": "a button for controlling or controlling buttons.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Cookies.",
+"moondream": "三个点垂直线",
+"siglip32_name": [
+"ellipsis vertical",
+0.15497910976409912
+]
+},
+"case_12_12": {
+"sid": "case_12",
+"i": 12,
+"xml": "Search Google Play",
+"shape": "search",
+"dekho_s": [
+"search",
+0.998
+],
+"dekho_m": [
+"search",
+0.9971959241189535
+],
+"siglip_name": [
+"loupe",
+0.16854001581668854
+],
+"siglip_lib": [
+"search",
+"material",
+0.9767653942108154
+],
+"cnn": "",
+"omni": "A magnifying glass tool.",
+"tinyclip": "pencil edit",
+"smolvlm": "Search",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"loupe",
+0.16269823908805847
+]
+},
+"case_12_13": {
+"sid": "case_12",
+"i": 13,
+"xml": "Close",
+"shape": "close",
+"dekho_s": [
+"close",
+0.994
+],
+"dekho_m": [
+"close",
+0.9866716232400573
+],
+"siglip_name": [
+"sidebar close",
+0.18532274663448334
+],
+"siglip_lib": [
+"clear",
+"material",
+0.945868194103241
+],
+"cnn": "clear",
+"omni": "A close or cancel icon.",
+"tinyclip": "paperclip attach",
+"smolvlm": "x",
+"moondream": "xt symbol in black against white background.",
+"siglip32_name": [
+"cross off",
+0.1725284308195114
+]
+},
+"case_17_0": {
+"sid": "case_17",
+"i": 0,
+"xml": "Navigate up",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.996
+],
+"dekho_m": [
+"back",
+0.9961643785074832
+],
+"siglip_name": [
+"arrow back",
+0.17645010352134705
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9715895056724548
+],
+"cnn": "arrow back",
+"omni": "A push pin or pointer.",
+"tinyclip": "back arrow",
+"smolvlm": "left",
+"moondream": "",
+"siglip32_name": [
+"arrow narrow left",
+0.1745203137397766
+]
+},
+"case_17_3": {
+"sid": "case_17",
+"i": 3,
+"xml": "Voice search",
+"shape": "",
+"dekho_s": [
+"nine",
+0.333
+],
+"dekho_m": [
+"number 9",
+0.05997031054013008
+],
+"siglip_name": [
+"record voice over",
+0.17127801477909088
+],
+"siglip_lib": [
+"mic circle",
+"ionicons",
+0.9687695503234863
+],
+"cnn": "",
+"omni": "A microphone icon.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Microphone",
+"moondream": "A black and white circular icon of a microphone with a small speaker on top.",
+"siglip32_name": [
+"record voice over",
+0.17086929082870483
+]
+},
+"case_17_4": {
+"sid": "case_17",
+"i": 4,
+"xml": "Cast. Disconnected",
+"shape": "",
+"dekho_s": [
+"cast",
+0.958
+],
+"dekho_m": [
+"cast",
+0.9999852100897569
+],
+"siglip_name": [
+"rss feed",
+0.17103350162506104
+],
+"siglip_lib": [
+"cast",
+"material",
+0.9701950550079346
+],
+"cnn": "cast",
+"omni": "A curled corner or rectangle shape.",
+"tinyclip": "download",
+"smolvlm": "Square",
+"moondream": "A black and white square icon with a white border, featuring a black dot in the center and a black line extending from the center to",
+"siglip32_name": [
+"rss feed",
+0.17059853672981262
+]
+},
+"case_17_5": {
+"sid": "case_17",
+"i": 5,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9943913999148218
+],
+"siglip_name": [
+"ellipsis vertical",
+0.17202985286712646
+],
+"siglip_lib": [
+"minimize",
+"material",
+0.9116759300231934
+],
+"cnn": "more vert",
+"omni": "a button for changing volume.",
+"tinyclip": "user profile avatar",
+"smolvlm": "3",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"ellipsis vertical",
+0.16101567447185516
+]
+},
+"case_17_22": {
+"sid": "case_17",
+"i": 22,
+"xml": "Home",
+"shape": "",
+"dekho_s": [
+"house",
+0.997
+],
+"dekho_m": [
+"house",
+0.9880929302067235
+],
+"siglip_name": [
+"home minus",
+0.1673063337802887
+],
+"siglip_lib": [
+"home",
+"material",
+0.9664876461029053
+],
+"cnn": "",
+"omni": "Home or profile icon.",
+"tinyclip": "QR code",
+"smolvlm": "House",
+"moondream": "A black and white icon of a house with a small window on the right side.",
+"siglip32_name": [
+"home minus",
+0.16165904700756073
+]
+},
+"case_17_23": {
+"sid": "case_17",
+"i": 23,
+"xml": "Shorts",
+"shape": "",
+"dekho_s": [
+"bandage",
+0.048
+],
+"dekho_m": [
+"link",
+0.9474446437585007
+],
+"siglip_name": [
+"brand bandlab",
+0.16738103330135345
+],
+"siglip_lib": [
+"slow motion video",
+"material",
+0.89743971824646
+],
+"cnn": "",
+"omni": "A simple symbol or symbol related to something related to motion or movement.",
+"tinyclip": "user profile avatar",
+"smolvlm": "B",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"xbox b",
+0.15681098401546478
+]
+},
+"case_17_24": {
+"sid": "case_17",
+"i": 24,
+"xml": "Create",
+"shape": "",
+"dekho_s": [
+"add",
+0.751
+],
+"dekho_m": [
+"add",
+0.9663855956480405
+],
+"siglip_name": [
+"circle plus minus",
+0.1875084638595581
+],
+"siglip_lib": [
+"add circle",
+"ionicons",
+0.9788908362388611
+],
+"cnn": "add circle outline",
+"omni": "A circle with a plus button in it.",
+"tinyclip": "download",
+"smolvlm": "+",
+"moondream": "!!!",
+"siglip32_name": [
+"circle plus minus",
+0.1889307200908661
+]
+},
+"case_17_25": {
+"sid": "case_17",
+"i": 25,
+"xml": "You",
+"shape": "",
+"dekho_s": [
+"stop",
+0.432
+],
+"dekho_m": [
+"alarm clock",
+0.03327673277343453
+],
+"siglip_name": [
+"circle letter t",
+0.18028201162815094
+],
+"siglip_lib": [
+"brand thingiverse",
+"tabler",
+0.9111050367355347
+],
+"cnn": "",
+"omni": "A simple simple design or icon.",
+"tinyclip": "link",
+"smolvlm": "T",
+"moondream": "A white circle with a purple border and the letter \"T\" in the center.",
+"siglip32_name": [
+"circle dotted letter t",
+0.16929134726524353
+]
+},
+"emu_s01_0": {
+"sid": "emu_s01",
+"i": 0,
+"xml": "Profile picture, double tap to open Google Account",
+"shape": "",
+"dekho_s": [
+"zero",
+0.252
+],
+"dekho_m": [
+"alarm clock",
+0.09741068777776318
+],
+"siglip_name": [
+"circle letter t",
+0.18028315901756287
+],
+"siglip_lib": [
+"brand thingiverse",
+"tabler",
+0.8999265432357788
+],
+"cnn": "",
+"omni": "A simple logitech logo.",
+"tinyclip": "link",
+"smolvlm": "T",
+"moondream": "",
+"siglip32_name": [
+"circle letter t",
+0.18137997388839722
+]
+},
+"emu_s02_0": {
+"sid": "emu_s02",
+"i": 0,
+"xml": "Navigate up",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.995
+],
+"dekho_m": [
+"back",
+0.9873133757002958
+],
+"siglip_name": [
+"arrow back ios",
+0.18206840753555298
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9594739675521851
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow autofit width",
+0.1709778904914856
+]
+},
+"emu_s03_0": {
+"sid": "emu_s03",
+"i": 0,
+"xml": "Display",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.995
+],
+"dekho_m": [
+"back",
+0.9873133757002958
+],
+"siglip_name": [
+"arrow back ios",
+0.18206840753555298
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9594739675521851
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow autofit width",
+0.1709778904914856
+]
+},
+"emu_s04_0": {
+"sid": "emu_s04",
+"i": 0,
+"xml": "Navigate up",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.995
+],
+"dekho_m": [
+"back",
+0.9873133757002958
+],
+"siglip_name": [
+"arrow back ios",
+0.18206840753555298
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9594739675521851
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow autofit width",
+0.1709778904914856
+]
+},
+"emu_s05_0": {
+"sid": "emu_s05",
+"i": 0,
+"xml": "Navigate up",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.995
+],
+"dekho_m": [
+"back",
+0.9873133757002958
+],
+"siglip_name": [
+"arrow back ios",
+0.18206840753555298
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9594739675521851
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow autofit width",
+0.1709778904914856
+]
+},
+"emu_s06_0": {
+"sid": "emu_s06",
+"i": 0,
+"xml": "Battery",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.995
+],
+"dekho_m": [
+"back",
+0.9873133757002958
+],
+"siglip_name": [
+"arrow back ios",
+0.18206840753555298
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9594739675521851
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow autofit width",
+0.1709778904914856
+]
+},
+"emu_s06_3": {
+"sid": "emu_s06",
+"i": 3,
+"xml": "100 %",
+"shape": "",
+"dekho_s": [
+"percent",
+0.978
+],
+"dekho_m": [
+"percent",
+0.9799375319736428
+],
+"siglip_name": [
+"percent",
+0.17862187325954437
+],
+"siglip_lib": [
+"percent",
+"material",
+0.9478094577789307
+],
+"cnn": "",
+"omni": "A marker or marker indicating a specific function.",
+"tinyclip": "download",
+"smolvlm": "%",
+"moondream": "?\".",
+"siglip32_name": [
+"percentage",
+0.17386263608932495
+]
+},
+"emu_s07_0": {
+"sid": "emu_s07",
+"i": 0,
+"xml": "Navigate up",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.994
+],
+"dekho_m": [
+"back",
+0.9874465589615407
+],
+"siglip_name": [
+"arrow back ios",
+0.18464019894599915
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9544858932495117
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow narrow left",
+0.16699621081352234
+]
+},
+"emu_s07_1": {
+"sid": "emu_s07",
+"i": 1,
+"xml": "Search",
+"shape": "",
+"dekho_s": [
+"search document",
+0.517
+],
+"dekho_m": [
+"speaker",
+0.9899356569985366
+],
+"siglip_name": [
+"query builder",
+0.16529172658920288
+],
+"siglip_lib": [
+"find in page",
+"material",
+0.9484282732009888
+],
+"cnn": "find in page",
+"omni": "A magnifying glass symbol.",
+"tinyclip": "chevron left",
+"smolvlm": "Search",
+"moondream": "?\".",
+"siglip32_name": [
+"file search",
+0.17027637362480164
+]
+},
+"emu_s07_2": {
+"sid": "emu_s07",
+"i": 2,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9983688829110158
+],
+"siglip_name": [
+"dots vertical",
+0.16332419216632843
+],
+"siglip_lib": [
+"wifi 1 bar",
+"material",
+0.8949137926101685
+],
+"cnn": "more vert",
+"omni": "A black circle, possibly indicating a target or target.",
+"tinyclip": "scan",
+"smolvlm": "3",
+"moondream": "三层线线线线线线线线",
+"siglip32_name": [
+"ellipsis vertical",
+0.15407557785511017
+]
+},
+"emu_s08_1": {
+"sid": "emu_s08",
+"i": 1,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9999527549503537
+],
+"siglip_name": [
+"ellipsis vertical",
+0.17318296432495117
+],
+"siglip_lib": [
+"signal cellular alt 1 bar",
+"material",
+0.9015825986862183
+],
+"cnn": "more vert",
+"omni": "a simple logistic shape.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Black",
+"moondream": "三个点垂直线",
+"siglip32_name": [
+"ellipsis vertical",
+0.1641543209552765
+]
+},
+"emu_s08_2": {
+"sid": "emu_s08",
+"i": 2,
+"xml": "Delete 1 minute timer",
+"shape": "close",
+"dekho_s": [
+"cross mark",
+0.998
+],
+"dekho_m": [
+"close",
+0.9414791848884779
+],
+"siglip_name": [
+"square x",
+0.17873075604438782
+],
+"siglip_lib": [
+"disabled by default",
+"material",
+0.9261916875839233
+],
+"cnn": "clear",
+"omni": "A cross symbol.",
+"tinyclip": "chevron left",
+"smolvlm": "Cross.",
+"moondream": "xt symbol in white against black background.",
+"siglip32_name": [
+"square x",
+0.17088940739631653
+]
+},
+"emu_s08_3": {
+"sid": "emu_s08",
+"i": 3,
+"xml": "Delete 5 minutes timer",
+"shape": "close",
+"dekho_s": [
+"cross mark",
+0.998
+],
+"dekho_m": [
+"close",
+0.9460796625181284
+],
+"siglip_name": [
+"square x",
+0.17973709106445312
+],
+"siglip_lib": [
+"disabled by default",
+"material",
+0.9261139035224915
+],
+"cnn": "clear",
+"omni": "A cross symbol.",
+"tinyclip": "chevron left",
+"smolvlm": "Cross.",
+"moondream": "xt symbol in white against black background.",
+"siglip32_name": [
+"list x",
+0.1707269549369812
+]
+},
+"emu_s08_11": {
+"sid": "emu_s08",
+"i": 11,
+"xml": "Alarms",
+"shape": "",
+"dekho_s": [
+"wireless signal",
+0.1
+],
+"dekho_m": [
+"eye",
+0.9258427675545792
+],
+"siglip_name": [
+"clock fading",
+0.17002037167549133
+],
+"siglip_lib": [
+"alarm",
+"material",
+0.9533543586730957
+],
+"cnn": "alarm",
+"omni": "Refresh or restart function.",
+"tinyclip": "chevron left",
+"smolvlm": "100000000.",
+"moondream": "A white clock face with black numbers and hands, displaying a time of 3:30.",
+"siglip32_name": [
+"clock fading",
+0.1644969880580902
+]
+},
+"emu_s08_12": {
+"sid": "emu_s08",
+"i": 12,
+"xml": "World Clock",
+"shape": "",
+"dekho_s": [
+"globe",
+0.182
+],
+"dekho_m": [
+"mathematical bold phi symbol",
+0.6897064784480769
+],
+"siglip_name": [
+"dark mode",
+0.1583433747291565
+],
+"siglip_lib": [
+"language",
+"material",
+0.9399353265762329
+],
+"cnn": "language",
+"omni": "A low angle view or grid layout.",
+"tinyclip": "chevron left",
+"smolvlm": "World.",
+"moondream": "A white circle with a black outline, resembling a globe, is centered against a black background.",
+"siglip32_name": [
+"globe code",
+0.1549655795097351
+]
+},
+"emu_s08_13": {
+"sid": "emu_s08",
+"i": 13,
+"xml": "Timers",
+"shape": "",
+"dekho_s": [
+"webcam",
+0.884
+],
+"dekho_m": [
+"nest with eggs",
+0.8552987034475076
+],
+"siglip_name": [
+"timer 3 select",
+0.1814134567975998
+],
+"siglip_lib": [
+"hourglass",
+"ionicons",
+0.7726693153381348
+],
+"cnn": "",
+"omni": "Timore",
+"tinyclip": "user profile avatar",
+"smolvlm": "Timers",
+"moondream": "urn with a clock face on top",
+"siglip32_name": [
+"timer 3 select",
+0.17987212538719177
+]
+},
+"emu_s09_10": {
+"sid": "emu_s09",
+"i": 10,
+"xml": "Close",
+"shape": "close",
+"dekho_s": [
+"close",
+0.996
+],
+"dekho_m": [
+"close",
+0.9721004537801645
+],
+"siglip_name": [
+"square dashed x",
+0.18725377321243286
+],
+"siglip_lib": [
+"clear",
+"material",
+0.9380083084106445
+],
+"cnn": "clear",
+"omni": "A close or cancel button.",
+"tinyclip": "keyboard",
+"smolvlm": "X",
+"moondream": "!!!",
+"siglip32_name": [
+"square dashed x",
+0.17586545646190643
+]
+},
+"emu_s09_19": {
+"sid": "emu_s09",
+"i": 19,
+"xml": "Home",
+"shape": "",
+"dekho_s": [
+"letter a",
+0.175
+],
+"dekho_m": [
+"bottom bar",
+0.019359361060558192
+],
+"siglip_name": [
+"home max",
+0.17776277661323547
+],
+"siglip_lib": [
+"home 2",
+"tabler",
+0.878175675868988
+],
+"cnn": "",
+"omni": "Home button or icon.",
+"tinyclip": "QR code",
+"smolvlm": "Home",
+"moondream": "",
+"siglip32_name": [
+"home mini",
+0.1728435456752777
+]
+},
+"emu_s09_21": {
+"sid": "emu_s09",
+"i": 21,
+"xml": "Voicemail",
+"shape": "",
+"dekho_s": [
+"voicemail",
+0.955
+],
+"dekho_m": [
+"voicemail",
+0.9930079213238653
+],
+"siglip_name": [
+"voicemail",
+0.15952998399734497
+],
+"siglip_lib": [
+"voicemail",
+"material",
+0.9209702610969543
+],
+"cnn": "voicemail",
+"omni": "A symbol or symbol related to mass transit or mass transit.",
+"tinyclip": "scan",
+"smolvlm": "One-click integration",
+"moondream": "A black and white graphic design features two overlapping circles, one larger than the other, with a line connecting them. The design is set",
+"siglip32_name": [
+"voicemail",
+0.16481229662895203
+]
+},
+"emu_s10_0": {
+"sid": "emu_s10",
+"i": 0,
+"xml": "Date & time",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.995
+],
+"dekho_m": [
+"back",
+0.9873133757002958
+],
+"siglip_name": [
+"arrow back ios",
+0.18206840753555298
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9594739675521851
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow autofit width",
+0.1709778904914856
+]
+},
+"emu_s11_0": {
+"sid": "emu_s11",
+"i": 0,
+"xml": "Show roots",
+"shape": "",
+"dekho_s": [
+"text box",
+0.998
+],
+"dekho_m": [
+"text box",
+0.9997563217039664
+],
+"siglip_name": [
+"align box center middle",
+0.1657680869102478
+],
+"siglip_lib": [
+"maximize",
+"material",
+0.9117437601089478
+],
+"cnn": "dehaze",
+"omni": "A black bar or stick.",
+"tinyclip": "scan",
+"smolvlm": "Profile.",
+"moondream": "三层局部框",
+"siglip32_name": [
+"align horizontal justify end",
+0.1585790514945984
+]
+},
+"emu_s11_2": {
+"sid": "emu_s11",
+"i": 2,
+"xml": "Search",
+"shape": "",
+"dekho_s": [
+"search",
+0.999
+],
+"dekho_m": [
+"search",
+0.998739858190365
+],
+"siglip_name": [
+"loupe",
+0.1709614098072052
+],
+"siglip_lib": [
+"search",
+"material",
+0.9722713232040405
+],
+"cnn": "search",
+"omni": "A magnifying glass tool.",
+"tinyclip": "pencil edit",
+"smolvlm": "Search",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"loupe",
+0.1649613380432129
+]
+},
+"emu_s11_3": {
+"sid": "emu_s11",
+"i": 3,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9957337005461504
+],
+"siglip_name": [
+"ellipsis horizontal",
+0.16491883993148804
+],
+"siglip_lib": [
+"signal cellular alt 1 bar",
+"material",
+0.9100090265274048
+],
+"cnn": "more vert",
+"omni": "a button for adding a piece or adding a new item.",
+"tinyclip": "scan",
+"smolvlm": "1",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"ellipsis vertical",
+0.15737074613571167
+]
+},
+"emu_s11_6": {
+"sid": "emu_s11",
+"i": 6,
+"xml": "Images",
+"shape": "",
+"dekho_s": [
+"image",
+1.0
+],
+"dekho_m": [
+"framed picture",
+0.9977086162868684
+],
+"siglip_name": [
+"photo library",
+0.16341552138328552
+],
+"siglip_lib": [
+"photo",
+"material",
+0.9286468625068665
+],
+"cnn": "photo",
+"omni": "Red triangle shape indicating increase volume.",
+"tinyclip": "chevron left",
+"smolvlm": "Picture.",
+"moondream": "A red square with a white border, containing a white triangle and a red triangle, is centered against a white background.",
+"siglip32_name": [
+"photo up",
+0.16135841608047485
+]
+},
+"emu_s11_8": {
+"sid": "emu_s11",
+"i": 8,
+"xml": "Audio",
+"shape": "",
+"dekho_s": [
+"music",
+0.999
+],
+"dekho_m": [
+"music",
+0.9987071880658505
+],
+"siglip_name": [
+"musical note",
+0.1618480086326599
+],
+"siglip_lib": [
+"audiotrack",
+"material",
+0.9270061254501343
+],
+"cnn": "music note",
+"omni": "A simple symbol or logo.",
+"tinyclip": "bookmark",
+"smolvlm": "D",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"musical note",
+0.15907417237758636
+]
+},
+"emu_s11_10": {
+"sid": "emu_s11",
+"i": 10,
+"xml": "Videos",
+"shape": "",
+"dekho_s": [
+"calendar",
+0.785
+],
+"dekho_m": [
+"oven",
+0.9983374668799623
+],
+"siglip_name": [
+"clapperboard",
+0.15965355932712555
+],
+"siglip_lib": [
+"movie",
+"material",
+0.8998250365257263
+],
+"cnn": "movie",
+"omni": "A simple green symbol or icon.",
+"tinyclip": "link",
+"smolvlm": "No image present.",
+"moondream": "iced coffee cup icon with a green lid and a white background.",
+"siglip32_name": [
+"clapperboard",
+0.15586386620998383
+]
+},
+"emu_s11_11": {
+"sid": "emu_s11",
+"i": 11,
+"xml": "Documents",
+"shape": "",
+"dekho_s": [
+"books",
+0.696
+],
+"dekho_m": [
+"document",
+0.5354461960123694
+],
+"siglip_name": [
+"file image",
+0.16570016741752625
+],
+"siglip_lib": [
+"file copy",
+"material",
+0.9376530051231384
+],
+"cnn": "border vertical",
+"omni": "A simple, flat, rectangular shape.",
+"tinyclip": "chevron left",
+"smolvlm": "File.",
+"moondream": "iced coffee cup with a blue lid and a white handle.",
+"siglip32_name": [
+"file image",
+0.16353324055671692
+]
+},
+"emu_s11_14": {
+"sid": "emu_s11",
+"i": 14,
+"xml": "List view",
+"shape": "",
+"dekho_s": [
+"list",
+0.994
+],
+"dekho_m": [
+"list",
+0.9646804953559491
+],
+"siglip_name": [
+"kanban square dashed",
+0.1811360865831375
+],
+"siglip_lib": [
+"view list",
+"material",
+0.9551565647125244
+],
+"cnn": "view list",
+"omni": "A horizontal bar or horizontal strip.",
+"tinyclip": "keyboard",
+"smolvlm": "Create a grid",
+"moondream": "iced coffee cup icon with a black border and white squares.",
+"siglip32_name": [
+"format align center",
+0.175029918551445
+]
+},
+"emu_s12_0": {
+"sid": "emu_s12",
+"i": 0,
+"xml": "Storage",
+"shape": "arrow-left",
+"dekho_s": [
+"left arrow",
+0.995
+],
+"dekho_m": [
+"back",
+0.9873133757002958
+],
+"siglip_name": [
+"arrow back ios",
+0.18206840753555298
+],
+"siglip_lib": [
+"arrow back",
+"material",
+0.9594739675521851
+],
+"cnn": "arrow back",
+"omni": "A black marker pointing to the right.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Leftward",
+"moondream": "",
+"siglip32_name": [
+"arrow autofit width",
+0.1709778904914856
+]
+},
+"emu_s13_3": {
+"sid": "emu_s13",
+"i": 3,
+"xml": "December",
+"shape": "",
+"dekho_s": [
+"down",
+0.998
+],
+"dekho_m": [
+"downward triangle",
+0.9995884586293629
+],
+"siglip_name": [
+"triangle dashed",
+0.1768253892660141
+],
+"siglip_lib": [
+"arrow drop up",
+"material",
+0.916847825050354
+],
+"cnn": "arrow drop down",
+"omni": "a low profile or low angle indicator.",
+"tinyclip": "pencil edit",
+"smolvlm": "None.",
+"moondream": "!!!!!!!",
+"siglip32_name": [
+"triangle inverted",
+0.17030176520347595
+]
+},
+"emu_s13_4": {
+"sid": "emu_s13",
+"i": 4,
+"xml": "Search",
+"shape": "search",
+"dekho_s": [
+"search",
+0.998
+],
+"dekho_m": [
+"search",
+0.999202158915667
+],
+"siglip_name": [
+"find in page",
+0.16870078444480896
+],
+"siglip_lib": [
+"search",
+"material",
+0.9640304446220398
+],
+"cnn": "search",
+"omni": "A magnifying glass tool.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Search",
+"moondream": "!!!IMPORTANT!!! A black magnifying glass with a white center is centered against a white background.",
+"siglip32_name": [
+"filter 2 search",
+0.16004438698291779
+]
+},
+"emu_s13_6": {
+"sid": "emu_s13",
+"i": 6,
+"xml": "Open Tasks",
+"shape": "",
+"dekho_s": [
+"washing machine",
+0.942
+],
+"dekho_m": [
+"safe",
+0.07508093083974987
+],
+"siglip_name": [
+"checkbox",
+0.16779226064682007
+],
+"siglip_lib": [
+"task alt",
+"material",
+0.963941752910614
+],
+"cnn": "task alt",
+"omni": "A symbol or symbol representing a tick or tick.",
+"tinyclip": "chevron left",
+"smolvlm": "Check.",
+"moondream": "!!! (three vertical lines) is a black checkmark symbol.",
+"siglip32_name": [
+"checkbox",
+0.16447824239730835
+]
+},
+"emu_s13_7": {
+"sid": "emu_s13",
+"i": 7,
+"xml": "Signed in as [redacted] [redacted]\nAccount and settings.",
+"shape": "",
+"dekho_s": [
+"stop",
+0.275
+],
+"dekho_m": [
+"alarm clock",
+0.05121859754855324
+],
+"siglip_name": [
+"circle letter t",
+0.17041492462158203
+],
+"siglip_lib": [
+"brand thingiverse",
+"tabler",
+0.8905083537101746
+],
+"cnn": "",
+"omni": "A simple logitech logo.",
+"tinyclip": "link",
+"smolvlm": "T",
+"moondream": "",
+"siglip32_name": [
+"circle letter t",
+0.17135433852672577
+]
+},
+"emu_s13_8": {
+"sid": "emu_s13",
+"i": 8,
+"xml": "Show Calendar List and Settings drawer",
+"shape": "menu",
+"dekho_s": [
+"text box",
+0.998
+],
+"dekho_m": [
+"menu",
+0.9997470537717922
+],
+"siglip_name": [
+"align vertical justify end",
+0.1912267655134201
+],
+"siglip_lib": [
+"format align right",
+"material",
+0.9431976675987244
+],
+"cnn": "menu",
+"omni": "horizontal bar",
+"tinyclip": "menu with three lines",
+"smolvlm": "Angry Birds.",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"align horizontal justify end",
+0.1903994381427765
+]
+},
+"emu_s13_33": {
+"sid": "emu_s13",
+"i": 33,
+"xml": "Creation menu",
+"shape": "plus",
+"dekho_s": [
+"dotted square",
+0.025
+],
+"dekho_m": [
+"pig",
+0.25923046661114846
+],
+"siglip_name": [
+"app window minus",
+0.19035065174102783
+],
+"siglip_lib": [
+"square plus",
+"tabler",
+0.8420184850692749
+],
+"cnn": "",
+"omni": "A simple math problem or add function.",
+"tinyclip": "link",
+"smolvlm": "+",
+"moondream": "",
+"siglip32_name": [
+"app window mac minus",
+0.1888260841369629
+]
+},
+"emu_s14_0": {
+"sid": "emu_s14",
+"i": 0,
+"xml": "Open the home page",
+"shape": "",
+"dekho_s": [
+"home",
+0.987
+],
+"dekho_m": [
+"house",
+0.5295435575997393
+],
+"siglip_name": [
+"home minus",
+0.1624498963356018
+],
+"siglip_lib": [
+"warehouse",
+"material",
+0.9630048274993896
+],
+"cnn": "",
+"omni": "Home button or header.",
+"tinyclip": "QR code",
+"smolvlm": "House",
+"moondream": "A black and white logo of a house with a triangular roof and a small window on the front.",
+"siglip32_name": [
+"home minus",
+0.1530737280845642
+]
+},
+"emu_s14_1": {
+"sid": "emu_s14",
+"i": 1,
+"xml": "Signed in as [redacted]. [redacted] Opens settings.",
+"shape": "",
+"dekho_s": [
+"zero",
+0.378
+],
+"dekho_m": [
+"alarm clock",
+0.03091295086167376
+],
+"siglip_name": [
+"circle letter t",
+0.17507225275039673
+],
+"siglip_lib": [
+"brand thingiverse",
+"tabler",
+0.9031837582588196
+],
+"cnn": "",
+"omni": "A simple logitech logo.",
+"tinyclip": "link",
+"smolvlm": "T",
+"moondream": "A white letter \"T\" is centered within a purple circle.",
+"siglip32_name": [
+"circle letter t",
+0.16809891164302826
+]
+},
+"emu_s14_2": {
+"sid": "emu_s14",
+"i": 2,
+"xml": "Customize and control Google Chrome",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9989640825347925
+],
+"siglip_name": [
+"dots vertical",
+0.16389621794223785
+],
+"siglip_lib": [
+"wifi zero",
+"lucide",
+0.9079168438911438
+],
+"cnn": "more vert",
+"omni": "A black dot or circle.",
+"tinyclip": "scan",
+"smolvlm": "3",
+"moondream": "!!!STOP!!! symbol in black against white background.",
+"siglip32_name": [
+"dots vertical",
+0.16372142732143402
+]
+},
+"emu_s14_5": {
+"sid": "emu_s14",
+"i": 5,
+"xml": "Open the context popup",
+"shape": "plus",
+"dekho_s": [
+"add",
+0.999
+],
+"dekho_m": [
+"add",
+0.999926206834759
+],
+"siglip_name": [
+"math x plus x",
+0.17909085750579834
+],
+"siglip_lib": [
+"add",
+"ionicons",
+0.9200841784477234
+],
+"cnn": "add",
+"omni": "A plus sign or symbol.",
+"tinyclip": "back arrow",
+"smolvlm": "+",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"grid 2 x 2 plus",
+0.1727316826581955
+]
+},
+"emu_s14_6": {
+"sid": "emu_s14",
+"i": 6,
+"xml": "Start voice search",
+"shape": "",
+"dekho_s": [
+"microphone",
+1.0
+],
+"dekho_m": [
+"microphone",
+0.9999939070338287
+],
+"siglip_name": [
+"mic",
+0.17100948095321655
+],
+"siglip_lib": [
+"mic",
+"material",
+0.9610532522201538
+],
+"cnn": "mic",
+"omni": "Micromaxial.",
+"tinyclip": "notification bell",
+"smolvlm": "Microphone",
+"moondream": "",
+"siglip32_name": [
+"mic signal",
+0.1640627384185791
+]
+},
+"emu_s14_7": {
+"sid": "emu_s14",
+"i": 7,
+"xml": "Search with your camera using Google Lens",
+"shape": "",
+"dekho_s": [
+"switch camera",
+0.808
+],
+"dekho_m": [
+"settings",
+0.9981858505769001
+],
+"siglip_name": [
+"camera code",
+0.1671862006187439
+],
+"siglip_lib": [
+"notification",
+"tabler",
+0.9145492911338806
+],
+"cnn": "",
+"omni": "A black handle for connecting to a phone.",
+"tinyclip": "download",
+"smolvlm": "Camera.",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"flip camera ios",
+0.16258478164672852
+]
+},
+"emu_s15_1": {
+"sid": "emu_s15",
+"i": 1,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9999527549503537
+],
+"siglip_name": [
+"ellipsis vertical",
+0.17318296432495117
+],
+"siglip_lib": [
+"signal cellular alt 1 bar",
+"material",
+0.9015825986862183
+],
+"cnn": "more vert",
+"omni": "a simple logistic shape.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Black",
+"moondream": "三个点垂直线",
+"siglip32_name": [
+"ellipsis vertical",
+0.1641543209552765
+]
+},
+"emu_s15_6": {
+"sid": "emu_s15",
+"i": 6,
+"xml": "Timers",
+"shape": "",
+"dekho_s": [
+"hourglass",
+0.992
+],
+"dekho_m": [
+"hourglass",
+0.9589594063471928
+],
+"siglip_name": [
+"hourglass low",
+0.15810245275497437
+],
+"siglip_lib": [
+"hourglass empty",
+"material",
+0.9035730957984924
+],
+"cnn": "",
+"omni": "timer or clockwise.",
+"tinyclip": "QR code",
+"smolvlm": "Year.",
+"moondream": "urn with two handles and a spout, symbolizing time and the passage of time.",
+"siglip32_name": [
+"hourglass off",
+0.17504125833511353
+]
+},
+"emu_s15_7": {
+"sid": "emu_s15",
+"i": 7,
+"xml": "Stopwatch",
+"shape": "",
+"dekho_s": [
+"banknote",
+0.939
+],
+"dekho_m": [
+"banknote",
+0.7998372541386249
+],
+"siglip_name": [
+"history toggle off",
+0.1664075404405594
+],
+"siglip_lib": [
+"timer",
+"material",
+0.7980286478996277
+],
+"cnn": "",
+"omni": "Stenom",
+"tinyclip": "wifi",
+"smolvlm": "one",
+"moondream": "A stopwatch icon with a clock face and a timer is displayed in the center of a dark blue background.",
+"siglip32_name": [
+"clock stop",
+0.16218701004981995
+]
+},
+"emu_s16_2": {
+"sid": "emu_s16",
+"i": 2,
+"xml": "Notifications",
+"shape": "",
+"dekho_s": [
+"notifications",
+0.997
+],
+"dekho_m": [
+"notifications",
+0.8644866111547932
+],
+"siglip_name": [
+"bell exclamation",
+0.19142426550388336
+],
+"siglip_lib": [
+"notifications none",
+"material",
+0.9765849113464355
+],
+"cnn": "",
+"omni": "A simple line or shape.",
+"tinyclip": "download",
+"smolvlm": "Bell",
+"moondream": "A black and white line drawing of a bell, with the bell's bell-shaped body and a small hole at the bottom, facing",
+"siglip32_name": [
+"bell exclamation",
+0.18220974504947662
+]
+},
+"emu_s16_3": {
+"sid": "emu_s16",
+"i": 3,
+"xml": "Search",
+"shape": "search",
+"dekho_s": [
+"search",
+0.989
+],
+"dekho_m": [
+"search",
+0.9741344006361817
+],
+"siglip_name": [
+"find in page",
+0.1692117154598236
+],
+"siglip_lib": [
+"search",
+"lucide",
+0.9735938906669617
+],
+"cnn": "",
+"omni": "A magnifying glass symbol.",
+"tinyclip": "user profile avatar",
+"smolvlm": "\\mathbb{Q}",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"search",
+0.1633584052324295
+]
+},
+"emu_s16_16": {
+"sid": "emu_s16",
+"i": 16,
+"xml": "More options",
+"shape": "more-horiz",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"more options",
+0.9755536366555325
+],
+"siglip_name": [
+"dots circle horizontal",
+0.16213840246200562
+],
+"siglip_lib": [
+"ellipsis",
+"lucide",
+0.9126793742179871
+],
+"cnn": "keyboard control",
+"omni": "a button for controlling or controlling a device.",
+"tinyclip": "three horizontal dots more options",
+"smolvlm": "Three",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"ellipsis horizontal",
+0.1528812050819397
+]
+},
+"emu_s16_18": {
+"sid": "emu_s16",
+"i": 18,
+"xml": "Home",
+"shape": "",
+"dekho_s": [
+"house",
+0.997
+],
+"dekho_m": [
+"house",
+0.9907407217745116
+],
+"siglip_name": [
+"home minus",
+0.16912245750427246
+],
+"siglip_lib": [
+"home",
+"material",
+0.9715021252632141
+],
+"cnn": "",
+"omni": "Home or profile icon.",
+"tinyclip": "QR code",
+"smolvlm": "House",
+"moondream": "A black and white icon of a house with a triangular roof and a small window on the right side.",
+"siglip32_name": [
+"home minus",
+0.16667957603931427
+]
+},
+"emu_s16_19": {
+"sid": "emu_s16",
+"i": 19,
+"xml": "Shorts",
+"shape": "",
+"dekho_s": [
+"link",
+0.054
+],
+"dekho_m": [
+"link",
+0.9481858052837637
+],
+"siglip_name": [
+"play skip back",
+0.16979023814201355
+],
+"siglip_lib": [
+"slow motion video",
+"material",
+0.9064195156097412
+],
+"cnn": "",
+"omni": "A simple symbol or symbol related to something related to motion or movement.",
+"tinyclip": "download",
+"smolvlm": "B",
+"moondream": "A black and white icon features a triangle with a \"B\" in the center, surrounded by a thin black line. The triangle is",
+"siglip32_name": [
+"brand bandlab",
+0.15493546426296234
+]
+},
+"emu_s16_20": {
+"sid": "emu_s16",
+"i": 20,
+"xml": "Create",
+"shape": "",
+"dekho_s": [
+"add",
+0.732
+],
+"dekho_m": [
+"add",
+0.9656320069488791
+],
+"siglip_name": [
+"circle plus minus",
+0.18868787586688995
+],
+"siglip_lib": [
+"control point",
+"material",
+0.9793675541877747
+],
+"cnn": "add circle outline",
+"omni": "A circle with a plus button in it.",
+"tinyclip": "download",
+"smolvlm": "+",
+"moondream": "!!!",
+"siglip32_name": [
+"circle plus minus",
+0.18821585178375244
+]
+},
+"emu_s16_22": {
+"sid": "emu_s16",
+"i": 22,
+"xml": "You",
+"shape": "",
+"dekho_s": [
+"stop",
+0.37
+],
+"dekho_m": [
+"alarm clock",
+0.0381611971290425
+],
+"siglip_name": [
+"circle letter t",
+0.18326084315776825
+],
+"siglip_lib": [
+"brand thingiverse",
+"tabler",
+0.9005050659179688
+],
+"cnn": "",
+"omni": "A simple simple design tool.",
+"tinyclip": "link",
+"smolvlm": "T",
+"moondream": "",
+"siglip32_name": [
+"circle dotted letter t",
+0.17833513021469116
+]
+},
+"emu_s17_1": {
+"sid": "emu_s17",
+"i": 1,
+"xml": "Search your home",
+"shape": "",
+"dekho_s": [
+"nine",
+0.6
+],
+"dekho_m": [
+"number 9",
+0.8396758182727181
+],
+"siglip_name": [
+"brand google maps",
+0.17258918285369873
+],
+"siglip_lib": [
+"map pin",
+"tabler",
+0.8967726826667786
+],
+"cnn": "",
+"omni": "A web browser logo.",
+"tinyclip": "brightness sun",
+"smolvlm": "Point",
+"moondream": "",
+"siglip32_name": [
+"brand google maps",
+0.16810277104377747
+]
+},
+"emu_s17_2": {
+"sid": "emu_s17",
+"i": 2,
+"xml": "Voice search",
+"shape": "",
+"dekho_s": [
+"microphone",
+1.0
+],
+"dekho_m": [
+"microphone",
+0.9999636113116465
+],
+"siglip_name": [
+"mic",
+0.17580099403858185
+],
+"siglip_lib": [
+"mic",
+"material",
+0.9856721758842468
+],
+"cnn": "mic",
+"omni": "Micromaxial",
+"tinyclip": "paperclip attach",
+"smolvlm": "Microphone",
+"moondream": "A black microphone with a circular hole in the center, facing forward.",
+"siglip32_name": [
+"mic signal",
+0.16805744171142578
+]
+},
+"emu_s17_3": {
+"sid": "emu_s17",
+"i": 3,
+"xml": "Account and settings.",
+"shape": "",
+"dekho_s": [
+"stop",
+0.806
+],
+"dekho_m": [
+"mailbox",
+0.18867839943685094
+],
+"siglip_name": [
+"circle letter t",
+0.1670096218585968
+],
+"siglip_lib": [
+"brand thingiverse",
+"tabler",
+0.8718355894088745
+],
+"cnn": "",
+"omni": "A simple logitech logo.",
+"tinyclip": "location pin",
+"smolvlm": "T",
+"moondream": "",
+"siglip32_name": [
+"circle letter t",
+0.17061258852481842
+]
+},
+"emu_s18_1": {
+"sid": "emu_s18",
+"i": 1,
+"xml": "More options",
+"shape": "more-vert",
+"dekho_s": [
+"more options",
+1.0
+],
+"dekho_m": [
+"vertical ellipsis",
+0.9999527549503537
+],
+"siglip_name": [
+"ellipsis vertical",
+0.17318296432495117
+],
+"siglip_lib": [
+"signal cellular alt 1 bar",
+"material",
+0.9015825986862183
+],
+"cnn": "more vert",
+"omni": "a simple logistic shape.",
+"tinyclip": "user profile avatar",
+"smolvlm": "Black",
+"moondream": "三个点垂直线",
+"siglip32_name": [
+"ellipsis vertical",
+0.1641543209552765
+]
+},
+"emu_s18_14": {
+"sid": "emu_s18",
+"i": 14,
+"xml": "Alarms",
+"shape": "",
+"dekho_s": [
+"eye in speech bubble",
+0.829
+],
+"dekho_m": [
+"safe",
+0.10357324362406592
+],
+"siglip_name": [
+"add alarm",
+0.17505250871181488
+],
+"siglip_lib": [
+"alarm",
+"ionicons",
+0.858724057674408
+],
+"cnn": "",
+"omni": "A simple simple application or service.",
+"tinyclip": "wifi",
+"smolvlm": "Alarms",
+"moondream": "A digital clock with a white face and black numbers, displaying the time as 12:30.",
+"siglip32_name": [
+"add alarm",
+0.17330481112003326
+]
+},
+"emu_s18_15": {
+"sid": "emu_s18",
+"i": 15,
+"xml": "World Clock",
+"shape": "",
+"dekho_s": [
+"globe",
+0.182
+],
+"dekho_m": [
+"mathematical bold phi symbol",
+0.6897064784480769
+],
+"siglip_name": [
+"dark mode",
+0.1583433747291565
+],
+"siglip_lib": [
+"language",
+"material",
+0.9399353265762329
+],
+"cnn": "language",
+"omni": "A low angle view or grid layout.",
+"tinyclip": "chevron left",
+"smolvlm": "World.",
+"moondream": "A white circle with a black outline, resembling a globe, is centered against a black background.",
+"siglip32_name": [
+"globe code",
+0.1549655795097351
+]
+},
+"emu_s19_0": {
+"sid": "emu_s19",
+"i": 0,
+"xml": "backspace",
+"shape": "",
+"dekho_s": [
+"framed picture",
+0.098
+],
+"dekho_m": [
+"safe",
+0.48068570009835265
+],
+"siglip_name": [
+"square dashed x",
+0.1687408685684204
+],
+"siglip_lib": [
+"backspace",
+"ionicons",
+0.892991304397583
+],
+"cnn": "backspace",
+"omni": "A symbol or symbol that is not connected to anything.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Search.",
+"moondream": "xtick marks on a gray background.",
+"siglip32_name": [
+"square dashed x",
+0.16614998877048492
+]
+},
+"emu_s19_25": {
+"sid": "emu_s19",
+"i": 25,
+"xml": "Keypad",
+"shape": "",
+"dekho_s": [
+"add",
+0.241
+],
+"dekho_m": [
+"bottom bar",
+0.29405643463329456
+],
+"siglip_name": [
+"keypad",
+0.17341703176498413
+],
+"siglip_lib": [
+"dialpad",
+"material",
+0.788236141204834
+],
+"cnn": "",
+"omni": "Kombu",
+"tinyclip": "QR code",
+"smolvlm": "Keypad.",
+"moondream": "A keypad icon with a circular button and nine black dots arranged in a 3x3 grid.",
+"siglip32_name": [
+"keypad",
+0.16826355457305908
+]
+},
+"grab_s03_5": {
+"sid": "grab_s03",
+"i": 5,
+"xml": "Cancel",
+"shape": "close",
+"dekho_s": [
+"close",
+0.996
+],
+"dekho_m": [
+"close",
+0.9726210352464064
+],
+"siglip_name": [
+"square dashed x",
+0.19083254039287567
+],
+"siglip_lib": [
+"disabled by default",
+"material",
+0.938417911529541
+],
+"cnn": "clear",
+"omni": "A close or cancel button.",
+"tinyclip": "keyboard",
+"smolvlm": "X",
+"moondream": "!!!",
+"siglip32_name": [
+"square dashed x",
+0.18095307052135468
+]
+},
+"grab_s05_1": {
+"sid": "grab_s05",
+"i": 1,
+"xml": "Search",
+"shape": "search",
+"dekho_s": [
+"search",
+0.999
+],
+"dekho_m": [
+"search",
+0.9996400594294261
+],
+"siglip_name": [
+"find in page",
+0.17019109427928925
+],
+"siglip_lib": [
+"search",
+"material",
+0.9500366449356079
+],
+"cnn": "",
+"omni": "A magnifying glass symbol.",
+"tinyclip": "paperclip attach",
+"smolvlm": "Search",
+"moondream": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+"siglip32_name": [
+"find in page",
+0.16288940608501434
+]
+}
+}

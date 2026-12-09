@@ -12,6 +12,7 @@ converted once with img_to_svg.convert and cached in click_verify/svg/<screen>/s
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sys
@@ -22,6 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 IMG2SVG = HERE.parent / "img_to_svg"
 CACHE = HERE / "svg"
+NAMED = Path(__file__).resolve().parent / "svg_named"
 sys.path.insert(0, str(IMG2SVG))
 
 import test_wire_llm as wire  # noqa: E402  (SYSTEM_PROMPT, WIRE_LEGEND, parse/trim helpers, OpenAI caller)
@@ -55,7 +57,13 @@ def load_svg(sid: str, jpg_path: str, enrich: tuple = ()) -> dict:
     d = wire._find_screen_dir(wire.DEFAULT_SVG_DIR, sid)
     path = d / "screen_wire.svg" if d else None
     source = "img_to_svg/report/output"
-    if not (path and path.exists()):
+    if "named" in enrich:  # current img_to_svg.convert(), icons named from the real pixels (data-icon)
+        path, source = NAMED / f"{sid}.svg", "click_verify/svg_named (convert + icon_names)"
+        if not path.exists():
+            from img_to_svg import convert
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(convert(Path(jpg_path).read_bytes(), output="wire")["svg_wire"], encoding="utf-8")
+    elif not (path and path.exists()):
         path = CACHE / sid / "screen_wire.svg"
         source = "click_verify/svg (generated)"
         if not path.exists():
@@ -63,14 +71,24 @@ def load_svg(sid: str, jpg_path: str, enrich: tuple = ()) -> dict:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(convert(Path(jpg_path).read_bytes())["svg_wire"], encoding="utf-8")  # same call as img_to_svg/make_report.py
     full = path.read_text(encoding="utf-8")
-    steps = tuple(x for x in enrich if x != "icon")
+    steps = tuple(x for x in enrich if not x.startswith("icon") and x != "named")
     if steps:
         full = svg_enrich.enrich(full, steps)
     (w, h), els = wire.parse_wire_svg(full)
     _store[key] = dict(full=full, trim=wire.trim_wire_svg(full), els=els, w=w, h=h, source=source, path=str(path),
                        enrich=tuple(enrich))
+    if "named" in enrich:  # names already written by the converter
+        _store[key]["icon_names"] = {int(i): n for i, n in re.findall(r'data-i="(\d+)"[^>]*?data-icon="([^"]*)"', full)}
+        return _store[key]
     if "icon" in enrich:
         _store[key]["icon_names"] = name_icons(_store[key], jpg_path)
+    elif "icondekho" in enrich:  # Dekho on the screenshot crop (score >= 0.95), else the tiny CNN on the SVG path
+        _store[key]["icon_names"] = name_icons_dekho(_store[key], jpg_path)
+    elif "iconcnn" in enrich or "iconcnnsvg" in enrich:  # tiny CNN: from the screenshot crop, or from the SVG path only
+        _store[key]["icon_names"] = name_icons_cnn(_store[key], jpg_path, "svg" if "iconcnnsvg" in enrich else "img")
+    if _store[key].get("icon_names"):  # write the names into the SVG itself: <path data-i="7" data-icon="mic" .../>
+        for m in ("full", "trim"):
+            _store[key][m] = tag_icons(_store[key][m], _store[key]["icon_names"])
     return _store[key]
 
 
@@ -97,6 +115,72 @@ def name_icons(svg: dict, jpg_path: str, min_score: float = 0.95) -> dict:
     return out
 
 
+def tag_icons(svg_text: str, names: dict) -> str:
+    """Add data-icon="<name>" to the opening tag of each numbered element named by the icon recogniser."""
+    for i, name in names.items():
+        svg_text = re.sub(rf'(<\w+[^>]*?\bdata-i="{i}")', lambda m: f'{m.group(1)} data-icon="{name}"', svg_text, count=1)
+    return svg_text
+
+
+def name_icons_dekho(svg: dict, jpg_path: str, min_score: float = 0.95) -> dict:
+    """{data-i: icon name} for unlabeled icons the shape rules did not name: Dekho UI Classify Small on the icon cut
+    from the screenshot when it is sure (sigmoid >= min_score), otherwise the tiny CNN on the SVG path (>= 0.5)."""
+    import icon_dekho
+    from PIL import Image
+    im = Image.open(jpg_path).convert("RGB")
+    kx, ky = im.width / svg["w"], im.height / svg["h"]
+    clf = icon_dekho.IconDekho(min_score=min_score)
+    cnn = name_icons_cnn(svg, jpg_path, "svg")
+    out = {}
+    for e in svg["els"]:
+        a = _attrs(element_line(svg["full"], e["index"]))
+        if a["label"] or a["text"] or e.get("label") or a["shape"] or a["kind"] not in ("icon", "button"):
+            continue
+        b = e["bounds"]
+        w, h = b[2] - b[0], b[3] - b[1]
+        if min(w, h) < 6 or max(w, h) > 0.2 * svg["w"]:
+            continue
+        p = 0.25 * max(w, h)
+        name, _, _ = clf.predict(im.crop((int((b[0] - p) * kx), int((b[1] - p) * ky), int((b[2] + p) * kx), int((b[3] + p) * ky))))
+        if name or cnn.get(e["index"]):
+            out[e["index"]] = name or cnn[e["index"]]
+    return out
+
+
+def name_icons_cnn(svg: dict, jpg_path: str, source: str = "img", min_prob: float = 0.5) -> dict:
+    """{data-i: icon name} from the tiny Material-Icons CNN (img_to_svg/icon_cnn.py) for unlabeled icons that the
+    shape rules did not name. source='img': mask from the screenshot crop; 'svg': mask redrawn from the SVG path."""
+    import icon_cnn
+    import xml.etree.ElementTree as ET
+    clf = icon_cnn.IconCNN(min_prob=min_prob)
+    if source == "img":
+        from PIL import Image
+        im = Image.open(jpg_path).convert("RGB")
+        kx, ky = im.width / svg["w"], im.height / svg["h"]
+    else:
+        root = ET.fromstring(re.sub(r'\sxmlns="[^"]+"', "", svg["full"], count=1))
+        byi = {el.get("data-i"): el for el in root.iter() if el.get("data-i") is not None}
+    out = {}
+    for e in svg["els"]:
+        a = _attrs(element_line(svg["full"], e["index"]))
+        if a["label"] or a["text"] or e.get("label") or a["shape"] or a["kind"] not in ("icon", "button"):
+            continue
+        b = e["bounds"]
+        w, h = b[2] - b[0], b[3] - b[1]
+        if min(w, h) < 6 or max(w, h) > 0.2 * svg["w"]:
+            continue
+        if source == "img":
+            p = 0.15 * max(w, h)
+            mask = icon_cnn.from_crop(im.crop(((b[0] - p) * kx, (b[1] - p) * ky, (b[2] + p) * kx, (b[3] + p) * ky)))
+        else:
+            el = byi.get(str(e["index"]))
+            mask = icon_cnn.from_svg(el) if el is not None else None
+        name, _, _ = clf.predict(mask)
+        if name:
+            out[e["index"]] = icon_cnn.words(name)
+    return out
+
+
 def legend(enrich=()) -> str:
     extra = svg_enrich.legend(enrich)
     return wire.WIRE_LEGEND + ("\n" + extra if extra else "")
@@ -107,7 +191,7 @@ def build_prompt(svg: str, desc: str, enrich=()) -> str:
 
 
 def hit_element(svg: dict, S: dict, pt) -> dict | None:
-    """The numbered SVG element the tap would hit.
+    """The numbered SVG element the tap would hit (h3).
 
     The wireframe box of an icon or a short label is only its glyph; Android gives every control a touch target of at
     least 48dp, so a tap a few pixels off the glyph still fires it. Small elements are therefore grown to a 48dp square
@@ -126,11 +210,22 @@ def hit_element(svg: dict, S: dict, pt) -> dict | None:
     direct_small = [e for e in direct if small(e)]
     if direct_small:
         return min(direct_small, key=area)
-    grown = [e for e in svg["els"] if small(e)
+    def gap(e):  # distance from the tap to the element's box (0 inside)
+        b = e["bounds"]
+        return math.hypot(max(b[0] - x, 0, x - b[2]), max(b[1] - y, 0, y - b[3]))
+
+    # only icons get a grown target (text has its own row / button), and only if no other element is nearer:
+    # touch targets on Android do not overlap the neighbouring control
+    grown = [e for e in svg["els"] if small(e) and e.get("kind") != "text"
              and abs(x - e["center"][0]) <= max(t, e["bounds"][2] - e["bounds"][0]) / 2
              and abs(y - e["center"][1]) <= max(t, e["bounds"][3] - e["bounds"][1]) / 2]
     if grown:
-        return dict(min(grown, key=lambda e: (x - e["center"][0]) ** 2 + (y - e["center"][1]) ** 2), grown=True)
+        g = min(grown, key=gap)
+        rivals = [e for e in svg["els"] if e is not g and area(e) < 0.25 * W * H and not (
+            e["bounds"][0] <= g["bounds"][0] and e["bounds"][1] <= g["bounds"][1]
+            and e["bounds"][2] >= g["bounds"][2] and e["bounds"][3] >= g["bounds"][3])]  # containers of g don't count
+        if all(gap(e) > gap(g) for e in rivals):
+            return dict(g, grown=True)
     if direct:
         return min(direct, key=area)
     row = [e for e in svg["els"] if e["bounds"][1] - m <= y <= e["bounds"][3] + m]
@@ -157,6 +252,15 @@ def build_yesno_prompt(svg: dict, mode: str, S: dict, pt, desc: str) -> tuple[st
         hit = "no numbered element (an empty area of the screen)"
     return YESNO_PROMPT.format(legend=legend(svg["enrich"]), svg=svg[mode], desc=desc, hit=hit), e
 
+
+CARD_FEWSHOT = (
+    "Decide if a tap hits the element an automation agent wants. Examples:\n"
+    "Wanted element: Go back\nTapped element: icon, with no text, drawn as a left arrow: back, in the top bar, top-left of the screen\nAnswer: yes\n"
+    "Wanted element: New message\nTapped element: button, with no text, drawn as a plus sign (+): add / create / new, a floating button, bottom-right of the screen\nAnswer: yes\n"
+    "Wanted element: Bluetooth\nTapped element: text, with text \"Wi-Fi\", middle-left of the screen\nAnswer: no\n"
+    "Wanted element: Open the menu\nTapped element: icon, with no text, drawn as a magnifier: search, in the top bar, top-right of the screen\nAnswer: no\n"
+    "Wanted element: the element labeled \"Sort by price\"\nTapped element: radio button, with text \"Sort by price\", state unchecked, middle-left of the screen\nAnswer: yes\n\n"
+)
 
 CARD_PROMPT = (
     "Wanted element: {desc}\n"
@@ -226,7 +330,50 @@ def _words(t: str) -> set:
     return {w for w in re.findall(r"\w+", t.lower()) if len(w) > 1}
 
 
-def build_card_prompt(svg: dict, mode: str, S: dict, pt, desc: str) -> tuple[str, dict | None]:
+def context_of(e: dict, svg: dict, mode: str) -> str:
+    """Where the element sits: the texts of the card / list row around it (which alarm a switch belongs to, which
+    option group a radio is in), and its position in the bottom navigation bar."""
+    W, H = svg["w"], svg["h"]
+    area = lambda o: (o["bounds"][2] - o["bounds"][0]) * (o["bounds"][3] - o["bounds"][1])
+    inside = lambda p, b: b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3]
+    kind = lambda o: _attrs(element_line(svg[mode], o["index"]))["kind"] or o.get("kind", "")
+    parts = []
+    boxes = [o for o in svg["els"] if o["index"] != e["index"] and kind(o) in ("block", "outline")
+             and inside(e["center"], o["bounds"]) and area(e) < area(o) < 0.3 * W * H]
+    if boxes:
+        box = min(boxes, key=area)
+        near = [o for o in svg["els"] if o["index"] not in (e["index"], box["index"]) and o.get("label")
+                and inside(o["center"], box["bounds"]) and o.get("label") != e.get("label")]
+        near = sorted(near, key=lambda o: o["bounds"][1])[:2]
+        if near:
+            parts.append("in the same card as " + ", ".join(f'"{o["label"][:40]}"' for o in near))
+    if not parts:
+        cy, h = e["center"][1], e["bounds"][3] - e["bounds"][1]
+        band = max(h, 0.04 * H) / 2 + 0.01 * H
+        row = [o for o in svg["els"] if o["index"] != e["index"] and o.get("label") and abs(o["center"][1] - cy) <= band
+               and (o["bounds"][3] - o["bounds"][1]) < 0.15 * H and o.get("label") != e.get("label")]
+        row = sorted(row, key=lambda o: abs(o["center"][0] - e["center"][0]))[:2]
+        if row:
+            parts.append("same row as " + ", ".join(f'"{o["label"][:40]}"' for o in row))
+    if _attrs(element_line(svg[mode], e["index"]))["role"] == "bottom-nav":
+        nav = [o for o in svg["els"] if kind(o) != "text"
+               and _attrs(element_line(svg[mode], o["index"]))["role"] == "bottom-nav"]
+        nav = sorted(nav, key=lambda o: o["center"][0])
+        dedup = []
+        for o in nav:  # an icon and its tab group at the same x are one item
+            if dedup and abs(o["center"][0] - dedup[-1]["center"][0]) < 0.05 * W:
+                if o["index"] == e["index"]:
+                    dedup[-1] = o
+                continue
+            dedup.append(o)
+        idx = [o["index"] for o in dedup]
+        if e["index"] in idx and len(idx) > 1:
+            parts.append(f"item {idx.index(e['index']) + 1} of {len(idx)} in the bottom navigation bar")
+    return "; ".join(parts)
+
+
+def build_card_prompt(svg: dict, mode: str, S: dict, pt, desc: str, fewshot: bool = False,
+                      context: bool = False) -> tuple[str, dict | None]:
     """Yes/no on one plain-English line for the element under the tap, no raw SVG and no system prompt (2B models
     answer 'false' to almost everything when given the SVG system prompt plus a JSON reply format)."""
     e = hit_element(svg, S, pt)
@@ -234,7 +381,10 @@ def build_card_prompt(svg: dict, mode: str, S: dict, pt, desc: str) -> tuple[str
         card = "nothing (an empty area of the screen)"
     else:
         card = ("nothing directly; nearest on the same row: " if e.get("same_row") else "") + describe(e, svg, mode)
-    return CARD_PROMPT.format(desc=desc, card=card), e
+        ctx = context_of(e, svg, mode) if context else ""
+        if ctx:
+            card += f" ({ctx})"
+    return (CARD_FEWSHOT if fewshot else "") + CARD_PROMPT.format(desc=desc, card=card), e
 
 
 # icon meaning words per drawn shape (Android-wide conventions, not tied to any app)
@@ -308,6 +458,122 @@ def precheck(svg: dict, mode: str, e: dict | None, desc: str):
     return None, ""
 
 
+SNIPPET_PROMPT = (
+    "Part of an Android screen as an SVG wireframe. Coordinates are screen pixels; only the elements near the tap "
+    "are included.{note}\n```svg\n{svg}\n```\n"
+    "The agent will tap at x={x}, y={y}.\n"
+    "It wants to tap: {desc}\n"
+    "Does the tap at ({x}, {y}) land on the wanted element? Answer yes or no."
+)
+SNIPPET_NOTE = ("\ndata-label = text of a button / tab, data-shape = name of the icon drawing (plus, close, search, "
+                "more-vert...), data-role = top-bar / bottom-nav / floating-button.")
+
+
+def svg_snippet(svg: dict, S: dict, pt, win: float = 0.4) -> tuple[str, int, int]:
+    """The top-level SVG elements whose box meets a square window (win x screen width) around the tap, as an SVG
+    fragment with its own viewBox. Long path data is cut to 160 characters. Returns (svg, x, y) in SVG pixels."""
+    import xml.etree.ElementTree as ET
+    x, y = round(pt[0] * svg["w"] / S["w"]), round(pt[1] * svg["h"] / S["h"])
+    half = win * svg["w"] / 2
+    x0, y0 = max(0, x - half), max(0, y - half)
+    x1, y1 = min(svg["w"], x + half), min(svg["h"], y + half)
+    root = ET.fromstring(re.sub(r'\sxmlns="[^"]+"', "", svg["full"], count=1))
+    keep = []
+    for ch in root:
+        if ch.tag == "style" or (ch.tag == "rect" and not ch.get("class") and ch.get("fill") == "#fff" and not ch.get("x")):
+            continue  # stylesheet, page background
+        b = wire._element_bbox(ch)
+        if not b or b[2] < x0 or b[0] > x1 or b[3] < y0 or b[1] > y1:
+            continue
+        if (b[2] - b[0]) * (b[3] - b[1]) > 0.5 * svg["w"] * svg["h"]:
+            continue  # page-size containers carry no information here
+        for el in ch.iter():
+            d = el.get("d")
+            if d and len(d) > 160:
+                el.set("d", d[:160] + "…")
+        keep.append(ET.tostring(ch, encoding="unicode").strip())
+    style = re.search(r"<style>.*?</style>", svg["full"], re.S)
+    body = "\n".join(([style.group(0)] if style else []) + keep)
+    frag = f'<svg viewBox="{int(x0)} {int(y0)} {int(x1 - x0)} {int(y1 - y0)}">\n{body}\n</svg>'
+    return frag, x, y
+
+
+def build_snippet_prompt(svg: dict, mode: str, S: dict, pt, desc: str) -> tuple[str, dict | None]:
+    """Yes/no on the cut-out SVG around the tap plus the tap coordinates; the model decides what the tap hits."""
+    frag, x, y = svg_snippet(svg, S, pt)
+    note = SNIPPET_NOTE if svg.get("enrich") else ""
+    return SNIPPET_PROMPT.format(note=note, svg=frag, x=x, y=y, desc=desc), hit_element(svg, S, pt)
+
+
+ELEMENT_PROMPT = (
+    "Wanted element: {desc}\n"
+    "The tap lands on this element of the screen's SVG wireframe{where}:\n```svg\n{el}\n```\n"
+    "Is the tapped element the wanted element? Answer yes or no."
+)
+
+
+def build_element_prompt(svg: dict, mode: str, S: dict, pt, desc: str) -> tuple[str, dict | None]:
+    """Yes/no on the raw SVG of the one element under the tap (found by code), no English description."""
+    e = hit_element(svg, S, pt)
+    if e is None:
+        return ELEMENT_PROMPT.format(desc=desc, where="", el="(nothing: an empty area of the screen)"), None
+    line = element_line(svg["full"], e["index"])
+    where = " (nothing directly under the tap; this is the nearest element on the same row)" if e.get("same_row") else ""
+    return ELEMENT_PROMPT.format(desc=desc, where=where, el=line), e
+
+
+BOX_PROMPT = (
+    "Wanted element: {desc}\n"
+    "Here is the part of the screen's SVG wireframe around the tap (the card / row / bar that contains it). "
+    "The tapped element is the one marked data-tapped=\"yes\".{where}\n```svg\n{svg}\n```\n"
+    "Is the tapped element the wanted element? Answer yes or no."
+)
+
+
+def tap_box(svg: dict, e: dict) -> tuple:
+    """The box around the tapped element: the smallest numbered element that contains it and is clearly bigger
+    (a card, row, sheet, bar; at most 35% of the screen), else the full-width row band of the element."""
+    b = e["bounds"]
+    area = (b[2] - b[0]) * (b[3] - b[1])
+    cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    best = None
+    for c in svg["els"]:
+        cb = c["bounds"]
+        ca = (cb[2] - cb[0]) * (cb[3] - cb[1])
+        if c["index"] == e["index"] or not (cb[0] <= cx <= cb[2] and cb[1] <= cy <= cb[3]):
+            continue
+        if ca < 2 * area or ca > 0.35 * svg["w"] * svg["h"]:
+            continue
+        if best is None or ca < best[1]:
+            best = (cb, ca)
+    if best:
+        return tuple(best[0])
+    m = 0.04 * svg["h"]
+    return (0, max(0, b[1] - m), svg["w"], min(svg["h"], b[3] + m))
+
+
+def build_box_prompt(svg: dict, mode: str, S: dict, pt, desc: str, max_els: int = 14) -> tuple[str, dict | None]:
+    """Yes/no on the SVG of the card / row around the tap, with the tapped element (found by code) marked."""
+    e = hit_element(svg, S, pt)
+    if e is None:
+        return BOX_PROMPT.format(desc=desc, where="", svg="(nothing: the tap lands on an empty area of the screen)"), None
+    x0, y0, x1, y1 = tap_box(svg, e)
+    inside = [c for c in svg["els"] if x0 <= c["center"][0] <= x1 and y0 <= c["center"][1] <= y1]
+    if not any(c["index"] == e["index"] for c in inside):
+        inside.append(e)
+    inside.sort(key=lambda c: (abs(c["center"][1] - e["center"][1]) + abs(c["center"][0] - e["center"][0])))
+    inside = sorted(inside[:max_els], key=lambda c: (c["center"][1], c["center"][0]))
+    lines = []
+    for c in inside:
+        ln = element_line(svg[mode] if mode in svg else svg["full"], c["index"]) or element_line(svg["full"], c["index"])
+        if c["index"] == e["index"]:
+            ln = re.sub(rf'(data-i="{c["index"]}")', r'\1 data-tapped="yes"', ln, count=1)
+        lines.append(ln)
+    frag = f'<svg viewBox="{int(x0)} {int(y0)} {int(x1 - x0)} {int(y1 - y0)}">\n' + "\n".join(lines) + "\n</svg>"
+    where = " Nothing is directly under the tap; the marked one is the nearest element on the same row." if e.get("same_row") else ""
+    return BOX_PROMPT.format(desc=desc, where=where, svg=frag), e
+
+
 def parse_match(reply: str):
     m = re.search(r'"?match"?\s*:\s*(true|false)', reply or "", re.I)
     if m:
@@ -345,6 +611,17 @@ def ocr_clean(it: dict, S: dict, svg: dict, accept) -> bool:
     return False
 
 
+def p_yes(logprobs) -> float | None:
+    """P(yes) / (P(yes) + P(no)) from the first generated token's top alternatives (Ollama logprobs)."""
+    import math
+    if not logprobs:
+        return None
+    alts = logprobs[0].get("top_logprobs") or [logprobs[0]]
+    y = sum(math.exp(a["logprob"]) for a in alts if a["token"].strip().lower().startswith("yes"))
+    n = sum(math.exp(a["logprob"]) for a in alts if a["token"].strip().lower().startswith("no"))
+    return y / (y + n) if y + n > 0 else None
+
+
 def call(url: str, model: str, prompt: str, num_ctx: int = 8192, max_out: int = 24, system: bool = True) -> dict:
     """Text-only chat call. URLs ending in /v1 go to an OpenAI-compatible server (llama-server, vLLM)."""
     if url.rstrip("/").endswith("/v1"):
@@ -354,13 +631,14 @@ def call(url: str, model: str, prompt: str, num_ctx: int = 8192, max_out: int = 
                     gen=out.get("gen", 0), load=0.0)
     body = {"model": model, "stream": False, "think": False, "keep_alive": "2m",
             "messages": ([{"role": "system", "content": wire.SYSTEM_PROMPT}] if system else []) + [{"role": "user", "content": prompt}],
-            "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": max_out}}
+            "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": max_out},
+            "logprobs": True, "top_logprobs": 10}
     t = time.time()
     req = urllib.request.Request(f"{url.rstrip('/')}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
     r = json.load(urllib.request.urlopen(req, timeout=600))
     out = dict(reply=r["message"]["content"], wall=time.time() - t, in_tok=r.get("prompt_eval_count", 0),
                prefill=r.get("prompt_eval_duration", 0) / 1e9, gen=r.get("eval_duration", 0) / 1e9,
-               load=r.get("load_duration", 0) / 1e9)
+               load=r.get("load_duration", 0) / 1e9, p_yes=p_yes(r.get("logprobs")))
     if out["in_tok"] >= num_ctx - 32:
         out["truncated"] = True
     return out

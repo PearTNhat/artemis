@@ -62,7 +62,7 @@ def build_extra_items(items: list, screens: dict) -> list:
         accept = C[case].get("accept") or []
         same_action = C[case].get("same_action") or []
         tc = bv.clickable_at(S, tgt)
-        base = {k: it[k] for k in ("case", "kind", "desc", "instruction", "tags", "tgt_box", "tgt_screen")}
+        base = {k: it[k] for k in ("case", "kind", "desc", "desc_clear", "instruction", "tags", "tgt_box", "tgt_screen")}
         rnd = random.Random(case + ":x")
 
         # 1. off-centre right tap
