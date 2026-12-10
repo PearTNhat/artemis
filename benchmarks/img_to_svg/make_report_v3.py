@@ -183,6 +183,43 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
   </section>"""
 
 
+def clean_review_html() -> str:
+    """Section showing what icon_clean.py did: each cleaned icon (crop the namer saw before / after) and its cost."""
+    f = AB / "icon_clean_review.json"
+    if not f.exists():
+        return ""
+    import statistics
+    d = json.loads(f.read_text(encoding="utf-8"))
+    sc = d["screens"]
+    ms = [x["ms"] for x in sc]
+    rows = []
+    for it in d["icons"]:
+        same = it["before"] == it["after"]
+        rows.append(
+            f'<tr><td>{html.escape(it["screen"])}<br><span class="muted">{it["box"]}</span></td>'
+            f'<td><img src="data:image/png;base64,{it["raw"]}" style="height:84px;border:1px solid #ccc"></td>'
+            f'<td><img src="data:image/png;base64,{it["clean"]}" style="height:84px;border:1px solid #ccc"></td>'
+            f'<td>{html.escape(it["before"] or "(không tên)")} <span class="muted">{it["before_src"]}</span></td>'
+            f'<td><b>{html.escape(it["after"] or "(không tên)")}</b> <span class="muted">{it["after_src"]}</span>'
+            f'{"" if not same else " (không đổi)"}</td></tr>')
+    return f"""
+  <section class="card" id="icon-clean">
+    <h2>Làm sạch icon trên nút tròn nổi trên ảnh (<code>icon_clean.py</code>, từ bản 10)</h2>
+    <div class="exec-summary"><b>Cách làm</b><div>
+    Với mỗi icon sắp đặt tên: (1) vòng quanh icon có ít điểm cùng một màu (&lt; 60%) → icon nằm trên ảnh, không thì bỏ qua;
+    (2) tìm đĩa tròn bằng Hough, bán kính 0.3–0.6 cạnh khung; (3) kiểm mép thật: trong và ngoài mép khác màu ở ≥ 75% hướng,
+    và ngoài mép không một màu (loại vòng tròn vẽ trên ô icon app); (4) trong 85% bán kính, nét icon = điểm không bão hoà
+    (S &lt; 60) và sáng/tối khác màu đĩa &gt; 60; (5) vẽ lại nét đen trên nền trắng, cắt sát mép đĩa, đưa vào Dekho → SigLIP
+    như cũ. Không qua được bước nào thì dùng crop cũ.</div></div>
+    <div class="exec-summary"><b>Thời gian (CPU)</b><div>
+    {sum(x["checked"] for x in sc)} icon được xét trên {len(sc)} màn, {len(d["icons"])} icon được làm sạch trên
+    {sum(x["cleaned"] > 0 for x in sc)} màn. Thời gian icon_clean mỗi màn: trung vị {statistics.median(ms):.1f} ms,
+    lớn nhất {max(ms):.1f} ms (cả bước đặt tên icon: trung vị {statistics.median(x["icons_s"] for x in sc) * 1000:.0f} ms).</div></div>
+    <table><thead><tr><th>Màn / khung</th><th>Crop trước (bộ đặt tên thấy)</th><th>Sau khi làm sạch</th>
+    <th>Tên trước</th><th>Tên sau</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+  </section>"""
+
+
 def main():
     cases = bench.load_cases(None)
     results, stores, titles, prep = [], {}, {}, {}
@@ -249,7 +286,7 @@ def main():
         model_name="Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf (không thinking)", ollama_url="server 35B (OpenAI API)",
         dry_run=False, out_html=OUT, artemis_results=art,
         mode_stores=stores, mode_titles=titles, case_notes=notes, mode_prep=prep,
-        extra_html=analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed, broke),
+        extra_html=analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed, broke) + clean_review_html(),
     )
     print(f"Wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB); {MAIN} {n_ok}/{n}; fixed {fixed} broke {broke}; ARTEMIS 35B {art_ok}; causes:",
           {k: len(v) for k, v in causes.items()})
