@@ -53,6 +53,8 @@ for d in sorted((HERE / "report" / "output").iterdir()):
         (p / "screen_wire.svg").write_text(variants[v], encoding="utf-8")
         if v == "attach":
             (p / "tap_boxes.json").write_text(json.dumps(tap))
+            # same SVG before compact: icon drawings kept, for the report's "full drawing" panel (not sent to the AI)
+            (p / "screen_full.svg").write_text(re.sub(r' data-fill="[^"]*"', "", att), encoding="utf-8")
     alog[d.name] = log
     timing[d.name] = r["timing_s"]
     print(d.name, len(log), "attached", flush=True)

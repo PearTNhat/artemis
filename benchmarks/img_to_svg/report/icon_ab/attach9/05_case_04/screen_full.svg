@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#000;stroke-width:2px}.w3{fill:#fff;stroke:#d0d0d0;stroke-width:2px}.w4{fill:#fff;stroke:#9e9e9e;stroke-width:2px}.w5{fill:#000;font-weight:bold}</style>
+<rect width="1280" height="2772" fill="#fff"/>
+<path d="M0 410H197M901 422H1243M961 1117H1240M86 1252H174M42 1814H632M42 1865H632M42 1935H218M41 1980H218M0 2079H1280M0 2323H1280M0 2466H1280" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<g data-kind="image" data-state="pictorial"><rect x="0" y="114" width="1280" height="1166" fill="#f3f3f3" stroke="#9e9e9e" stroke-width="2"/><text x="11" y="155" font-size="32" textLength="305" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">BACKGROUND IMG</text></g>
+<path data-kind="shape" d="M0 2565l0 4 640 2 -2 149 -396 0 1036 0 -633-2 2-151 631 0 -57-2 -1-10 12-20 -14-14 7 21 -9 11 0 12 -1125 0 -6-41 -33-5 -9 7 5 16 -2 23zM57 2544l18-7 1 16 -17 2z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
+<rect class="w3" data-kind="block" x="0" y="1557" width="1164" height="93"/>
+<rect data-state="under-nav-bar" class="w2" data-kind="block" data-i="51" data-label="Mua với voucher 63.500đ" x="645" y="2567" width="635" height="153" rx="5"/>
+<rect class="w3" data-kind="block" x="0" y="2569" width="638" height="151"/>
+<rect data-kind="block" x="0" y="2724" width="1280" height="48" fill="#fff" stroke="#9e9e9e" stroke-width="1.5"/>
+<rect class="w2" data-kind="block" data-i="8" x="261" y="1125" width="265" height="155" rx="5"/>
+<rect class="w2" data-kind="block" data-i="7" data-label="VOUCHER" x="0" y="1125" width="254" height="153"/>
+<g data-kind="image" data-i="15"><rect class="w4" x="38" y="1371" width="157" height="156"/><text x="49" y="1412" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="16"><rect class="w4" x="220" y="1371" width="157" height="156"/><text x="231" y="1412" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="17"><rect class="w4" x="403" y="1371" width="156" height="156"/><text x="414" y="1412" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="18"><rect class="w4" x="585" y="1371" width="156" height="156"/><text x="596" y="1412" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect class="w3" data-kind="block" x="1186" y="1655" width="94" height="238" rx="5"/>
+<rect class="w2" data-kind="block" data-i="6" data-label="video ngăn" x="964" y="1049" width="275" height="60" rx="5"/>
+<rect class="w3" data-kind="block" x="302" y="1374" width="77" height="153"/>
+<rect class="w3" data-kind="block" x="484" y="1374" width="76" height="153" rx="5"/>
+<rect class="w3" data-kind="block" x="121" y="1374" width="75" height="153"/>
+<rect class="w3" data-kind="block" x="667" y="1374" width="74" height="153"/>
+<g data-kind="icon" data-i="5" data-icon="play"><circle class="w2" cx="638" cy="640" r="117"/><path class="w1" d="M596 729l7-35 -43 6zM730 678l-7 2 -4 19zM613 587l-2 102 7 3 67-45 4-10 -68-49z"/></g>
+<g data-kind="icon" data-i="3" data-icon="bento box"><circle class="w2" cx="1064" cy="244" r="53"/><path class="w1" d="M1079 272l2 7 3-5zM1050 272l-2 5 5 2zM1081 208l1 8 7 2zM1028 213l18 53 39 0 7-21 8-1 -46-7 -12-17 2-16 -4 21 -5-16zM1041 231l19 12 26 1 -3 15 -32 3zM1070 203l-8 5 2 9 9 0 -8 9 10-7zM1066 205l7 3 -4 9 -5-3z"/></g>
+<g data-kind="icon" data-i="4"><circle class="w2" cx="1203" cy="245" r="54"/><path class="w1" d="M1200 260l-4 10 8 4 5-9zM1201 263l5 3 -4 6 -4-3zM1199 238l-3 9 8 5 5-10zM1201 240l6 3 -3 5 -6-2zM1200 215l-4 10 9 3 4-9zM1201 217l6 4 -3 5 -6-3z"/></g>
+<g data-kind="icon" data-i="2"><circle class="w2" cx="916" cy="242" r="51"/><path class="w1" d="M907 258l-1 13 2-9zM950 248l-5 21 5-13 9-3zM950 241l-31-27 0 14 -23 11 -14 21 -4-14 5 24 15-11 20-4 3 15zM944 241l-19 19 -6-10 -31 8 14-18 17-6 5-10z"/></g>
+<g data-kind="icon" data-i="1" data-icon="left arrow"><circle class="w2" cx="78" cy="245" r="51"/><path class="w1" d="M72 215l-27 29 30 28 1-5 -18-21 51 1 4-5 -55-1 18-21z"/></g>
+<g data-kind="icon" data-i="34" data-icon="brand youtube"><path class="w2" d="M41 1937l-1 42 31 2 0-45z"/><path class="w1" d="M54 1948l10 21 0-13z"/></g>
+<path class="w1" data-kind="icon" data-i="36" data-icon="video plus" d="M237 1937l0 44 8 0 0-44z"/>
+<path class="w1" data-kind="icon" data-i="31" data-icon="heart" d="M1202 1723l-9 17 16 19 10 4 19-20 0-13 -7-7 -14 5zM1205 1727l10 6 11-6 9 5 -2 12 -16 16 -20-22z"/>
+<g data-kind="icon" data-i="42" data-icon="right chevron"><path class="w2" d="M1217 2182l-2 4 12 14 -12 14 5 2 11-19z"/><path class="w1" d=""/></g>
+<path class="w1" data-kind="icon" data-i="33" data-icon="right chevron" d="M1217 1820l-2 4 12 14 -12 14 5 2 11-19z"/>
+<path class="w1" data-kind="icon" data-i="47" data-icon="right chevron" d="M1217 2375l-2 5 11 11 -11 16 5 2 11-19z"/>
+<g data-kind="badge" data-i="9" data-label="1/14"><rect class="w0" x="1107" y="1176" width="133" height="71" rx="36"/><text x="1174" y="1225" font-size="39" text-anchor="middle" font-weight="bold" fill="#fff">1/14</text></g>
+<g data-kind="badge" data-i="0" data-label="99+"><rect class="w0" x="1043" y="189" width="92" height="53" rx="26"/><text x="1089" y="226" font-size="29" text-anchor="middle" font-weight="bold" fill="#fff">99+</text></g>
+<text class="w0" data-i="37" x="231" y="1974" font-size="42" textLength="1002" lengthAdjust="spacingAndGlyphs">[CHỐNG SỐC CAO CẤP) Ốp lưng điện thoại túi khí</text>
+<text data-i="41" data-icon="local shipping"><tspan class="w0" x="104" y="2160" font-size="41" textLength="460" lengthAdjust="spacingAndGlyphs">20 Thg 11 - 21 Thg 11</tspan><tspan class="w0" x="115" y="2225" font-size="40" textLength="238" lengthAdjust="spacingAndGlyphs">Phí ship 0đ</tspan></text>
+<text class="w0" data-i="29" x="40" y="1758" font-size="56" textLength="622" lengthAdjust="spacingAndGlyphs">63.500 11 0 Giá Sau Voucher</text>
+<text class="w0" data-i="38" x="39" y="2026" font-size="32" textLength="1000" lengthAdjust="spacingAndGlyphs">trong suốt cho iphone 18 17 air 16 15 14 13 12 11</text>
+<text class="w0" data-i="43" x="115" y="2272" font-size="32" textLength="949" lengthAdjust="spacingAndGlyphs">Tặng Voucher 15.000đ nếu đơn giao sau thời gian trên.</text>
+<text class="w0" data-i="48" x="115" y="2551" font-size="32" textLength="851" lengthAdjust="spacingAndGlyphs">SPayLater: Kích hoạt nhận ngay 150.000Đ</text>
+<text class="w0" data-i="46" x="637" y="2410" font-size="42" textLength="506" lengthAdjust="spacingAndGlyphs">Bảo hiếm rơi vỡ màn hình</text>
+<text class="w0" data-i="45" data-icon="shield check" x="117" y="2410" font-size="42" textLength="491" lengthAdjust="spacingAndGlyphs">Đối ý miễn phí 15 ngày</text>
+<text class="w0" data-i="27" x="45" y="1615" font-size="35" textLength="564" lengthAdjust="spacingAndGlyphs">VIP Giá độc quyền: 41.275đ</text>
+<text class="w0" x="904" y="402" font-size="60" textLength="336" lengthAdjust="spacingAndGlyphs">Không ổ vàng</text>
+<text class="w0" data-i="32" x="52" y="1852" font-size="28" textLength="571" lengthAdjust="spacingAndGlyphs">Mua tối thiểu đ120k để được giảm đ5k</text>
+<text class="w0" x="793" y="2623" font-size="35" textLength="335" lengthAdjust="spacingAndGlyphs">Mua với voucher</text>
+<text class="w0" x="859" y="2686" font-size="49" textLength="204" lengthAdjust="spacingAndGlyphs">63.500đ</text>
+<text data-state="under-nav-bar" class="w0" data-i="53" data-icon="shopping cart plus" x="335" y="2705" font-size="34" textLength="288" lengthAdjust="spacingAndGlyphs">Thêm vào Giỏ hàng</text>
+<text class="w0" data-i="28" x="947" y="1619" font-size="39" textLength="240" lengthAdjust="spacingAndGlyphs">Đăng ký ngayl</text>
+<text class="w0" data-i="10" x="37" y="1337" font-size="29" textLength="270" lengthAdjust="spacingAndGlyphs">4 phân loại có sắn</text>
+<text class="w0" data-i="30" x="951" y="1752" font-size="29" textLength="221" lengthAdjust="spacingAndGlyphs">Đã bán 10k+</text>
+<text class="w5" x="34" y="1186" font-size="32" textLength="190" lengthAdjust="spacingAndGlyphs">VOUCHER</text>
+<text class="w5" x="1020" y="1091" font-size="29" textLength="196" lengthAdjust="spacingAndGlyphs">video ngăn</text>
+<text class="w0" data-i="39" x="1063" y="2026" font-size="32" textLength="165" lengthAdjust="spacingAndGlyphs">Pro max</text>
+<text data-state="under-nav-bar" class="w0" data-i="52" data-icon="chatbubble" x="84" y="2708" font-size="35" textLength="153" lengthAdjust="spacingAndGlyphs">Chat ngay</text>
+<text class="w0" data-i="35" x="49" y="1969" font-size="29" textLength="160" lengthAdjust="spacingAndGlyphs">Yêu thícht</text>
+<text class="w0" data-i="12" x="307" y="1415" font-size="14" textLength="64" lengthAdjust="spacingAndGlyphs">Phone 11-17</text>
+<text class="w0" data-i="11" x="126" y="1415" font-size="14" textLength="62" lengthAdjust="spacingAndGlyphs">Phone 11-17</text>
+<text class="w0" data-i="13" x="489" y="1415" font-size="14" textLength="62" lengthAdjust="spacingAndGlyphs">Phone 11.17</text>
+<text class="w0" data-i="14" x="673" y="1415" font-size="14" textLength="60" lengthAdjust="spacingAndGlyphs">Phone 11-17</text>
+<text class="w5" data-i="19" x="137" y="1493" font-size="14" textLength="39" lengthAdjust="spacingAndGlyphs">Provax</text>
+<text class="w0" data-i="23" x="502" y="1493" font-size="14" textLength="38" lengthAdjust="spacingAndGlyphs">Promax</text>
+<text class="w0" data-i="26" x="685" y="1493" font-size="11" textLength="35" lengthAdjust="spacingAndGlyphs">Priver</text>
+<text class="w0" data-i="20" x="139" y="1476" font-size="13" textLength="30" lengthAdjust="spacingAndGlyphs">17Pro</text>
+<text class="w0" data-i="21" x="321" y="1476" font-size="13" textLength="30" lengthAdjust="spacingAndGlyphs">17P10</text>
+<text class="w0" data-i="24" x="503" y="1476" font-size="13" textLength="30" lengthAdjust="spacingAndGlyphs">17P1</text>
+<text class="w0" data-i="22" x="321" y="1493" font-size="11" textLength="34" lengthAdjust="spacingAndGlyphs">Provers</text>
+<text class="w0" data-i="25" x="685" y="1476" font-size="13" textLength="29" lengthAdjust="spacingAndGlyphs">17Pro</text>
+<rect data-kind="nav-bar" x="0" y="2696" width="1280" height="76" fill="#9e9e9e" fill-opacity="0.45"/>
+</svg>

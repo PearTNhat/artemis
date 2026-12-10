@@ -26,7 +26,11 @@ OUT = HERE / "report" / "bao_cao_wire_llm_35b_v3.html"
 ARTEMIS_35B = HERE.parent / "payload_grounding" / "results" / "qwen4-35b-v2-wire110.jsonl"
 
 VARIANTS = [  # (folder in report/icon_ab, title, subtitle); first = default in Inspector and filters
-    ("attach8", "★ Bản 8: bản 7 + ≥/★ trong chip, đánh số đủ hàng ảnh nhỏ",
+    ("attach10", "★ Bản 10: bản 9 + làm sạch icon nút tròn nổi trên ảnh trước khi đặt tên",
+     "Nút tròn trong suốt trên ảnh: chỉ lấy nét icon trong đĩa, vẽ lại đen trên trắng rồi mới đặt tên (icon_clean.py)"),
+    ("attach9", "Bản 9: bản 8, ô vuông có số chỉ ghi con số (bỏ tên icon)",
+     "Ô số: data-label = con số, không ghi data-icon (tên icon làm 35B chọn nhầm icon khác)"),
+    ("attach8", "Bản 8: bản 7 + ≥/★ trong chip, đánh số đủ hàng ảnh nhỏ",
      "OCR không có ≥ ★: tách ra trước khi đọc rồi ghép lại (ocr_symbols.py); ảnh tách từ một khung (ảnh biến thể) đều có data-i"),
     ("attach7", "Bản 7: bản 6 + ô vuông có số, bỏ gạch xoá giả",
      "Ô vuông cỡ icon có số bên trong (số tab, ngày hôm nay) vẽ thành khung + số; chữ ≤ 2 ký tự không bị coi là gạch xoá"),
@@ -41,18 +45,14 @@ VARIANTS = [  # (folder in report/icon_ab, title, subtitle); first = default in 
     ("attach", "Gắn icon vào chữ, bản 1", "Chưa có 3 chốt"),
 ]
 
-MAIN, PREV = "attach8", "attach7"  # version whose misses are explained below, and the one it is compared with
+MAIN, PREV = "attach10", "attach9"  # version whose misses are explained below, and the one it is compared with
 
 # cause group, what happened, can it be fixed / how  (read by hand from each miss of MAIN)
 FAIL_NOTES = {
-    "hard_09": ("Tên icon sai",
-                'Ngưỡng SigLIP đã bỏ tên sai "text rotate up" (0.136) khỏi nút share: nút giờ là hình tròn + nét vẽ, không tên. '
-                "Bên cạnh có một nút tròn khác cũng không tên; model chọn nhầm nút đó.",
-                "Một phần: cần model nhận icon gọi đúng \"share\" (SigLIP không gọi ra); bỏ tên sai không đủ để chọn đúng."),
-    "emu_33": ("Tên icon chưa đủ nghĩa",
-               'Bản 7 đã nhận ô lịch là <code>square with number</code> có số "4" (trước là "power outlet"), nhưng câu hỏi '
-               'nói "calendar-day icon"; model không nối ô có số với "ngày" và chọn ảnh đại diện.',
-               "Một phần: thêm gợi ý chung trong chú giải (ô vuông có số = ngày / số đếm), không gắn với app nào."),
+    "emu_33": ("Đề cần quy ước riêng của app",
+               'Đề "Jump back to today\'s date using the calendar-day icon": chỉ nhìn ảnh thì không biết ô có số "4" là nút '
+               '"về hôm nay", đó là quy ước của app lịch. SVG đã ghi đúng ô số <code>data-label="4"</code>; chạy riêng ca này '
+               'đúng 5/5 lần, chạy cả lô thì model chọn ảnh đại diện.', "Để vậy: không sửa bằng SVG được."),
     "emu_45": ("Tên icon sai",
                'Bản 3 đã nhận icon cho nút tròn, nhưng Layers của Maps ra "code variable plus" (SigLIP không có tên nào gần, top-8 '
                'toàn "... plus"); nút vị trí bên cạnh ra "target off". Model chọn nút vị trí.',
@@ -67,7 +67,7 @@ FAIL_NOTES = {
 FIX_GROUP = {  # cause -> where the fix lives
     "SVG thiếu phần tử": "img_to_svg", "Tên icon sai": "img_to_svg", "Icon trong nút không có tên": "img_to_svg",
     "OCR đọc sai": "img_to_svg", "Ảnh không có nội dung": "img_to_svg", "Quan hệ trong thẻ": "img_to_svg",
-    "Đếm thứ tự": "img_to_svg", "Tên icon chưa đủ nghĩa": "img_to_svg", "Dao động / tên icon": "dao động", "Dao động / bài chấm (chấp nhận)": "dao động", "Model hiểu sai yêu cầu": "img_to_svg",
+    "Đếm thứ tự": "img_to_svg", "Tên icon chưa đủ nghĩa": "img_to_svg", "Dao động / tên icon": "dao động", "Dao động / bài chấm (chấp nhận)": "dao động", "Dao động (sát ngưỡng)": "dao động", "Đề cần quy ước riêng của app": "đề", "Model hiểu sai yêu cầu": "img_to_svg",
     "Bài chấm quá chặt + OCR": "bài chấm", "Dao động / bài chấm": "dao động",
 }
 
@@ -123,7 +123,23 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     fx = " ".join(f"<code>{x}</code>" for x in fixed) or "không có"
     bk = " ".join(f"<code>{x}</code>" for x in broke) or "không có"
     return f"""<section class="panel">
-    <h2>Phân tích: bản 8 so với bản 7, và vì sao bản 8 còn sai</h2>
+    <h2>Phân tích: bản 10 so với bản 9, và vì sao bản 10 còn sai</h2>
+    <div class="exec-summary"><b>Bản 10: làm sạch icon trên nút tròn nổi trên ảnh (hard_09)</b><div>
+    Nút share / ⋮ / "+" / ✕ là đĩa trong suốt nổi trên ảnh; crop đưa vào bộ đặt tên lẫn cả ảnh và chữ in trên ảnh, nên tên
+    ra sai hoặc không có (share → không tên, ⋮ → "brand opera"). <code>icon_clean.py</code>: chỉ khi vòng quanh icon là ảnh
+    (ít điểm cùng màu), tìm đĩa tròn (Hough), kiểm mép thật (trong/ngoài mép khác nhau, ngoài mép không một màu — loại vòng
+    tròn vẽ trên ô icon app), lấy nét không bão hoà tương phản với màu đĩa, vẽ lại đen trên trắng sát mép đĩa rồi đặt tên.
+    Trên 58 màn có 11 icon được làm sạch, đều là nút nổi thật: share, more options, add ×6, close, play, open in new (chỉ share
+    của case_09 vẫn sai). Chỉ 5 màn đổi; các ca trên 5 màn đó chạy lại: hard_09 đúng, không ca nào hỏng.</div></div>
+    <div class="exec-summary"><b>Bản 9: ô số chỉ ghi con số; panel "SVG gốc" đúng bản; emu_13</b><div>
+    Ô vuông có số (lịch "4", số tab "15") giờ là <code>&lt;g data-kind="icon" data-label="4"&gt;</code> vẽ khung + số, không còn
+    <code>data-icon</code>. Thử tách từng phần trên emu_33/emu_37: tên "square with number" → emu_33 sai; tên "number box" +
+    chú giải → emu_37 sai (3/3 lần, chọn icon "four"); chỉ con số → cả hai đúng. Chỉ 3 màn đổi so với bản 8; các ca trên 3 màn
+    đó được chạy lại, các ca khác SVG và prompt giống hệt bản 8 nên dùng lại kết quả bản 8.
+    Panel "SVG gốc (vẽ đầy đủ nét icon)" trước luôn lấy SVG của lần chạy đầu (nên case_14 vẫn hiện "44"); giờ mỗi bản ghi
+    <code>screen_full.svg</code> (SVG trước khi rút gọn, còn nét icon) và panel dùng file đó.
+    emu_13: dòng phụ "View usage since last full charge" cũng là nút bấm được (XML) mở cùng trang → bài chấm nhận cả hai dòng;
+    các bản cũ chấm lại theo toạ độ đã lưu.</div></div>
     <div class="exec-summary"><b>Bản 8: ≥ / ★ trong chip, hàng ảnh nhỏ, đề case_17</b><div>
     <code>ocr_symbols.py</code>: VietOCR không có "≥", "≤", "★" nên chip lọc "≥4★" đọc thành "44". Trước khi đọc: nhận dấu ≥/≤ bằng
     hình (gạch chéo trên + gạch ngang dưới) và ★ màu khác hẳn chữ ở cuối dòng ngắn (xác nhận bằng bộ đặt tên icon), cắt
@@ -149,7 +165,7 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     khiển (slider, switch...), mọi ô trừ tối đa một phải có icon, chữ / icon đại diện các ô thẳng hàng, hàng trên chỉ nhận nhãn
     có chữ cái, không có số. Kết quả bản 4 / 5 vẫn giữ ở <code>report/icon_ab/results_35b_attach4/5.jsonl</code>.</div></div>
     <div class="exec-summary"><b>Kết quả</b><div>
-    Chỉ gửi SVG (không ảnh, không XML), bản 8 đúng <b>{n_ok}/{n}</b>; bản 7 102/110, bản 3 102/110, bản 4 100/110, bản 5 98/110, bản 2 96/110 (chấm lại sau
+    Chỉ gửi SVG (không ảnh, không XML), bản 10 đúng <b>{n_ok}/{n}</b>; bản 9 106/110, bản 8 106/110, bản 4 100/110, bản 5 98/110, bản 2 96/110 (chấm lại sau
     khi sửa đề emu_46 và bài chấm emu_26 / emu_08); ARTEMIS (XML + OCR + ảnh thật) {art_ok}. So với bản 3: <b>hết sai</b> {fx};
     <b>mới sai</b> {bk}. Cùng một SVG chạy 2 lần chênh ~3 ca. Bản 3 so với bản 2: case_12 (lớp phủ) và emu_08 (thanh điều hướng)
     hết sai nhờ bản 3; hard_20, emu_09, emu_43 hết sai do dao động.</div></div>
@@ -159,7 +175,7 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     <code>data-state="covered"</code>, bỏ data-i). <code>bar_pos.py</code>: <code>data-pos="k/n"</code> cho thanh dưới / hàng tab trên.
     <code>icon_names.py</code>: bỏ tên SigLIP dưới 0.15; đặt tên icon cho nút tròn không chữ. <code>wireframe.py</code>: luật icon hành
     động chỉ chặn icon đứng trước chữ (tab Clock gắn được "clock edit"). Prompt chỉ thêm dòng giải thích khi SVG có thuộc tính mới.</div></div>
-    <h3 style="margin:14px 0 6px">Nguyên nhân các ca sai của bản 8</h3>
+    <h3 style="margin:14px 0 6px">Nguyên nhân các ca sai của bản 10</h3>
     <table><thead><tr><th>Nguyên nhân</th><th class="num">Số ca</th><th>Sửa ở đâu</th><th>Ca</th></tr></thead><tbody>{cause_tbl}</tbody></table>
     <h3 style="margin:14px 0 6px">Từng ca sai (bấm "Xem ở Inspector" trong mục chi tiết để xem SVG + ảnh)</h3>
     <table><thead><tr><th>Ca</th><th>Nguyên nhân</th><th>Chuyện gì xảy ra</th><th>Sửa được không / cách sửa</th></tr></thead>
@@ -190,7 +206,8 @@ def main():
                         # keep this version's nav bar / scrim bands so the preview shows what is covered
                         bands = [ln for ln in sc["wire_full"].splitlines()
                                  if 'data-kind="nav-bar"' in ln or 'data-kind="scrim"' in ln]
-                        disp = full[sid]["wire_full"]
+                        own = AB / m[len("wire_"):] / sid / "screen_full.svg"  # this version's own full drawing
+                        disp = own.read_text(encoding="utf-8") if own.exists() else full[sid]["wire_full"]
                         if bands:
                             k = disp.rfind("</svg>")
                             disp = disp[:k] + "\n".join(bands) + "\n" + disp[k:]

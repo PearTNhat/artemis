@@ -17,7 +17,12 @@ từ cùng một lần chuyển; chạy `test_wire_llm.py --modes wire_trim`; tr
 | Bản 5 (tab viết trái → phải) | 98 | | | | |
 | Bản 6 (siết luật nhận thanh: bỏ điều khiển, ô phải có icon, đầu ô thẳng hàng) | 99 | | | | |
 | Bản 7 (+ ô vuông có số `number_box.py`, bỏ gạch xoá giả ≤ 2 ký tự, `text-anchor` không vào class) | 101 → 102† | | | | |
-| **Bản 8** (+ ≥/★ trong chip `ocr_symbols.py`, đánh số đủ hàng ảnh nhỏ, seed k-means cố định) | **105** | | | | |
+| Bản 8 (+ ≥/★ trong chip `ocr_symbols.py`, đánh số đủ hàng ảnh nhỏ, seed k-means cố định) | 105 → 106‡ | | | | |
+| Bản 9 (ô vuông có số chỉ ghi `data-label`, bỏ tên icon; `screen_full.svg` cho báo cáo) | 106 | | | | |
+| **Bản 10** (+ làm sạch icon trên nút tròn nổi trên ảnh `icon_clean.py`) | **107** | | | | |
+
+‡ emu_13: bài chấm nhận cả dòng phụ "View usage since last full charge" (cũng bấm được trong XML, mở cùng trang).
+Bản 9 / 10 chỉ chạy lại các ca trên màn có SVG đổi (3 / 5 màn); các ca khác SVG và prompt giống hệt bản trước.
 
 † 2026-12-10: đổi đề case_17 (tiêu đề video nằm dưới mép màn, chỉ XML mới biết → nút ⋮ của quảng cáo TikTok), chạy lại ở mọi bản
 và ARTEMIS (kết quả cũ trong `report/icon_ab/old_case17/`). ARTEMIS (XML + OCR + ảnh) vẫn 105/110.

@@ -3,7 +3,7 @@ day "4", counters), found from the screenshot only. The converter either reads i
 no data-i) or names the whole square as some unrelated icon (calendar day -> "power outlet"). Here it becomes one
 element the model can match:
 
-    <g data-kind="icon" data-i="7" data-icon="square with number"><rect .. rx fill="none"/><text ..>15</text></g>
+    <g data-kind="icon" data-i="7" data-label="15"><rect .. rx fill="none"/><text ..>15</text></g>
 
 The number is drawn as text inside the square, so both the model and a person looking at the rendered SVG see it.
 
@@ -132,7 +132,9 @@ def mark_number_boxes(svg: str, img: np.ndarray) -> tuple[str, list[dict]]:
         indent = ln[: len(ln) - len(ln.lstrip())]
         fs = round(0.5 * (y2 - y1))
         lines[n] = (indent + f'<g data-kind="icon" data-i="{i}"' + (f' data-pos="{pos.group(1)}"' if pos else "")
-                    + ' data-icon="square with number"' + (f' data-state="{state.group(1)}"' if state else "") + ">"
+                    # no data-icon: a name ("square with number", "number box") made the 35B pick other icons;
+                    # the number alone (data-label + drawn inside) is what the instruction refers to
+                    + f' data-label="{num}"' + (f' data-state="{state.group(1)}"' if state else "") + ">"
                     + f'<rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}" rx="{round(0.2 * (x2 - x1))}" '
                     + 'fill="none" stroke="#000" stroke-width="2"/>'
                     + f'<text x="{(x1 + x2) // 2}" y="{round((y1 + y2) / 2 + 0.36 * fs)}" font-size="{fs}" '

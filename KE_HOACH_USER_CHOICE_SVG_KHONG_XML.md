@@ -266,3 +266,24 @@ Dưới đây là 7 điểm dễ phát sinh lỗi thực tế khi bỏ hẳn XML
 3. **Lọt còn lại:** nút back / ba chấm cùng chỗ khi tiêu đề gần giống, phím bàn phím một chữ cái. Với `nav_ok=False` phần lớn đã chặn.
 4. **Chuyển code vào runtime:** `svg_recheck.py` đang ở `benchmarks/`; khi làm Giai đoạn 3 đưa vào module riêng (vd. `artemis/vision/svg_recheck.py`), hàm thuần, có unit test, gọi từ `action_executor` ngay trước khi gửi tap.
 5. **Đặt chốt này vào Gate của Giai đoạn 3:** không tắt XML khi chốt chưa chạy được trong `action_executor`.
+
+---
+
+## 9. Thay các chốt chặn đang đọc XML bằng SVG (không xoá, thay nguồn dữ liệu)
+
+Nguyên tắc: **không xoá chốt nào**; mỗi chốt giữ nguyên logic, chỉ đổi chỗ lấy dữ liệu từ `ui_hierarchy` (XML) sang SVG của ảnh chụp mới. Bật qua `observation_mode: "svg_only"`, giữ đường XML cho tới khi E2E (mục 5, Giai đoạn 5) chạy qua.
+
+| Chốt (AGENTS.md) | Hiện đọc từ XML | Lấy từ SVG thế nào | Ghi chú |
+|---|---|---|---|
+| **Chặn cam kết** (thanh toán, đặt hàng, đặt xe) — `action_executor._guard_commitment_block` | nhãn node dưới điểm bấm (danh sách đã thấy + cây sống) | chữ của phần tử SVG dưới điểm bấm (`svg_recheck.element_at`) + chữ trong `data-label` của nút gộp → `is_commitment_text` | **Đã có sẵn nhánh OCR** đọc chữ quanh điểm bấm trên ảnh sống, nên phần này gần như không phụ thuộc XML. Giữ “không đọc được màn → từ chối bấm”. Chốt quan trọng nhất (đã có 2 sự cố đặt thật), phải có test hồi quy trước khi bật `svg_only` |
+| **Cam kết bị đổi trong burst** — `_guard_morphed_commitment` | nhãn node sống ≠ nhãn đã thấy | `svg_recheck` (mục 8): phần tử đổi → chặn; nếu phần tử mới là chữ cam kết → chặn với thông báo cam kết | Gộp vào chốt “màn đã đổi” |
+| **Trùng chữ** (Ambiguity) | nhiều node cùng text ở vị trí khác | nhiều `<text>` SVG cùng chữ (so không dấu) ở vị trí khác nhau | Dễ, SVG đã có chữ + khung |
+| **Bị che** (Occlusion) | bounds chồng nhau trong cây XML | Ảnh chỉ chứa thứ nhìn thấy: phần tử bị che hẳn **không có** trong SVG (vd. emu_46 Directions). Che một phần: điểm bấm nằm trong khung của sheet / dialog / banner phía trên (khối nền phủ, scrim tối) → chặn | Cần đo thêm ca che một phần |
+| **Màn đổi / chờ** (`wait_for_screen_change`) | XML diff rồi pixel diff | bỏ bước XML diff, dùng pixel diff 64×64 (che status bar) + so tập chữ SVG | Pixel diff đã có |
+| `wait_for_text` / `wait_until_gone` | text trong cây | chữ OCR trong SVG (so không dấu, gần đúng) | Chậm hơn (~1 s / lần chụp) |
+| **Chặn bấm lặp** (`_ineffective_taps`) | chữ ký màn từ XML | chữ ký = hash ảnh thu nhỏ + tập chữ SVG | |
+| **Burst** sau bước chờ | index/toạ độ cũ | qua `svg_recheck` (mục 8) | |
+
+**Mất hẳn khi bỏ XML** (ảnh không có): `enabled` (nút xám không mờ), `focused`, `password`, `scrollable`, `resource-id`, `content-desc`, chữ bị cắt `...`. Bù: `scrollable` → vuốt thăm dò (mục 7.2 #1); `enabled` → chốt “bấm không tác dụng”; ô đang nhập → bàn phím hiện trên ảnh.
+
+**Luật chữ cam kết** (`COMMITMENT_PATTERN`) đã có sẵn và dùng chung cho cả XML lẫn OCR, không cần viết luật mới.

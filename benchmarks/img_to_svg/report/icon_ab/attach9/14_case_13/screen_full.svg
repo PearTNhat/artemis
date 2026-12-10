@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#000;stroke-width:2px}.w3{fill:#000;font-weight:bold}.w4{fill:#fff;stroke:#9e9e9e;stroke-width:2px}</style>
+<rect width="1280" height="2772" fill="#fff"/>
+<path d="M84 2388H1200M82 2402H1200M0 2530H1280" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<rect class="w2" data-kind="outline" data-i="4" data-label="What shall we deliver?" x="51" y="359" width="1179" height="185" rx="55"/>
+<rect data-kind="block" x="0" y="2395" width="1280" height="144" rx="72" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<g data-kind="image" data-i="23"><rect class="w4" x="50" y="1388" width="362" height="363"/><text x="61" y="1429" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="34"><rect class="w4" x="50" y="1915" width="361" height="359"/><text x="61" y="1956" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect class="w2" data-kind="outline" data-i="30" data-label="25.000đ off Min.spend 25.000" x="463" y="1713" width="588" height="165" rx="55"/>
+<path data-kind="shape" d="M466 1762l2 78 21 28 18 8 501 0 18-8 14-14 9-23 -4-83 -16-22 -26-10 -491 0 -27 10 -12 14zM468 1758l12-25 28-16 498 0 23 11 16 23 2 84 -21 32 -23 9 -493 0 -21-9 -18-22z" fill="none" stroke="#9e9e9e" stroke-width="2"/>
+<g data-kind="image" data-i="35"><rect class="w4" x="484" y="1991" width="312" height="256"/><text x="495" y="2032" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="36"><rect class="w4" x="910" y="1991" width="285" height="256"/><text x="921" y="2032" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect class="w2" data-kind="block" data-i="13" data-state="unselected" data-label="Dine Out Deals" x="706" y="1006" width="522" height="102" rx="50"/>
+<rect data-kind="block" data-i="11" data-state="selected" data-label="Delivery" x="57" y="1008" width="494" height="100" rx="50" fill="#e6e6e6" stroke="#000" stroke-width="5"/>
+<rect data-kind="block" x="208" y="256" width="674" height="62" rx="5" fill="#000" stroke="#9e9e9e" stroke-width="1.5"/>
+<rect class="w2" data-kind="block" data-i="29" data-label="45 Star Eats" x="468" y="1614" width="360" height="73" rx="18"/>
+<rect class="w2" data-kind="block" data-i="38" data-label="46.000d off" x="57" y="2203" width="352" height="69"/>
+<g data-kind="tile" data-i="31" data-icon="vent"><rect class="w2" x="502" y="1743" width="107" height="107" rx="26"/><path class="w1" d="M589 1837l7 0 0-5zM593 1798l-8 4 -4-4 -5 7 -15-3 -4 11 6-5 2 6 4-4 2 4 22 0zM516 1798l2 16 11-2 7 6 11-11 6 7 -4-12 -22 3zM548 1784l4 10 10-1 2-8 2 8 26 1 4-4 -2-8 -11 3 -7-8 -5 8 -10-8zM514 1779l0 14 22 0 2-8 6 8 -2-11 -10 2 -2-7zM527 1779l-1 13 -3-8zM514 1761l9-6 -9 0z"/></g>
+<rect class="w2" data-kind="block" data-i="16" data-label="Ad" x="466" y="1392" width="69" height="68" rx="18"/>
+<g data-kind="icon" data-i="32"><path class="w2" d="M1130 1752l-15 23 0 42 7 16 23 15 41 0 20-10 6-10 0-63 -4-7 -22-13 -40 0zM1156 1799l8 3 -2 6 -6-1 4-5 -6 3zM1144 1800l6 5 2-6 1 7 -6 2zM1195 1798l7 3 -1 7 -3-6 -6 5zM1179 1796l7 1 -1 11 -8-1zM1136 1796l7 4 -3 9 -5-2 4-8 -5 7 -3-3zM1162 1783l1 6 -8 2 -1-6 5 4zM1180 1782l6 2 0 8 -9-2zM1143 1780l4 12 -5-3zM1171 1779l5 1 -3 12 -7-3 4-7 -1 6 4 0zM1105 1720l-20 17 -10 24 0 70 7 19 15 17 20 9 67-2 -69-1 -18-9 -12-14 -6-18 0-73 11-24 25-16 61-1 0-4 -53 0z"/><path class="w1" d="M1173 1800l-11 0 1 7 4-8zM1152 1782l2 7 2-6zM1170 1780l-3 4 4-2 1 7zM1188 1746l6 10 0 31 -7 4 3-13 -17 1 1 12 9-9 4 9 -6 1 8 1 -8 4 5 0 0 10 -9 1 16 4 1 31 -4 4 16-9 6-10 0-63 -10-13zM1195 1798l7 3 -1 7 -3-6 -6 5zM1105 1720l-20 17 -10 24 0 70 7 19 15 17 20 9 67-2 -69-1 -18-9 -12-14 -6-18 0-73 11-24 25-16 61-1 0-4 -53 0z"/><path class="w1" d="M1187 1799l-2 3 2 3zM1162 1782l-5 1 1 6zM1166 1745l5 23 -9 23 5 2 -8 5 1-6 -6-2 10 11 -4 7 8 2 -3 38 18 0 12-7 -2-28 -17-5 1-12 16-1 0-41 -5-2 5-1 -10-6zM1167 1798l7 2 -1 9 -3-7 -6 5zM1192 1780l-2 13 -24-3 4-11 5-1 2 6 2-6 6 0 2 8 -1-6z"/></g>
+<g data-kind="icon" data-i="33" data-icon="vent"><path class="w2" d="M1130 1752l-15 23 0 42 7 16 23 15 41 0 20-10 6-10 0-63 -4-7 -22-13 -40 0zM1156 1799l8 3 -2 6 -6-1 4-5 -6 3zM1144 1800l6 5 2-6 1 7 -6 2zM1195 1798l7 3 -1 7 -3-6 -6 5zM1179 1796l7 1 -1 11 -8-1zM1136 1796l7 4 -3 9 -5-2 4-8 -5 7 -3-3zM1162 1783l1 6 -8 2 -1-6 5 4zM1180 1782l6 2 0 8 -9-2zM1143 1780l4 12 -5-3zM1171 1779l5 1 -3 12 -7-3 4-7 -1 6 4 0zM1105 1720l-20 17 -10 24 0 70 7 19 15 17 20 9 67-2 -69-1 -18-9 -12-14 -6-18 0-73 11-24 25-16 61-1 0-4 -53 0z"/><path class="w1" d="M1157 1799l8 3 -2 5 4-8 6 2 -10 0 -2-6zM1152 1782l2 7 2-6zM1188 1746l5 30 -20 3 1 12 6-9 7 5 -6 5 7 3 -11 2 9 0 0 10 -9 1 10 0 6 9 -3 30 16-9 6-10 0-63 -10-13zM1195 1798l7 3 -1 7 -3-6 -6 5zM1105 1720l-20 17 -10 24 0 70 7 19 15 17 20 9 67-2 -69-1 -18-9 -12-14 -6-18 0-73 11-24 25-16 61-1 0-4 -53 0z"/><path class="w1" d="M1151 1779l8 10 3-7zM1164 1745l5 21 -7 24 3 7 -6 1 1-6 -6-2 10 11 -4 7 7 2 0 37 -4 1 19 0 11-6 -1-30 -16-4 1-12 12-3 -21-1 -2-8 7-6 4 6 2-6 13 3 -3-34zM1167 1798l7 2 -1 9 -3-7 -6 5z"/></g>
+<g data-kind="icon" data-i="3" data-icon="file clock"><path class="w2" d="M1145 267l9 3 -2-7zM1171 254l-10 12 3 21 24 5 10-8 1-21 -10-9zM1175 261l9 24 -16-6 0-12zM1183 260l10 11 -2 8zM1145 252l5 5 10-2 0-5zM1145 241l35 2 1-4 -32-2zM1192 228l-9-5 -39 0 -9 6 0 55 9 5 13-2 -1-5 -15-5 2-44 37-3 10 21z"/><path class="w1" d=""/></g>
+<g data-kind="icon" data-i="2" data-icon="heart"><path class="w2" d="M983 245l4 17 31 26 13-3 24-29 -3-22 -12-7 -19 7 -19-7 -14 7zM991 247l13-12 14 11 21-11 11 15 -30 29 -23-19z"/><path class="w1" d=""/></g>
+<path class="w1" data-kind="icon" data-i="1" data-icon="left arrow" d="M109 230l-25 28 24 23 6 0 -13-21 46 0 2-6 -50-1 15-18z"/>
+<path class="w1" data-kind="icon" data-i="5" data-icon="search" d="M119 431l-6 18 9 16 11 6 21-4 18 13 -13-18 4-18 -11-18 -15-5zM134 429l14 2 8 10 0 11 -11 12 -12 0 -12-12 3-16z"/>
+<g data-kind="icon" data-i="8" data-icon="right arrow"><path class="w2" d="M703 775l-15 10 -6 23 13 16 23 2 15-16 0-17 -13-15z"/><path class="w1" d="M693 801l25 1 -7 11 12-10 -10-13 5 11z"/></g>
+<g data-kind="icon" data-i="44" data-icon="photo bolt"><path class="w2" d="M972 2440l-26 4 -7 25 10 3 -2 23 28-29 -5-8z"/><path class="w1" d="M941 2465l1 5 8 1 -2 15 2-15zM946 2447l3-5 24 1 -22-3z"/></g>
+<g data-kind="icon" data-i="14" data-icon="circle percent"><path class="w2" d="M725 1033l-13 10 -5 18 14 17 18 0 13-13 0-17 -16-15z"/><path class="w1" d="M738 1060l-6 3 4 6zM707 1052l3 15 13 11 -13-11zM724 1044l-3 7 6 2 3-5zM709 1050l17-16 15 2 11 12 -16-15 -11 0z"/></g>
+<path class="w1" data-kind="icon" data-i="12" data-icon="moped" d="M197 1054l-14 11 14 0z"/>
+<path class="w1" data-kind="icon" data-i="18" data-icon="more options" d="M1200 1436l-3 5 8 2 1-6zM1200 1421l-1 6 6 1 1-6zM1201 1404l-4 4 8 5z"/>
+<text class="w3" data-i="15" x="55" y="1279" font-size="42" textLength="605" lengthAdjust="spacingAndGlyphs">Popular Restaurants</text>
+<text class="w0" data-i="9" x="880" y="827" font-size="71" textLength="306" lengthAdjust="spacingAndGlyphs">BUOI SÁNG</text>
+<text class="w0" data-i="17" x="546" y="1437" font-size="37" textLength="561" lengthAdjust="spacingAndGlyphs">Phở 24 - The Sun Avenue</text>
+<text class="w0" data-i="6" x="55" y="702" font-size="49" textLength="405" lengthAdjust="spacingAndGlyphs">Chỉ từ 7h-10h</text>
+<text class="w0" x="208" y="467" font-size="35" textLength="543" lengthAdjust="spacingAndGlyphs">What shall we deliver?</text>
+<text class="w0" data-i="7" x="52" y="787" font-size="39" textLength="433" lengthAdjust="spacingAndGlyphs">Cà phê giảm 50% từ</text>
+<text class="w0" data-i="10" x="51" y="850" font-size="39" textLength="386" lengthAdjust="spacingAndGlyphs">Highlands, Phê La</text>
+<text class="w0" data-i="43" x="80" y="2481" font-size="32" textLength="415" lengthAdjust="spacingAndGlyphs">30% off flash deals</text>
+<text class="w0" x="782" y="1072" font-size="35" textLength="324" lengthAdjust="spacingAndGlyphs">Dine Out Deals</text>
+<text class="w0" x="619" y="1837" font-size="29" textLength="368" lengthAdjust="spacingAndGlyphs">Min.spend 25.000</text>
+<text class="w0" data-i="20" data-icon="star" x="529" y="1508" font-size="35" textLength="249" lengthAdjust="spacingAndGlyphs">4.5 (649) ss</text>
+<text class="w0" x="616" y="1782" font-size="35" textLength="235" lengthAdjust="spacingAndGlyphs">25.000đ off</text>
+<text class="w0" x="246" y="1077" font-size="44" textLength="189" lengthAdjust="spacingAndGlyphs">Delivery</text>
+<text class="w0" data-i="28" data-icon="lightning bolt" x="867" y="1569" font-size="31" textLength="246" lengthAdjust="spacingAndGlyphs">From 20 mins</text>
+<text class="w3" x="495" y="1661" font-size="29" textLength="265" lengthAdjust="spacingAndGlyphs">45 Star Eats</text>
+<text class="w0" data-i="0" x="209" y="231" font-size="28" textLength="264" lengthAdjust="spacingAndGlyphs">DELIVER NOW</text>
+<text class="w0" data-i="41" x="457" y="2347" font-size="37" textLength="166" lengthAdjust="spacingAndGlyphs">86.000</text>
+<text class="w0" data-i="42" x="867" y="2347" font-size="37" textLength="164" lengthAdjust="spacingAndGlyphs">66.000</text>
+<text class="w0" x="1162" text-anchor="middle" y="2500" font-size="90">35</text>
+<text class="w3" x="1044" text-anchor="middle" y="2500" font-size="90">14</text>
+<text class="w0" data-i="39" x="54" y="2346" font-size="32" textLength="179" lengthAdjust="spacingAndGlyphs">103.000</text>
+<text class="w3" x="137" y="2248" font-size="29" textLength="189" lengthAdjust="spacingAndGlyphs">46.000d off</text>
+<text data-i="40" data-state="strikethrough" x="246" y="2346" font-size="32" fill="#9e9e9e" textLength="149" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">149.000</text>
+<text data-i="26" data-state="strikethrough" x="621" y="1569" font-size="29" fill="#9e9e9e" textLength="147" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">10.000d</text>
+<text class="w0" data-state="status-bar" x="97" y="95" font-size="33" textLength="111" lengthAdjust="spacingAndGlyphs">10:00</text>
+<text data-i="21" data-state="low-contrast" x="816" text-anchor="middle" y="1514" font-size="49" fill="#9e9e9e">SS</text>
+<text class="w0" data-i="37" x="991" y="2198" font-size="24" textLength="124" lengthAdjust="spacingAndGlyphs">PROTED</text>
+<text class="w0" data-i="22" x="866" y="1508" font-size="35" textLength="67" lengthAdjust="spacingAndGlyphs">Pho</text>
+<text class="w0" data-i="25" data-icon="view" x="530" y="1569" font-size="29" textLength="78" lengthAdjust="spacingAndGlyphs">Free</text>
+<text class="w3" data-i="49" data-pos="1/4" data-icon="restaurant" x="89" y="2696" font-size="31" textLength="142" lengthAdjust="spacingAndGlyphs">Discover</text>
+<text class="w0" data-i="50" data-pos="2/4" data-icon="brand google maps" x="412" y="2695" font-size="29" textLength="136" lengthAdjust="spacingAndGlyphs">Near Me</text>
+<text class="w0" data-i="51" data-pos="3/4" data-icon="tag" x="748" y="2696" font-size="30" textLength="104" lengthAdjust="spacingAndGlyphs">Offers</text>
+<text class="w0" data-i="52" data-pos="4/4" data-icon="shopping cart copy" x="1085" y="2696" font-size="28" textLength="73" lengthAdjust="spacingAndGlyphs">Cart</text>
+<text class="w3" x="503" text-anchor="middle" y="1436" font-size="35">Ad</text>
+<rect data-kind="nav-bar" x="0" y="2712" width="1280" height="60" fill="#9e9e9e" fill-opacity="0.45"/>
+</svg>

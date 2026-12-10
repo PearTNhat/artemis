@@ -1,0 +1,466 @@
+{
+ "01_case_00": {
+  "ocr": 2.954,
+  "shapes": 0.351,
+  "icons": 0.313,
+  "wire": 0.009,
+  "total": 3.79,
+  "overlays": 0.159
+ },
+ "02_case_01": {
+  "ocr": 1.493,
+  "shapes": 3.883,
+  "icons": 0.288,
+  "wire": 0.004,
+  "total": 5.908,
+  "overlays": 0.233
+ },
+ "03_case_02": {
+  "ocr": 1.083,
+  "shapes": 0.726,
+  "icons": 0.021,
+  "wire": 0.001,
+  "total": 2.022,
+  "overlays": 0.185
+ },
+ "04_case_03": {
+  "ocr": 0.899,
+  "shapes": 0.704,
+  "icons": 0.14,
+  "wire": 0.006,
+  "total": 1.984,
+  "overlays": 0.229
+ },
+ "05_case_04": {
+  "ocr": 1.789,
+  "shapes": 4.521,
+  "icons": 0.397,
+  "wire": 0.01,
+  "total": 6.896,
+  "overlays": 0.171
+ },
+ "06_case_05": {
+  "ocr": 0.477,
+  "shapes": 0.354,
+  "icons": 0.12,
+  "wire": 0.002,
+  "total": 1.092,
+  "overlays": 0.137
+ },
+ "07_case_06": {
+  "ocr": 1.218,
+  "shapes": 0.34,
+  "icons": 0.241,
+  "wire": 0.002,
+  "total": 1.89,
+  "overlays": 0.086
+ },
+ "08_case_07": {
+  "ocr": 1.564,
+  "shapes": 1.825,
+  "icons": 0.646,
+  "wire": 0.013,
+  "total": 4.248,
+  "overlays": 0.192
+ },
+ "09_case_08": {
+  "ocr": 1.083,
+  "shapes": 0.733,
+  "icons": 0.393,
+  "wire": 0.003,
+  "total": 2.345,
+  "overlays": 0.13
+ },
+ "10_case_09": {
+  "ocr": 0.957,
+  "shapes": 1.758,
+  "icons": 0.263,
+  "wire": 0.001,
+  "total": 3.212,
+  "overlays": 0.225
+ },
+ "11_case_10": {
+  "ocr": 0.389,
+  "shapes": 0.285,
+  "icons": 0.261,
+  "wire": 0.002,
+  "total": 1.079,
+  "overlays": 0.141
+ },
+ "12_case_11": {
+  "ocr": 1.328,
+  "shapes": 4.191,
+  "icons": 0.093,
+  "wire": 0.013,
+  "total": 5.888,
+  "overlays": 0.255
+ },
+ "13_case_12": {
+  "ocr": 1.023,
+  "shapes": 0.458,
+  "icons": 0.505,
+  "wire": 0.015,
+  "total": 2.164,
+  "overlays": 0.162
+ },
+ "14_case_13": {
+  "ocr": 1.935,
+  "shapes": 1.527,
+  "icons": 0.421,
+  "wire": 0.018,
+  "total": 4.089,
+  "overlays": 0.181
+ },
+ "15_case_14": {
+  "ocr": 2.067,
+  "shapes": 1.025,
+  "icons": 0.023,
+  "wire": 0.002,
+  "total": 3.273,
+  "overlays": 0.15
+ },
+ "16_case_15": {
+  "ocr": 0.96,
+  "shapes": 0.44,
+  "icons": 0.0,
+  "wire": 0.001,
+  "total": 1.454,
+  "overlays": 0.051
+ },
+ "17_case_16": {
+  "ocr": 2.144,
+  "shapes": 1.793,
+  "icons": 0.444,
+  "wire": 0.033,
+  "total": 4.678,
+  "overlays": 0.257
+ },
+ "18_case_17": {
+  "ocr": 0.734,
+  "shapes": 0.988,
+  "icons": 0.316,
+  "wire": 0.002,
+  "total": 2.209,
+  "overlays": 0.167
+ },
+ "19_emu_s01": {
+  "ocr": 0.905,
+  "shapes": 0.274,
+  "icons": 0.337,
+  "wire": 0.002,
+  "total": 1.649,
+  "overlays": 0.129
+ },
+ "20_emu_s02": {
+  "ocr": 0.686,
+  "shapes": 0.39,
+  "icons": 0.261,
+  "wire": 0.002,
+  "total": 1.538,
+  "overlays": 0.197
+ },
+ "21_emu_s03": {
+  "ocr": 0.727,
+  "shapes": 0.329,
+  "icons": 0.015,
+  "wire": 0.004,
+  "total": 1.262,
+  "overlays": 0.184
+ },
+ "22_emu_s04": {
+  "ocr": 0.615,
+  "shapes": 0.36,
+  "icons": 0.227,
+  "wire": 0.001,
+  "total": 1.344,
+  "overlays": 0.137
+ },
+ "23_emu_s05": {
+  "ocr": 1.021,
+  "shapes": 0.303,
+  "icons": 0.286,
+  "wire": 0.006,
+  "total": 1.793,
+  "overlays": 0.175
+ },
+ "24_emu_s06": {
+  "ocr": 0.794,
+  "shapes": 0.3,
+  "icons": 0.196,
+  "wire": 0.001,
+  "total": 1.438,
+  "overlays": 0.145
+ },
+ "25_emu_s07": {
+  "ocr": 1.182,
+  "shapes": 0.365,
+  "icons": 0.439,
+  "wire": 0.016,
+  "total": 2.136,
+  "overlays": 0.132
+ },
+ "26_emu_s08": {
+  "ocr": 0.697,
+  "shapes": 0.373,
+  "icons": 0.37,
+  "wire": 0.006,
+  "total": 1.602,
+  "overlays": 0.153
+ },
+ "27_emu_s09": {
+  "ocr": 0.917,
+  "shapes": 0.504,
+  "icons": 0.028,
+  "wire": 0.004,
+  "total": 1.526,
+  "overlays": 0.071
+ },
+ "28_emu_s10": {
+  "ocr": 0.959,
+  "shapes": 0.405,
+  "icons": 0.008,
+  "wire": 0.001,
+  "total": 1.439,
+  "overlays": 0.064
+ },
+ "29_emu_s11": {
+  "ocr": 0.722,
+  "shapes": 0.28,
+  "icons": 0.408,
+  "wire": 0.006,
+  "total": 1.632,
+  "overlays": 0.214
+ },
+ "30_emu_s12": {
+  "ocr": 0.994,
+  "shapes": 0.441,
+  "icons": 0.32,
+  "wire": 0.002,
+  "total": 1.944,
+  "overlays": 0.185
+ },
+ "31_emu_s13": {
+  "ocr": 1.389,
+  "shapes": 0.602,
+  "icons": 0.6,
+  "wire": 0.013,
+  "total": 2.801,
+  "overlays": 0.194
+ },
+ "32_emu_s14": {
+  "ocr": 0.918,
+  "shapes": 0.383,
+  "icons": 0.586,
+  "wire": 0.007,
+  "total": 1.987,
+  "overlays": 0.088
+ },
+ "33_emu_s15": {
+  "ocr": 0.543,
+  "shapes": 0.327,
+  "icons": 0.245,
+  "wire": 0.004,
+  "total": 1.244,
+  "overlays": 0.123
+ },
+ "34_emu_s16": {
+  "ocr": 0.832,
+  "shapes": 1.219,
+  "icons": 0.537,
+  "wire": 0.003,
+  "total": 2.725,
+  "overlays": 0.131
+ },
+ "35_emu_s17": {
+  "ocr": 1.766,
+  "shapes": 1.623,
+  "icons": 0.393,
+  "wire": 0.007,
+  "total": 3.898,
+  "overlays": 0.103
+ },
+ "36_emu_s18": {
+  "ocr": 0.587,
+  "shapes": 0.456,
+  "icons": 0.081,
+  "wire": 0.002,
+  "total": 1.234,
+  "overlays": 0.106
+ },
+ "37_grab_s02": {
+  "ocr": 0.824,
+  "shapes": 0.446,
+  "icons": 0.285,
+  "wire": 0.001,
+  "total": 1.685,
+  "overlays": 0.127
+ },
+ "38_grab_s05": {
+  "ocr": 0.803,
+  "shapes": 0.342,
+  "icons": 0.008,
+  "wire": 0.001,
+  "total": 1.221,
+  "overlays": 0.065
+ },
+ "39_n01_grab_unlimited": {
+  "ocr": 1.794,
+  "shapes": 0.954,
+  "icons": 0.289,
+  "wire": 0.015,
+  "total": 3.262,
+  "overlays": 0.202
+ },
+ "40_n02_grab_home": {
+  "ocr": 1.774,
+  "shapes": 2.781,
+  "icons": 0.473,
+  "wire": 0.016,
+  "total": 5.231,
+  "overlays": 0.178
+ },
+ "41_n03_grab_search_keyboard": {
+  "ocr": 1.436,
+  "shapes": 1.424,
+  "icons": 0.848,
+  "wire": 0.019,
+  "total": 3.968,
+  "overlays": 0.228
+ },
+ "42_n04_grab_results": {
+  "ocr": 2.02,
+  "shapes": 1.575,
+  "icons": 0.703,
+  "wire": 0.024,
+  "total": 4.507,
+  "overlays": 0.17
+ },
+ "43_n05_grab_sort_sheet": {
+  "ocr": 1.323,
+  "shapes": 1.205,
+  "icons": 0.779,
+  "wire": 0.008,
+  "total": 3.556,
+  "overlays": 0.235
+ },
+ "44_n06_grab_filter_panel": {
+  "ocr": 0.753,
+  "shapes": 0.679,
+  "icons": 0.347,
+  "wire": 0.006,
+  "total": 2.025,
+  "overlays": 0.234
+ },
+ "45_n07_shopee_size_guide": {
+  "ocr": 1.981,
+  "shapes": 1.433,
+  "icons": 0.313,
+  "wire": 0.007,
+  "total": 3.969,
+  "overlays": 0.227
+ },
+ "46_n08_clock_alarms_off": {
+  "ocr": 0.805,
+  "shapes": 0.671,
+  "icons": 0.212,
+  "wire": 0.009,
+  "total": 1.939,
+  "overlays": 0.236
+ },
+ "47_n09_shopee_variant_sheet": {
+  "ocr": 1.437,
+  "shapes": 1.1,
+  "icons": 0.668,
+  "wire": 0.019,
+  "total": 3.441,
+  "overlays": 0.21
+ },
+ "48_n10_shopee_popup_ad": {
+  "ocr": 1.991,
+  "shapes": 6.293,
+  "icons": 0.493,
+  "wire": 0.008,
+  "total": 8.971,
+  "overlays": 0.176
+ },
+ "49_n11_shopee_home": {
+  "ocr": 2.094,
+  "shapes": 2.585,
+  "icons": 0.536,
+  "wire": 0.005,
+  "total": 5.398,
+  "overlays": 0.168
+ },
+ "50_n12_shopee_search_grid": {
+  "ocr": 2.148,
+  "shapes": 2.524,
+  "icons": 0.732,
+  "wire": 0.025,
+  "total": 5.609,
+  "overlays": 0.172
+ },
+ "51_n13_settings_main": {
+  "ocr": 0.959,
+  "shapes": 0.797,
+  "icons": 0.575,
+  "wire": 0.005,
+  "total": 2.508,
+  "overlays": 0.166
+ },
+ "52_n14_launcher_home": {
+  "ocr": 0.703,
+  "shapes": 8.072,
+  "icons": 0.494,
+  "wire": 0.007,
+  "total": 9.411,
+  "overlays": 0.125
+ },
+ "53_n15_settings_sound_dark": {
+  "ocr": 1.021,
+  "shapes": 0.898,
+  "icons": 0.328,
+  "wire": 0.003,
+  "total": 2.471,
+  "overlays": 0.215
+ },
+ "54_n16_settings_display": {
+  "ocr": 1.192,
+  "shapes": 1.111,
+  "icons": 0.026,
+  "wire": 0.003,
+  "total": 2.521,
+  "overlays": 0.182
+ },
+ "55_n17_settings_date_disabled": {
+  "ocr": 1.327,
+  "shapes": 0.809,
+  "icons": 0.031,
+  "wire": 0.002,
+  "total": 2.362,
+  "overlays": 0.187
+ },
+ "56_n18_settings_apps": {
+  "ocr": 1.167,
+  "shapes": 0.996,
+  "icons": 0.442,
+  "wire": 0.011,
+  "total": 2.872,
+  "overlays": 0.249
+ },
+ "57_n19_agoda_signin_form": {
+  "ocr": 1.176,
+  "shapes": 0.974,
+  "icons": 0.192,
+  "wire": 0.004,
+  "total": 2.632,
+  "overlays": 0.273
+ },
+ "58_n20_calculator_dark": {
+  "ocr": 0.615,
+  "shapes": 0.779,
+  "icons": 0.842,
+  "wire": 0.007,
+  "total": 2.452,
+  "overlays": 0.203
+ }
+}

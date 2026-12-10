@@ -84,6 +84,11 @@ def name_icons(img_bgr: np.ndarray, els: list) -> int:
         dx, dy = 0.1 * e.w, 0.1 * e.h
         crops.append(rgb.crop((max(0, int(x1 + dx)), max(0, int(y1 + dy)), min(W, int(x2 - dx)), min(H, int(y2 - dy)))))
     todo = todo + buttons
+    from icon_clean import clean_crop  # icon floating over a photo: name the glyph alone, not the clutter around it
+    for j, e in enumerate(todo):
+        c = clean_crop(img_bgr, e.box)
+        if c is not None:
+            crops[j] = c
     n = 0
     for e, (name, _) in zip(todo, name_crops(crops)):
         if name:
