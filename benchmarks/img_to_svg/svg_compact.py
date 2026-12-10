@@ -12,8 +12,10 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-# thuộc tính trình bày được gom vào class (font-size đổi theo từng dòng chữ nên để nguyên tại chỗ)
-_STYLE_ATTRS = ("fill", "stroke", "stroke-width", "fill-rule", "stroke-dasharray", "font-weight", "text-anchor",
+# thuộc tính trình bày được gom vào class (font-size đổi theo từng dòng chữ nên để nguyên tại chỗ).
+# text-anchor KHÔNG gom: nó đặt vị trí chữ, và mọi bộ đọc khung chữ (gắn icon, lớp phủ, data-pos, bài chấm) chỉ đọc
+# thuộc tính trên thẻ; khi nằm trong class, chữ căn giữa bị đọc là căn trái, khung lệch nửa bề rộng chữ.
+_STYLE_ATTRS = ("fill", "stroke", "stroke-width", "fill-rule", "stroke-dasharray", "font-weight",
                 "text-decoration", "opacity", "fill-opacity", "stroke-linecap", "stroke-linejoin")
 _ATTR_RE = re.compile(r' (' + "|".join(re.escape(a) for a in _STYLE_ATTRS) + r')="([^"]*)"')
 _TAG_RE = re.compile(r"<(path|rect|circle|ellipse|line|polyline|polygon|text|tspan|g)\b([^>]*?)(/?)>")

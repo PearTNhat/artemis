@@ -3,7 +3,8 @@
 For each numbered icon with no text, the icon is cut from the screenshot and named:
   1. Dekho UI Classify Small (icon_dekho.py), kept only when sure (sigmoid >= 0.95);
   2. otherwise SigLIP 2 base-patch32-256 (icon_siglip.py): closest of ~9.4k icon names, all leftover icons
-     of one screen in a single batch.
+     of one screen in a single batch, kept only when its cosine >= SIGLIP_MIN; below that the icon stays unnamed
+     and the SVG keeps its drawing (a wrong name misleads the model more than a shape it has to read).
 The name is stored on the element (El.icon) and written to the SVG as data-icon="...".
 Shape rules (svg_enrich, data-shape) still run afterwards on the SVG and take priority where they fire.
 On 96 hand-checked icons: rules -> Dekho S -> SigLIP 2 names 92 right, 4 wrong (README, report_100_icons_eval).
@@ -21,6 +22,10 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 KINDS = ("icon", "tile")  # tile: coloured square with a glyph (app grid / settings rows)
+# SigLIP cosine floor. On the 96 hand-labelled crops (click_verify/icon_visual_gt.json) that reach SigLIP every
+# name scores >= 0.155, right and wrong mixed at 0.155-0.19; on the 110-case screens the junk names score lower:
+# share button -> "text rotate up" 0.136, sheet handle -> "table down" 0.131, "camera plus" 0.143.
+SIGLIP_MIN = 0.15
 _models: dict = {}
 
 
@@ -53,8 +58,9 @@ def name_crops(crops: list) -> list[tuple[str, str]]:
         else:
             rest.append(j)
     if rest and siglip is not None:
-        for j, (name, _) in zip(rest, siglip.predict_many([crops[j] for j in rest])):
-            out[j] = (name, "siglip")
+        for j, (name, score) in zip(rest, siglip.predict_many([crops[j] for j in rest])):
+            if score >= SIGLIP_MIN:
+                out[j] = (name, "siglip")
     return out
 
 
@@ -64,7 +70,8 @@ def name_icons(img_bgr: np.ndarray, els: list) -> int:
     H, W = img_bgr.shape[:2]
     todo = [e for e in els if e.kind in KINDS and e.i >= 0 and not e.label
             and min(e.w, e.h) >= 6 and max(e.w, e.h) <= 0.2 * W]
-    if not todo or _load() == (None, None):
+    buttons = [e for e in els if is_icon_button(e, W)]
+    if not (todo or buttons) or _load() == (None, None):
         return 0
     rgb = Image.fromarray(img_bgr[:, :, ::-1])
     crops = []
@@ -72,6 +79,11 @@ def name_icons(img_bgr: np.ndarray, els: list) -> int:
         x1, y1, x2, y2 = e.box
         p = 0.25 * max(e.w, e.h)
         crops.append(rgb.crop((max(0, int(x1 - p)), max(0, int(y1 - p)), min(W, int(x2 + p)), min(H, int(y2 + p)))))
+    for e in buttons:  # the glyph sits in the middle: crop the inner 80% (drops the disc edge and the map corners;
+        x1, y1, x2, y2 = e.box  # Maps location button: whole box -> "rotate phone", inner 80% -> "target off")
+        dx, dy = 0.1 * e.w, 0.1 * e.h
+        crops.append(rgb.crop((max(0, int(x1 + dx)), max(0, int(y1 + dy)), min(W, int(x2 - dx)), min(H, int(y2 - dy)))))
+    todo = todo + buttons
     n = 0
     for e, (name, _) in zip(todo, name_crops(crops)):
         if name:
@@ -79,6 +91,13 @@ def name_icons(img_bgr: np.ndarray, els: list) -> int:
             e.fill = ink_fill(img_bgr, e.box)
             n += 1
     return n
+
+
+def is_icon_button(e, W: int) -> bool:
+    """A numbered, unlabelled, roughly square block small enough to be a button (round map button, FAB): the glyph
+    drawn inside it was never a separate numbered icon, so the button itself is named from its pixels."""
+    return (e.kind == "block" and e.i >= 0 and not e.label and not e.icon and min(e.w, e.h) >= 24
+            and max(e.w, e.h) <= 0.2 * W and 0.75 <= e.w / max(e.h, 1) <= 1.33)
 
 
 def ink_fill(img_bgr: np.ndarray, box) -> str:

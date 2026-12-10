@@ -341,10 +341,10 @@ def compact_named_icons(svg: str) -> str:
         if s.startswith("<style>") and "data-kind=icon" not in s:  # a box with no fill would render solid black
             ln = ln.replace("</style>", "rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>")
         m = re.match(r'<(g|path)\b[^>]*data-kind="icon"[^>]*>', s)
-        if m and "data-i=" in m.group(0) and "data-icon=" in m.group(0):
+        if m and "data-i=" in m.group(0) and "data-icon=" in m.group(0) and "<text" not in s:  # keep text inside
             b = box(s)
             if b:
-                keep = " ".join(re.findall(r'data-(?:i|icon|state|role)="[^"]*"', m.group(0)))
+                keep = " ".join(re.findall(r'data-(?:i|pos|icon|state|role)="[^"]*"', m.group(0)))
                 out.append(ln[: len(ln) - len(ln.lstrip())] + f'<rect data-kind="icon" {keep} x="{b[0]}" y="{b[1]}" width="{b[2]}" height="{b[3]}"/>')
                 continue
         out.append(ln)
@@ -353,7 +353,7 @@ def compact_named_icons(svg: str) -> str:
 
 import re as _re
 
-# icons that are a separate action even right next to text: never folded into the text
+# icons that are a separate action when they sit BEFORE text on the same row: not folded into that text
 ACTION_ICON = _re.compile(r"\b(arrow left|left arrow|arrow back|back|chevron left|close|x|more|dots|menu|heart|favorite"
                           r"|like|share|delete|trash|edit|pencil|mic|microphone|send|bookmark|cast"
                           r"|check box|checkbox|square check|radio|toggle|switch)\b")
@@ -365,7 +365,8 @@ def attach_icons_to_text(svg: str) -> tuple[str, list[dict]]:
           -> <text data-i="21" data-icon="timer" ...>Stopwatch</text>
     Attached when the icon sits right ABOVE a short, centred label (tab, app grid) or right BEFORE text on the same
     row (menu row, "car 4 min", rating star). Icons AFTER text are never attached (a like button or the next card's
-    logo sits there), and action icons (ACTION_ICON: back, close, more, share, like...) always keep their element. Identical icons in a row
+    logo sits there), and action icons (ACTION_ICON: back, close, more, share, like...) BEFORE text keep their element (above a
+    short label they are attached: a tab glyph SigLIP named "clock edit"). Identical icons in a row
     (rating stars) are merged first and attached as "star x3". Unnamed icons are left alone.
     Runs on the full wireframe (data-fill present) before compact_named_icons. Only icons with the same name AND
     the same data-fill (solid / outline) are merged into "name xN", and an icon only joins text in the same container.
@@ -442,8 +443,9 @@ def attach_icons_to_text(svg: str) -> tuple[str, list[dict]]:
     drop: set[int] = set()
     log = []
     for e in merged:
-        if ACTION_ICON.search(e["name"]):
-            continue  # its own button even when it sits next to a title (back, close, like, share...)
+        # an action icon (back, close, like, share...) BEFORE a title is its own button; ABOVE a short label it is
+        # the label's own glyph (tab "Clock" named "clock edit", a "Share" tile), so only "above" may attach it
+        action = bool(ACTION_ICON.search(e["name"]))
         x1, y1, x2, y2 = e["box"]
         s = max(min(x2 - x1, y2 - y1), 1) if e["count"] > 1 else max(x2 - x1, y2 - y1, 1)
         icx, icy = (x1 + x2) / 2, (y1 + y2) / 2
@@ -459,7 +461,7 @@ def attach_icons_to_text(svg: str) -> tuple[str, list[dict]]:
             if (short and -0.2 * s <= ty1 - y2 <= 1.3 * s
                     and abs(icx - (tx1 + tx2) / 2) <= 0.5 * max(tx2 - tx1, s)):
                 cand.append(("above", ty1 - y2))
-            if same_row and -0.2 * s <= tx1 - x2 <= 0.9 * s:
+            if same_row and not action and -0.2 * s <= tx1 - x2 <= 0.9 * s:
                 cand.append(("before", tx1 - x2))
             for how, gap in cand:
                 if best is None or gap < best[2]:

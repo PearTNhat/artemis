@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:#fff;stroke:#d0d0d0;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="1280" height="2772" fill="#fff"/>
+<line x1="393" y1="2746" x2="887" y2="2746" stroke="#d0d0d0" stroke-width="2"/>
+<rect class="w2" data-kind="block" x="41" y="923" width="1202" height="1072" rx="50"/>
+<rect class="w2" data-kind="block" x="41" y="2251" width="1202" height="521" rx="50"/>
+<rect class="w1" data-kind="block" data-i="3" data-label="Giới thiệu điện thoại Trình cập nhật ứng dụng hệ thống" x="41" y="526" width="1202" height="358" rx="50"/>
+<rect class="w1" data-kind="block" data-i="29" data-label="Xiaomi Hyperai" x="41" y="2034" width="1202" height="178" rx="50"/>
+<g data-kind="tile" data-i="4" data-icon="arrow forward ios"><rect class="w1" x="88" y="747" width="92" height="92" rx="23"/><path class="w0" d="M132 764l-21 28 12 3 1 24 16 1 3-25 13-5z"/></g>
+<g data-kind="tile" data-i="1" data-icon="stop"><rect class="w1" x="88" y="568" width="92" height="92" rx="23"/><path class="w0" d="M118 589l0 48 30 0 0-48zM121 591l25 1 -1 43 -25-1zM99 579l0 69 69 0 0-69zM115 584l32-2 7 6 1 48 -4 6 -31 2 -7-4 -2-50z"/></g>
+<g data-kind="tile" data-i="11" data-label="B"><rect class="w1" x="88" y="1143" width="91" height="92" rx="22"/><path class="w0" d="M132 1158l-4 23 -13-9 -3 3 14 13 -14 13 3 3 13-9 1 20 5 3 20-16 -16-14 15-16zM136 1195l9 7 -7 6zM137 1167l8 7 -8 7z"/></g>
+<rect class="w2" data-kind="block" x="92" y="2080" width="86" height="85" rx="25"/>
+<rect data-kind="icon" data-i="30" data-icon="shareplay" x="90" y="2078" width="88" height="88"/>
+<rect data-kind="icon" data-i="12" data-icon="bluetooth x" x="88" y="1144" width="89" height="89"/>
+<rect data-kind="icon" data-i="5" data-icon="circle number 7" x="1076" y="762" width="57" height="59"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M1109 74l0 22 8 8 56 0 10-13 0-12 -13-15 -51 0z"/><path class="w0" d="M1112 70l7-5 41 0 1 39 14-1 8-12 0-12 -13-15 -51 0z"/><path class="w0" d="M1151 74l-4 9 9 6 -6 5 5 1 7-15zM1136 74l-7 16 11 5 4-10 -8-5 5-6z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M252 65l-19 22 17 17 7 0 15-21zM246 94l6-1 1 6zM239 87l6-1 1 6zM261 79l7 5 -6 1zM254 72l7 5 -6 1z"/><path class="w0" d="M252 73l-4 5 4-4 1 5 -12 6 14 13 4-5 -4 4 -1-5 12-6zM248 86l5-1 1 5zM253 81l6 4 -5 1z"/><path class="w0" d="M252 67l-17 20 20 17 17-20zM252 68l19 16 -17 19 -18-16z"/></g>
+<rect data-kind="icon" data-i="15" data-icon="right chevron" x="1164" y="1167" width="23" height="42"/>
+<rect data-kind="icon" data-i="25" data-icon="right chevron" x="1165" y="1704" width="22" height="42"/>
+<rect data-kind="icon" data-i="40" data-icon="right chevron" x="1163" y="2675" width="24" height="42"/>
+<rect data-kind="icon" data-i="6" data-icon="right chevron" x="1163" y="771" width="24" height="42"/>
+<rect data-kind="icon" data-i="10" data-icon="right chevron" x="1164" y="988" width="23" height="42"/>
+<rect data-kind="icon" data-i="21" data-icon="right chevron" x="1163" y="1525" width="24" height="42"/>
+<rect data-kind="icon" data-i="28" data-icon="right chevron" x="1163" y="1883" width="24" height="42"/>
+<rect data-kind="icon" data-i="31" data-icon="right chevron" x="1164" y="2100" width="23" height="42"/>
+<rect data-kind="icon" data-i="34" data-icon="right chevron" x="1163" y="2317" width="24" height="42"/>
+<rect data-kind="icon" data-i="2" data-icon="right chevron" x="1165" y="592" width="22" height="42"/>
+<rect data-kind="icon" data-i="18" data-icon="right chevron" x="1164" y="1346" width="23" height="42"/>
+<rect data-kind="icon" data-i="37" data-icon="right chevron" x="1165" y="2496" width="22" height="42"/>
+<text x="224" y="816" font-size="49" fill="#000" textLength="814" lengthAdjust="spacingAndGlyphs">Trình cập nhật ứng dụng hệ thống</text>
+<text data-i="36" data-icon="brand flipboard" x="224" y="2541" font-size="50" fill="#000" textLength="705" lengthAdjust="spacingAndGlyphs">Thanh thông báo &amp; trạng thái</text>
+<text data-i="23" data-icon="unlink" x="224" y="1750" font-size="51" fill="#000" textLength="577" lengthAdjust="spacingAndGlyphs">Điểm phát sóng di động</text>
+<text data-i="0" x="82" y="446" font-size="78" fill="#000" textLength="326" lengthAdjust="spacingAndGlyphs">Cài đặt</text>
+<text data-i="27" data-icon="link off" x="227" y="1925" font-size="45" fill="#000" textLength="526" lengthAdjust="spacingAndGlyphs">Tùy chọn kết nối khác</text>
+<text x="227" y="634" font-size="44" fill="#000" textLength="488" lengthAdjust="spacingAndGlyphs">Giới thiệu điện thoại</text>
+<text x="224" y="2145" font-size="46" fill="#000" textLength="382" lengthAdjust="spacingAndGlyphs">Xiaomi Hyperai</text>
+<text data-i="17" data-icon="square rounded letter j" x="223" y="1393" font-size="52" fill="#000" textLength="338" lengthAdjust="spacingAndGlyphs">Mạng di động</text>
+<text data-state="under-nav-bar" data-i="39" data-icon="home max" x="226" y="2714" font-size="42" fill="#000" textLength="371" lengthAdjust="spacingAndGlyphs">Màn hình chính</text>
+<text data-i="33" data-icon="lock square" x="226" y="2355" font-size="43" fill="#000" textLength="357" lengthAdjust="spacingAndGlyphs">Màn hình khóa</text>
+<text data-i="9" x="724" y="1024" font-size="35" fill="#000" textLength="413" lengthAdjust="spacingAndGlyphs">Meselectshowroom</text>
+<text data-i="20" data-icon="color picker" x="222" y="1570" font-size="53" fill="#000" textLength="264" lengthAdjust="spacingAndGlyphs">Liên thông</text>
+<text data-i="13" x="224" y="1208" font-size="43" fill="#000" textLength="240" lengthAdjust="spacingAndGlyphs">Bluetooth</text>
+<text data-i="8" data-icon="wi-fi" x="222" y="1028" font-size="45" fill="#000" textLength="138" lengthAdjust="spacingAndGlyphs">Wi-Fi</text>
+<text data-state="status-bar" x="93" y="101" font-size="38" fill="#000" textLength="127" lengthAdjust="spacingAndGlyphs">17:16</text>
+<text data-i="24" x="1064" y="1742" font-size="41" fill="#000" textLength="83" lengthAdjust="spacingAndGlyphs">Tắt</text>
+<text data-i="14" x="1064" y="1205" font-size="40" fill="#000" textLength="83" lengthAdjust="spacingAndGlyphs">Tắt</text>
+<rect data-kind="nav-bar" x="0" y="2720" width="1280" height="52" fill="#f0f0f0" fill-opacity="0.6"/>
+</svg>

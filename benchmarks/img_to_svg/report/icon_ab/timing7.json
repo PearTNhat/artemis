@@ -1,0 +1,466 @@
+{
+ "01_case_00": {
+  "ocr": 2.507,
+  "shapes": 0.439,
+  "icons": 0.769,
+  "wire": 0.006,
+  "total": 3.894,
+  "overlays": 0.168
+ },
+ "02_case_01": {
+  "ocr": 1.683,
+  "shapes": 4.045,
+  "icons": 0.194,
+  "wire": 0.007,
+  "total": 6.22,
+  "overlays": 0.279
+ },
+ "03_case_02": {
+  "ocr": 1.016,
+  "shapes": 0.715,
+  "icons": 0.02,
+  "wire": 0.001,
+  "total": 1.946,
+  "overlays": 0.187
+ },
+ "04_case_03": {
+  "ocr": 0.957,
+  "shapes": 0.714,
+  "icons": 0.125,
+  "wire": 0.005,
+  "total": 2.007,
+  "overlays": 0.199
+ },
+ "05_case_04": {
+  "ocr": 1.881,
+  "shapes": 4.48,
+  "icons": 0.43,
+  "wire": 0.007,
+  "total": 6.98,
+  "overlays": 0.173
+ },
+ "06_case_05": {
+  "ocr": 0.444,
+  "shapes": 0.443,
+  "icons": 0.151,
+  "wire": 0.006,
+  "total": 1.195,
+  "overlays": 0.15
+ },
+ "07_case_06": {
+  "ocr": 1.055,
+  "shapes": 0.312,
+  "icons": 0.251,
+  "wire": 0.002,
+  "total": 1.731,
+  "overlays": 0.108
+ },
+ "08_case_07": {
+  "ocr": 1.463,
+  "shapes": 1.715,
+  "icons": 0.414,
+  "wire": 0.018,
+  "total": 3.808,
+  "overlays": 0.19
+ },
+ "09_case_08": {
+  "ocr": 0.909,
+  "shapes": 0.722,
+  "icons": 0.24,
+  "wire": 0.002,
+  "total": 2.047,
+  "overlays": 0.172
+ },
+ "10_case_09": {
+  "ocr": 1.018,
+  "shapes": 1.862,
+  "icons": 0.194,
+  "wire": 0.001,
+  "total": 3.31,
+  "overlays": 0.228
+ },
+ "11_case_10": {
+  "ocr": 0.361,
+  "shapes": 0.248,
+  "icons": 0.339,
+  "wire": 0.001,
+  "total": 1.065,
+  "overlays": 0.114
+ },
+ "12_case_11": {
+  "ocr": 1.254,
+  "shapes": 4.232,
+  "icons": 0.157,
+  "wire": 0.01,
+  "total": 5.928,
+  "overlays": 0.268
+ },
+ "13_case_12": {
+  "ocr": 0.953,
+  "shapes": 0.438,
+  "icons": 0.247,
+  "wire": 0.009,
+  "total": 1.81,
+  "overlays": 0.161
+ },
+ "14_case_13": {
+  "ocr": 1.373,
+  "shapes": 1.282,
+  "icons": 0.573,
+  "wire": 0.019,
+  "total": 3.421,
+  "overlays": 0.166
+ },
+ "15_case_14": {
+  "ocr": 1.431,
+  "shapes": 0.828,
+  "icons": 0.022,
+  "wire": 0.003,
+  "total": 2.476,
+  "overlays": 0.186
+ },
+ "16_case_15": {
+  "ocr": 0.591,
+  "shapes": 0.296,
+  "icons": 0.0,
+  "wire": 0.001,
+  "total": 0.936,
+  "overlays": 0.046
+ },
+ "17_case_16": {
+  "ocr": 1.329,
+  "shapes": 1.495,
+  "icons": 0.548,
+  "wire": 0.03,
+  "total": 3.573,
+  "overlays": 0.163
+ },
+ "18_case_17": {
+  "ocr": 0.738,
+  "shapes": 0.822,
+  "icons": 0.179,
+  "wire": 0.002,
+  "total": 2.027,
+  "overlays": 0.283
+ },
+ "19_emu_s01": {
+  "ocr": 0.928,
+  "shapes": 0.269,
+  "icons": 0.267,
+  "wire": 0.002,
+  "total": 1.597,
+  "overlays": 0.123
+ },
+ "20_emu_s02": {
+  "ocr": 0.73,
+  "shapes": 0.263,
+  "icons": 0.305,
+  "wire": 0.002,
+  "total": 1.499,
+  "overlays": 0.197
+ },
+ "21_emu_s03": {
+  "ocr": 0.751,
+  "shapes": 0.343,
+  "icons": 0.012,
+  "wire": 0.002,
+  "total": 1.17,
+  "overlays": 0.059
+ },
+ "22_emu_s04": {
+  "ocr": 0.575,
+  "shapes": 0.382,
+  "icons": 0.149,
+  "wire": 0.001,
+  "total": 1.23,
+  "overlays": 0.121
+ },
+ "23_emu_s05": {
+  "ocr": 0.861,
+  "shapes": 0.417,
+  "icons": 0.159,
+  "wire": 0.002,
+  "total": 1.612,
+  "overlays": 0.171
+ },
+ "24_emu_s06": {
+  "ocr": 0.865,
+  "shapes": 0.406,
+  "icons": 0.182,
+  "wire": 0.002,
+  "total": 1.729,
+  "overlays": 0.271
+ },
+ "25_emu_s07": {
+  "ocr": 0.729,
+  "shapes": 0.349,
+  "icons": 0.266,
+  "wire": 0.012,
+  "total": 1.481,
+  "overlays": 0.122
+ },
+ "26_emu_s08": {
+  "ocr": 0.641,
+  "shapes": 0.33,
+  "icons": 0.251,
+  "wire": 0.009,
+  "total": 1.351,
+  "overlays": 0.118
+ },
+ "27_emu_s09": {
+  "ocr": 0.918,
+  "shapes": 0.354,
+  "icons": 0.039,
+  "wire": 0.003,
+  "total": 1.376,
+  "overlays": 0.061
+ },
+ "28_emu_s10": {
+  "ocr": 0.732,
+  "shapes": 0.248,
+  "icons": 0.007,
+  "wire": 0.001,
+  "total": 1.042,
+  "overlays": 0.053
+ },
+ "29_emu_s11": {
+  "ocr": 0.55,
+  "shapes": 0.254,
+  "icons": 0.381,
+  "wire": 0.002,
+  "total": 1.404,
+  "overlays": 0.215
+ },
+ "30_emu_s12": {
+  "ocr": 0.663,
+  "shapes": 0.275,
+  "icons": 0.3,
+  "wire": 0.002,
+  "total": 1.372,
+  "overlays": 0.131
+ },
+ "31_emu_s13": {
+  "ocr": 1.075,
+  "shapes": 0.684,
+  "icons": 0.482,
+  "wire": 0.012,
+  "total": 2.441,
+  "overlays": 0.186
+ },
+ "32_emu_s14": {
+  "ocr": 0.745,
+  "shapes": 0.356,
+  "icons": 0.569,
+  "wire": 0.013,
+  "total": 1.796,
+  "overlays": 0.111
+ },
+ "33_emu_s15": {
+  "ocr": 0.5,
+  "shapes": 0.303,
+  "icons": 0.187,
+  "wire": 0.002,
+  "total": 1.113,
+  "overlays": 0.119
+ },
+ "34_emu_s16": {
+  "ocr": 0.718,
+  "shapes": 1.088,
+  "icons": 0.381,
+  "wire": 0.003,
+  "total": 2.311,
+  "overlays": 0.119
+ },
+ "35_emu_s17": {
+  "ocr": 1.269,
+  "shapes": 1.578,
+  "icons": 0.583,
+  "wire": 0.007,
+  "total": 3.549,
+  "overlays": 0.109
+ },
+ "36_emu_s18": {
+  "ocr": 0.643,
+  "shapes": 0.332,
+  "icons": 0.142,
+  "wire": 0.005,
+  "total": 1.243,
+  "overlays": 0.119
+ },
+ "37_grab_s02": {
+  "ocr": 0.8,
+  "shapes": 0.299,
+  "icons": 0.303,
+  "wire": 0.002,
+  "total": 1.515,
+  "overlays": 0.11
+ },
+ "38_grab_s05": {
+  "ocr": 0.897,
+  "shapes": 0.464,
+  "icons": 0.007,
+  "wire": 0.001,
+  "total": 1.432,
+  "overlays": 0.061
+ },
+ "39_n01_grab_unlimited": {
+  "ocr": 1.643,
+  "shapes": 0.84,
+  "icons": 0.227,
+  "wire": 0.006,
+  "total": 2.943,
+  "overlays": 0.219
+ },
+ "40_n02_grab_home": {
+  "ocr": 1.433,
+  "shapes": 2.641,
+  "icons": 0.359,
+  "wire": 0.007,
+  "total": 4.634,
+  "overlays": 0.184
+ },
+ "41_n03_grab_search_keyboard": {
+  "ocr": 1.259,
+  "shapes": 1.292,
+  "icons": 0.896,
+  "wire": 0.01,
+  "total": 3.661,
+  "overlays": 0.198
+ },
+ "42_n04_grab_results": {
+  "ocr": 1.704,
+  "shapes": 1.457,
+  "icons": 0.872,
+  "wire": 0.012,
+  "total": 4.217,
+  "overlays": 0.163
+ },
+ "43_n05_grab_sort_sheet": {
+  "ocr": 1.279,
+  "shapes": 0.956,
+  "icons": 0.812,
+  "wire": 0.017,
+  "total": 3.29,
+  "overlays": 0.22
+ },
+ "44_n06_grab_filter_panel": {
+  "ocr": 0.707,
+  "shapes": 0.733,
+  "icons": 0.514,
+  "wire": 0.007,
+  "total": 2.203,
+  "overlays": 0.237
+ },
+ "45_n07_shopee_size_guide": {
+  "ocr": 1.543,
+  "shapes": 1.529,
+  "icons": 0.286,
+  "wire": 0.01,
+  "total": 3.608,
+  "overlays": 0.226
+ },
+ "46_n08_clock_alarms_off": {
+  "ocr": 0.803,
+  "shapes": 0.656,
+  "icons": 0.198,
+  "wire": 0.009,
+  "total": 1.929,
+  "overlays": 0.251
+ },
+ "47_n09_shopee_variant_sheet": {
+  "ocr": 1.281,
+  "shapes": 1.043,
+  "icons": 0.583,
+  "wire": 0.02,
+  "total": 3.117,
+  "overlays": 0.184
+ },
+ "48_n10_shopee_popup_ad": {
+  "ocr": 1.884,
+  "shapes": 6.053,
+  "icons": 0.665,
+  "wire": 0.009,
+  "total": 8.788,
+  "overlays": 0.168
+ },
+ "49_n11_shopee_home": {
+  "ocr": 1.606,
+  "shapes": 2.539,
+  "icons": 0.415,
+  "wire": 0.007,
+  "total": 4.758,
+  "overlays": 0.181
+ },
+ "50_n12_shopee_search_grid": {
+  "ocr": 2.251,
+  "shapes": 2.394,
+  "icons": 0.768,
+  "wire": 0.024,
+  "total": 5.618,
+  "overlays": 0.172
+ },
+ "51_n13_settings_main": {
+  "ocr": 1.054,
+  "shapes": 0.773,
+  "icons": 0.635,
+  "wire": 0.01,
+  "total": 2.662,
+  "overlays": 0.183
+ },
+ "52_n14_launcher_home": {
+  "ocr": 0.663,
+  "shapes": 7.777,
+  "icons": 0.324,
+  "wire": 0.004,
+  "total": 8.935,
+  "overlays": 0.157
+ },
+ "53_n15_settings_sound_dark": {
+  "ocr": 1.025,
+  "shapes": 0.805,
+  "icons": 0.307,
+  "wire": 0.006,
+  "total": 2.37,
+  "overlays": 0.219
+ },
+ "54_n16_settings_display": {
+  "ocr": 1.147,
+  "shapes": 0.881,
+  "icons": 0.024,
+  "wire": 0.002,
+  "total": 2.19,
+  "overlays": 0.13
+ },
+ "55_n17_settings_date_disabled": {
+  "ocr": 1.344,
+  "shapes": 0.772,
+  "icons": 0.029,
+  "wire": 0.003,
+  "total": 2.338,
+  "overlays": 0.184
+ },
+ "56_n18_settings_apps": {
+  "ocr": 1.041,
+  "shapes": 0.777,
+  "icons": 0.395,
+  "wire": 0.008,
+  "total": 2.433,
+  "overlays": 0.207
+ },
+ "57_n19_agoda_signin_form": {
+  "ocr": 0.966,
+  "shapes": 0.694,
+  "icons": 0.144,
+  "wire": 0.006,
+  "total": 2.045,
+  "overlays": 0.23
+ },
+ "58_n20_calculator_dark": {
+  "ocr": 0.676,
+  "shapes": 0.672,
+  "icons": 0.794,
+  "wire": 0.005,
+  "total": 2.316,
+  "overlays": 0.163
+ }
+}

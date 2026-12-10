@@ -232,9 +232,23 @@ def parse_wire_svg(svg: str) -> tuple[tuple[int, int], list[dict]]:
 # 2. Prompt & Chấm điểm
 # --------------------------------------------------------------------------- #
 
+# legend lines added only when the SVG uses that attribute (older SVG versions keep their exact prompt)
+EXTRA_LEGEND = (
+    ('data-pos="', '- data-pos="k/n" = k-th of n items on a navigation bar / tab row, counted left to right.'),
+    ('data-state="covered', '- data-state="covered" = behind an open sheet or dialog (dimmed backdrop, data-kind="scrim");'
+                            ' it cannot be tapped and has no data-i.'),
+    ('data-kind="nav-bar"', '- data-kind="nav-bar" = the system gesture bar, not part of the app; data-state="under-nav-bar"'
+                            ' = element partly hidden under it (the tap goes to its visible part).'),
+)
+
+
+def wire_legend(svg_payload: str) -> str:
+    return WIRE_LEGEND + "".join("\n" + line for key, line in EXTRA_LEGEND if key in svg_payload)
+
+
 def build_prompt(svg_payload: str, instr: str) -> str:
     return (
-        f"{WIRE_LEGEND}\n\n"
+        f"{wire_legend(svg_payload)}\n\n"
         f"Screen SVG wireframe:\n```svg\n{svg_payload}\n```\n\n"
         f"You are operating this Android phone. Your intent for this step:\n{instr}\n\n"
         'Which element (data-i="N") should be tapped? Reply ONLY JSON: {"index": N}'
@@ -640,13 +654,17 @@ def build_html_report(
     mode_titles: dict[str, tuple[str, str]] | None = None,
     extra_html: str = "",
     case_notes: dict[str, str] | None = None,
+    mode_prep: dict[str, dict[str, float]] | None = None,
 ) -> None:
     """Tạo báo cáo HTML tự chứa hiển thị kết quả test + Inspector payload gửi lên AI.
 
     mode_stores: thêm nhiều bản SVG (mode -> screen_store riêng, mỗi bản có SVG + data-i riêng).
     mode_titles: tên hiển thị của mode; extra_html: chèn sau mục 1; case_notes: ghi chú theo id ca.
+    mode_prep: thời gian CPU ảnh → SVG theo từng bản (mode -> {screen: giây}); thiếu thì dùng evidence/timing.json
+    (một số chung cho mọi bản).
     """
     mode_stores = mode_stores or {}
+    mode_prep = mode_prep or {}
     case_notes = case_notes or {}
 
     def is_wire(m: str) -> bool:
@@ -832,7 +850,9 @@ def build_html_report(
     ])
 
     for x in rows_js:
-        if is_wire(x["mode"]):
+        if x["mode"] in mode_prep:
+            x["prep_s"] = mode_prep[x["mode"]].get(x["screen"])
+        elif is_wire(x["mode"]):
             x["prep_s"] = wire_prep_by_screen.get(x["screen"])
         elif x["mode"] == "compact_somU":
             x["prep_s"] = 0.0
@@ -861,7 +881,9 @@ def build_html_report(
         gens = [x["gen"] for x in ran if x.get("gen") is not None]
         toks = [x["in_tok"] for x in ran if x["in_tok"]]
         out_toks = [x["out_tok"] for x in ran if x.get("out_tok")]
-        if is_wire(m):
+        if m in mode_prep:
+            prep_vals = [mode_prep[m][s] for s in used_screens if s in mode_prep[m]]
+        elif is_wire(m):
             prep_vals = [wire_prep_by_screen[s] for s in used_screens if s in wire_prep_by_screen]
         elif m == "compact_somU":
             prep_vals = [0.0]

@@ -89,6 +89,7 @@ def vectorize(img, box, unit: float, k: int = 4, bg=None, pad_dp: float = 2.0,
     kk = int(min(k, max(1, n // 30)))
     if kk > 1:
         crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 1.0)
+        cv2.setRNGSeed(0)  # same icon -> same paths, whatever ran before (k-means++ draws from OpenCV's global RNG)
         _, labels, centers = cv2.kmeans(px, kk, None, crit, 2, cv2.KMEANS_PP_CENTERS)
         labels = labels.ravel()
         # gộp tâm gần nhau (khử răng cưa tạo ra nhiều sắc độ của cùng một màu)

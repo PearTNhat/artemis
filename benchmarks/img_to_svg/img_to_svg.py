@@ -44,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from captioned_icons import detect_pictorial, find_captioned_icons  # noqa: E402
 from icon_vector import paths_svg, vectorize  # noqa: E402
 from icon_vector import compact_path  # noqa: E402
+from ocr_symbols import reattach as reattach_symbols, split_symbols  # noqa: E402
 from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
 from svg_compact import compact_svg, prune_dividers  # noqa: E402
 from glyph_icons import clean_block_labels, strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
@@ -357,6 +358,7 @@ def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recogn
             r["position"] = [{"x": int(p["x"] * k), "y": int(p["y"] * k)} for p in r.get("position") or []]
     if img is not None:  # một dòng phát hiện có khoảng trống lớn (giá mới | giá cũ | -40%, các tab sát nhau) -> tách
         res = [seg for r in res for seg in _split_line(img, r)]
+        res = [split_symbols(img, r) for r in res]  # "≥4★": OCR reads only "4"; symbols go back after reading
     if img is not None and skip_on_images:  # chữ in trên ảnh: bỏ luôn, không tốn công đọc
         drop = _lines_on_images(img, res)
         _DROPPED_LINES[:] = [dict(r) for n, r in enumerate(res) if n in drop and r.get("position")]
@@ -376,6 +378,8 @@ def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recogn
                     r["text"] = hit
                     r.pop("unread", None)
     read_unread(img_bytes, res, cfg)
+    if img is not None:
+        reattach_symbols(res)
     for n, (vec, w, h) in vecs.items():
         if res[n].get("text") and not res[n].get("unread"):
             _LINE_CACHE.append((vec, w, h, res[n]["text"]))
@@ -465,7 +469,8 @@ def text_colors(img, texts: list[El], low_contrast=2.5) -> None:
         strokes[-1] = _stroke_ratio(img[y1:y2, x1:x2], bg)
         if contrast_ratio(fg, bg) < low_contrast:
             t.state = "low-contrast"
-        if _strikethrough(img, (x1, y1, x2, y2)):
+        # 1-2 characters are never a struck-out price; a lone "4", "+" or "t" has its own crossbar across its box
+        if len(t.label.strip()) > 2 and _strikethrough(img, (x1, y1, x2, y2)):
             t.state = "strikethrough"
     _mark_bold(texts, strokes)
 
@@ -2449,7 +2454,9 @@ def _tidy_images(img, els: list[El], unit: float) -> list[El]:
         pieces = _split_by_bg_gaps(img, _extend_to_content(img, im.box, unit), unit) if im.w > 1.6 * im.h else [im.box]
         ws = [pb[2] - pb[0] for pb in pieces]
         if len(pieces) > 1 and min(ws) >= 24 * unit and max(ws) <= 1.2 * min(ws):
-            split += [El("image", pb, color=im.color, i=im.i if k == 0 else -1) for k, pb in enumerate(pieces)]
+            # mỗi ô là một ảnh bấm được riêng: các ô sau cũng được đánh số nếu khung gốc bấm được (i = -2: đánh số sau)
+            later = -2 if (im.i >= 0 or im.i == -2) else -1
+            split += [El("image", pb, color=im.color, i=im.i if k == 0 else later) for k, pb in enumerate(pieces)]
         else:
             split.append(im)
     imgs = split

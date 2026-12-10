@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M72 257H622M72 319H622M245 728H477" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<rect data-kind="block" x="235" y="725" width="252" height="185" rx="10" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<rect class="w1" data-kind="outline" data-i="5" data-label="Images" x="48" y="255" width="198" height="67" rx="31"/>
+<rect class="w1" data-kind="outline" data-i="9" data-label="Videos" x="453" y="255" width="193" height="66" rx="34"/>
+<rect class="w1" data-kind="outline" data-i="7" data-label="Audio" x="259" y="256" width="181" height="65" rx="31"/>
+<g data-kind="checkbox" data-i="12" data-state="unchecked" data-label="Videos"><rect x="683" y="267" width="35" height="43" rx="4" fill="#fff" stroke="#000" stroke-width="3"/></g>
+<rect data-kind="icon" data-i="11" data-icon="file image" x="684" y="267" width="31" height="41"/>
+<rect data-kind="icon" data-i="8" data-icon="music" x="288" y="270" width="23" height="35"/>
+<rect data-kind="icon" data-i="0" data-icon="align center" x="38" y="84" width="35" height="14"/>
+<rect data-kind="icon" data-i="6" data-icon="image" x="70" y="270" width="35" height="35"/>
+<rect data-kind="icon" data-i="10" data-icon="clapperboard" x="474" y="272" width="39" height="31"/>
+<rect data-kind="icon" data-i="2" data-icon="search" x="558" y="78" width="34" height="34"/>
+<rect data-kind="icon" data-i="3" data-icon="more options" x="664" y="80" width="7" height="31"/>
+<rect data-kind="icon" data-i="14" data-icon="list" x="606" y="382" width="33" height="27"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w0" d=""/></g>
+<path class="w0" data-kind="icon" data-i="17" d="M445 648l-13 9 5 6 12-4z"/>
+<path class="w0" data-kind="icon" data-i="16" d="M275 649l-6 9 15 5 2-7z"/>
+<path class="w0" data-kind="icon" data-i="15" d="M406 614l-6 13 8 2 5-10z"/>
+<text data-i="1" x="142" y="109" font-size="30" fill="#000" textLength="203" lengthAdjust="spacingAndGlyphs">Downloads</text>
+<text data-i="13" x="48" y="405" font-size="21" fill="#000" textLength="202" lengthAdjust="spacingAndGlyphs">Files in Downloads</text>
+<text data-i="18" x="292" y="1090" font-size="30" fill="#000" textLength="137" lengthAdjust="spacingAndGlyphs">Noitems</text>
+<text data-i="4" x="47" y="203" font-size="23" fill="#000" textLength="143" lengthAdjust="spacingAndGlyphs">Downloads</text>
+<text x="124" y="300" font-size="28" fill="#000" textLength="100" lengthAdjust="spacingAndGlyphs">Images</text>
+<text x="529" y="298" font-size="28" fill="#000" textLength="96" lengthAdjust="spacingAndGlyphs">Videos</text>
+<text x="338" y="297" font-size="27" fill="#000" textLength="80" lengthAdjust="spacingAndGlyphs">Audio</text>
+<text data-state="status-bar" x="17" y="34" font-size="27" fill="#000" textLength="53" lengthAdjust="spacingAndGlyphs">2:24</text>
+<rect data-kind="nav-bar" x="0" y="1231" width="720" height="49" fill="#f0f0f0" fill-opacity="0.6"/>
+</svg>

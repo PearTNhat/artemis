@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#fff;stroke:#000;stroke-width:2px}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#000;text-anchor:middle}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="1280" height="2772" fill="#fff"/>
+<line x1="389" y1="2742" x2="883" y2="2742" stroke="#d0d0d0" stroke-width="2"/>
+<rect class="w0" data-kind="block" data-i="12" data-label="7" x="91" y="1765" width="249" height="192" rx="60"/>
+<rect class="w0" data-kind="block" data-i="25" data-icon="red envelope" x="91" y="2441" width="249" height="192" rx="60"/>
+<rect class="w0" data-kind="block" data-i="13" data-icon="number 8" x="375" y="1765" width="249" height="192" rx="55"/>
+<rect class="w0" data-kind="block" data-i="14" data-icon="number 9" x="658" y="1765" width="249" height="192" rx="55"/>
+<rect class="w0" data-kind="block" data-i="15" data-icon="close" x="942" y="1765" width="249" height="192" rx="55"/>
+<rect class="w0" data-kind="block" data-i="8" data-icon="letter c small" x="91" y="1541" width="249" height="191" rx="55"/>
+<rect class="w0" data-kind="block" data-i="9" data-icon="red envelope" x="375" y="1541" width="249" height="191" rx="55"/>
+<rect class="w0" data-kind="block" data-i="10" data-icon="percentage" x="658" y="1541" width="249" height="191" rx="55"/>
+<rect class="w0" data-kind="block" data-i="11" data-icon="math equal greater" x="942" y="1541" width="249" height="191" rx="55"/>
+<rect class="w0" data-kind="block" data-i="20" data-label="1" x="91" y="2217" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="16" data-label="4" x="91" y="1991" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="21" data-label="2" x="375" y="2217" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="17" data-label="5" x="375" y="1991" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="22" data-label="3" x="658" y="2217" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="18" data-icon="number 6" x="658" y="1991" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="19" data-icon="minus" x="942" y="1991" width="249" height="190" rx="55"/>
+<rect class="w0" data-kind="block" data-i="23" data-icon="add" x="942" y="2217" width="249" height="190" rx="55"/>
+<path class="w1" data-kind="icon" d="M785 2561l-6 0 -2 20 7-7z"/>
+<rect data-kind="icon" data-i="26" data-pos="1/4" data-icon="red envelope" x="89" y="2439" width="249" height="192"/>
+<rect class="w0" data-kind="block" data-i="27" data-pos="2/4" data-icon="number 0" x="375" y="2441" width="249" height="192" rx="55"/>
+<rect class="w0" data-kind="block" data-i="28" data-pos="3/4" data-icon="colon" x="658" y="2441" width="249" height="192" rx="55"/>
+<rect class="w0" data-kind="block" data-i="29" data-pos="4/4" data-icon="equal" x="944" y="2441" width="247" height="190" rx="60"/>
+<rect data-kind="icon" data-i="7" data-icon="percentage" x="751" y="1604" width="65" height="61"/>
+<path class="w1" data-kind="icon" d="M490 1623l-4 6 6 8 -5 9 13-4 8 6 3-5 -6-8 5-10 -13 4zM534 1611l-5-6 -50-1 -24 34 24 28 48 0 7-7zM463 1634l19-23 42 0 3 46 -45 2z"/>
+<g data-kind="icon" data-state="status-bar"><path class="w0" d="M1105 70l0 21 8 9 56 0 10-13 0-12 -13-15 -51 0z"/><path class="w1" d="M1113 62l43-1 1 39 14-1 8-12 0-12 -13-15z"/><path class="w1" d="M1132 70l-7 16 11 5 4-10 -8-5 5-6zM1151 69l-8 6 2 8 7 2 -5 6 11-9z"/></g>
+<rect data-kind="icon" data-i="6" data-icon="copyright" x="190" y="1602" width="48" height="62"/>
+<path class="w1" data-kind="icon" d="M1038 2554l56 0 -1-6 -54 0zM1094 2518l-55-1 -1 6 55 1z"/>
+<g data-kind="icon"><path class="w0" d="M1061 1661l0 9 10 0 0-9zM1033 1633l3 6 61-1 -1-7zM1061 1602l0 10 9 1 1-11z"/><path class="w1" d="M1033 1633l3 6 61-1 -63-1 2-6 60 0z"/></g>
+<path class="w1" data-kind="icon" d="M1033 2083l2 5 62 0 -1-8z"/>
+<rect data-kind="icon" data-i="1" data-icon="collapse" x="78" y="211" width="62" height="62"/>
+<path class="w1" data-kind="icon" d="M1040 1830l-4 7 23 24 -23 25 8 2 23-21 26 21 1-5 -22-23 22-22 -2-8 -26 24z"/>
+<path class="w1" data-kind="icon" d="M782 1829l-15 6 -7 12 0 11 8 12 24 0 -3 10 -19 8 0 6 19-4 11-19 -1-27zM778 1837l7 1 8 14 -1 8 -10 7 -13-10 0-11z"/>
+<path class="w1" data-kind="icon" d="M496 2504l-10 4 -9 14 0 31 10 15 19 1 10-12 0-39 -7-10zM494 2512l9 1 6 10 0 30 -9 11 -9-2 -5-9 0-31z"/>
+<path class="w1" data-kind="icon" d="M496 1829l-16 11 -1 12 7 10 -10 15 10 16 21 1 10-10 0-12 -8-10 7-19 -7-10zM492 1866l11 0 6 6 -4 15 -10 2 -8-5 -1-12zM492 1838l15 4 -3 15 -15-2 -2-11z"/>
+<path class="w1" data-kind="icon" d="M793 2055l-19 6 -10 15 -3 22 14 21 16 0 10-11 0-18 -6-9 -24-1 9-14 13-3zM779 2085l8 0 7 9 0 11 -9 9 -14-10 -1-11z"/>
+<rect data-kind="icon" data-i="24" data-icon="add" x="1029" y="2273" width="72" height="72"/>
+<g data-kind="icon" data-state="status-bar"><path class="w0" d="M248 61l-19 22 17 17 7 0 15-15 0-7zM241 89l7 0 1 6zM235 83l6-1 1 6zM257 75l7 5 -6 1zM250 68l7 5 -6 1z"/><path class="w1" d="M249 65l-16 16 16 17 17-16zM249 89l7 3 -6 3zM243 82l6 5 -5 2 5 1 -1 6 -7-6zM235 83l6-1 1 6zM256 82l7 3 -5 4zM249 87l1-6 6 1zM249 75l1 6 -6 1zM257 75l7 5 -6 1zM250 75l6-1 1 6zM241 74l2 7 -6 1zM249 68l1 6 -6 1zM250 68l7 5 -6 1z"/><path class="w1" d="M248 63l-17 20 20 17 17-20zM248 64l19 16 -16 19 -19-16z"/></g>
+<path class="w1" data-kind="icon" data-i="0" data-label="⋮" d="M1157 214l-3 8 -8-3 3-8zM1157 238l-3 8 -8-3 3-8zM1157 262l-3 8 -8-3 3-8z"/>
+<text data-i="4" x="686" y="1292" font-size="96" fill="#000" textLength="502" lengthAdjust="spacingAndGlyphs">100x30</text>
+<text data-i="3" x="638" y="267" font-size="57" fill="#000" textLength="330" lengthAdjust="spacingAndGlyphs">Chuyển đổi</text>
+<text data-i="5" x="907" y="1430" font-size="55" fill="#000" textLength="284" lengthAdjust="spacingAndGlyphs">= 3.000</text>
+<text data-i="2" x="313" y="268" font-size="56" fill="#000" textLength="258" lengthAdjust="spacingAndGlyphs">Máy tính</text>
+<text class="w2" x="498" y="2344" font-size="90">2</text>
+<text class="w2" x="214" y="2344" font-size="88">1</text>
+<text class="w2" x="780" y="2345" font-size="92">3</text>
+<text data-state="status-bar" x="89" y="98" font-size="39" fill="#000" textLength="127" lengthAdjust="spacingAndGlyphs">17:18</text>
+<text class="w2" x="214" y="1894" font-size="88">7</text>
+<text class="w2" x="498" y="2120" font-size="90">5</text>
+<text class="w2" x="215" y="2119" font-size="88">4</text>
+<rect data-kind="nav-bar" x="0" y="2712" width="1280" height="60" fill="#9e9e9e" fill-opacity="0.45"/>
+</svg>
