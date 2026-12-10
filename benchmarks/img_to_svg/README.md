@@ -19,7 +19,11 @@ từ cùng một lần chuyển; chạy `test_wire_llm.py --modes wire_trim`; tr
 | Bản 7 (+ ô vuông có số `number_box.py`, bỏ gạch xoá giả ≤ 2 ký tự, `text-anchor` không vào class) | 101 → 102† | | | | |
 | Bản 8 (+ ≥/★ trong chip `ocr_symbols.py`, đánh số đủ hàng ảnh nhỏ, seed k-means cố định) | 105 → 106‡ | | | | |
 | Bản 9 (ô vuông có số chỉ ghi `data-label`, bỏ tên icon; `screen_full.svg` cho báo cáo) | 106 | | | | |
-| **Bản 10** (+ làm sạch icon trên nút tròn nổi trên ảnh `icon_clean.py`) | **107** | | | | |
+| Bản 10 (+ làm sạch icon trên nút tròn nổi trên ảnh `icon_clean.py`) | 107 | | | | |
+| Bản 11 (+ chữ in trên ảnh thumbnail bỏ `data-i`, `image_text.py`) | 106§ | | | | |
+| **Bản 12** (+ gom ảnh + nút trên ảnh + giá + tên thành `<g data-kind="card">`, viết trái → phải, `card_group.py`) | **107** | | | | |
+
+§ hard_11 sát ngưỡng ở bản 10/11 (chạy riêng bản 11 đúng 1/3 rồi 2/3); bản 12 gom thẻ: đúng 3/3.
 
 ‡ emu_13: bài chấm nhận cả dòng phụ "View usage since last full charge" (cũng bấm được trong XML, mở cùng trang).
 Bản 9 / 10 chỉ chạy lại các ca trên màn có SVG đổi (3 / 5 màn); các ca khác SVG và prompt giống hệt bản trước.

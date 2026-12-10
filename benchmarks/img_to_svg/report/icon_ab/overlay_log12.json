@@ -1,0 +1,1110 @@
+{
+"01_case_00": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"02_case_01": {
+"nav_top": 2696,
+"scrim": [
+[
+1115,
+2696
+]
+],
+"covered": [
+"17",
+"22",
+"14",
+"36",
+"35",
+"32",
+"34",
+"50",
+"53",
+"21",
+"37",
+"40",
+"52",
+"12",
+"49",
+"38",
+"41",
+"45",
+"51",
+"11",
+"30",
+"46",
+"25",
+"18",
+"39",
+"19",
+"26",
+"33",
+"42",
+"31",
+"24",
+"23",
+"44",
+"27",
+"48",
+"47",
+"20",
+"13",
+"28"
+],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"03_case_02": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"04_case_03": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"05_case_04": {
+"nav_top": 2696,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"51",
+"53",
+"52"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [
+{
+"text": "12",
+"image": "16",
+"label": "Phone 11-17"
+},
+{
+"text": "11",
+"image": "15",
+"label": "Phone 11-17"
+},
+{
+"text": "13",
+"image": "17",
+"label": "Phone 11.17"
+},
+{
+"text": "14",
+"image": "18",
+"label": "Phone 11-17"
+},
+{
+"text": "19",
+"image": "15",
+"label": "Provax"
+},
+{
+"text": "23",
+"image": "17",
+"label": "Promax"
+},
+{
+"text": "26",
+"image": "18",
+"label": "Priver"
+},
+{
+"text": "20",
+"image": "15",
+"label": "17Pro"
+},
+{
+"text": "21",
+"image": "16",
+"label": "17P10"
+},
+{
+"text": "24",
+"image": "17",
+"label": "17P1"
+},
+{
+"text": "22",
+"image": "16",
+"label": "Provers"
+},
+{
+"text": "25",
+"image": "18",
+"label": "17Pro"
+}
+],
+"cards": [
+{
+"image": "15",
+"members": [
+"<rect class=\"w3\" data-ki",
+"Phone 11-17",
+"17Pro",
+"Provax"
+]
+},
+{
+"image": "16",
+"members": [
+"<rect class=\"w3\" data-ki",
+"Phone 11-17",
+"17P10",
+"Provers"
+]
+},
+{
+"image": "17",
+"members": [
+"<rect class=\"w3\" data-ki",
+"Phone 11.17",
+"17P1",
+"Promax"
+]
+},
+{
+"image": "18",
+"members": [
+"<rect class=\"w3\" data-ki",
+"Phone 11-17",
+"17Pro",
+"Priver"
+]
+}
+]
+},
+"06_case_05": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"07_case_06": {
+"nav_top": 1231,
+"scrim": [
+[
+57,
+285
+]
+],
+"covered": [],
+"under_nav": [
+"17"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"08_case_07": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [
+{
+"text": "35",
+"image": "36",
+"label": "Top Ph\u1edf Ngon"
+}
+],
+"cards": [
+{
+"image": "36",
+"members": [
+"Top Ph\u1edf Ngon",
+"39",
+"<path class=\"w1\" data-ki",
+"42",
+"46",
+"50"
+]
+},
+{
+"image": "37",
+"members": [
+"40",
+"<path class=\"w1\" data-ki",
+"43",
+"47"
+]
+},
+{
+"image": "38",
+"members": [
+"41",
+"<path class=\"w1\" data-ki",
+"44",
+"48",
+"51"
+]
+}
+]
+},
+"09_case_08": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"10_case_09": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"11_case_10": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [
+{
+"i": "0",
+"number": "2",
+"box": [
+566,
+86,
+602,
+122
+],
+"was": "square rounded number 2"
+}
+],
+"image_text": [],
+"cards": []
+},
+"12_case_11": {
+"nav_top": 2704,
+"scrim": [
+[
+1115,
+2704
+]
+],
+"covered": [
+"15",
+"38",
+"13",
+"51",
+"29",
+"30",
+"26",
+"52",
+"44",
+"47",
+"27",
+"28",
+"31",
+"34",
+"42",
+"48",
+"49",
+"50",
+"32",
+"41",
+"35",
+"43",
+"11",
+"46",
+"16",
+"33",
+"17",
+"36",
+"20",
+"25",
+"19",
+"45",
+"40",
+"21",
+"18",
+"12",
+"22"
+],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"13_case_12": {
+"nav_top": 1231,
+"scrim": [
+[
+57,
+256
+]
+],
+"covered": [
+"6",
+"4",
+"3",
+"0",
+"5",
+"1",
+"8",
+"9",
+"7",
+"10",
+"2"
+],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"14_case_13": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [
+{
+"text": "37",
+"image": "36",
+"label": "PROTED"
+}
+],
+"cards": [
+{
+"image": "34",
+"members": [
+"38",
+"46.000d off",
+"39",
+"40"
+]
+},
+{
+"image": "36",
+"members": [
+"PROTED"
+]
+}
+]
+},
+"15_case_14": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"16_case_15": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"17_case_16": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"61",
+"62"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": [
+{
+"image": "33",
+"members": [
+"38",
+"<path class=\"w1\" data-ki",
+"42",
+"43",
+"47"
+]
+},
+{
+"image": "34",
+"members": [
+"39",
+"<path class=\"w1\" data-ki",
+"40",
+"45"
+]
+},
+{
+"image": "35",
+"members": [
+"37"
+]
+}
+]
+},
+"18_case_17": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"19_emu_s01": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"20_emu_s02": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"18"
+],
+"dropped_nav": [
+"19"
+],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"21_emu_s03": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"11"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"22_emu_s04": {
+"nav_top": null,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"23_emu_s05": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"15"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"24_emu_s06": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"12"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"25_emu_s07": {
+"nav_top": 1234,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"23",
+"22"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"26_emu_s08": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"27_emu_s09": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"28_emu_s10": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"29_emu_s11": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"30_emu_s12": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"17"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"31_emu_s13": {
+"nav_top": null,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [
+{
+"i": "5",
+"number": "4",
+"box": [
+444,
+92,
+484,
+132
+],
+"was": "power outlet"
+}
+],
+"image_text": [],
+"cards": []
+},
+"32_emu_s14": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [
+{
+"i": "29",
+"number": "15",
+"box": [
+558,
+86,
+594,
+122
+],
+"was": "<text x=\"576\" text-anchor=\"middle\" y=\"122\" font-size=\"49\" fo"
+}
+],
+"image_text": [],
+"cards": []
+},
+"33_emu_s15": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"34_emu_s16": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"35_emu_s17": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"36_emu_s18": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"37_grab_s02": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"38_grab_s05": {
+"nav_top": 1231,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"39_n01_grab_unlimited": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"40_n02_grab_home": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [
+{
+"text": "15",
+"image": "22",
+"label": "COMBO T\u00daI"
+},
+{
+"text": "30",
+"image": "29",
+"label": "Grobfoodgid"
+}
+],
+"cards": [
+{
+"image": "31",
+"members": [
+"36",
+"41",
+"44"
+]
+},
+{
+"image": "32",
+"members": [
+"34",
+"Gi\u1ea3m 10%",
+"37",
+"38",
+"42",
+"45"
+]
+},
+{
+"image": "33",
+"members": [
+"35",
+"Gi\u1ea3m 20.000",
+"39",
+"40",
+"43",
+"46"
+]
+}
+]
+},
+"41_n03_grab_search_keyboard": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"81"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"42_n04_grab_results": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"70",
+"71",
+"73",
+"72"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [
+{
+"text": "22",
+"image": "28",
+"label": "MIANCHA"
+},
+{
+"text": "37",
+"image": "47",
+"label": "COMBO T\u00daI"
+},
+{
+"text": "19",
+"image": "28",
+"label": "Koi Th\u1ebf"
+},
+{
+"text": "51",
+"image": "50",
+"label": "robFood gia"
+}
+],
+"cards": []
+},
+"43_n05_grab_sort_sheet": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"44_n06_grab_filter_panel": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"45_n07_shopee_size_guide": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": [
+{
+"image": "39",
+"members": [
+"45"
+]
+},
+{
+"image": "41",
+"members": [
+"478.040\u0111"
+]
+}
+]
+},
+"46_n08_clock_alarms_off": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"47_n09_shopee_variant_sheet": {
+"nav_top": null,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"48_n10_shopee_popup_ad": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"49_n11_shopee_home": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"50_n12_shopee_search_grid": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"97"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [
+{
+"text": "65",
+"image": "64",
+"label": "1211"
+},
+{
+"text": "66",
+"image": "63",
+"label": "XTRA"
+},
+{
+"text": "62",
+"image": "63",
+"label": "MEN"
+}
+],
+"cards": [
+{
+"image": "63",
+"members": [
+"MEN",
+"XTRA",
+"<rect class=\"w5\" data-ki",
+"68",
+"67",
+"71",
+"72",
+"74",
+"76",
+"77",
+"78",
+"83",
+"<rect class=\"w3\" data-ki",
+"<path class=\"w1\" data-ki",
+"87",
+"88"
+]
+},
+{
+"image": "64",
+"members": [
+"1211",
+"<rect class=\"w5\" data-ki",
+"70",
+"69",
+"75",
+"82",
+"79",
+"80",
+"81",
+"84",
+"85",
+"<rect class=\"w3\" data-ki",
+"<g data-kind=\"icon\"><pat",
+"86",
+"89"
+]
+}
+]
+},
+"51_n13_settings_main": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"39"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"52_n14_launcher_home": {
+"nav_top": null,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": [
+{
+"image": "9",
+"members": [
+"13"
+]
+},
+{
+"image": "11",
+"members": [
+"15"
+]
+},
+{
+"image": "24",
+"members": [
+"Chrome"
+]
+},
+{
+"image": "25",
+"members": [
+"28"
+]
+}
+]
+},
+"53_n15_settings_sound_dark": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"24",
+"23"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"54_n16_settings_display": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [
+"16"
+],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"55_n17_settings_date_disabled": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"56_n18_settings_apps": {
+"nav_top": 2720,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"57_n19_agoda_signin_form": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+},
+"58_n20_calculator_dark": {
+"nav_top": 2712,
+"scrim": [],
+"covered": [],
+"under_nav": [],
+"dropped_nav": [],
+"number_boxes": [],
+"image_text": [],
+"cards": []
+}
+}

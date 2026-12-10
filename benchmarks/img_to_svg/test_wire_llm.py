@@ -234,6 +234,8 @@ def parse_wire_svg(svg: str) -> tuple[tuple[int, int], list[dict]]:
 
 # legend lines added only when the SVG uses that attribute (older SVG versions keep their exact prompt)
 EXTRA_LEGEND = (
+    ('data-kind="card"', '- <g data-kind="card"> = one item of a grid/list: its picture, the buttons on the picture and the'
+                         ' price/name under it; a button inside a card acts on that card\'s item.'),
     ('data-pos="', '- data-pos="k/n" = k-th of n items on a navigation bar / tab row, counted left to right.'),
     ('data-state="covered', '- data-state="covered" = behind an open sheet or dialog (dimmed backdrop, data-kind="scrim");'
                             ' it cannot be tapped and has no data-i.'),

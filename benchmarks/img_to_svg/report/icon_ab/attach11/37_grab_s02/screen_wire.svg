@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:none;stroke:#9e9e9e;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M101 674H621M113 810H624M49 1005H314M409 1005H673" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<path class="w2" data-kind="shape" d="M49 859l0 21 7 19 13 15 29 12 525 0 29-12 13-15 7-19 0-7 -4 19 -9 14 -16 13 -16 6 -533 0 -25-12 -13-15 -6-14 0-29 6-14 14-16 17-9 547 0 17 9 10 10 8 14 3 17 -2-15 -10-18 -18-14 -19-6 -525 0 -19 6 -14 10 -12 17z"/>
+<path class="w2" data-kind="shape" d="M49 744l12 26 16 13 16 5 -24-11 -13-15 -6-14 0-29 6-14 14-16 17-9 547 0 17 9 10 10 8 14 3 17 0-8 -4-12 -12-17 -14-10 -19-6 -525 0 -26 10 -13 13 -10 22z"/>
+<path class="w2" data-kind="shape" d="M49 1139l6 17 16 18 10 6 20 4 -14-2 -18-10 -13-15 -6-15 0-27 6-15 13-15 22-11 540 0 14 6 15 13 10 18 2 14 0-7 -10-23 -18-16 -16-6 -535 0 -16 6 -18 16 -10 23z"/>
+<rect class="w1" data-kind="block" data-i="9" data-label="Continue With Mobile Numb.." x="50" y="1074" width="622" height="110" rx="55"/>
+<rect class="w1" data-kind="block" data-i="5" data-label="Continue With Google" x="50" y="816" width="622" height="108" rx="54"/>
+<rect class="w1" data-kind="block" data-i="3" data-label="Continue With Facebook" x="50" y="680" width="622" height="108" rx="54"/>
+<rect data-kind="block" x="0" y="1234" width="720" height="46" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<g data-kind="image" data-i="8"><rect x="48" y="1072" width="96" height="112" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><text x="54" y="1095" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect data-kind="icon" data-i="6" data-icon="logo google" x="101" y="850" width="36" height="36"/>
+<rect data-kind="icon" data-i="4" data-icon="brand facebook" x="103" y="714" width="34" height="36"/>
+<g data-kind="icon" data-i="7"><path class="w1" d="M375 998l-8 0 0 18 3 0 0-12 5-2zM351 998l-5 6 0 7 5 5 9 0 3-4 -1-10 -3-4zM353 1002l6 2 1 6 -3 4 -7-4z"/><path class="w0" d=""/><path class="w0" d=""/></g>
+<rect data-kind="icon" data-i="0" data-icon="caret forward" x="45" y="85" width="21" height="37"/>
+<text data-i="1" data-state="low-contrast" x="230" y="348" font-size="83" fill="#9e9e9e" textLength="263" lengthAdjust="spacingAndGlyphs">Grab</text>
+<text data-i="2" data-state="low-contrast" x="131" y="428" font-size="30" fill="#9e9e9e" textLength="459" lengthAdjust="spacingAndGlyphs">Your everyday everything app</text>
+<text x="162" y="1139" font-size="25" fill="#000" textLength="462" lengthAdjust="spacingAndGlyphs">Continue With Mobile Numb..</text>
+<text x="222" y="882" font-size="30" fill="#000" textLength="339" lengthAdjust="spacingAndGlyphs">Continue With Google</text>
+<text x="202" y="744" font-size="26" fill="#000" textLength="382" lengthAdjust="spacingAndGlyphs">Continue With Facebook</text>
+<text data-state="status-bar" x="13" y="35" font-size="24" fill="#000" textLength="63" lengthAdjust="spacingAndGlyphs">2:33</text>
+<rect data-kind="nav-bar" x="0" y="1231" width="720" height="49" fill="#9e9e9e" fill-opacity="0.45"/>
+</svg>

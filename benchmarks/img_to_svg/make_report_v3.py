@@ -26,7 +26,11 @@ OUT = HERE / "report" / "bao_cao_wire_llm_35b_v3.html"
 ARTEMIS_35B = HERE.parent / "payload_grounding" / "results" / "qwen4-35b-v2-wire110.jsonl"
 
 VARIANTS = [  # (folder in report/icon_ab, title, subtitle); first = default in Inspector and filters
-    ("attach10", "★ Bản 10: bản 9 + làm sạch icon nút tròn nổi trên ảnh trước khi đặt tên",
+    ("attach12", "★ Bản 12: bản 11 + gom ảnh, nút trên ảnh, giá, tên thành một thẻ (card)",
+     "Ảnh thumbnail trong hàng ảnh cùng cỡ + phần tử trên ảnh + chữ ngay dưới ảnh → <g data-kind=card>, thẻ viết trái → phải (card_group.py)"),
+    ("attach11", "Bản 11: bản 10 + chữ in trên ảnh thumbnail không còn data-i riêng",
+     "Chữ nằm gọn trong ảnh cỡ thumbnail có đánh số là nội dung ảnh: vẫn vẽ, bỏ data-i (image_text.py)"),
+    ("attach10", "Bản 10: bản 9 + làm sạch icon nút tròn nổi trên ảnh trước khi đặt tên",
      "Nút tròn trong suốt trên ảnh: chỉ lấy nét icon trong đĩa, vẽ lại đen trên trắng rồi mới đặt tên (icon_clean.py)"),
     ("attach9", "Bản 9: bản 8, ô vuông có số chỉ ghi con số (bỏ tên icon)",
      "Ô số: data-label = con số, không ghi data-icon (tên icon làm 35B chọn nhầm icon khác)"),
@@ -45,7 +49,7 @@ VARIANTS = [  # (folder in report/icon_ab, title, subtitle); first = default in 
     ("attach", "Gắn icon vào chữ, bản 1", "Chưa có 3 chốt"),
 ]
 
-MAIN, PREV = "attach10", "attach9"  # version whose misses are explained below, and the one it is compared with
+MAIN, PREV = "attach12", "attach11"  # version whose misses are explained below, and the one it is compared with
 
 # cause group, what happened, can it be fixed / how  (read by hand from each miss of MAIN)
 FAIL_NOTES = {
@@ -123,7 +127,25 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     fx = " ".join(f"<code>{x}</code>" for x in fixed) or "không có"
     bk = " ".join(f"<code>{x}</code>" for x in broke) or "không có"
     return f"""<section class="panel">
-    <h2>Phân tích: bản 10 so với bản 9, và vì sao bản 10 còn sai</h2>
+    <h2>Phân tích: bản 12 so với bản 11, và vì sao bản 12 còn sai</h2>
+    <div class="exec-summary"><b>Bản 12: gom mỗi món thành một thẻ (hard_11)</b><div>
+    Lưới món / sản phẩm: ảnh, nút "+" ở góc dưới phải ảnh, giá và tên bên dưới. SVG cũ xếp theo loại (3 ảnh, rồi 3 nút "+",
+    rồi 3 giá, rồi 3 tên), model phải tự ghép nút với tên bằng toạ độ x; nút "+" của món giữa nằm sát mép trái món bên phải nên
+    "PHỞ TÁI NẠM" hay bị ghép với nút của "PHỞ TÁI BÒ". <code>card_group.py</code>: ảnh thumbnail có data-i, có ít nhất một ảnh
+    cùng cỡ cùng hàng (lưới / băng chuyền, không phải ảnh lẻ) → <code>&lt;g data-kind="card"&gt;</code> gồm ảnh, phần tử nằm trên
+    ảnh, phần tử ngay dưới ảnh trong cùng cột (tới 0.6 chiều cao ảnh hoặc tới ảnh kế bên dưới), thẻ viết theo thứ tự đọc
+    (trên → dưới, trái → phải). Chỉ đổi thứ tự và lồng nhóm: data-i, khung, khung bấm giữ nguyên (đã kiểm: bỏ dòng mở/đóng thẻ
+    thì tập dòng SVG trùng bản 11 trên cả 58 màn). Prompt thêm 1 dòng giải thích card khi SVG có card. 8 màn có thẻ (lưới món
+    Grab, ảnh biến thể, lưới Shopee, icon app ở màn hình chính...). Lần thử đầu giữ thẻ ở chỗ ảnh cũ: thẻ món thứ ba đứng đầu
+    nên hard_13 ("món thứ ba") sai → sửa thành viết theo thứ tự đọc. Chạy lại 19 ca trên 8 màn: 19/19 đúng. Chạy riêng 3 lần:
+    hard_11 bản 11 đúng 2/3, bản 12 đúng 3/3; hard_13 cả hai 3/3. Token +66…88 trên các màn có thẻ.</div></div>
+    <div class="exec-summary"><b>Bản 11: chữ in trên ảnh thumbnail không còn data-i riêng</b><div>
+    OCR đọc chữ in trên ảnh sản phẩm / biến thể / poster ("Phone 11-17", "17Pro", "COMBO TÚI", logo) và mỗi dòng có data-i
+    riêng bên cạnh data-i của ảnh: 3-4 số cho một ô, bấm đều trúng một chỗ. <code>image_text.py</code>: dòng chữ ≥ 3 ký tự
+    nằm gọn trong ảnh có đánh số, ảnh không quá nửa bề ngang và 30% chiều cao màn → bỏ data-i, vẫn vẽ chữ. Chữ 1-2 ký tự
+    giữ số (lần thử đầu bỏ cả "1" là nút "+" bị OCR đọc thành chữ, nút đó sẽ mất số). 23 dòng trên 6 màn, đều là chữ in
+    trên ảnh (soát bằng mắt); case_04 bớt 72 token. Chạy lại 18 ca trên 6 màn: không đổi, trừ hard_11 (sát ngưỡng từ
+    trước, xem bảng dưới).</div></div>
     <div class="exec-summary"><b>Bản 10: làm sạch icon trên nút tròn nổi trên ảnh (hard_09)</b><div>
     Nút share / ⋮ / "+" / ✕ là đĩa trong suốt nổi trên ảnh; crop đưa vào bộ đặt tên lẫn cả ảnh và chữ in trên ảnh, nên tên
     ra sai hoặc không có (share → không tên, ⋮ → "brand opera"). <code>icon_clean.py</code>: chỉ khi vòng quanh icon là ảnh
@@ -165,7 +187,7 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     khiển (slider, switch...), mọi ô trừ tối đa một phải có icon, chữ / icon đại diện các ô thẳng hàng, hàng trên chỉ nhận nhãn
     có chữ cái, không có số. Kết quả bản 4 / 5 vẫn giữ ở <code>report/icon_ab/results_35b_attach4/5.jsonl</code>.</div></div>
     <div class="exec-summary"><b>Kết quả</b><div>
-    Chỉ gửi SVG (không ảnh, không XML), bản 10 đúng <b>{n_ok}/{n}</b>; bản 9 106/110, bản 8 106/110, bản 4 100/110, bản 5 98/110, bản 2 96/110 (chấm lại sau
+    Chỉ gửi SVG (không ảnh, không XML), bản 12 đúng <b>{n_ok}/{n}</b>; bản 11 106/110, bản 10 107/110, bản 9 106/110, bản 4 100/110, bản 5 98/110, bản 2 96/110 (chấm lại sau
     khi sửa đề emu_46 và bài chấm emu_26 / emu_08); ARTEMIS (XML + OCR + ảnh thật) {art_ok}. So với bản 3: <b>hết sai</b> {fx};
     <b>mới sai</b> {bk}. Cùng một SVG chạy 2 lần chênh ~3 ca. Bản 3 so với bản 2: case_12 (lớp phủ) và emu_08 (thanh điều hướng)
     hết sai nhờ bản 3; hard_20, emu_09, emu_43 hết sai do dao động.</div></div>
@@ -175,7 +197,7 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     <code>data-state="covered"</code>, bỏ data-i). <code>bar_pos.py</code>: <code>data-pos="k/n"</code> cho thanh dưới / hàng tab trên.
     <code>icon_names.py</code>: bỏ tên SigLIP dưới 0.15; đặt tên icon cho nút tròn không chữ. <code>wireframe.py</code>: luật icon hành
     động chỉ chặn icon đứng trước chữ (tab Clock gắn được "clock edit"). Prompt chỉ thêm dòng giải thích khi SVG có thuộc tính mới.</div></div>
-    <h3 style="margin:14px 0 6px">Nguyên nhân các ca sai của bản 10</h3>
+    <h3 style="margin:14px 0 6px">Nguyên nhân các ca sai của bản 12</h3>
     <table><thead><tr><th>Nguyên nhân</th><th class="num">Số ca</th><th>Sửa ở đâu</th><th>Ca</th></tr></thead><tbody>{cause_tbl}</tbody></table>
     <h3 style="margin:14px 0 6px">Từng ca sai (bấm "Xem ở Inspector" trong mục chi tiết để xem SVG + ảnh)</h3>
     <table><thead><tr><th>Ca</th><th>Nguyên nhân</th><th>Chuyện gì xảy ra</th><th>Sửa được không / cách sửa</th></tr></thead>

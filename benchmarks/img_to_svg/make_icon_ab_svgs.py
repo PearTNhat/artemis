@@ -4,6 +4,7 @@
   compact: icon + every named icon drawn as its box only (wireframe.compact_named_icons)
   attach : icon folded into the text it labels (wireframe.attach_icons_to_text), then screen overlays
            (overlays.py: gesture nav bar, dimmed backdrop of a sheet), squares with a number (number_box.py),
+           text printed on thumbnails loses its data-i (image_text.py),
            bar positions (bar_pos.py), then compact;
            tap_boxes.json next to the SVG maps data-i -> where to tap (icon + text union, cut above the nav bar)
 Output: report/icon_ab/<variant>/<screen>/screen_wire.svg, attach_log.json, overlay_log.json, timing.json.
@@ -18,6 +19,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from img_to_svg import convert  # noqa: E402
 from bar_pos import add_bar_positions  # noqa: E402
+from card_group import group_cards  # noqa: E402
+from image_text import unnumber_image_text  # noqa: E402
 from number_box import mark_number_boxes  # noqa: E402
 from overlays import apply_overlays  # noqa: E402
 from wireframe import attach_icons_to_text, compact_named_icons  # noqa: E402
@@ -41,12 +44,14 @@ for d in sorted((HERE / "report" / "output").iterdir()):
     t = time.perf_counter()
     att, tap, ov = apply_overlays(att, tap, img)
     att, ov["number_boxes"] = mark_number_boxes(att, img)
+    att, tap, ov["image_text"] = unnumber_image_text(att, tap, img.shape[1], img.shape[0])
     att = add_bar_positions(att, img.shape[1], img.shape[0], ov["nav_top"])
     r["timing_s"]["overlays"] = round(time.perf_counter() - t, 3)
     r["timing_s"]["total"] = round(r["timing_s"].get("total", 0) + r["timing_s"]["overlays"], 3)
     olog[d.name] = ov
     variants = {"noicon": noicon, "icon": re.sub(r' data-fill="[^"]*"', "", full),
                 "compact": compact_named_icons(full), "attach": compact_named_icons(att)}
+    variants["attach"], ov["cards"] = group_cards(variants["attach"], img.shape[1], img.shape[0])
     for v in want:
         p = OUT / f"{v}{a.suffix}" / d.name
         p.mkdir(parents=True, exist_ok=True)
@@ -54,7 +59,8 @@ for d in sorted((HERE / "report" / "output").iterdir()):
         if v == "attach":
             (p / "tap_boxes.json").write_text(json.dumps(tap))
             # same SVG before compact: icon drawings kept, for the report's "full drawing" panel (not sent to the AI)
-            (p / "screen_full.svg").write_text(re.sub(r' data-fill="[^"]*"', "", att), encoding="utf-8")
+            (p / "screen_full.svg").write_text(
+                group_cards(re.sub(r' data-fill="[^"]*"', "", att), img.shape[1], img.shape[0])[0], encoding="utf-8")
     alog[d.name] = log
     timing[d.name] = r["timing_s"]
     print(d.name, len(log), "attached", flush=True)
