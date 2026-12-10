@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#000;stroke-width:2px}.w3{stroke:#d0d0d0;stroke-width:2px}.w4{fill:#fff;stroke:#9e9e9e;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="1280" height="2772" fill="#fff"/>
+<line class="w3" x1="389" y1="2742" x2="883" y2="2742"/>
+<rect data-kind="block" x="0" y="94" width="1280" height="84" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<rect class="w2" data-kind="block" data-i="26" data-label="Thử ngay" x="708" y="2448" width="506" height="174" rx="85"/>
+<rect data-kind="block" x="0" y="364" width="642" height="68" rx="25" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<g data-kind="image" data-i="6"><rect class="w4" x="85" y="853" width="143" height="143"/><text x="96" y="894" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="image" data-i="20"><rect class="w4" x="85" y="1991" width="143" height="142"/><path class="w3" d="M85 1991l143 142zM228 1991l-143 142z"/></g>
+<g data-kind="image" data-i="11"><rect class="w4" x="85" y="1138" width="143" height="142"/><path class="w3" d="M85 1138l143 142zM228 1138l-143 142z"/></g>
+<path class="w1" data-kind="icon" d="M632 403l-6 19 6 0z"/>
+<rect data-kind="icon" data-i="0" data-icon="left arrow" x="84" y="288" width="65" height="51"/>
+<rect data-kind="icon" data-i="4" data-icon="right arrow" x="1129" y="683" width="54" height="42"/>
+<text data-i="13" data-icon="car"><tspan class="w0" x="284" y="1471" font-size="46" textLength="874" lengthAdjust="spacingAndGlyphs">Giảm 15% chuyến Car Plus/ Car Xe</tspan><tspan class="w0" x="281" y="1549" font-size="44" textLength="245" lengthAdjust="spacingAndGlyphs">Điện Plus</tspan></text>
+<text data-i="2"><tspan class="w0" x="74" y="466" font-size="41" textLength="1030" lengthAdjust="spacingAndGlyphs">Mở khóa quyền lợi dành riêng cho hội viên trên mỗi</tspan><tspan class="w0" x="75" y="524" font-size="42" textLength="468" lengthAdjust="spacingAndGlyphs">chuyến xe và đơn hàng</tspan></text>
+<text data-i="12"><tspan class="w0" x="285" y="1285" font-size="48" textLength="927" lengthAdjust="spacingAndGlyphs">Áp dụng mọi chuyến, không quy định giá trị</tspan><tspan class="w0" x="282" y="1345" font-size="41" textLength="490" lengthAdjust="spacingAndGlyphs">tối thiểu của chuyến đi</tspan></text>
+<text data-i="18" data-icon="car"><tspan class="w0" x="286" y="1841" font-size="39" textLength="908" lengthAdjust="spacingAndGlyphs">Không quy định giá trị tối thiểu của chuyến</tspan><tspan class="w0" x="285" y="1902" font-size="35" textLength="59" lengthAdjust="spacingAndGlyphs">đi.</tspan></text>
+<text data-i="1" data-state="low-contrast" x="215" y="341" font-size="68" fill="#9e9e9e" textLength="717" lengthAdjust="spacingAndGlyphs">Grabunlimited</text>
+<text class="w0" data-i="19" x="286" y="2043" font-size="49" textLength="715" lengthAdjust="spacingAndGlyphs">Giảm 30.000đ phí giao hàng</text>
+<text class="w0" data-i="5" data-icon="container" x="284" y="899" font-size="49" textLength="706" lengthAdjust="spacingAndGlyphs">Giảm 12.000đ phí giao hàng</text>
+<text class="w0" data-i="24" data-icon="scratch blocks" x="289" y="2345" font-size="38" textLength="858" lengthAdjust="spacingAndGlyphs">Chương trình và ưu đãi đặc biệt chỉ dành</text>
+<text class="w0" data-i="9" x="284" y="1118" font-size="46" textLength="691" lengthAdjust="spacingAndGlyphs">Giảm đến 30% GrabBike tại</text>
+<text class="w0" data-i="16" x="288" y="1755" font-size="42" textLength="752" lengthAdjust="spacingAndGlyphs">Giảm 5% mọi chuyến GrabCar</text>
+<text class="w0" data-i="15" x="285" y="1632" font-size="42" textLength="717" lengthAdjust="spacingAndGlyphs">Giảm tối đa 200.000đ mọi chuyến</text>
+<text class="w0" data-i="22" x="285" y="2260" font-size="41" textLength="618" lengthAdjust="spacingAndGlyphs">Grabunlimited Exclusive</text>
+<text class="w0" data-i="21" x="285" y="2124" font-size="35" textLength="669" lengthAdjust="spacingAndGlyphs">Mọi đơn GrabMart từ 300.000đ</text>
+<text class="w0" data-i="8" x="286" y="980" font-size="35" textLength="642" lengthAdjust="spacingAndGlyphs">Mọi đơn GrabFood từ 70.000đ</text>
+<text class="w0" data-i="25" x="78" y="2555" font-size="49" textLength="421" lengthAdjust="spacingAndGlyphs">0đ trong 2 tháng</text>
+<text class="w0" data-i="3" x="75" y="731" font-size="57" textLength="283" lengthAdjust="spacingAndGlyphs">Quyền lợi</text>
+<text class="w0" data-i="10" x="286" y="1192" font-size="39" textLength="414" lengthAdjust="spacingAndGlyphs">TP.HCM(?) &amp; HN</text>
+<text class="w0" x="838" y="2558" font-size="56" textLength="244" lengthAdjust="spacingAndGlyphs">Thử ngay</text>
+<text class="w0" data-state="status-bar" x="92" y="97" font-size="38" textLength="124" lengthAdjust="spacingAndGlyphs">17:10</text>
+</svg>

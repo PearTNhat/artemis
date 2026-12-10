@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#e6e6e6;stroke:#000;stroke-width:3px}.w2{fill:#000;stroke:#000;stroke-width:3px}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<line x1="253" y1="1256" x2="469" y2="1256" stroke="#d0d0d0" stroke-width="2"/>
+<g data-kind="switch" data-i="3" data-state="on" data-label="Set time automatically"><rect class="w1" x="575" y="436" width="115" height="59" rx="30"/><circle class="w2" cx="660" cy="466" r="18"/></g>
+<g data-kind="switch" data-i="12" data-state="on" data-label="Usellocation"><rect class="w1" x="576" y="1105" width="113" height="59" rx="30"/><circle class="w2" cx="660" cy="1134" r="18"/></g>
+<g data-kind="switch" data-i="10" data-state="on" data-label="Set automatically"><rect class="w1" x="576" y="968" width="113" height="59" rx="30"/><circle class="w2" cx="660" cy="998" r="18"/></g>
+<path class="w0" data-kind="icon" data-i="0" d="M56 88l-16 17 18 14 -8-12 21-1 0-3 -20 0 8-11z"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M589 11l-13 8 14 16 3 0 12-14 0-4z"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-23 24 23 0zM631 20l1 14 -5 1 -1-11z"/>
+<g data-kind="icon" data-state="status-bar"><path d="M653 11l-5 4 0 21 15 0 0-22 -3-3z" fill="#fff" stroke="#000" stroke-width="2"/><path class="w0" d=""/></g>
+<text data-i="1" x="51" y="336" font-size="47" fill="#000" textLength="369" lengthAdjust="spacingAndGlyphs">Date &amp; time</text>
+<text data-i="2" x="46" y="482" font-size="34" fill="#000" textLength="399" lengthAdjust="spacingAndGlyphs">Set time automatically</text>
+<text data-i="13" x="46" y="1172" font-size="23" fill="#000" textLength="483" lengthAdjust="spacingAndGlyphs">Location may be used to set time zone</text>
+<text data-i="9" x="47" y="1012" font-size="33" fill="#000" textLength="309" lengthAdjust="spacingAndGlyphs">Set automatically</text>
+<text data-i="11" x="48" y="1129" font-size="28" fill="#000" textLength="224" lengthAdjust="spacingAndGlyphs">Usellocation</text>
+<text data-i="5" data-state="low-contrast" x="47" y="639" font-size="22" fill="#9e9e9e" textLength="231" lengthAdjust="spacingAndGlyphs">December 4, 2026</text>
+<text data-i="8" x="46" y="915" font-size="25" fill="#000" textLength="137" lengthAdjust="spacingAndGlyphs">Time zone</text>
+<text data-i="6" data-state="low-contrast" x="44" y="755" font-size="34" fill="#9e9e9e" textLength="99" lengthAdjust="spacingAndGlyphs">Time</text>
+<text data-i="7" data-state="low-contrast" x="44" y="796" font-size="25" fill="#9e9e9e" textLength="114" lengthAdjust="spacingAndGlyphs">2:29 PM</text>
+<text data-i="4" data-state="low-contrast" x="45" y="597" font-size="30" fill="#9e9e9e" textLength="90" lengthAdjust="spacingAndGlyphs">Date</text>
+<text data-state="status-bar" x="17" y="34" font-size="27" fill="#000" textLength="52" lengthAdjust="spacingAndGlyphs">2:29</text>
+</svg>

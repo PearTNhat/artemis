@@ -2,13 +2,14 @@
 
 For each numbered icon with no text, the icon is cut from the screenshot and named:
   1. Dekho UI Classify Small (icon_dekho.py), kept only when sure (sigmoid >= 0.95);
-  2. otherwise the tiny Material-Icons CNN (icon_cnn.py), kept when prob >= 0.5;
-  3. otherwise left unnamed.
+  2. otherwise SigLIP 2 base-patch32-256 (icon_siglip.py): closest of ~9.4k icon names, all leftover icons
+     of one screen in a single batch.
 The name is stored on the element (El.icon) and written to the SVG as data-icon="...".
 Shape rules (svg_enrich, data-shape) still run afterwards on the SVG and take priority where they fire.
+On 96 hand-checked icons: rules -> Dekho S -> SigLIP 2 names 92 right, 4 wrong (README, report_100_icons_eval).
 
-Cost on CPU: Dekho ~4-9 ms and the CNN ~1 ms per icon; models load once (~0.3 s, ~230 MB RAM).
-If onnxruntime or a model file is missing, naming is skipped and the SVG is produced as before.
+Cost on CPU: Dekho ~5 ms per icon, SigLIP ~40 ms per icon (batched, cached by crop hash); models load once
+(~1 s, ~1 GB RAM). If onnxruntime or a model file is missing, that step is skipped and the SVG is produced as before.
 """
 
 from __future__ import annotations
@@ -26,28 +27,35 @@ _models: dict = {}
 def _load():
     if "dekho" not in _models:
         try:
-            import icon_cnn
             import icon_dekho
             _models["dekho"] = icon_dekho.IconDekho(min_score=0.95)
-            _models["cnn"] = icon_cnn.IconCNN(min_prob=0.5)
-            _models["cnn_mod"] = icon_cnn
         except Exception as exc:  # optional step: never break the conversion
-            log.warning("icon naming disabled: %s", exc)
+            log.warning("Dekho icon naming disabled: %s", exc)
             _models["dekho"] = None
-    return _models["dekho"]
+        try:
+            import icon_siglip
+            _models["siglip"] = icon_siglip.IconSiglip()
+        except Exception as exc:
+            log.warning("SigLIP icon naming disabled: %s", exc)
+            _models["siglip"] = None
+    return _models["dekho"], _models["siglip"]
 
 
-def name_one(rgb_crop) -> tuple[str, str]:
-    """(name, source) for one icon crop (PIL RGB); ("", "") when no model is sure."""
-    dekho = _load()
-    if dekho is None:
-        return "", ""
-    name, _, _ = dekho.predict(rgb_crop)
-    if name:
-        return name, "dekho"
-    cnn_mod = _models["cnn_mod"]
-    name, _, _ = _models["cnn"].predict(cnn_mod.from_crop(rgb_crop))
-    return (cnn_mod.words(name), "cnn") if name else ("", "")
+def name_crops(crops: list) -> list[tuple[str, str]]:
+    """[(name, source)] for PIL RGB icon crops; ("", "") when nothing names it."""
+    dekho, siglip = _load()
+    out = [("", "")] * len(crops)
+    rest = []
+    for j, c in enumerate(crops):
+        name = dekho.predict(c)[0] if dekho is not None else None
+        if name:
+            out[j] = (name, "dekho")
+        else:
+            rest.append(j)
+    if rest and siglip is not None:
+        for j, (name, _) in zip(rest, siglip.predict_many([crops[j] for j in rest])):
+            out[j] = (name, "siglip")
+    return out
 
 
 def name_icons(img_bgr: np.ndarray, els: list) -> int:
@@ -56,16 +64,32 @@ def name_icons(img_bgr: np.ndarray, els: list) -> int:
     H, W = img_bgr.shape[:2]
     todo = [e for e in els if e.kind in KINDS and e.i >= 0 and not e.label
             and min(e.w, e.h) >= 6 and max(e.w, e.h) <= 0.2 * W]
-    if not todo or _load() is None:
+    if not todo or _load() == (None, None):
         return 0
     rgb = Image.fromarray(img_bgr[:, :, ::-1])
-    n = 0
+    crops = []
     for e in todo:
         x1, y1, x2, y2 = e.box
         p = 0.25 * max(e.w, e.h)
-        crop = rgb.crop((max(0, int(x1 - p)), max(0, int(y1 - p)), min(W, int(x2 + p)), min(H, int(y2 + p))))
-        name, _ = name_one(crop)
+        crops.append(rgb.crop((max(0, int(x1 - p)), max(0, int(y1 - p)), min(W, int(x2 + p)), min(H, int(y2 + p)))))
+    n = 0
+    for e, (name, _) in zip(todo, name_crops(crops)):
         if name:
             e.icon = name
+            e.fill = ink_fill(img_bgr, e.box)
             n += 1
     return n
+
+
+def ink_fill(img_bgr: np.ndarray, box) -> str:
+    """"solid" or "outline": share of the icon box covered by ink (Otsu split, ink = the class not touching the
+    border). Filled glyphs (star, heart, home) cover ~0.45+ of their box, outline glyphs ~0.15-0.3."""
+    import cv2
+    x1, y1, x2, y2 = (int(v) for v in box)
+    g = cv2.cvtColor(img_bgr[max(0, y1):y2, max(0, x1):x2], cv2.COLOR_BGR2GRAY)
+    if g.size < 16:
+        return ""
+    _, m = cv2.threshold(g, 0, 1, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    border = np.concatenate([m[0], m[-1], m[:, 0], m[:, -1]])
+    ink = m if border.mean() < 0.5 else 1 - m  # background = majority class on the border
+    return "solid" if ink.mean() >= 0.4 else "outline"

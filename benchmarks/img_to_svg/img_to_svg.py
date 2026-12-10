@@ -89,6 +89,7 @@ class El:
     i: int = -1                    # số thứ tự cho phần tử bấm được (-2: thêm sau bước đánh số, chờ đánh lại)
     thick: bool = False            # thanh trượt rãnh dày (viên thuốc tô một phần), không phải nét mảnh
     icon: str = ""                 # tên icon do model nhận icon đặt (icon_names.py) -> data-icon
+    fill: str = ""                 # "solid" | "outline": độ đặc của icon trên ảnh thật (icon_names.py) -> data-fill
 
     @property
     def w(self):

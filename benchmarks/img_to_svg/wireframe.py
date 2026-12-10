@@ -32,6 +32,8 @@ def _meta(e) -> str:
         m += f' data-label="{html.escape(e.label, quote=True)}"'
     if getattr(e, "icon", ""):
         m += f' data-icon="{html.escape(e.icon, quote=True)}"'
+    if getattr(e, "fill", ""):
+        m += f' data-fill="{e.fill}"'
     return m
 
 
@@ -285,3 +287,238 @@ def _absolute(d: str) -> str:
             pts.append((x, y))
         out.append("M" + "L".join(f"{a},{b}" for a, b in pts) + "Z")
     return "".join(out)
+
+
+def compact_named_icons(svg: str) -> str:
+    """Replace the drawing of every numbered icon that has a data-icon name by its box only:
+    <g data-kind="icon" data-i="7" data-icon="expand more">...paths...</g>
+      -> <rect data-kind="icon" data-i="7" data-icon="expand more" x=".." y=".." width=".." height=".."/>
+    The path coordinates carry no meaning a text model can read; the name and the box are what it needs.
+    A CSS rule draws these boxes as a dashed outline (with no fill an SVG rect renders solid black)."""
+    import re
+
+    def box(line: str):
+        xs, ys = [], []
+        for d in re.findall(r' d="([^"]*)"', line):
+            x = y = sx = sy = 0.0
+            for cmd, args in re.findall(r"([MmLlHhVvZz])([^MmLlHhVvZz]*)", d):
+                if cmd in "Zz":
+                    x, y = sx, sy
+                    continue
+                nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", args)]
+                if cmd in "Hh":
+                    for v in nums:
+                        x = v if cmd == "H" else x + v
+                        xs.append(x); ys.append(y)
+                elif cmd in "Vv":
+                    for v in nums:
+                        y = v if cmd == "V" else y + v
+                        xs.append(x); ys.append(y)
+                else:
+                    for k in range(0, len(nums) - 1, 2):
+                        if cmd in "ML" or (cmd == "m" and k == 0 and not xs):
+                            x, y = nums[k], nums[k + 1]
+                        else:
+                            x, y = x + nums[k], y + nums[k + 1]
+                        if cmd in "Mm" and k == 0:
+                            sx, sy = x, y
+                        xs.append(x); ys.append(y)
+        for m in re.finditer(r'<(?:rect|circle)[^>]*>', line):  # circles / rects inside the icon group
+            t = m.group(0)
+            g = {k: float(v) for k, v in re.findall(r' (x|y|width|height|cx|cy|r)="(-?[\d.]+)"', t)}
+            if "r" in g:
+                xs += [g["cx"] - g["r"], g["cx"] + g["r"]]; ys += [g["cy"] - g["r"], g["cy"] + g["r"]]
+            elif "width" in g:
+                xs += [g.get("x", 0), g.get("x", 0) + g["width"]]; ys += [g.get("y", 0), g.get("y", 0) + g["height"]]
+        if not xs:
+            return None
+        return round(min(xs)), round(min(ys)), round(max(xs) - min(xs)), round(max(ys) - min(ys))
+
+    out = []
+    for ln in svg.splitlines():
+        ln = re.sub(r' data-fill="[^"]*"', "", ln)  # only used by attach_icons_to_text, not sent to the model
+        s = ln.strip()
+        if s.startswith("<style>") and "data-kind=icon" not in s:  # a box with no fill would render solid black
+            ln = ln.replace("</style>", "rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>")
+        m = re.match(r'<(g|path)\b[^>]*data-kind="icon"[^>]*>', s)
+        if m and "data-i=" in m.group(0) and "data-icon=" in m.group(0):
+            b = box(s)
+            if b:
+                keep = " ".join(re.findall(r'data-(?:i|icon|state|role)="[^"]*"', m.group(0)))
+                out.append(ln[: len(ln) - len(ln.lstrip())] + f'<rect data-kind="icon" {keep} x="{b[0]}" y="{b[1]}" width="{b[2]}" height="{b[3]}"/>')
+                continue
+        out.append(ln)
+    return "\n".join(out)
+
+
+import re as _re
+
+# icons that are a separate action even right next to text: never folded into the text
+ACTION_ICON = _re.compile(r"\b(arrow left|left arrow|arrow back|back|chevron left|close|x|more|dots|menu|heart|favorite"
+                          r"|like|share|delete|trash|edit|pencil|mic|microphone|send|bookmark|cast"
+                          r"|check box|checkbox|square check|radio|toggle|switch)\b")
+
+
+def attach_icons_to_text(svg: str) -> tuple[str, list[dict]]:
+    """Fold a named icon into the text it belongs to, so the model sees one element instead of two:
+        <rect data-kind="icon" data-i="13" data-icon="timer" .../> + <text data-i="21" ...>Stopwatch</text>
+          -> <text data-i="21" data-icon="timer" ...>Stopwatch</text>
+    Attached when the icon sits right ABOVE a short, centred label (tab, app grid) or right BEFORE text on the same
+    row (menu row, "car 4 min", rating star). Icons AFTER text are never attached (a like button or the next card's
+    logo sits there), and action icons (ACTION_ICON: back, close, more, share, like...) always keep their element. Identical icons in a row
+    (rating stars) are merged first and attached as "star x3". Unnamed icons are left alone.
+    Runs on the full wireframe (data-fill present) before compact_named_icons. Only icons with the same name AND
+    the same data-fill (solid / outline) are merged into "name xN", and an icon only joins text in the same container.
+    Returns (svg, log [{icon, text, how, box}] for review, tap {text data-i: union box of icon + text}); the tap box
+    is where the code should tap that data-i (the centre of the text alone sits at the bottom edge of a tab)."""
+    import re
+
+    def num(t, k, default=None):
+        m = re.search(rf' {k}="(-?[\d.]+)"', t)
+        return float(m.group(1)) if m else default
+
+    lines = svg.splitlines()
+    icons, texts = [], []
+    for n, ln in enumerate(lines):
+        s = ln.strip()
+        m = re.match(r'<(rect|g|path)\b[^>]*data-kind="(icon|tile)"[^>]*data-i="(\d+)"[^>]*>', s)
+        if m and 'data-icon="' in m.group(0) and "status-bar" not in m.group(0):
+            name = re.search(r'data-icon="([^"]*)"', m.group(0)).group(1)
+            fm = re.search(r'data-fill="([^"]*)"', m.group(0))
+            fill = fm.group(1) if fm else ""
+            if m.group(1) == "rect":
+                x, y, w, h = num(s, "x"), num(s, "y"), num(s, "width"), num(s, "height")
+            else:
+                b = _line_box(s)
+                if not b:
+                    continue
+                x, y, w, h = b
+            icons.append(dict(n=[n], name=name, fill=fill, i=m.group(3), box=[x, y, x + w, y + h]))
+            continue
+        m = re.match(r'<text\b[^>]*data-i="(\d+)"[^>]*>(.*?)</text>', s)
+        if m and "status-bar" not in s:
+            fs = num(s, "font-size", 20)
+            label = re.sub(r"<[^>]+>", "", m.group(2))
+            w = num(s, "textLength") or 0.55 * fs * max(1, len(label))
+            x = num(s, "x", 0)
+            if 'text-anchor="middle"' in s:
+                x -= w / 2
+            y = num(s, "y", 0)
+            texts.append(dict(n=n, i=m.group(1), label=label, box=[x, y - 0.8 * fs, x + w, y + 0.2 * fs]))
+
+    # merge runs of identical icons on one row (rating stars)
+    blocks = []  # containers: <rect ... data-kind="block" x y width height>
+    for ln in lines:
+        s = ln.strip()
+        if s.startswith("<rect") and 'data-kind="block"' in s:
+            bx, by, bw, bh = num(s, "x", 0), num(s, "y", 0), num(s, "width", 0), num(s, "height", 0)
+            blocks.append((bx, by, bx + bw, by + bh))
+
+    def container(px, py):
+        inside = [b for b in blocks if b[0] <= px <= b[2] and b[1] <= py <= b[3]]
+        return min(inside, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])) if inside else None
+
+    def same_container(a, b):
+        """Icon centre a and text centre b may join if the smallest container of one also holds the other
+        (a selected-tab pill around the icon still sits in the bar that holds the label; two grid cards do not)."""
+        ca, cb = container(*a), container(*b)
+        return ca == cb or (ca and ca[0] <= b[0] <= ca[2] and ca[1] <= b[1] <= ca[3]) \
+            or (cb and cb[0] <= a[0] <= cb[2] and cb[1] <= a[1] <= cb[3])
+
+    icons.sort(key=lambda e: (e["name"], e["fill"], e["box"][1], e["box"][0]))
+    merged = []
+    for e in icons:
+        p = merged[-1] if merged else None
+        s = max(e["box"][2] - e["box"][0], e["box"][3] - e["box"][1])
+        if (p and p["name"] == e["name"] and p["fill"] == e["fill"] and abs(p["box"][1] - e["box"][1]) < 0.3 * s
+                and 0 <= e["box"][0] - p["box"][2] <= 0.8 * s):
+            p["n"] += e["n"]; p["count"] += 1
+            p["box"] = [p["box"][0], min(p["box"][1], e["box"][1]), e["box"][2], max(p["box"][3], e["box"][3])]
+        else:
+            merged.append(dict(e, count=1))
+
+    attach: dict[int, list[str]] = {}
+    tap: dict[str, list[int]] = {}
+    drop: set[int] = set()
+    log = []
+    for e in merged:
+        if ACTION_ICON.search(e["name"]):
+            continue  # its own button even when it sits next to a title (back, close, like, share...)
+        x1, y1, x2, y2 = e["box"]
+        s = max(min(x2 - x1, y2 - y1), 1) if e["count"] > 1 else max(x2 - x1, y2 - y1, 1)
+        icx, icy = (x1 + x2) / 2, (y1 + y2) / 2
+        best = None
+        for t in texts:
+            tx1, ty1, tx2, ty2 = t["box"]
+            tcy, th = (ty1 + ty2) / 2, ty2 - ty1
+            same_row = abs(icy - tcy) <= 0.6 * max(s, th)
+            cand = []
+            if not same_container((icx, icy), ((tx1 + tx2) / 2, tcy)):
+                continue
+            short = len(t["label"]) <= 24
+            if (short and -0.2 * s <= ty1 - y2 <= 1.3 * s
+                    and abs(icx - (tx1 + tx2) / 2) <= 0.5 * max(tx2 - tx1, s)):
+                cand.append(("above", ty1 - y2))
+            if same_row and -0.2 * s <= tx1 - x2 <= 0.9 * s:
+                cand.append(("before", tx1 - x2))
+            for how, gap in cand:
+                if best is None or gap < best[2]:
+                    best = (t, how, gap)
+        if best is None:
+            continue
+        t, how = best[0], best[1]
+        label = e["name"] + (f" x{e['count']}" if e["count"] > 1 else "")
+        attach.setdefault(t["n"], []).append(label)
+        drop.update(e["n"])
+        tb = t["box"]
+        union = [min(x1, tb[0]), min(y1, tb[1]), max(x2, tb[2]), max(y2, tb[3])]
+        tap[t["i"]] = [round(min(a, b)) if k < 2 else round(max(a, b)) for k, (a, b) in enumerate(zip(tap.get(t["i"], union), union))]
+        log.append(dict(icon=label, icon_i=e["i"], text=t["label"], text_i=t["i"], how=how, box=[round(v) for v in e["box"]]))
+
+    out = []
+    for n, ln in enumerate(lines):
+        if n in drop:
+            continue
+        if n in attach:
+            ln = re.sub(r'(<text\b[^>]*?data-i="\d+")', lambda m: m.group(1) + f' data-icon="{", ".join(attach[n])}"', ln, count=1)
+        out.append(ln)
+    return "\n".join(out), log, tap
+
+
+def _line_box(line: str):
+    """(x, y, w, h) of every path d / rect / circle on one SVG line (same parser as compact_named_icons)."""
+    import re
+    xs, ys = [], []
+    for d in re.findall(r' d="([^"]*)"', line):
+        x = y = sx = sy = 0.0
+        for cmd, args in re.findall(r"([MmLlHhVvZz])([^MmLlHhVvZz]*)", d):
+            if cmd in "Zz":
+                x, y = sx, sy
+                continue
+            nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", args)]
+            if cmd in "Hh":
+                for v in nums:
+                    x = v if cmd == "H" else x + v
+                    xs.append(x); ys.append(y)
+            elif cmd in "Vv":
+                for v in nums:
+                    y = v if cmd == "V" else y + v
+                    xs.append(x); ys.append(y)
+            else:
+                for k in range(0, len(nums) - 1, 2):
+                    if cmd in "ML" or (cmd == "m" and k == 0 and not xs):
+                        x, y = nums[k], nums[k + 1]
+                    else:
+                        x, y = x + nums[k], y + nums[k + 1]
+                    if cmd in "Mm" and k == 0:
+                        sx, sy = x, y
+                    xs.append(x); ys.append(y)
+    for m in re.finditer(r'<(?:rect|circle)[^>]*>', line):
+        g = {k: float(v) for k, v in re.findall(r' (x|y|width|height|cx|cy|r)="(-?[\d.]+)"', m.group(0))}
+        if "r" in g:
+            xs += [g["cx"] - g["r"], g["cx"] + g["r"]]; ys += [g["cy"] - g["r"], g["cy"] + g["r"]]
+        elif "width" in g:
+            xs += [g.get("x", 0), g.get("x", 0) + g["width"]]; ys += [g.get("y", 0), g.get("y", 0) + g["height"]]
+    if not xs:
+        return None
+    return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)

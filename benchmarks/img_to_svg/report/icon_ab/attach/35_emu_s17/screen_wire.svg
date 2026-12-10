@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#000;text-anchor:middle}.w2{fill:#fff;stroke:#000;stroke-width:2px}.w3{fill:#9e9e9e;text-anchor:middle}.w4{fill:#fff;stroke:#d0d0d0;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M51 416H370M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<g data-kind="image" data-state="pictorial"><rect x="0" y="60" width="720" height="864" fill="#f3f3f3" stroke="#9e9e9e" stroke-width="2"/><text x="6" y="319" font-size="18" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">BACKGROUND IMG</text></g>
+<rect class="w2" data-kind="block" data-i="54" data-label="Hello The foodie drop" x="0" y="839" width="720" height="266" rx="62"/>
+<rect class="w4" data-kind="block" x="0" y="1090" width="720" height="142" rx="55"/>
+<rect class="w2" data-kind="block" data-i="0" data-label="Search your home" x="25" y="65" width="672" height="96" rx="48"/>
+<rect class="w4" data-kind="block" x="0" y="1233" width="720" height="47"/>
+<rect class="w2" data-kind="block" data-i="48" data-label="See where you are" x="399" y="682" width="290" height="97" rx="14"/>
+<rect class="w4" data-kind="block" x="43" y="1066" width="508" height="39" rx="19"/>
+<rect class="w2" data-kind="block" data-i="6" data-label="Restaurants" x="266" y="185" width="258" height="72" rx="36"/>
+<rect class="w2" data-kind="block" data-i="4" data-label="Set home" x="26" y="185" width="226" height="72" rx="36"/>
+<rect class="w2" data-kind="block" data-i="8" data-label="lon Hotels" x="538" y="185" width="182" height="72" rx="36"/>
+<rect class="w2" data-kind="block" data-i="42" x="594" y="584" width="94" height="94" rx="31"/>
+<rect class="w2" data-kind="block" data-i="58" x="58" y="1114" width="126" height="62" rx="31"/>
+<rect class="w2" data-kind="block" data-i="13" x="614" y="294" width="78" height="78" rx="39"/>
+<rect class="w4" data-kind="block" x="573" y="1067" width="139" height="37" rx="18"/>
+<rect data-kind="block" x="321" y="854" width="80" height="8" rx="4" fill="#9e9e9e" stroke="#9e9e9e" stroke-width="1.5"/>
+<rect data-kind="icon" data-i="3" data-icon="circle letter t" x="614" y="83" width="56" height="57"/>
+<path class="w0" data-kind="icon" d="M634 338l17 14 18-13 -3-3 -15 11 -14-11zM651 315l-17 14 18 13 12-10 -6 0 -7 5 -10-8 10-9zM662 312l0 5 -6 1 0 4 5 0 1 6 3 0 0-5 6-1 0-4 -5 0 -1-6z"/>
+<rect data-kind="icon" data-i="1" data-icon="brand google maps" x="57" y="87" width="39" height="51"/>
+<rect data-kind="icon" data-i="53" data-icon="waving hand" x="159" y="893" width="40" height="42"/>
+<path class="w0" data-kind="icon" d="M116 1125l-9 8 -1 9 13 22 3 0 12-19 1-9 -6-9zM116 1136l8-1 1 7 -8 1z"/>
+<rect data-kind="icon" data-i="2" data-icon="microphone" x="533" y="93" width="27" height="39"/>
+<rect data-kind="icon" data-i="59" data-icon="bookmark" x="346" y="1126" width="27" height="35"/>
+<path class="w0" data-kind="icon" d="M631 627l1 9 5 4 7 0zM629 613l-3 4 30 26 -6-8 -1-10 -5-4 -8 0z"/>
+<rect data-kind="icon" data-i="7" data-icon="restaurant" x="285" y="206" width="27" height="29"/>
+<rect data-kind="icon" data-i="5" data-icon="house" x="44" y="207" width="29" height="25"/>
+<rect data-kind="icon" data-i="55" data-icon="corner left down" x="63" y="1099" width="25" height="9"/>
+<rect data-kind="icon" data-i="57" data-icon="table down" x="594" y="1098" width="17" height="5"/>
+<text x="40" y="1021" font-size="38" fill="#000" textLength="313" lengthAdjust="spacingAndGlyphs">The foodie drop</text>
+<text x="125" y="124" font-size="29" fill="#000" textLength="324" lengthAdjust="spacingAndGlyphs">Search your home</text>
+<text data-i="50" x="30" y="811" font-size="39" fill="#000" textLength="200" lengthAdjust="spacingAndGlyphs">Google Maps</text>
+<text x="420" y="752" font-size="26" fill="#000" textLength="246" lengthAdjust="spacingAndGlyphs">See where you are</text>
+<text x="37" y="929" font-size="35" fill="#000" textLength="110" lengthAdjust="spacingAndGlyphs">Hello</text>
+<text x="330" y="229" font-size="22" fill="#000" textLength="164" lengthAdjust="spacingAndGlyphs">Restaurants</text>
+<text x="222" y="573" font-size="22" fill="#000" textLength="153" lengthAdjust="spacingAndGlyphs">United States</text>
+<text x="88" y="229" font-size="24" fill="#000" textLength="134" lengthAdjust="spacingAndGlyphs">Set home</text>
+<text data-i="63" data-icon="circle plus minus" x="538" y="1208" font-size="21" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">Contribute</text>
+<text data-i="61" x="74" y="1210" font-size="24" fill="#000" textLength="91" lengthAdjust="spacingAndGlyphs">Explore</text>
+<text x="606" y="230" font-size="27" fill="#000" textLength="83" lengthAdjust="spacingAndGlyphs">Hotels</text>
+<text data-i="49" x="242" y="787" font-size="22" fill="#000" textLength="87" lengthAdjust="spacingAndGlyphs">Mexico</text>
+<text data-i="20" data-state="low-contrast" x="606" y="495" font-size="24" fill="#9e9e9e" textLength="79" lengthAdjust="spacingAndGlyphs">VITIME</text>
+<text data-state="low-contrast" x="497" y="61" font-size="17" fill="#9e9e9e" textLength="94" lengthAdjust="spacingAndGlyphs">Passages</text>
+<text data-state="status-bar" x="15" y="33" font-size="21" fill="#000" textLength="67" lengthAdjust="spacingAndGlyphs">2:25</text>
+<text data-i="51" x="523" y="815" font-size="21" fill="#000" textLength="64" lengthAdjust="spacingAndGlyphs">Cuba</text>
+<text data-i="62" x="335" y="1210" font-size="24" fill="#000" textLength="50" lengthAdjust="spacingAndGlyphs">You</text>
+<text class="w1" data-i="38" x="351" y="635" font-size="26">OK</text>
+<text data-state="strikethrough" x="553" y="230" font-size="27" fill="#9e9e9e" textLength="34" lengthAdjust="spacingAndGlyphs" text-decoration="line-through">lon</text>
+<text class="w1" data-i="19" x="376" y="474" font-size="24">MN</text>
+<text class="w3" data-i="36" data-state="low-contrast" x="530" y="593" font-size="21">wv</text>
+<text class="w1" data-i="40" x="466" y="636" font-size="30">TN</text>
+<text class="w1" data-i="17" x="310" y="454" font-size="24">ND</text>
+<text class="w1" data-i="39" x="401" y="639" font-size="24">AR</text>
+<text class="w3" data-i="22" data-state="low-contrast" x="434" y="498" font-size="24">WI</text>
+<text class="w1" data-i="32" x="510" y="561" font-size="24">OH</text>
+<text class="w1" data-i="29" x="568" y="558" font-size="26">PA</text>
+<text class="w3" data-i="28" data-state="low-contrast" x="433" y="555" font-size="28">IL</text>
+<text class="w1" data-i="35" x="491" y="604" font-size="24">KY</text>
+<text class="w1" data-i="44" x="246" y="649" font-size="17">NM</text>
+<text class="w1" data-i="31" x="473" y="567" font-size="23">IN</text>
+<text class="w3" data-i="27" data-state="low-contrast" x="388" y="540" font-size="23">IA</text>
+<text class="w3" data-i="23" data-state="low-contrast" x="488" y="510" font-size="17">MI</text>
+<text class="w1" x="322" y="545" font-size="17">NE</text>
+<text class="w3" data-state="low-contrast" x="608" y="568" font-size="17">NJ</text>
+<text class="w1" data-i="30" x="123" y="571" font-size="19">NV</text>
+<text class="w1" data-i="33" x="180" y="581" font-size="17">UT</text>
+<text class="w1" data-i="43" x="182" y="649" font-size="17">AZ</text>
+<text class="w1" data-i="37" x="570" y="606" font-size="16">VA</text>
+</svg>

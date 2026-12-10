@@ -62,7 +62,9 @@ WIRE_LEGEND = (
     "- Black stroke (w1/w2) = interactive button/control; faint gray stroke (w3, #d0d0d0) = passive container/card.\n"
     "- Fill #e6e6e6 or data-state=\"selected\" = currently selected option/chip.\n"
     "- Dashed stroke or #9e9e9e (low-contrast) = disabled/muted; strikethrough = crossed-out text.\n"
-    "- Controls: data-kind=\"switch\" (on/off), \"radio\" (checked), \"checkbox\" (checked), \"slider\", \"image\" (IMG / X-box)."
+    "- Controls: data-kind=\"switch\" (on/off), \"radio\" (checked), \"checkbox\" (checked), \"slider\", \"image\" (IMG / X-box).\n"
+    "- data-icon=\"name\" = what the icon looks like, recognised from the screenshot (e.g. \"search\", \"more vert\", \"bell\");"
+    " a named icon may be given only as its box (<rect data-kind=\"icon\" ...>) without its drawing."
 )
 
 
@@ -474,6 +476,14 @@ def load_wire_svgs(screens: list[str], svg_dir: Path, regen: bool) -> dict[str, 
         else:
             svg_full = wire_path.read_text(encoding="utf-8")
         (w, h), els = parse_wire_svg(svg_full)
+        tap_path = wire_path.parent / "tap_boxes.json"  # data-i -> tap box (icon folded into its text label)
+        if tap_path.exists():
+            tap = json.loads(tap_path.read_text(encoding="utf-8"))
+            for e in els:
+                b = tap.get(str(e["index"]))
+                if b:
+                    e["bounds"] = b
+                    e["center"] = [round((b[0] + b[2]) / 2), round((b[1] + b[3]) / 2)]
         svg_trim = trim_wire_svg(svg_full)
         store[sid] = dict(
             screen=sid,
@@ -546,19 +556,32 @@ select, input[type="search"], button { font: inherit; font-size: 0.85rem; paddin
   border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 button { cursor: pointer; font-weight: 600; }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.insp-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+.insp-grid { display: grid; grid-template-columns: 0.85fr 1.6fr; gap: 16px; align-items: start; }
 .screens-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.frame-box { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.screens-2.three { grid-template-columns: 1fr 1fr 1fr; }
+.cap-sub { font-weight: 400; font-size: 0.72rem; }
+.frame-box { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; cursor: zoom-in; transition: box-shadow 0.15s, border-color 0.15s; }
+.frame-box:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(31,86,201,0.16); }
 .frame-box img, .frame-box svg { width: 100%; height: auto; display: block; }
+.zoom-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.82); backdrop-filter: blur(3px);
+  display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+.zoom-modal.open { display: flex; }
+.zoom-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #fff; padding: 8px 14px;
+  border-radius: 10px; margin-bottom: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.28); max-width: 96vw; }
+.zoom-bar .z-title { font-weight: 700; margin-right: 8px; color: var(--ink); }
+.zoom-stage { max-width: 95vw; max-height: 84vh; overflow: auto; border-radius: 10px; background: #fff;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.4); padding: 4px; }
+.zoom-inner { position: relative; transform-origin: top left; }
+.zoom-inner img, .zoom-inner svg { width: 100%; height: auto; display: block; }
 .overlay-box { position: absolute; pointer-events: none; }
 .overlay-box.tgt { border: 2px solid var(--mark); background: rgba(229, 72, 77, 0.10); }
 .overlay-box.pick { border: 2px dashed var(--pick); background: rgba(31, 86, 201, 0.10); }
 .overlay-box.hover { border: 2px solid #f59f00; background: rgba(245, 159, 0, 0.18); }
 .els-table-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .els-table-wrap tr.clickable-row:hover { background: var(--accent-soft); cursor: pointer; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 14px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
-.card-top { display: grid; grid-template-columns: 145px minmax(0, 1fr); gap: 12px; align-items: start; }
+.card-top { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 12px; align-items: start; }
 .card-meta { display: grid; gap: 6px; min-width: 0; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
 .legend i { display: inline-block; width: 14px; height: 10px; vertical-align: middle; margin-right: 4px; }
@@ -596,6 +619,9 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-
 .exec-summary { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; font-size: 0.9rem; }
 .exec-summary ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 5px; }
 tr.highlight-row td { background: #f0fdf4; }
+.why { background: #fff5f5; border: 1px solid #ffc9c9; border-radius: 6px; padding: 7px 9px; font-size: 0.82rem; line-height: 1.45; }
+.frame-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.frame-pair .frame-cap { font-size: 0.7rem; color: var(--muted); }
 @media (max-width: 960px) { .insp-grid, .screens-2 { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
 """
 
@@ -610,8 +636,21 @@ def build_html_report(
     dry_run: bool,
     out_html: Path,
     artemis_results: list[dict] | None = None,
+    mode_stores: dict[str, dict] | None = None,
+    mode_titles: dict[str, tuple[str, str]] | None = None,
+    extra_html: str = "",
+    case_notes: dict[str, str] | None = None,
 ) -> None:
-    """Tạo báo cáo HTML tự chứa hiển thị kết quả test + Inspector payload gửi lên AI."""
+    """Tạo báo cáo HTML tự chứa hiển thị kết quả test + Inspector payload gửi lên AI.
+
+    mode_stores: thêm nhiều bản SVG (mode -> screen_store riêng, mỗi bản có SVG + data-i riêng).
+    mode_titles: tên hiển thị của mode; extra_html: chèn sau mục 1; case_notes: ghi chú theo id ca.
+    """
+    mode_stores = mode_stores or {}
+    case_notes = case_notes or {}
+
+    def is_wire(m: str) -> bool:
+        return m in ("wire_full", "wire_trim") or m in mode_stores
     # Chuẩn bị dữ liệu cho từng màn hình (chỉ nhúng ảnh + SVG 1 lần cho mỗi screen)
     used_screens = sorted({c["screen"] for c in cases if c["screen"] in screen_store})
     screens_js: dict[str, dict] = {}
@@ -627,6 +666,13 @@ def build_html_report(
             wire_trim=s["wire_trim"],
             els=s["els"],
         )
+        for m, ms in mode_stores.items():
+            if sid in ms:
+                screens_js[sid].setdefault("variants", {})[m] = dict(
+                    wire_svg_html=scope_classes(ms[sid].get("wire_display", ms[sid]["wire_full"]), key + re.sub(r"\W", "_", m) + "_w"),
+                    els=ms[sid]["els"],
+                    sent_svg_html=(scope_classes(ms[sid]["sent_display"], key + re.sub(r"\W", "_", m) + "_s")
+                                   if ms[sid].get("sent_display") else ""))
 
     artemis_modes: list[str] = []
     artemis_map: dict[tuple[str, str], dict] = {}
@@ -651,14 +697,15 @@ def build_html_report(
         xml_els = bench.listing("list_compact", c)[1]
         tboxes = target_boxes_for_case(c, xml_els)
         for m in all_modes:
-            if m in ("wire_full", "wire_trim"):
-                svg_txt = s[m]
+            if is_wire(m):
+                s_m = mode_stores[m][c["screen"]] if m in mode_stores else s
+                svg_txt = s_m["wire_trim"] if m in mode_stores else s[m]
                 prompt_txt = build_prompt(svg_txt, c["instr"])
                 payload_bytes = len(svg_txt.encode("utf-8"))
                 img_bytes = 0
                 r = res_map.get((c["id"], m), {})
                 if "ok" in r:
-                    g = grade_wire_reply(r.get("reply", ""), s["els"], c, tboxes)
+                    g = grade_wire_reply(r.get("reply", ""), s_m["els"], c, tboxes)
                     r = {**r, **g}
                 pbox = r.get("picked_box")
                 pcenter = r.get("picked_center")
@@ -708,6 +755,7 @@ def build_html_report(
                 in_tok=r.get("in_tok"),
                 out_tok=r.get("out_tok"),
                 ocr_s=(r.get("ocr_ms", 0) / 1000.0) if "ocr_ms" in r else None,
+                note=case_notes.get(c["id"], "") if (r.get("ok") is False and m == all_modes[0]) else "",
             ))
 
     # Đọc thời gian tiền xử lý CPU từ report/evidence/timing.json (nếu có)
@@ -784,7 +832,7 @@ def build_html_report(
     ])
 
     for x in rows_js:
-        if x["mode"] in ("wire_full", "wire_trim"):
+        if is_wire(x["mode"]):
             x["prep_s"] = wire_prep_by_screen.get(x["screen"])
         elif x["mode"] == "compact_somU":
             x["prep_s"] = 0.0
@@ -813,7 +861,7 @@ def build_html_report(
         gens = [x["gen"] for x in ran if x.get("gen") is not None]
         toks = [x["in_tok"] for x in ran if x["in_tok"]]
         out_toks = [x["out_tok"] for x in ran if x.get("out_tok")]
-        if m in ("wire_full", "wire_trim"):
+        if is_wire(m):
             prep_vals = [wire_prep_by_screen[s] for s in used_screens if s in wire_prep_by_screen]
         elif m == "compact_somU":
             prep_vals = [0.0]
@@ -857,6 +905,18 @@ def build_html_report(
         else f"CHẾ ĐỘ CHUẨN BỊ (DRY-RUN — chưa gọi AI) · Đã tạo sẵn payload & tọa độ cho {total_cases} test cases trên {len(used_screens)} màn hình."
     )
 
+    mode_desc = {
+        "wire_full": ("Wireframe SVG gốc (chỉ gửi code)", "Không ảnh, không XML"),
+        "wire_trim": ("Wireframe SVG rút gọn (chỉ gửi code)", "Bỏ phần thừa, không ảnh, không XML"),
+        "compact_somU": ("XML rút gọn + Ảnh thật", "Ảnh thật 768px khoanh đỏ nút không nhãn"),
+        "gapfill_somU2": ("ARTEMIS hiện tại (XML + OCR + Ảnh thật)", "Đầy đủ nhất: XML + vá OCR/icon + ảnh 768px"),
+    }
+
+    mode_desc.update(mode_titles or {})
+    mode_nums = {m: i + 1 for i, m in enumerate(all_modes)}
+    mode_labels = {m: f"[{mode_nums[m]}] {mode_desc.get(m, (m, ''))[0]}" for m in all_modes}
+    mode_tips = {m: f"{m} · {mode_desc.get(m, (m, ''))[1]}".strip(" ·") for m in all_modes}
+
     def _fmt_row(s: dict) -> str:
         acc_str = f"{s['ok']}/{s['ran']} ({s['acc']:.1f}%)" if s["acc"] is not None else "<i>Chưa chạy</i>"
         in_tok_str = str(s["in_tok_med"]) if s["in_tok_med"] is not None else f"~{s['est_tok_med']}"
@@ -870,9 +930,10 @@ def build_html_report(
         prefill_s = f"{s['prefill_med']:.2f} s" if s["prefill_med"] is not None else "—"
         gen_s = f"{s['gen_med']:.2f} s" if s["gen_med"] is not None else "—"
         tot_s = f"{s['wall_total']:.1f} s" if s["wall_total"] is not None else "—"
+        lbl = mode_labels.get(s["mode"], s["mode"])
         return (
             f"<tr>"
-            f"<td><b>{html.escape(s['mode'])}</b></td>"
+            f"<td><b>{html.escape(lbl)}</b> <span style='color:var(--muted)'>(<code>{html.escape(s['mode'])}</code>)</span></td>"
             f"<td class='num'>{s['ran']}/{s['total']}</td>"
             f"<td class='num'>{acc_str}</td>"
             f"<td class='num'>{s['kb_med']:.2f} KB</td>"
@@ -893,15 +954,9 @@ def build_html_report(
 
     summary_table_html = "".join(_fmt_row(s) for s in summary_rows)
 
-    mode_desc = {
-        "wire_full": ("Wireframe SVG gốc (chỉ gửi code)", "Không ảnh, không XML"),
-        "wire_trim": ("Wireframe SVG rút gọn (chỉ gửi code)", "Bỏ phần thừa, không ảnh, không XML"),
-        "compact_somU": ("XML rút gọn + Ảnh thật", "Ảnh thật 768px khoanh đỏ nút không nhãn"),
-        "gapfill_somU2": ("ARTEMIS hiện tại (XML + OCR + Ảnh thật)", "Đầy đủ nhất: XML + vá OCR/icon + ảnh 768px"),
-    }
-
     def _fmt_exec_row(s: dict) -> str:
         title, sub = mode_desc.get(s["mode"], (s["mode"], ""))
+        num_prefix = f"[{mode_nums[s['mode']]}] " if s["mode"] in mode_nums else ""
         acc_val = s["acc"] or 0.0
         bar_cls = "good" if acc_val >= 85 else "mid" if acc_val >= 55 else ""
         acc_cell = (
@@ -915,7 +970,7 @@ def build_html_report(
         row_cls = " class='highlight-row'" if s["mode"] == "gapfill_somU2" else ""
         return (
             f"<tr{row_cls}>"
-            f"<td><b>{html.escape(title)}</b><br><span style='color:var(--muted);font-size:0.78rem'><code>{html.escape(s['mode'])}</code> · {html.escape(sub)}</span></td>"
+            f"<td><b>{html.escape(num_prefix + title)}</b><br><span style='color:var(--muted);font-size:0.78rem'><code>{html.escape(s['mode'])}</code> · {html.escape(sub)}</span></td>"
             f"<td class='num'>{acc_cell}</td>"
             f"<td class='num'>{s['kb_med']:.2f} KB</td>"
             f"<td class='num'>{prep_s}</td>"
@@ -950,7 +1005,7 @@ def build_html_report(
         verdict = (
             f"vượt hoặc ngang <code>{html.escape(g_best['mode'])}</code>"
             if w_best["acc"] >= g_best["acc"]
-            else "<b>chưa nên thay thế ngay</b> nếu cần độ chính xác tối đa"
+            else f"thấp hơn {g_best['acc'] - w_best['acc']:.1f} điểm, nhưng <code>{html.escape(g_best['mode'])}</code> cần cây XML của điện thoại nên không dùng được khi chỉ có ảnh"
         )
         speed_cmp = (
             f"nhanh hơn <b>{dt_e2e:.2f} s/bước</b>"
@@ -960,7 +1015,7 @@ def build_html_report(
         exec_takeaways = f"""<div class="exec-summary">
           <b>Kết luận ngắn để báo cáo sếp:</b>
           <ul>
-            <li><b>Độ chính xác ({html.escape(model_disp)}):</b> Gửi mỗi code SVG (<code>{html.escape(w_best['mode'])}</code>) hiện đạt <b>{w_best['acc']:.1f}%</b>, so với cách ARTEMIS đang dùng (<code>{html.escape(g_best['mode'])}</code>, Qwen 8B baseline) là <b>{g_best['acc']:.1f}%</b> → {verdict}.</li>
+            <li><b>Độ chính xác ({html.escape(model_disp)}):</b> Gửi mỗi code SVG (<code>{html.escape(w_best['mode'])}</code>) hiện đạt <b>{w_best['acc']:.1f}%</b>, so với cách ARTEMIS đang dùng (<code>{html.escape(g_best['mode'])}</code>, cần XML + ảnh) là <b>{g_best['acc']:.1f}%</b> → {verdict}.</li>
             <li><b>Lợi thế &amp; đánh đổi:</b> Wireframe SVG nhẹ băng thông hơn <b>~{ratio_kb}×</b> (<b>{w_best['kb_med']:.2f} KB</b> vs <b>{g_best['kb_med']:.2f} KB</b>) và {speed_cmp} (<b>{w_best['e2e_med']:.2f} s</b> vs <b>{g_best['e2e_med']:.2f} s</b>), nhưng mất thông tin hình ảnh.</li>
             <li><b>Phân tích theo nhóm:</b> Ở nút có chữ (<code>labeled</code>) SVG đạt <b>{_tag_acc(w_best['mode'], 'labeled')}</b>, còn ở <b>icon không chữ</b> SVG đạt <b>{_tag_acc(w_best['mode'], 'icon')}</b> so với <b>{_tag_acc(g_best['mode'], 'icon')}</b> của ARTEMIS. Ở ca thiếu XML (<code>not_in_tree</code>), SVG đạt <b>{_tag_acc(w_best['mode'], 'not_in_tree')}</b> còn XML thuần (<code>compact_somU</code>) là <b>{_tag_acc('compact_somU', 'not_in_tree')}</b>.</li>
           </ul>
@@ -979,7 +1034,7 @@ def build_html_report(
                 else:
                     okc = sum(1 for x in sub if x["status"] == "ok")
                     cells.append(f"<td class='num'>{okc}/{len(sub)} ({okc * 100 // len(sub)}%)</td>")
-            bdy.append(f"<tr><td><b>{html.escape(m)}</b></td>{''.join(cells)}</tr>")
+            bdy.append(f"<tr><td><b>{html.escape(mode_labels.get(m, m))}</b></td>{''.join(cells)}</tr>")
         tag_table_html = f"<div class='panel'><h2>3. Độ chính xác theo nhóm Tag</h2><div style='overflow:auto'><table>{hdr}{''.join(bdy)}</table></div></div>"
 
     payload_json_str = json.dumps(dict(
@@ -989,6 +1044,8 @@ def build_html_report(
         rows=rows_js,
         tags=all_tags,
         modes=all_modes,
+        mode_labels=mode_labels,
+        mode_tips=mode_tips,
     ), ensure_ascii=False).replace("</", "<\\/")
 
     acc_kpi = (
@@ -1090,6 +1147,7 @@ def build_html_report(
     </details>
   </section>
 
+  {extra_html}
   <section class="panel" id="inspectorSection">
     <h2>2. Inspector: Dữ liệu chính xác gửi lên cho AI</h2>
     <p style="margin:0;color:var(--muted)">Chọn một test case và biến thể payload để xem nguyên văn gói tin <code>messages</code> gửi lên Ollama (<code>system</code> + <code>user</code> gồm Wireframe SVG + Instruction), đối chiếu với ảnh gốc và bảng phần tử <code>data-i</code> đã trích xuất tọa độ.</p>
@@ -1110,7 +1168,7 @@ def build_html_report(
     <div class="insp-grid">
       <div style="display:grid;gap:10px;min-width:0">
         <div class="goal-box" id="inspGoalBox"></div>
-        <h3>Toàn bộ System + User Prompt gửi lên Qwen 8B</h3>
+        <h3>Toàn bộ System + User Prompt gửi lên AI</h3>
         <pre id="inspPrompt"></pre>
         <h3>Danh sách phần tử <code>data-i</code> &amp; tọa độ đọc từ SVG (rê chuột để highlight trên wireframe)</h3>
         <div class="els-table-wrap">
@@ -1122,14 +1180,18 @@ def build_html_report(
       </div>
       <div style="display:grid;gap:10px;min-width:0">
         <div class="legend"><span><i class="tgt"></i>Đáp án đúng (Ground truth)</span><span><i class="pick"></i>AI chọn</span></div>
-        <div class="screens-2">
+        <div class="screens-2" id="inspScreens">
           <div>
             <div id="inspRealCap" style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:4px">Ảnh thật (AI KHÔNG được xem)</div>
             <div class="frame-box" id="inspRealBox"><img id="inspRealImg" alt="screen"><div id="inspRealOverlays"></div></div>
           </div>
           <div>
-            <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:4px">Wireframe SVG (Render từ code đã gửi)</div>
+            <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:4px">SVG gốc (vẽ đầy đủ nét icon)</div>
             <div class="frame-box" id="inspWireBox"><div id="inspWireSvg"></div><div id="inspWireOverlays"></div></div>
+          </div>
+          <div id="inspSentCol">
+            <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:4px">SVG gửi AI (bản đang chọn) <span class="cap-sub">chữ xanh = tên icon <code>data-icon</code> trong SVG</span></div>
+            <div class="frame-box" id="inspSentBox"><div id="inspSentSvg"></div><div id="inspSentOverlays"></div></div>
           </div>
         </div>
       </div>
@@ -1161,6 +1223,21 @@ def build_html_report(
   </section>
 </main>
 
+<div class="zoom-modal" id="zoomModal" aria-hidden="true">
+  <div class="zoom-bar" id="zoomBar">
+    <span class="z-title" id="zoomTitle">Xem phóng to</span>
+    <button type="button" id="zOut">−</button>
+    <button type="button" class="chip-btn" data-zw="420">100%</button>
+    <button type="button" class="chip-btn" data-zw="640">150%</button>
+    <button type="button" class="chip-btn" data-zw="900">200%</button>
+    <button type="button" id="zIn">+</button>
+    <span class="badge accent" id="zPct">150%</span>
+    <button type="button" id="zClose" style="margin-left:8px">Đóng (Esc)</button>
+  </div>
+  <div class="zoom-stage" id="zoomStage">
+    <div class="zoom-inner" id="zoomInner"></div>
+  </div>
+</div>
 <script>
 const DATA = {payload_json_str};
 
@@ -1187,6 +1264,7 @@ for (const r of DATA.rows) {{
 }}
 
 let curCaseId = uniqueCases[0] ? uniqueCases[0].id : "";
+function sv(scr, r) {{ return (scr.variants && scr.variants[r.mode]) || scr; }}
 let curInspMode = DATA.modes[0] || "wire_full";
 let curFltMode = DATA.modes[0] || "wire_full";
 let curFltStatus = "all";
@@ -1248,10 +1326,13 @@ document.getElementById("btnNextCase").addEventListener("click", () => {{
   updateInspector();
 }});
 
+function modeLabel(m) {{ return (DATA.mode_labels && DATA.mode_labels[m]) || m; }}
+function modeTip(m) {{ return (DATA.mode_tips && DATA.mode_tips[m]) || m; }}
+
 function renderModePills(containerId, current, onPick) {{
   const el = document.getElementById(containerId);
   el.innerHTML = DATA.modes.map(m =>
-    `<button type="button" class="chip-btn ${{m === current ? "active" : ""}}" data-m="${{esc(m)}}">${{esc(m)}}</button>`
+    `<button type="button" class="chip-btn ${{m === current ? "active" : ""}}" data-m="${{esc(m)}}" title="${{esc(modeTip(m))}}">${{esc(modeLabel(m))}}</button>`
   ).join("");
   for (const b of el.querySelectorAll("button")) {{
     b.addEventListener("click", () => onPick(b.dataset.m));
@@ -1302,7 +1383,7 @@ function updateInspector(hoverBox=null) {{
     ? `${{(row.svg_bytes/1024).toFixed(2)}} KB (text ${{((row.svg_bytes - row.img_bytes)/1024).toFixed(2)}} + ảnh JPEG ${{(row.img_bytes/1024).toFixed(2)}})`
     : `${{(row.svg_bytes/1024).toFixed(2)}} KB SVG`;
   document.getElementById("inspStats").textContent =
-    `${{sizeTxt}} · ${{row.prompt_chars}} ký tự · in=${{row.in_tok ?? ("~" + row.est_tokens)}} out=${{row.out_tok ?? "?"}} tok · ${{scr.els.length}} nút data-i${{timingTxt}}`;
+    `${{sizeTxt}} · ${{row.prompt_chars}} ký tự · in=${{row.in_tok ?? ("~" + row.est_tokens)}} out=${{row.out_tok ?? "?"}} tok · ${{sv(scr,row).els.length}} nút data-i${{timingTxt}}`;
   const ansTxt = row.accept && row.accept.length ? esc(row.accept.join(" / ")) : `accept_box (${{(row.target_boxes||[]).length}} vùng)`;
   const stPill = row.status === "ok" ? '<span class="badge ok">OK</span>'
                : row.status === "bad" ? '<span class="badge bad">BAD</span>'
@@ -1311,10 +1392,27 @@ function updateInspector(hoverBox=null) {{
     ? "Chưa chạy"
     : `${{stPill}} chọn <b>#${{row.idx}}</b> ${{row.picked_center ? `@(${{row.picked_center.join(", ")}})` : ""}} · <code>${{esc(row.reply)}}</code>`;
   document.getElementById("inspGoalBox").innerHTML = `
+    <div class="row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <b class="lbl">Mã Test Case:</b>
+      <code style="font-size:0.95rem;font-weight:700;padding:2px 8px;background:#fff;border:1px solid var(--accent);border-radius:6px;user-select:all">${{esc(row.id)}}</code>
+      <span style="color:var(--muted);font-size:0.82rem">(màn: <code>${{esc(row.screen)}}</code>)</span>
+      <button type="button" class="chip-btn" id="btnCopyCaseId" style="margin-left:auto">📋 Copy mã case</button>
+    </div>
     <div class="row"><b class="lbl">Yêu cầu AI chọn (Instruction):</b> ${{esc(row.instr)}}</div>
     <div class="row"><b class="lbl">Đáp án đúng (Ground truth):</b> <code>${{ansTxt}}</code></div>
-    <div class="row"><b class="lbl">AI trả lời (${{esc(row.mode)}}):</b> ${{aiRes}}</div>
+    <div class="row"><b class="lbl">AI trả lời (${{esc(modeLabel(row.mode))}} · <code>${{esc(row.mode)}}</code>):</b> ${{aiRes}}</div>
+    ${{row.note ? `<div class="why">${{row.note}}</div>` : ""}}
   `;
+  const copyIdBtn = document.getElementById("btnCopyCaseId");
+  if (copyIdBtn) copyIdBtn.onclick = async () => {{
+    try {{
+      await navigator.clipboard.writeText(row.id);
+      copyIdBtn.textContent = "✓ Đã copy: " + row.id;
+    }} catch {{
+      copyIdBtn.textContent = row.id;
+    }}
+    setTimeout(() => {{ copyIdBtn.textContent = "📋 Copy mã case"; }}, 1400);
+  }};
   const sysHdr = row.mode.startsWith("wire_") ? `[SYSTEM]\\n${{DATA.system_prompt}}\\n\\n` : "[CHẾ ĐỘ ARTEMIS: GỬI KÈM ẢNH THẬT + PROMPT BÊN DƯỚI]\\n\\n";
   document.getElementById("inspPrompt").textContent =
     `${{sysHdr}}[USER]\n${{row.prompt}}`;
@@ -1322,13 +1420,18 @@ function updateInspector(hoverBox=null) {{
     ? "Ảnh thật (AI KHÔNG được xem)"
     : "Ảnh thật (AI ĐƯỢC gửi kèm ảnh này)";
   document.getElementById("inspRealImg").src = scr.img;
-  document.getElementById("inspWireSvg").innerHTML = scr.wire_svg_html;
+  document.getElementById("inspWireSvg").innerHTML = sv(scr,row).wire_svg_html;
+  const sentHtml = sv(scr,row).sent_svg_html || "";
+  document.getElementById("inspSentCol").style.display = sentHtml ? "" : "none";
+  document.getElementById("inspScreens").classList.toggle("three", !!sentHtml);
+  document.getElementById("inspSentSvg").innerHTML = sentHtml;
   const ov = renderOverlays(row.target_boxes, row.picked_box, scr.w, scr.h, hoverBox);
   document.getElementById("inspRealOverlays").innerHTML = ov;
   document.getElementById("inspWireOverlays").innerHTML = ov;
+  document.getElementById("inspSentOverlays").innerHTML = ov;
 
   const tbody = document.getElementById("inspElsBody");
-  tbody.innerHTML = scr.els.map(e => `
+  tbody.innerHTML = sv(scr,row).els.map(e => `
     <tr class="clickable-row" data-box="${{esc(JSON.stringify(e.bounds))}}">
       <td><b>${{e.index}}</b></td>
       <td>${{esc(e.kind)}}</td>
@@ -1343,11 +1446,13 @@ function updateInspector(hoverBox=null) {{
       const hov = renderOverlays(row.target_boxes, row.picked_box, scr.w, scr.h, b);
       document.getElementById("inspRealOverlays").innerHTML = hov;
       document.getElementById("inspWireOverlays").innerHTML = hov;
+      document.getElementById("inspSentOverlays").innerHTML = hov;
     }});
     tr.addEventListener("mouseleave", () => {{
       const hov = renderOverlays(row.target_boxes, row.picked_box, scr.w, scr.h, null);
       document.getElementById("inspRealOverlays").innerHTML = hov;
       document.getElementById("inspWireOverlays").innerHTML = hov;
+      document.getElementById("inspSentOverlays").innerHTML = hov;
     }});
   }}
 }}
@@ -1392,11 +1497,12 @@ function renderCards() {{
       ? `⏱ AI <b>${{r.wall.toFixed(2)}}s</b> (prefill ${{r.prefill?.toFixed(2) ?? "?"}}s · gen ${{r.gen?.toFixed(2) ?? "?"}}s · in=${{r.in_tok ?? "?"}} · out=${{r.out_tok ?? "?"}})${{prepPart}}`
       : `⏱ Chờ đo khi chạy AI${{prepPart}}`;
     const aiInfo = r.status === "pending"
-      ? `<div style="color:var(--muted);font-size:0.8rem">Sẵn sàng gửi: ${{(r.svg_bytes/1024).toFixed(2)}} KB (~${{r.est_tokens}} tok) · ${{scr.els.length}} nút <code>data-i</code> · ${{timingLine}}</div>`
+      ? `<div style="color:var(--muted);font-size:0.8rem">Sẵn sàng gửi: ${{(r.svg_bytes/1024).toFixed(2)}} KB (~${{r.est_tokens}} tok) · ${{sv(scr,r).els.length}} nút <code>data-i</code> · ${{timingLine}}</div>`
       : `<div style="font-size:0.8rem">AI chọn: <b>data-i=${{r.idx}}</b> ${{r.picked_center ? `@(${{r.picked_center.join(",")}})` : ""}} · <code>${{esc(r.reply)}}</code><br>${{timingLine}}</div>`;
     return `<article class="card">
       <div class="card-top">
-        <div class="frame-box">${{scr.wire_svg_html}}${{ov}}</div>
+        <div class="frame-pair"><div class="frame-box" title="SVG gửi AI">${{sv(scr,r).wire_svg_html}}${{ov}}</div>
+        <div class="frame-box" title="Ảnh thật (AI không xem)"><img src="${{scr.img}}" style="width:100%;display:block">${{ov}}</div></div>
         <div class="card-meta">
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
             <b>${{r.seq}}. ${{esc(r.id)}}</b> <span class="badge accent">${{esc(r.screen)}}</span> ${{stBadge}}
@@ -1406,6 +1512,7 @@ function renderCards() {{
           <div style="font-size:0.86rem">${{esc(r.instr)}}</div>
           <div style="font-size:0.78rem;color:var(--muted)">Đáp án: ${{r.accept && r.accept.length ? esc(r.accept.join(" / ")) : "accept_box ("+r.target_boxes.length+")"}}</div>
           ${{aiInfo}}
+          ${{r.note ? `<div class="why">${{r.note}}</div>` : ""}}
         </div>
       </div>
       <details>
@@ -1425,6 +1532,64 @@ function renderCards() {{
 }}
 
 document.getElementById("fltSearch").addEventListener("input", renderCards);
+
+const zoomModal = document.getElementById("zoomModal");
+const zoomInner = document.getElementById("zoomInner");
+const zoomTitle = document.getElementById("zoomTitle");
+const zoomStage = document.getElementById("zoomStage");
+const zPct = document.getElementById("zPct");
+let zoomWidth = 640;
+
+function setZoomWidth(w) {{
+  zoomWidth = Math.max(260, Math.min(1800, Math.round(w)));
+  zoomInner.style.width = zoomWidth + "px";
+  zPct.textContent = Math.round(zoomWidth * 100 / 420) + "%";
+}}
+
+function openZoom(boxEl, title) {{
+  zoomInner.innerHTML = boxEl.innerHTML;
+  zoomTitle.textContent = title || "Xem phóng to (lăn chuột để zoom)";
+  setZoomWidth(Math.min(Math.round(window.innerWidth * 0.55), 680));
+  zoomModal.classList.add("open");
+  zoomModal.setAttribute("aria-hidden", "false");
+  zoomStage.scrollTop = 0;
+  zoomStage.scrollLeft = 0;
+}}
+
+function closeZoom() {{
+  zoomModal.classList.remove("open");
+  zoomModal.setAttribute("aria-hidden", "true");
+  zoomInner.innerHTML = "";
+}}
+
+document.addEventListener("click", (e) => {{
+  const box = e.target.closest(".frame-box");
+  if (!box || zoomModal.contains(box)) return;
+  let title = box.getAttribute("title") || "";
+  if (!title && box.parentElement) {{
+    const cap = box.parentElement.querySelector("div");
+    if (cap && cap !== box) title = cap.textContent.trim();
+  }}
+  openZoom(box, title);
+}});
+document.getElementById("zIn").addEventListener("click", () => setZoomWidth(zoomWidth * 1.25));
+document.getElementById("zOut").addEventListener("click", () => setZoomWidth(zoomWidth / 1.25));
+document.getElementById("zClose").addEventListener("click", closeZoom);
+for (const b of document.querySelectorAll("#zoomBar [data-zw]")) {{
+  b.addEventListener("click", () => setZoomWidth(Number(b.dataset.zw)));
+}}
+zoomModal.addEventListener("click", (e) => {{
+  if (e.target === zoomModal) closeZoom();
+}});
+zoomStage.addEventListener("wheel", (e) => {{
+  if (e.ctrlKey || e.metaKey || e.shiftKey) {{
+    e.preventDefault();
+    setZoomWidth(zoomWidth * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+  }}
+}}, {{ passive: false }});
+document.addEventListener("keydown", (e) => {{
+  if (e.key === "Escape" && zoomModal.classList.contains("open")) closeZoom();
+}});
 
 renderTagPills();
 updateInspector();

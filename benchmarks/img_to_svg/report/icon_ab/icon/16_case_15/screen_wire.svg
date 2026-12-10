@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M255 400H430M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<g data-kind="image" data-i="0"><rect x="240" y="80" width="256" height="192" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><text x="246" y="103" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect data-kind="block" x="0" y="1233" width="720" height="47" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<g data-kind="image" data-i="2"><rect x="240" y="256" width="160" height="144" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><text x="246" y="279" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<rect data-kind="block" data-i="1" x="300" y="116" width="146" height="139" rx="52" fill="#fff" stroke="#000" stroke-width="2"/>
+<rect data-kind="block" data-i="5" data-label="UPDATE" x="244" y="1051" width="234" height="76" rx="3" fill="#fff" stroke="#000" stroke-width="2"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M588 11l-12 8 16 17 13-15 0-4 -10-6z"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M633 12l-24 24 24 0z"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M150 26l2 4 25 0 -2-7 -11-8 -4 0z"/>
+<text data-i="4"><tspan x="108" y="595" font-size="25" fill="#000" textLength="506" lengthAdjust="spacingAndGlyphs">An update is available with new features</tspan><tspan x="122" y="641" font-size="25" fill="#000" textLength="479" lengthAdjust="spacingAndGlyphs">a faster experience, fixes, and more.It</tspan><tspan x="150" y="687" font-size="27" fill="#000" textLength="420" lengthAdjust="spacingAndGlyphs">typicallytakes less than 1 minute.</tspan></text>
+<text data-i="3" x="212" y="525" font-size="37" font-weight="bold" fill="#000" textLength="297" lengthAdjust="spacingAndGlyphs">Update your app</text>
+<text x="305" y="1097" font-size="23" fill="#000" textLength="111" lengthAdjust="spacingAndGlyphs">UPDATE</text>
+<text data-state="status-bar" x="15" y="34" font-size="21" fill="#000" textLength="87" lengthAdjust="spacingAndGlyphs">10:15</text>
+</svg>

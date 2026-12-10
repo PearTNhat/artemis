@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="720" height="1280" fill="#fff"/>
+<path d="M0 155H577M0 162H720M0 165H720M253 1256H469" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<rect class="w1" data-kind="block" data-i="2" data-label="chess.com I//llyyoolline/l" x="98" y="65" width="430" height="80" rx="40"/>
+<rect data-kind="block" x="0" y="1235" width="720" height="45" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="icon" data-i="0" data-icon="square rounded number 2" x="566" y="86" width="35" height="35"/>
+<rect data-kind="icon" data-i="1" data-icon="home" x="30" y="86" width="35" height="35"/>
+<rect data-kind="icon" data-i="4" data-icon="arrow bounce" x="646" y="86" width="35" height="35"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M588 11l-12 8 14 16 3 0 12-14 0-4 -10-6z"/>
+<path class="w0" data-kind="icon" data-state="status-bar" d="M633 13l-24 23 24 0z"/>
+<rect data-kind="icon" data-i="3" data-icon="lock" x="126" y="91" width="19" height="25"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M184 13l-2 20 19 1 0-21zM190 21l3-2 2 3z"/><path class="w0" d=""/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M653 11l-5 4 0 21 15 0 0-22 -3-3z"/><path class="w0" d=""/></g>
+<text x="325" y="117" font-size="27" fill="#000" textLength="182" lengthAdjust="spacingAndGlyphs">I//llyyoolline/l</text>
+<text x="169" y="117" font-size="27" fill="#000" textLength="154" lengthAdjust="spacingAndGlyphs">chess.com</text>
+<text data-state="status-bar" x="18" y="34" font-size="24" fill="#000" textLength="52" lengthAdjust="spacingAndGlyphs">1:42</text>
+</svg>

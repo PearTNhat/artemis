@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:none;stroke:#9e9e9e;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect width="1280" height="2772" fill="#fff"/>
+<path d="M78 1153H1254M217 1298H1213M67 1456H1213M389 2742H883" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<path class="w2" data-kind="shape" d="M53 1321l0 115 6 13 14 9 1136 0 14-9 5-13 0-115 -12-20 -16-3 -981 2 988 0 20 17 0 121 -16 18 -1140 0 -16-18 0-121 14-16 25-1 -28 1z"/>
+<rect class="w1" data-kind="outline" data-i="4" data-label="Sign in with Facebook" x="51" y="731" width="1179" height="152" rx="76"/>
+<path class="w2" data-kind="shape" d="M53 800l2 25 9 21 18 20 30 14 1058 0 19-7 25-21 14-38 -3-30 -13-23 -17-16 -27-11 -1054 0 -27 11 -18 16zM55 796l9-24 14-18 27-16 18-4 1036 0 27 7 21 16 18 32 2 29 -11 28 -16 18 -37 16 -1044 0 -27-9 -21-18 -14-26z"/>
+<path class="w2" data-kind="shape" d="M53 1019l0 25 15 32 23 19 21 7 1058 0 32-14 19-23 7-21 0-25 -14-32 -18-16 -28-11 -1054 0 -36 16 -18 21zM55 1012l14-27 36-23 1072 0 19 9 22 21 10 27 0 25 -16 33 -16 15 -26 10 -1058 0 -27-10 -21-22 -9-19z"/>
+<rect data-kind="block" data-i="11" data-state="low-contrast" data-label="Continue" x="57" y="1511" width="1170" height="144" rx="72" fill="#fff" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="10,6"/>
+<rect class="w1" data-kind="block" data-i="6" data-label="Sign in with Apple" x="55" y="962" width="1173" height="140" rx="70"/>
+<rect class="w1" data-kind="block" data-i="3" data-label="Sign in with Google" x="55" y="516" width="1173" height="138" rx="69"/>
+<g data-kind="image" data-i="2"><rect x="313" y="512" width="142" height="142" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><path d="M313 512l142 142zM455 512l-142 142z" stroke="#d0d0d0" stroke-width="2"/></g>
+<rect data-kind="icon" data-i="5" data-icon="logo facebook" x="325" y="774" width="65" height="65"/>
+<rect data-kind="icon" data-i="7" data-icon="brand apple" x="381" y="1001" width="50" height="60"/>
+<rect data-kind="icon" data-i="8" data-icon="sort descending letters" x="647" y="1145" width="38" height="24"/>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M1105 70l0 22 7 8 57 0 10-13 0-12 -15-15 -49 0zM1147 70l11 5 0 10 -7 6 -4-2 5-5 -9-4zM1132 70l4 2 -6 5 10 4 -4 10 -11-6z"/><path class="w0" d="M1160 60l-3 40 11 0 11-13 0-12 -9-12z"/><path class="w0" d="M1131 81l4 1 -2 6zM1137 69l-12 9 0 8 7 6 8-4 0-8 -8-4zM1132 70l4 2 -6 5 10 4 -4 10 -11-6zM1158 66l-1 5 -8-2 -6 5 1 8 7 3 -5 6 11-3 1 8 -1-10 -9 5 4-7 -9-4 4-10 10 4zM1107 68l8-7 44-1 -44 0z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w1" d="M248 61l-19 22 17 17 7 0 15-15 0-7zM241 89l7 0 1 6zM235 83l6-1 1 6zM257 75l7 5 -6 1zM250 68l7 5 -6 1z"/><path class="w0" d="M248 63l-17 20 20 17 17-20zM249 64l18 16 -16 19 -19-16z"/><path class="w0" d="M249 65l-16 17 17 16 16-17zM255 88l-4 8 -2-7zM243 82l6 1 -5 6 5 1 -1 6 -7-6zM235 83l6-1 1 6zM256 82l7 3 -5 4zM249 82l6-1 1 6 -6 1zM243 76l6-1 1 6 -6 1zM257 75l7 5 -6 1zM250 75l6-1 1 6zM241 74l2 7 -6 1zM250 68l7 5 -6 1zM248 67l2 7 -6 1z"/></g>
+<text data-i="1"><tspan x="52" y="367" font-size="42" fill="#000" textLength="1095" lengthAdjust="spacingAndGlyphs">Sign up for free or log in to access amazing deals and</tspan><tspan x="49" y="422" font-size="36" fill="#000" textLength="185" lengthAdjust="spacingAndGlyphs">benefits</tspan></text>
+<text data-i="0" x="49" y="273" font-size="62" font-weight="bold" fill="#000" textLength="840" lengthAdjust="spacingAndGlyphs">Sign in or create an account</text>
+<text data-i="12" x="393" y="1799" font-size="50" font-weight="bold" fill="#000" textLength="492" lengthAdjust="spacingAndGlyphs">Other ways to sign in</text>
+<text x="471" y="826" font-size="46" fill="#000" textLength="519" lengthAdjust="spacingAndGlyphs">Sign in with Facebook</text>
+<text data-i="13" x="169" y="1957" font-size="41" fill="#000" textLength="549" lengthAdjust="spacingAndGlyphs">By signing in, 1 agree to Agoda&#x27;s</text>
+<text x="491" y="606" font-size="48" fill="#000" textLength="453" lengthAdjust="spacingAndGlyphs">Sign in with Google</text>
+<text x="506" y="1053" font-size="49" fill="#000" textLength="425" lengthAdjust="spacingAndGlyphs">Sign in with Apple</text>
+<text data-i="10" x="100" y="1398" font-size="49" fill="#000" textLength="337" lengthAdjust="spacingAndGlyphs">id eemail.com</text>
+<text data-i="16" x="474" y="2027" font-size="40" fill="#000" textLength="334" lengthAdjust="spacingAndGlyphs">Privacy Policy 7</text>
+<text data-i="14" x="736" y="1957" font-size="41" fill="#000" textLength="290" lengthAdjust="spacingAndGlyphs">Terms of Use 7</text>
+<text data-state="low-contrast" x="533" y="1600" font-size="49" font-weight="bold" fill="#9e9e9e" textLength="217" lengthAdjust="spacingAndGlyphs">Continue</text>
+<text data-state="status-bar" x="91" y="95" font-size="34" fill="#000" textLength="122" lengthAdjust="spacingAndGlyphs">17:18</text>
+<text data-i="9" x="100" y="1313" font-size="38" fill="#000" textLength="109" lengthAdjust="spacingAndGlyphs">Email</text>
+<text data-i="15" x="1050" y="1957" font-size="41" fill="#000" textLength="62" lengthAdjust="spacingAndGlyphs">and</text>
+</svg>
