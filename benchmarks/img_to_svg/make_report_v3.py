@@ -25,31 +25,12 @@ AB = HERE / "report" / "icon_ab"
 OUT = HERE / "report" / "bao_cao_wire_llm_35b_v3.html"
 ARTEMIS_35B = HERE.parent / "payload_grounding" / "results" / "qwen4-35b-v2-wire110.jsonl"
 
-VARIANTS = [  # (folder in report/icon_ab, title, subtitle); first = default in Inspector and filters
-    ("attach12", "★ Bản 12: bản 11 + gom ảnh, nút trên ảnh, giá, tên thành một thẻ (card)",
-     "Ảnh thumbnail trong hàng ảnh cùng cỡ + phần tử trên ảnh + chữ ngay dưới ảnh → <g data-kind=card>, thẻ viết trái → phải (card_group.py)"),
-    ("attach11", "Bản 11: bản 10 + chữ in trên ảnh thumbnail không còn data-i riêng",
-     "Chữ nằm gọn trong ảnh cỡ thumbnail có đánh số là nội dung ảnh: vẫn vẽ, bỏ data-i (image_text.py)"),
-    ("attach10", "Bản 10: bản 9 + làm sạch icon nút tròn nổi trên ảnh trước khi đặt tên",
-     "Nút tròn trong suốt trên ảnh: chỉ lấy nét icon trong đĩa, vẽ lại đen trên trắng rồi mới đặt tên (icon_clean.py)"),
-    ("attach9", "Bản 9: bản 8, ô vuông có số chỉ ghi con số (bỏ tên icon)",
-     "Ô số: data-label = con số, không ghi data-icon (tên icon làm 35B chọn nhầm icon khác)"),
-    ("attach8", "Bản 8: bản 7 + ≥/★ trong chip, đánh số đủ hàng ảnh nhỏ",
-     "OCR không có ≥ ★: tách ra trước khi đọc rồi ghép lại (ocr_symbols.py); ảnh tách từ một khung (ảnh biến thể) đều có data-i"),
-    ("attach7", "Bản 7: bản 6 + ô vuông có số, bỏ gạch xoá giả",
-     "Ô vuông cỡ icon có số bên trong (số tab, ngày hôm nay) vẽ thành khung + số; chữ ≤ 2 ký tự không bị coi là gạch xoá"),
-    ("attach6", "Bản 6: bản 3 + data-pos chặt hơn, tab viết theo thứ tự trái → phải",
-     "Mỗi tab một data-pos, các tab viết liền nhau trái → phải, bỏ các hàng nhận nhầm là thanh; không ảnh, không XML"),
-    ("attach3", "Bản 3: + thanh điều hướng, lớp phủ, data-pos, ngưỡng SigLIP",
-     "Bản 2 + che bởi sheet / thanh điều hướng, vị trí trên thanh, icon trong nút tròn; không ảnh, không XML"),
-    ("attach2", "Bản 2: gắn icon vào chữ + 3 chốt", "Tên icon từ ảnh thật, icon sát chữ ghi vào chữ, không ảnh, không XML"),
-    ("compact", "SVG tên icon + rút gọn", "Icon có tên chỉ còn khung, không ảnh, không XML"),
-    ("icon", "SVG có tên icon (giữ nét vẽ)", "Thêm data-icon, không ảnh, không XML"),
-    ("noicon", "SVG chưa có tên icon", "Bản gốc trước khi nhận icon"),
-    ("attach", "Gắn icon vào chữ, bản 1", "Chưa có 3 chốt"),
+VARIANTS = [  # (folder in report/icon_ab, title, subtitle); older versions removed, history in README.md
+    ("attach12", "★ Bản 12: gom ảnh, nút trên ảnh, giá, tên thành một thẻ (card)",
+     "Chỉ SVG từ ảnh, không XML: tên icon từ ảnh thật, icon gắn vào chữ, thanh điều hướng / lớp phủ, data-pos, ô số, ≥/★, thẻ món (card_group.py)"),
 ]
 
-MAIN, PREV = "attach12", "attach11"  # version whose misses are explained below, and the one it is compared with
+MAIN = "attach12"  # version whose misses are explained below
 
 # cause group, what happened, can it be fixed / how  (read by hand from each miss of MAIN)
 FAIL_NOTES = {
@@ -127,7 +108,7 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     fx = " ".join(f"<code>{x}</code>" for x in fixed) or "không có"
     bk = " ".join(f"<code>{x}</code>" for x in broke) or "không có"
     return f"""<section class="panel">
-    <h2>Phân tích: bản 12 so với bản 11, và vì sao bản 12 còn sai</h2>
+    <h2>Bản 12: kết quả và vì sao còn sai</h2>
     <div class="exec-summary"><b>Bản 12: gom mỗi món thành một thẻ (hard_11)</b><div>
     Lưới món / sản phẩm: ảnh, nút "+" ở góc dưới phải ảnh, giá và tên bên dưới. SVG cũ xếp theo loại (3 ảnh, rồi 3 nút "+",
     rồi 3 giá, rồi 3 tên), model phải tự ghép nút với tên bằng toạ độ x; nút "+" của món giữa nằm sát mép trái món bên phải nên
@@ -139,65 +120,10 @@ def analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed=(
     Grab, ảnh biến thể, lưới Shopee, icon app ở màn hình chính...). Lần thử đầu giữ thẻ ở chỗ ảnh cũ: thẻ món thứ ba đứng đầu
     nên hard_13 ("món thứ ba") sai → sửa thành viết theo thứ tự đọc. Chạy lại 19 ca trên 8 màn: 19/19 đúng. Chạy riêng 3 lần:
     hard_11 bản 11 đúng 2/3, bản 12 đúng 3/3; hard_13 cả hai 3/3. Token +66…88 trên các màn có thẻ.</div></div>
-    <div class="exec-summary"><b>Bản 11: chữ in trên ảnh thumbnail không còn data-i riêng</b><div>
-    OCR đọc chữ in trên ảnh sản phẩm / biến thể / poster ("Phone 11-17", "17Pro", "COMBO TÚI", logo) và mỗi dòng có data-i
-    riêng bên cạnh data-i của ảnh: 3-4 số cho một ô, bấm đều trúng một chỗ. <code>image_text.py</code>: dòng chữ ≥ 3 ký tự
-    nằm gọn trong ảnh có đánh số, ảnh không quá nửa bề ngang và 30% chiều cao màn → bỏ data-i, vẫn vẽ chữ. Chữ 1-2 ký tự
-    giữ số (lần thử đầu bỏ cả "1" là nút "+" bị OCR đọc thành chữ, nút đó sẽ mất số). 23 dòng trên 6 màn, đều là chữ in
-    trên ảnh (soát bằng mắt); case_04 bớt 72 token. Chạy lại 18 ca trên 6 màn: không đổi, trừ hard_11 (sát ngưỡng từ
-    trước, xem bảng dưới).</div></div>
-    <div class="exec-summary"><b>Bản 10: làm sạch icon trên nút tròn nổi trên ảnh (hard_09)</b><div>
-    Nút share / ⋮ / "+" / ✕ là đĩa trong suốt nổi trên ảnh; crop đưa vào bộ đặt tên lẫn cả ảnh và chữ in trên ảnh, nên tên
-    ra sai hoặc không có (share → không tên, ⋮ → "brand opera"). <code>icon_clean.py</code>: chỉ khi vòng quanh icon là ảnh
-    (ít điểm cùng màu), tìm đĩa tròn (Hough), kiểm mép thật (trong/ngoài mép khác nhau, ngoài mép không một màu — loại vòng
-    tròn vẽ trên ô icon app), lấy nét không bão hoà tương phản với màu đĩa, vẽ lại đen trên trắng sát mép đĩa rồi đặt tên.
-    Trên 58 màn có 11 icon được làm sạch, đều là nút nổi thật: share, more options, add ×6, close, play, open in new (chỉ share
-    của case_09 vẫn sai). Chỉ 5 màn đổi; các ca trên 5 màn đó chạy lại: hard_09 đúng, không ca nào hỏng.</div></div>
-    <div class="exec-summary"><b>Bản 9: ô số chỉ ghi con số; panel "SVG gốc" đúng bản; emu_13</b><div>
-    Ô vuông có số (lịch "4", số tab "15") giờ là <code>&lt;g data-kind="icon" data-label="4"&gt;</code> vẽ khung + số, không còn
-    <code>data-icon</code>. Thử tách từng phần trên emu_33/emu_37: tên "square with number" → emu_33 sai; tên "number box" +
-    chú giải → emu_37 sai (3/3 lần, chọn icon "four"); chỉ con số → cả hai đúng. Chỉ 3 màn đổi so với bản 8; các ca trên 3 màn
-    đó được chạy lại, các ca khác SVG và prompt giống hệt bản 8 nên dùng lại kết quả bản 8.
-    Panel "SVG gốc (vẽ đầy đủ nét icon)" trước luôn lấy SVG của lần chạy đầu (nên case_14 vẫn hiện "44"); giờ mỗi bản ghi
-    <code>screen_full.svg</code> (SVG trước khi rút gọn, còn nét icon) và panel dùng file đó.
-    emu_13: dòng phụ "View usage since last full charge" cũng là nút bấm được (XML) mở cùng trang → bài chấm nhận cả hai dòng;
-    các bản cũ chấm lại theo toạ độ đã lưu.</div></div>
-    <div class="exec-summary"><b>Bản 8: ≥ / ★ trong chip, hàng ảnh nhỏ, đề case_17</b><div>
-    <code>ocr_symbols.py</code>: VietOCR không có "≥", "≤", "★" nên chip lọc "≥4★" đọc thành "44". Trước khi đọc: nhận dấu ≥/≤ bằng
-    hình (gạch chéo trên + gạch ngang dưới) và ★ màu khác hẳn chữ ở cuối dòng ngắn (xác nhận bằng bộ đặt tên icon), cắt
-    ra; sau khi đọc: ghép lại và trả khung chữ về đủ rộng. Ký tự màu ở cuối mà không phải ★ thì để nguyên trong dòng.
-    So với bản nền cùng seed: chỉ case_14 đổi (5 chip). <code>img_to_svg.py</code>: khung ảnh tách thành nhiều ô (hàng ảnh biến
-    thể) trước chỉ ô đầu giữ data-i → ô 2 và 4 không chọn được (hard_06/07); giờ mọi ô đều đánh số (chỉ case_04 đổi).
-    <code>icon_vector.py</code>: cố định seed k-means, nét icon không còn lệch nhẹ giữa các lần sinh.
-    Đề case_17 đổi (tiêu đề video nằm dưới mép màn, chỉ XML mới biết) → nút ⋮ của quảng cáo TikTok; chạy lại ở mọi bản
-    và ARTEMIS (đều đúng; kết quả cũ trong <code>report/icon_ab/old_case17/</code>).</div></div>
-    <div class="exec-summary"><b>Bản 7: ô vuông có số, gạch xoá giả, text-anchor</b><div>
-    <code>number_box.py</code>: ô vuông cỡ icon có số bên trong (số tab Chrome "15", ô lịch "4", "2") thành
-    <code>&lt;g data-kind="icon" data-icon="square with number"&gt;</code> có khung + số (trước: chữ "1" không data-i / "power
-    outlet"); nhận đúng 3 ô trên 58 màn, không nhận nhầm. emu_37 đúng. <code>img_to_svg.py</code>: chữ ≤ 2 ký tự không bị coi là
-    gạch xoá (bỏ 6 gạch xoá giả: mũi tên "→" đọc thành "1", icon xe máy đọc thành "3", "52"). <code>svg_compact.py</code>: không gom
-    <code>text-anchor</code> vào class (bộ đọc khung chữ chỉ đọc thuộc tính trên thẻ; trong class thì chữ căn giữa bị đọc lệch nửa
-    bề rộng). So theo nghĩa với bản 6: chỉ 8 màn đổi, đúng các chỗ trên; khung bấm và lớp phủ giữ nguyên.</div></div>
-    <div class="exec-summary"><b>Bản 4, 5, 6: thứ tự trên thanh (hard_03)</b><div>
-    Bản 3 ghi <code>data-pos</code> cho cả khối nền tab đang chọn lẫn chữ của tab (hai phần tử cùng <code>1/5</code>).
-    <b>Bản 4</b> (100/110) chỉ ghi cho chữ của tab, 35B vẫn trả "fourth tab" = Timer. Thử trực tiếp 7 câu hỏi thứ tự trên thanh
-    dưới của Clock: SVG bản 4 đúng 6/7 (sai đúng câu "fourth"); viết các tab liền nhau trái → phải đúng 7/7.
-    <b>Bản 5</b> (98/110) làm vậy: hard_03 đúng, nhưng lộ ra luật nhận thanh còn nhận nhầm (hàng "icon + thanh trượt" của
-    emu_s04 thành <code>1/3 … 3/3</code>, dòng banner Shopee, logo + "Min. spend" của Grab). <b>Bản 6</b> siết luật: bỏ điều
-    khiển (slider, switch...), mọi ô trừ tối đa một phải có icon, chữ / icon đại diện các ô thẳng hàng, hàng trên chỉ nhận nhãn
-    có chữ cái, không có số. Kết quả bản 4 / 5 vẫn giữ ở <code>report/icon_ab/results_35b_attach4/5.jsonl</code>.</div></div>
     <div class="exec-summary"><b>Kết quả</b><div>
-    Chỉ gửi SVG (không ảnh, không XML), bản 12 đúng <b>{n_ok}/{n}</b>; bản 11 106/110, bản 10 107/110, bản 9 106/110, bản 4 100/110, bản 5 98/110, bản 2 96/110 (chấm lại sau
-    khi sửa đề emu_46 và bài chấm emu_26 / emu_08); ARTEMIS (XML + OCR + ảnh thật) {art_ok}. So với bản 3: <b>hết sai</b> {fx};
-    <b>mới sai</b> {bk}. Cùng một SVG chạy 2 lần chênh ~3 ca. Bản 3 so với bản 2: case_12 (lớp phủ) và emu_08 (thanh điều hướng)
-    hết sai nhờ bản 3; hard_20, emu_09, emu_43 hết sai do dao động.</div></div>
-    <div class="exec-summary" style="margin-top:8px"><b>Bản 3 thêm gì (đều chỉ từ ảnh)</b><div>
-    <code>overlays.py</code>: thanh điều hướng cử chỉ (phần tử nằm hẳn dưới thanh bỏ data-i; nằm một phần thì
-    <code>data-state="under-nav-bar"</code>, khung bấm cắt về phía trên thanh) và lớp nền tối của sheet (phần tử phía sau
-    <code>data-state="covered"</code>, bỏ data-i). <code>bar_pos.py</code>: <code>data-pos="k/n"</code> cho thanh dưới / hàng tab trên.
-    <code>icon_names.py</code>: bỏ tên SigLIP dưới 0.15; đặt tên icon cho nút tròn không chữ. <code>wireframe.py</code>: luật icon hành
-    động chỉ chặn icon đứng trước chữ (tab Clock gắn được "clock edit"). Prompt chỉ thêm dòng giải thích khi SVG có thuộc tính mới.</div></div>
-    <h3 style="margin:14px 0 6px">Nguyên nhân các ca sai của bản 12</h3>
+    Chỉ gửi SVG (không ảnh, không XML), bản 12 đúng <b>{n_ok}/{n}</b>; ARTEMIS (XML + OCR + ảnh thật) {art_ok}.
+    Cùng một SVG chạy 2 lần chênh ~3 ca. Các bản trước (chưa tên icon … bản 11) đã xoá khỏi báo cáo;
+    điểm và thay đổi của từng bản ghi trong <code>benchmarks/img_to_svg/README.md</code>, mục "Tên icon trong SVG".</div></div>
     <table><thead><tr><th>Nguyên nhân</th><th class="num">Số ca</th><th>Sửa ở đâu</th><th>Ca</th></tr></thead><tbody>{cause_tbl}</tbody></table>
     <h3 style="margin:14px 0 6px">Từng ca sai (bấm "Xem ở Inspector" trong mục chi tiết để xem SVG + ảnh)</h3>
     <table><thead><tr><th>Ca</th><th>Nguyên nhân</th><th>Chuyện gì xảy ra</th><th>Sửa được không / cách sửa</th></tr></thead>
@@ -254,23 +180,20 @@ def main():
         stores[m] = w.load_wire_svgs(sorted({c["screen"] for c in cases}), AB / v, False)
         titles[m] = (t, sub)
         prep[m] = prep_times(v)
-    # Compact / attach SVGs drop the icon drawing (only the name is sent), so the preview would show empty boxes or
-    # no icon at all. data-i numbering is shared by all versions, so draw the preview from the full "icon" SVG.
-    full = stores.get("wire_icon")
-    if full:
-        for m in stores:
-            if m != "wire_icon":
-                for sid, sc in stores[m].items():
-                    if sid in full:
-                        # keep this version's nav bar / scrim bands so the preview shows what is covered
-                        bands = [ln for ln in sc["wire_full"].splitlines()
-                                 if 'data-kind="nav-bar"' in ln or 'data-kind="scrim"' in ln]
-                        own = AB / m[len("wire_"):] / sid / "screen_full.svg"  # this version's own full drawing
-                        disp = own.read_text(encoding="utf-8") if own.exists() else full[sid]["wire_full"]
-                        if bands:
-                            k = disp.rfind("</svg>")
-                            disp = disp[:k] + "\n".join(bands) + "\n" + disp[k:]
-                        sc["wire_display"] = disp
+    # The sent SVG drops the drawing of named icons (only the name is sent); preview each version's own full drawing,
+    # keeping its nav bar / scrim bands so the preview shows what is covered.
+    for m in stores:
+        for sid, sc in stores[m].items():
+            own = AB / m[len("wire_"):] / sid / "screen_full.svg"
+            if not own.exists():
+                continue
+            disp = own.read_text(encoding="utf-8")
+            bands = [ln for ln in sc["wire_full"].splitlines()
+                     if 'data-kind="nav-bar"' in ln or 'data-kind="scrim"' in ln]
+            if bands:
+                k = disp.rfind("</svg>")
+                disp = disp[:k] + "\n".join(bands) + "\n" + disp[k:]
+            sc["wire_display"] = disp
     # Third Inspector panel: the SVG exactly as this version sends it, with each data-icon name written in green
     # next to its element so the icon names the model reads are visible (labels are display-only).
     for m in stores:
@@ -281,9 +204,7 @@ def main():
     active = [c for c in cases if all(c["screen"] in st_ for st_ in stores.values())]
 
     R2 = {r["step"]: r for r in results if r["mode"] == f"wire_{MAIN}"}
-    Rprev = {r["step"]: r for r in results if r["mode"] == f"wire_{PREV}"}
-    fixed = [c["id"] for c in active if c["id"] in R2 and c["id"] in Rprev and R2[c["id"]]["ok"] and not Rprev[c["id"]]["ok"]]
-    broke = [c["id"] for c in active if c["id"] in R2 and c["id"] in Rprev and not R2[c["id"]]["ok"] and Rprev[c["id"]]["ok"]]
+    fixed, broke = [], []
     causes, fail_rows, notes = {}, [], {}
     for c in active:
         r = R2.get(c["id"])

@@ -111,7 +111,7 @@ screen.jpg
   4. Tích hợp `svg_enrich` (`group` + `shape`) sao cho nút chứa icon (như 3 nút `+` trên `case_07`) được gom thành `<g data-i="..." data-kind="button" data-shape="plus">`.
 - **Tiêu chí nghiệm thu (Gate 1):**
   - Không làm rớt bất kỳ test nào trong `benchmarks/img_to_svg/test_golden.py` và `test_svg_compact.py`.
-  - Chạy lại benchmark Qwen 35B trên **110 ca** (`test_wire_llm.py --modes wire_trim`) để xác nhận điểm không giảm so với mốc `95/110` và kiểm tra riêng `15. case_14` chuyển từ sai → đúng.
+  - Chạy lại benchmark Qwen 35B trên **110 ca** (`test_wire_llm.py --modes wire_trim`) để xác nhận điểm không giảm so với mốc `107/110` (bản 12, `report/icon_ab/attach12/`) và kiểm tra riêng `15. case_14` chuyển từ sai → đúng.
 
 ### Giai đoạn 2 — Xây dựng Adapter `svg → indexed_elements` & Bộ trích xuất Choice không XML
 - **File tạo mới:** `artemis/agents/flash/svg_choice_extractor.py` (hoặc `artemis/vision/svg_choice.py`).
@@ -138,7 +138,7 @@ screen.jpg
 
 ### Giai đoạn 3 — Thay thế hoàn toàn XML trong `choice_handler.py`, `form_probe.py`, `tap_guards.py`
 - **Thay đổi lõi khi bỏ `uiautomator` dump:**
-  1. **Observation layer (khi bật mode `svg_only` / bỏ XML):**
+  1. **Observation layer (không còn XML, không có nhánh dự phòng XML):**
      - `state.indexed_elements` được điền bởi `build_indexed_elements_from_svg(...)`.
      - `state.svg_wire` giữ wireframe để đưa vào prompt LLM.
      - Không gọi dump XML tree nữa.
@@ -161,8 +161,8 @@ screen.jpg
   - Lưu ý tùy chọn nâng cao về sau: thử nghiệm **OmniParser v2 `icon_detect` (ONNX ~10–15MB)** nếu vẫn gặp màn hình có icon nhỏ trên nền ảnh phức tạp mà OpenCV Canny bỏ sót.
 
 ### Giai đoạn 5 — Rollout an toàn & Kiểm thử End-to-End trên thiết bị thật
-- Đặt sau cấu hình chuyển đổi `observation_mode: "xml" | "svg_only"` để có thể A/B test trực tiếp trên cùng kịch bản đặt đồ GrabFood / lọc & mua hàng Shopee.
-- **Bộ test End-to-End bắt buộc trước khi tắt hẳn XML:**
+- **Không giữ đường XML ở runtime** (không có cờ `observation_mode`, không fallback XML). XML chỉ còn trong trace cũ để **chấm offline** (nhãn đúng/sai của benchmark), không bao giờ đưa vào luồng chạy.
+- **Bộ test End-to-End bắt buộc trước khi đưa bản không XML vào dùng:**
   1. GrabFood tìm món `"phở"` → hiện `pick_item` chọn quán hoặc món (kèm giá + ảnh) → user chọn → vào trang tùy chỉnh (`Size`, `Đá`, `Đường`, `Topping`) → `form_probe` cuộn thu thập đủ nhóm ẩn bên dưới → hiện `form_options` → user chọn nhiều nhóm cùng lúc → agent bấm đúng từng radio/checkbox (theo `tap_boxes` từ SVG) và bấm `Add to Basket`.
   2. Shopee tìm sản phẩm → hiện `pick_item` lưới 2 cột → mở bộ lọc (`case_14`: chọn `≥4 ★` + `Shopee Mall`) → mở trang sản phẩm → hiện `form_options` phân loại `Size/Cỡ` có khóa các size `hết hàng` (`low-contrast`) → user chọn → bấm `Mua ngay`.
   3. Màn hình âm tính (Settings, Popup quảng cáo, Đăng nhập, Bản đồ): không trigger nhầm `ask_user_choice`.
@@ -210,7 +210,7 @@ Dưới đây là 7 điểm dễ phát sinh lỗi thực tế khi bỏ hẳn XML
 1. **Mục 2 chưa đủ: XML không chỉ nằm ở 5 module.** `grep` `screen_scrollable | compare_xml_hierarchy | wait_for_screen_change` còn thấy ở `mcp/action_executor.py`, `mcp/screen_effect.py`, `mcp/actuators/adb.py`, `utils/screen_diff.py`, `flash/runner.py`, `flash/workflow_hook.py`, `workflow/recorder.py`… Đây là các guard chung (Ambiguity / Occlusion / Commitment ở AGENTS.md 2.2, `wait_for_screen_change` dùng XML diff ở 2.1, chặn bấm lặp 2.9). Bỏ XML mà chỉ đổi 5 module thì các guard này **lặng lẽ tắt** (thiếu `clickable`, `enabled`, `scrollable` → luôn coi là không có). Cần thêm một bước kiểm toán toàn bộ trước Giai đoạn 3.
 2. **Adapter giả lập `class="RadioButton"` cho các module cũ**: được, nhưng phải ghi rõ trường nào **không còn** (`clickable`, `enabled`, `focused`, `password`, `resource-id`, `content-desc`) và mỗi chỗ đọc chúng sẽ hành xử thế nào khi thiếu. Không được để giá trị mặc định “an toàn giả” (vd. thiếu `enabled` coi là `true`).
 3. **Số liệu mục 4.2 là bộ đã dùng để chỉnh luật** (9 màn), nên ✅ 9/9 chưa nói được độ tổng quát. Gate 2 cần một bộ **giữ riêng** chưa từng nhìn khi viết luật, và 20 màn vẫn nhỏ; nên ≥ 40 màn, có cả màn âm tính (Settings, đăng nhập, bản đồ, popup quảng cáo).
-4. **Gate 1 “không giảm so với 95/110”**: 35B dao động ±3 ca giữa hai lần chạy cùng một SVG. So một lần chạy với 95 là không đủ; chạy mỗi bản ≥ 2 lần hoặc so theo từng ca (ca sửa được / ca hỏng mới).
+4. **Gate 1 “không giảm so với 107/110” (bản 12)**: 35B dao động ±3 ca giữa hai lần chạy cùng một SVG. So một lần chạy với 107 là không đủ; chạy mỗi bản ≥ 2 lần hoặc so theo từng ca (ca sửa được / ca hỏng mới).
 5. **Không hardcode** (AGENTS.md 2.7): danh sách luật hình (`plus`, `close`, `chevron`…) và lọc `brand *` là theo hình dạng, ổn. Luật “trang kết quả sản phẩm” và E2E nhắc `Add to Basket`, `Mua ngay` chỉ được nằm trong **kịch bản test**, không vào code.
 
 ### 7.2. Trả lời 7 rủi ro
@@ -219,7 +219,7 @@ Dưới đây là 7 điểm dễ phát sinh lỗi thực tế khi bỏ hẳn XML
 | 1. Vuốt thăm dò kéo đóng sheet | Vuốt **ngón tay đi lên** (xem phần dưới) không đóng được sheet và không kích hoạt pull-to-refresh, cả hai chỉ xảy ra khi ngón tay đi xuống. Bắt đầu từ tâm **vùng option**, không từ mép trên sheet, biên độ ≤ 30% chiều cao vùng đó. Rủi ro thật nằm ở **cú vuốt quay lại** (ngón đi xuống): chỉ vuốt đúng tổng quãng đã cuộn, dừng khi mốc đầu tiên hiện lại; hoặc tốt hơn là **không cuộn về**, mà khi bấm option thì tìm lại theo nhãn rồi cuộn tới nó. Sau mỗi cú vuốt kiểm tra “sheet còn không” bằng chốt ở mục 8 (tiêu đề sheet còn). |
 | 2. OCR lệch dấu sau khi cuộn | Đồng ý: so không dấu + khoảng cách sửa chữ, **ưu tiên vị trí ở lần quan sát mới nhất**. Thêm điều kiện: nếu có ≥ 2 nhãn gần giống (vd. “Trân Châu Ôlong” / “Trân Châu Olong Lớn”) thì chọn khớp đầy đủ nhất, không khớp được thì hỏi lại 35B, không đoán. |
 | 3. Tách nhầm chữ màu thành icon | Đồng ý hướng “chỉ tách khi `icon_names` nhận ra icon với độ tin cao, không thì giữ nguyên chữ”. Thêm: phần bị tách phải gần vuông (tỉ lệ 0.6–1.6) và cao ≈ chiều cao dòng; chữ cái đầu màu nhấn thường hẹp hơn. Cần đo trên màn dark mode trước khi bật mặc định. |
-| 4. `<g>` làm SVG to thêm | Không bọc `<g>`. Gắn `data-icon` / `data-shape` thẳng vào phần tử như bản 2 (`attach2`) đang làm: token thấp nhất, 35B vẫn đủ thông tin (đo 94–95/110). Bộ tách danh sách đọc từ `El` trong Python, không cần `<g>`. |
+| 4. `<g>` làm SVG to thêm | Không bọc `<g>` cho từng nút: gắn `data-icon` / `data-shape` thẳng vào phần tử (icon gắn vào chữ như bản 12). Ngoại lệ đã đo có lợi: `<g data-kind="card">` gom ảnh + nút + giá + tên của một món (bản 12, `card_group.py`, sửa hard_11, +66…88 token chỉ trên màn có thẻ). Bộ tách danh sách đọc từ `El` trong Python. |
 | 5. Danh sách chỉ có chữ | Không nên cố bắt bằng luật hình (dễ báo nhầm ở Settings). Để 35B tự gọi `ask_user_choice` cho list chữ; luật chỉ dùng cho thẻ sản phẩm và form (có ảnh / radio / checkbox / nút `+` lặp). Nếu vẫn muốn: ≥ 4 hàng cùng lề trái, Δy đều (±10%), **không** có chevron `>` hoặc nút gạt ở cuối hàng (dấu hiệu màn cài đặt). |
 | 6. Bỏ XML 100%? | Sếp đã chốt không dùng cây XML. `dumpsys input_method` (bàn phím mở?) **không phải** cây XML, nhưng nên hỏi lại sếp trước khi dùng. Chữ bị cắt `...` thì chấp nhận mất (ảnh chỉ có vậy). `enabled=false` không mờ màu thì không thấy được từ ảnh, dựa vào chốt “bấm không có tác dụng” (mục 8.4). |
 | 7. VRAM SenOCR | Chỉ nạp SenOCR khi còn ≥ 2,5 GB VRAM trống (đo lúc chạy), không thì chạy trên CPU cho 5–15 dòng (chậm hơn nhưng chỉ ở lượt hỏi user) hoặc bỏ qua. Không giữ SenOCR thường trực trong VRAM. |
@@ -233,25 +233,34 @@ Dưới đây là 7 điểm dễ phát sinh lỗi thực tế khi bỏ hẳn XML
 ### 8.1. Vấn đề
 35B chọn `data-i` trên SVG của ảnh A. Từ lúc chụp A tới lúc bấm mất vài giây (35B suy nghĩ ~3–5 s). Trong lúc đó màn có thể đã đổi: popup hiện ra, danh sách tự cuộn, trang tải xong đẩy nội dung xuống, `form_probe` vừa cuộn. Bấm theo toạ độ cũ sẽ trúng phần tử khác.
 
-### 8.2. Cách làm (3 tầng, rẻ trước)
-1. **So ảnh (≈ 10 ms):** chụp lại ảnh B, thu nhỏ 64×64, che thanh trạng thái (đồng hồ, pin). Gần y hệt A → **bấm luôn**, không chuyển SVG.
-2. **So SVG quanh điểm bấm (~0,03 ms so + ~1,3 s chuyển ảnh B → SVG):** `svg_recheck.recheck(svg_A, svg_B, (x, y))`:
+### 8.2. Cách làm (3 tầng, rẻ trước; cập nhật 2026-12-10 theo số đo)
+1. **Tầng 1: so cả màn (~1,6 ms).** Chụp lại ảnh B, bỏ thanh trạng thái (4% trên), thu nhỏ 64×64 xám, độ lệch trung bình < 2 (thang 0–255) → **bấm luôn**.
+2. **Tầng 2: so miếng ảnh (~1,4 ms).** Cắt từ A **cả hàng** quanh điểm bấm (hết bề ngang, cao 6% màn) và **dải tiêu đề** (4–12% chiều cao), tìm lại trên B bằng `cv2.matchTemplate` (TM_CCOEFF_NORMED):
+   - cả hai khớp ≥ 0,90 **và lệch ≤ 1,2% bề ngang** (~13 px trên 1080) → **bấm luôn**;
+   - miếng phải là **cả hàng**, không phải ô nhỏ quanh nút: nút gạt / radio / nút "+" giống hệt nhau ở các hàng khác nhau, miếng nhỏ khớp sang hàng khác (đo: miếng 30% bề ngang cho qua nhầm nút gạt "Dark theme" ở màn khác, cả hàng thì chặn đúng);
+   - **không** tìm rộng ±20 px rồi bấm theo chỗ mới tìm được: lưới / danh sách có nhiều ô giống hệt (nút "+" của các món, hard_11), tìm rộng sẽ khớp sang ô kế bên. Lệch nhiều hơn ngưỡng → rơi xuống tầng 3.
+3. **Tầng 3: SVG (~1,3 s).** `svg_recheck.recheck(svg_A, svg_B, (x, y))`, chỉ khi tầng 1 và 2 đều báo khác:
    - *Phần tử:* phần tử dưới điểm bấm trên B cùng loại, khung lệch ≤ 4% chiều ngang, cùng chữ (gần đúng, chịu lỗi OCR) hoặc cùng `data-icon` / hình.
    - *Ngữ cảnh:* chữ cùng hàng và chữ thanh tiêu đề còn ≥ 60%; **bỏ qua con số** (đồng hồ, bộ đếm, giá, đếm ngược) nên không chặn oan màn có số chạy.
    - Bấm vào chỗ trống trên A: chặn nếu trên B có phần tử mới hiện ra ở đó.
-3. **Quyết định:**
-   - Phần tử giống + ngữ cảnh giống → bấm.
-   - Phần tử khác / mất → **chặn**, trả `ToolMessage` “blocked: screen changed since observation” (giữ bất biến 1-to-1, AGENTS.md 2.6), gửi SVG B cho 35B chọn lại.
-   - Phần tử giống nhưng ngữ cảnh khác (vd. nút back cùng chỗ nhưng tiêu đề trang khác): **mặc định chặn** (`nav_ok=False`), vì chi phí chỉ là 1 lượt 35B; bản cho qua nút điều hướng chung (`data-role` `top-bar` / `bottom-nav`) để tuỳ chọn.
+   - Phần tử khác / mất → **chặn**, trả `ToolMessage` “blocked: screen changed since observation” (giữ bất biến 1-to-1, AGENTS.md 2.6), gửi SVG B cho 35B chọn lại. Phần tử giống nhưng ngữ cảnh khác: mặc định chặn (`nav_ok=False`).
+4. **Chốt cam kết chạy riêng, không phụ thuộc tầng 1–2.** Tầng 1–2 chỉ nói “màn chưa đổi”, không nói nút có phải nút thanh toán / đặt hàng không. Chốt cam kết (mục 9) luôn đọc chữ dưới điểm bấm (OCR miếng nhỏ) trước khi bấm, kể cả khi tầng 1–2 cho qua.
 
-### 8.3. Số đo hiện có (nhãn đúng/sai lấy từ XML, chỉ để chấm)
-| Ca | Kỳ vọng | Chặn mọi ngữ cảnh đổi |
-|---|---|---|
-| Màn app khác | chặn | 117/118 |
-| Màn khác cùng app (vd. cùng nút back) | chặn | 70/73 |
-| Trước/sau cú bấm thật, phần tử đã đổi | chặn | 189/203 |
-| Chụp lại cùng màn | cho qua | 282/283 |
-| Trước/sau cú bấm thật, phần tử vẫn còn | cho qua | 59/105 (chặn oan nhiều, nhưng chỉ tốn 1 lượt 35B) |
+### 8.3. Số đo (nhãn đúng/sai lấy từ XML, chỉ để chấm)
+Đo bằng `benchmarks/click_verify/patch_recheck_bench.py --row` (tầng 1–2) trên cùng bộ ca của `recheck_bench.py`; so trên các ca có kết quả SVG. Kết quả chi tiết: `benchmarks/click_verify/results/patch_recheck_row.jsonl`.
+
+| Ca | Kỳ vọng | Chỉ SVG | Chỉ ảnh (tầng 1+2) | 3 tầng | Số ca phải xuống SVG |
+|---|---|---|---|---|---|
+| Màn app khác | chặn | 111/113 | 113/113 | 111/113 | 113 |
+| Màn khác cùng app (vd. cùng nút back) | chặn | 65/69 | 64/69 | 63/69 | 64 |
+| Trước/sau cú bấm thật, phần tử đã đổi | chặn | 183/203 | 199/203 | 182/203 | 199 |
+| Chụp lại cùng màn | cho qua | 282/283 | 282/283 | 282/283 | **1** |
+| Trước/sau cú bấm thật, phần tử vẫn còn | cho qua | 63/105 | 65/105 | **73/105** | 40 |
+
+- **Nhanh:** ca hay gặp nhất trước khi bấm là “chụp lại cùng màn” (35B nghĩ xong, màn vẫn vậy): 282/283 qua ở tầng 1–2 trong ~3 ms, trước phải chuyển SVG ~1,3 s.
+- **Ít chặn oan hơn:** “phần tử vẫn còn” 73/105 (chỉ SVG 63/105).
+- **Cho qua nhầm ở tầng 1–2 (9 ca), đã xem từng ca:** 5 ca là nút cố định trên thanh trên (back, mic, xoá chữ trong ô tìm) ở một màn khác cùng app có thanh trên giống hệt: bấm vẫn ra cùng hành động, SVG cũng cho qua một phần các ca này. 3 ca ảnh trước/sau gần như y hệt nhưng XML đổi (nhãn nhiễu; SVG cũng cho qua). 1 ca (“Manage”, độ lệch 2,8, miếng khớp 0,92) cần xem thêm.
+- **Chưa đo:** màn có video / banner tự chạy / spinner (trace gần như không có), và “OCR / SVG cục bộ quanh điểm bấm” thay cho SVG cả màn ở tầng 3.
 
 ### 8.4. Áp dụng vào luồng `ask_user_choice`
 - **Trước mỗi cú bấm option sau khi user chọn** (rủi ro #2): chạy chốt này; nếu chặn thì tìm lại option theo nhãn trên SVG B (mục 7.2 #2) rồi bấm, không cần gọi 35B.
@@ -261,29 +270,83 @@ Dưới đây là 7 điểm dễ phát sinh lỗi thực tế khi bỏ hẳn XML
 - **Burst** (AGENTS.md 2.4): thao tác dùng `data-i` / toạ độ sau một bước chờ phải qua chốt này; không qua được thì dừng chuỗi.
 
 ### 8.5. Việc còn thiếu / cần đo thêm
-1. **Tăng tốc tầng 2:** chỉ chuyển SVG cho **vùng quanh điểm bấm + thanh tiêu đề** thay vì cả màn (dự kiến 1,3 s → ~0,3–0,5 s). Chưa đo.
-2. **Màn có animation / video / banner tự chạy:** chưa có ca test (traces gần như chỉ có ảnh y hệt). Cần thu thêm ca: carousel quảng cáo tự trượt, video đang phát, spinner. Tầng 1 sẽ luôn báo “khác” ở các màn này → luôn rơi xuống tầng 2 (chậm hơn nhưng vẫn đúng); cần kiểm tra tầng 2 không chặn oan.
+1. **Tăng tốc tầng 3:** chỉ chuyển SVG / OCR cho **vùng quanh điểm bấm + thanh tiêu đề** thay vì cả màn (dự kiến 1,3 s → ~0,1–0,5 s). Chưa đo. Sau khi có tầng 1–2, tầng 3 chỉ chạy khi màn thật sự đổi, nên ưu tiên thấp hơn.
+2. **Màn có animation / video / banner tự chạy:** chưa có ca test (traces gần như chỉ có ảnh y hệt). Cần thu thêm ca: carousel quảng cáo tự trượt, video đang phát, spinner. Tầng 1 sẽ báo “khác”; tầng 2 vẫn cho qua nếu hàng quanh điểm bấm và tiêu đề không nằm trong vùng chạy. Nếu chính hàng đó chạy (video trong hàng) → xuống tầng 3.
 3. **Lọt còn lại:** nút back / ba chấm cùng chỗ khi tiêu đề gần giống, phím bàn phím một chữ cái. Với `nav_ok=False` phần lớn đã chặn.
 4. **Chuyển code vào runtime:** `svg_recheck.py` đang ở `benchmarks/`; khi làm Giai đoạn 3 đưa vào module riêng (vd. `artemis/vision/svg_recheck.py`), hàm thuần, có unit test, gọi từ `action_executor` ngay trước khi gửi tap.
-5. **Đặt chốt này vào Gate của Giai đoạn 3:** không tắt XML khi chốt chưa chạy được trong `action_executor`.
+5. **Đặt chốt này vào Gate của Giai đoạn 3:** chưa đưa bản không XML vào dùng khi chốt chưa chạy được trong `action_executor`.
 
 ---
 
 ## 9. Thay các chốt chặn đang đọc XML bằng SVG (không xoá, thay nguồn dữ liệu)
 
-Nguyên tắc: **không xoá chốt nào**; mỗi chốt giữ nguyên logic, chỉ đổi chỗ lấy dữ liệu từ `ui_hierarchy` (XML) sang SVG của ảnh chụp mới. Bật qua `observation_mode: "svg_only"`, giữ đường XML cho tới khi E2E (mục 5, Giai đoạn 5) chạy qua.
+Nguyên tắc: **không xoá chốt nào**; mỗi chốt giữ nguyên logic, chỉ đổi chỗ lấy dữ liệu từ `ui_hierarchy` (XML) sang ảnh / SVG của ảnh chụp mới. **Bỏ hẳn XML ở runtime**, không có cờ chuyển đổi và không có nhánh dự phòng XML; mọi chốt phải chạy được chỉ từ ảnh trước khi đưa vào dùng (E2E ở mục 5, Giai đoạn 5).
 
 | Chốt (AGENTS.md) | Hiện đọc từ XML | Lấy từ SVG thế nào | Ghi chú |
 |---|---|---|---|
-| **Chặn cam kết** (thanh toán, đặt hàng, đặt xe) — `action_executor._guard_commitment_block` | nhãn node dưới điểm bấm (danh sách đã thấy + cây sống) | chữ của phần tử SVG dưới điểm bấm (`svg_recheck.element_at`) + chữ trong `data-label` của nút gộp → `is_commitment_text` | **Đã có sẵn nhánh OCR** đọc chữ quanh điểm bấm trên ảnh sống, nên phần này gần như không phụ thuộc XML. Giữ “không đọc được màn → từ chối bấm”. Chốt quan trọng nhất (đã có 2 sự cố đặt thật), phải có test hồi quy trước khi bật `svg_only` |
+| **Chặn cam kết** (thanh toán, đặt hàng, đặt xe) — `action_executor._guard_commitment_block` | nhãn node dưới điểm bấm (danh sách đã thấy + cây sống) | chữ của phần tử SVG dưới điểm bấm (`svg_recheck.element_at`) + chữ trong `data-label` của nút gộp → `is_commitment_text` | **Đã có sẵn nhánh OCR** đọc chữ quanh điểm bấm trên ảnh sống, nên phần này gần như không phụ thuộc XML. Giữ “không đọc được màn → từ chối bấm”. Chốt quan trọng nhất (đã có 2 sự cố đặt thật), phải có test hồi quy trước khi bỏ XML |
 | **Cam kết bị đổi trong burst** — `_guard_morphed_commitment` | nhãn node sống ≠ nhãn đã thấy | `svg_recheck` (mục 8): phần tử đổi → chặn; nếu phần tử mới là chữ cam kết → chặn với thông báo cam kết | Gộp vào chốt “màn đã đổi” |
 | **Trùng chữ** (Ambiguity) | nhiều node cùng text ở vị trí khác | nhiều `<text>` SVG cùng chữ (so không dấu) ở vị trí khác nhau | Dễ, SVG đã có chữ + khung |
 | **Bị che** (Occlusion) | bounds chồng nhau trong cây XML | Ảnh chỉ chứa thứ nhìn thấy: phần tử bị che hẳn **không có** trong SVG (vd. emu_46 Directions). Che một phần: điểm bấm nằm trong khung của sheet / dialog / banner phía trên (khối nền phủ, scrim tối) → chặn | Cần đo thêm ca che một phần |
-| **Màn đổi / chờ** (`wait_for_screen_change`) | XML diff rồi pixel diff | bỏ bước XML diff, dùng pixel diff 64×64 (che status bar) + so tập chữ SVG | Pixel diff đã có |
+| **Màn đổi / chờ** (`wait_for_screen_change`) | XML diff rồi pixel diff | bỏ bước XML diff, dùng pixel diff 64×64 (che status bar); chỉ khi cần biết chữ nào xuất hiện mới chuyển SVG | Pixel diff đã có |
 | `wait_for_text` / `wait_until_gone` | text trong cây | chữ OCR trong SVG (so không dấu, gần đúng) | Chậm hơn (~1 s / lần chụp) |
-| **Chặn bấm lặp** (`_ineffective_taps`) | chữ ký màn từ XML | chữ ký = hash ảnh thu nhỏ + tập chữ SVG | |
-| **Burst** sau bước chờ | index/toạ độ cũ | qua `svg_recheck` (mục 8) | |
+| **Chặn bấm lặp** (`_ineffective_taps`) | chữ ký màn từ XML | chữ ký = hash ảnh 64×64 (che status bar) + miếng ảnh cả hàng quanh điểm bấm | không cần SVG |
+| **Burst** sau bước chờ | index/toạ độ cũ | qua chốt 3 tầng (mục 8) | |
 
 **Mất hẳn khi bỏ XML** (ảnh không có): `enabled` (nút xám không mờ), `focused`, `password`, `scrollable`, `resource-id`, `content-desc`, chữ bị cắt `...`. Bù: `scrollable` → vuốt thăm dò (mục 7.2 #1); `enabled` → chốt “bấm không tác dụng”; ô đang nhập → bàn phím hiện trên ảnh.
 
 **Luật chữ cam kết** (`COMMITMENT_PATTERN`) đã có sẵn và dùng chung cho cả XML lẫn OCR, không cần viết luật mới.
+
+### 8.6. Cập nhật 2026-12-10: so bằng ảnh thuần tốt hơn và nhanh hơn SVG
+Đo trên cùng bộ ca (`benchmarks/click_verify/recheck_image_bench.py`, bảng trong `benchmarks/click_verify/README.md`):
+dải ngang quanh điểm bấm + dải tiêu đề khớp `matchTemplate` > 0.95, cả màn không đổi lớn → qua; còn lại → chặn.
+Chặn đúng nhiều hơn SVG (113/113, 69/69, 200/203 so với 112, 66, 189), cho qua ngang (61 so với 59), **~4ms thay vì ~1,3s**.
+→ Thứ tự mới của chốt mục 8.2: **(1) ảnh cả màn → (2) dải ảnh quanh điểm bấm + tiêu đề → chặn**; không cần SVG để
+quyết định chặn. SVG / OCR **cục bộ** chỉ dùng cho việc cần đọc chữ: chốt cam kết (mục 9), tìm lại option theo nhãn
+sau khi bị chặn (mục 8.4), và có thể làm tầng “cứu” để giảm chặn oan (chưa đo, lợi ít: SVG cho qua thêm vài ca nhưng lọt thêm).
+
+---
+
+## 10. Có cần chốt “màn đã đổi” không? Làm tối thiểu những gì (chốt 2026-12-10)
+
+### 10.1. Vì sao cần, dù bấm sai thường bấm lại được
+- **Phần lớn bấm nhầm sửa được:** sang màn lạ → 35B thấy → back → bấm lại (mất 1–2 lượt, ~5–10 s).
+- **Một số bấm nhầm KHÔNG sửa được:**
+
+| Bấm nhầm vào | Hậu quả |
+|---|---|
+| Nút cam kết (đặt đơn, thanh toán, đặt xe) | Đơn đã đặt / tiền đã trừ, back không huỷ được. **Đã xảy ra 2 lần thật** (đặt đồ ăn, đặt xe) |
+| Gửi tin nhắn / bình luận | Người khác đã nhận |
+| Xoá, gỡ, huỷ | Mất dữ liệu |
+| “+” thêm món | Thêm nhầm món vào giỏ (sửa được nếu 35B biết) |
+| Gọi điện, nút gạt tác dụng ngay | Đã gọi / đã đổi cài đặt |
+
+- **Nguy cơ chính là màn đổi trong lúc 35B đang nghĩ (3–5 s):** danh sách tự cuộn (nút “+” ở chỗ cũ giờ là món khác), popup hiện lên (chỗ cũ giờ là nút xác nhận), trang tải xong đẩy nội dung xuống. 35B **không biết** mình bấm nhầm nên không tự sửa.
+- **Chi phí của chốt:** chụp lại ~0,2–0,3 s + so ảnh ~4 ms. Chặn oan chỉ tốn 1 lượt 35B nhìn lại, không gây bấm sai.
+
+### 10.2. Làm ngay (tối thiểu)
+1. **Chốt so ảnh trước mỗi cú bấm theo `data-i` / toạ độ** (không AI, không OCR, không XML):
+   - (a) ảnh cả màn 64×64, che status bar, lệch < 2 → bấm;
+   - (b) dải ngang **hết chiều rộng** quanh điểm bấm + dải tiêu đề khớp `matchTemplate` > 0.95 (trượt ±8 px) **và** cả màn lệch < 30 → bấm;
+   - (c) còn lại → **không bấm**, trả `ToolMessage` “Chưa bấm: màn đã đổi từ lúc bạn quan sát” + SVG mới; **35B tự quyết** bấm lại, chờ, đóng popup, back hay mở lại app.
+   - Số đo: chặn đúng 118/118 (app khác), 73/73 (màn khác cùng app), 326/329 (sau cú bấm đã đổi); cho qua 447/454 khi chụp lại cùng màn (`benchmarks/click_verify/README.md`).
+2. **Chốt chữ cam kết** (giữ `_guard_commitment_block`, chỉ đổi nguồn): OCR crop quanh điểm bấm → `is_commitment_text`; không đọc được → từ chối bấm. Có test hồi quy trước khi tắt XML.
+3. **Sau cú bấm:** so ảnh trước/sau; y hệt → báo trung tính “(no visible change)” + ghi `_ineffective_taps` (chặn bấm lặp chỗ đó); khác → gửi SVG mới như lượt bình thường.
+
+**Vị trí code:** module hàm thuần riêng (vd. `artemis/vision/tap_recheck.py`, theo AGENTS.md mục 5), gọi từ `action_executor` ngay trước khi gửi tap; giữ bất biến 1-to-1 `ToolMessage`.
+
+### 10.3. Để sau (không có vẫn an toàn, chỉ chậm hơn)
+- Tầng “cứu” bằng OCR/SVG cục bộ để giảm chặn oan.
+- Tìm lại option theo nhãn sau khi bị chặn (không cần gọi 35B).
+- Tự quay về app / nối lại workflow khi bị lạc sang app khác.
+- Đo thêm: bộ ca riêng để xác nhận ngưỡng; màn có animation / video / banner tự chạy.
+
+### 10.4. Vá sau phản biện (2026-12-10)
+1. **Van xả chống lặp ở màn động** (video, banner tự trượt, đếm ngược, con trỏ nhấp nháy nằm trong dải hàng / tiêu đề): bị chặn **2 lần liên tiếp** cho cùng phần tử (35B chọn lại đúng phần tử đó trên ảnh mới) → lần thứ 3 không so dải ảnh nữa mà so **khung phần tử** trên SVG của ảnh 35B vừa thấy với ảnh mới (khối chứa điểm bấm, không cả hàng), hoặc OCR cục bộ chữ của nó; khớp → bấm. **Nút cam kết không bao giờ được qua van xả** (vẫn qua chốt cam kết). Đếm số lần chặn liên tiếp theo (`data-i` + chữ / tên icon), reset khi bấm thành công hoặc khi 35B chọn phần tử khác.
+2. **Chốt cam kết phân biệt rõ 2 trạng thái:**
+   - Lỗi hệ thống (không chụp được ảnh, crop hỏng, OCR lỗi / ngoại lệ) → **từ chối bấm** (fail-closed).
+   - OCR chạy được nhưng vùng đó **không có chữ** (`""`, nút chỉ có icon: back, +, ×, ảnh) → không phải nút chữ cam kết → **cho bấm**.
+3. **Sau cú bấm, “không đổi” phải xét cả thay đổi nhỏ:** trung bình 64×64 làm mờ mất thay đổi nhỏ (số lượng 1→2, tick radio, gõ 1 ký tự). Đo trên bộ ca: **63 ca** có trung bình lệch < 2 nhưng một ô nhỏ đã đổi. Dùng **ô lệch lớn nhất** trên lưới (ảnh 128×256, ô 8×8, che status bar) và vùng ảnh độ phân giải gốc quanh điểm bấm; chỉ ghi `_ineffective_taps` khi **cả hai** đều không đổi.
+   - Áp dụng luôn cho bước (a) trước khi bấm (y hệt = trung bình < 2 **và** ô lớn nhất < 8): chặn đúng 327/329 (trước 326), đổi lại cho qua ít hơn ở ca “sau bấm, phần tử còn” (78/158 so với 94/158). Chọn bản chặt hơn vì chặn oan chỉ tốn 1 lượt 35B.
+4. **Lưới 2 cột / hàng có phần tự đổi ở phía đối diện:** dải hết chiều rộng sẽ chặn oan khi cột bên kia đổi. Khi có SVG của ảnh 35B vừa thấy, dùng **khối chứa điểm bấm** (`data-kind="block"` nhỏ nhất, vd. thẻ sản phẩm) thay cho cả hàng; không có khối thì giữ dải hết chiều rộng. Ghi nhận đây là nguồn chặn oan đầu tiên cần theo dõi khi chạy app thật.
+5. **Không có cờ XML ở runtime** (mục 9, quyết định của sếp) — giữ nguyên. Nhưng làm trên **nhánh riêng**, chỉ merge thay luồng cũ khi đã qua: test hồi quy chốt cam kết, bộ ca riêng cho chốt màn đổi, và E2E trên máy thật (mục 5, Giai đoạn 5).

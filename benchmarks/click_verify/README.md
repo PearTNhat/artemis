@@ -559,6 +559,23 @@ So với luật → CNN: sửa đúng 4, làm sai 0.
 - Chặn oan (phần tử còn nhưng tiêu đề / hàng đổi, OCR lệch khung) chỉ tốn một lượt 35B nhìn lại.
 - Chưa đo: cùng màn có animation / video đang chạy (traces gần như chỉ có ảnh y hệt nhau cho ca chụp lại).
 
+**So bằng ảnh thuần, không OCR/SVG** (`recheck_image_bench.py`, cùng bộ ca; traces giờ nhiều hơn: 1.135 ca):
+qua nếu (a) ảnh cả màn 64×64 (che status bar) lệch trung bình < 2, hoặc (b) dải ngang cả chiều rộng quanh điểm bấm
+**và** dải tiêu đề khớp `matchTemplate` > 0.95 (cho trượt ±8px) **và** cả màn không đổi lớn (lệch < 30, để bắt dialog
+mở mà không làm tối nền). Còn lại: chặn. ~4ms/ca.
+
+| Ca (775 ca có cả kết quả SVG) | Kỳ vọng | SVG (`--no-nav`) | Ảnh thuần |
+|---|---|---|---|
+| Màn app khác | chặn | 112/113 | **113/113** |
+| Màn khác cùng app | chặn | 66/69 | **69/69** |
+| Sau cú bấm, phần tử đã đổi | chặn | 189/203 | **200/203** |
+| Chụp lại cùng màn | qua | **282/283** | 278/283 |
+| Sau cú bấm, phần tử còn | qua | 59/105 | 61/105 |
+| Thời gian | | ~1,3s (chuyển ảnh → SVG) | ~4ms |
+
+Trên cả 1.135 ca: chặn 118/118, 73/73, 326/329; cho qua 447/454 (chụp lại), 94/158. Lọt còn lại: phím số trên bàn phím
+(ảnh y hệt, nhãn XML đổi) và nút đếm tab. Ngưỡng chọn trên chính bộ này, cần bộ riêng để xác nhận; chưa có ca animation.
+
 ### Thử model nhận icon khác (ảnh thật): Dekho Medium, SigLIP 2 base
 
 100 icon không chữ có nhãn XML (chấm theo từ khoá), ảnh cắt từ ảnh chụp:
