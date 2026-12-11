@@ -921,6 +921,22 @@ class FlashUserChoiceConfig(BaseModel):
             " before the device is touched. Needs the master switch 'enabled'."
         ),
     )
+    commitment_mode: Literal["auto", "allow", "ask", "forbid"] = Field(
+        default="auto",
+        description=(
+            "Commitment tap gate mode: 'auto' arms 'ask' when rules forbid something or are"
+            " unconfirmed and 'allow' otherwise; 'allow' disables the gate; 'ask' confirms"
+            " flagged taps with the user; 'forbid' refuses flagged taps without prompting."
+        ),
+    )
+    safety_judge_timeout_s: float = Field(
+        default=30.0,
+        ge=1.0,
+        le=300.0,
+        description=(
+            "Timeout (seconds) for the independent Prompt-2 tap safety judge call."
+        ),
+    )
     model_config = {"extra": "allow"}
 
 

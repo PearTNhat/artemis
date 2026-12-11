@@ -597,6 +597,8 @@ async def test_process_tool_calls_aborts_mid_burst_commitment(mock_context):
     runner.fast_burst = True
     runner.executor = Mock()
     runner.executor.action_tool_names = frozenset(["click", "swipe"])
+    runner.executor._commitment_gate_armed = Mock(return_value=True)
+    runner.executor._active_safety_rules = Mock(return_value=(["không đặt hàng"], [], True, []))
     runner._execute_and_record_action = AsyncMock()
 
     state = SimpleNamespace(

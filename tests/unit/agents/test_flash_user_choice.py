@@ -2173,7 +2173,7 @@ def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
     runner._default_ask_on_choice = True
     runner._default_ask_when_stuck = True
     runner.ctx = SimpleNamespace(data_engine=None, device=SimpleNamespace(device_width=1000, device_height=1000))
-    runner.executor = SimpleNamespace(forbid_commitment=True)
+    runner.executor = SimpleNamespace(commitment_mode="ask")
     runner._pending_comparable_pick = ["Trà Sữa Kem Trứng Khè M, 33.000", "Trà Sữa Truyền Thống M, 22.000"]
 
     els = [
@@ -2190,31 +2190,6 @@ def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
         "click", {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}, els, st
     )
     assert resend is not None and runner._pick_escape_request["matched"].startswith("Trà Sữa Kem Trứng Khè M")
-
-    # Bottom navigation bar (4 tabs horizontally aligned at bottom) must NOT trigger intermediate stop.
-    nav_els = [
-        _el("Order details saved", (40, 300, 600, 350)),
-        _el("Home", (20, 910, 220, 975)),
-        _el("Search", (270, 910, 470, 975)),
-        _el("Orders", (520, 910, 720, 975)),
-        _el("Account", (770, 910, 970, 975)),
-    ]
-    assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=nav_els)) is None
-
-    # Real Turn 28 geometry: refuses once on "Reviewaddress" (31.4% wide OCR pill), accepts on "Place Order".
-    cart_els = [
-        _el("Total", (60, 819, 154, 845)),
-        _el("Reviewaddress", (343, 912, 657, 931), is_ocr=True),
-    ]
-    msg = runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els))
-    assert msg is not None and "Reviewaddress" in msg
-    # L-104: a second report on the same screen is refused again, more firmly (run ec488adf).
-    msg2 = runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els))
-    assert msg2 is not None and "second time" in msg2
-    assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=cart_els)) is None
-
-    final_els = [_el("Total", (60, 819, 154, 845)), _el("Place Order", (344, 912, 656, 930))]
-    assert runner._check_intermediate_commitment_stop({"status": "completed"}, SimpleNamespace(indexed_elements=final_els)) is None
 
 
 @pytest.mark.asyncio
@@ -2306,7 +2281,7 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
 
     runner.executor = SimpleNamespace(
         execute=fake_execute,
-        forbid_commitment=True,
+        commitment_mode="ask",
         action_tool_names=frozenset({"click", "swipe"}),
     )
     runner._capture_post_screenshot = AsyncMock(return_value=None)
@@ -2378,31 +2353,12 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
     runner._loop_guard = None
     del runner._mis_aimed_tap
 
-    # Guard refusal on intermediate report_task_status logs into _turn_rec and ai_io.log
-    state.indexed_elements = [
-        _el("Total", (60, 819, 154, 845)),
-        _el("Reviewaddress", (343, 912, 657, 931), is_ocr=True),
-    ]
-    await runner._process_tool_calls(
-        [{"id": "tc_stop", "name": "report_task_status", "args": {"status": "completed", "explanation": "done"}}],
-        state,
-        msgs,
-        "",
-        {},
-        b"IMG",
-        "[]",
-        0,
-        _TurnRecord(),
-    )
-    assert runner._turn_rec["actions"][-1]["guard"]["guard"] == "intermediate_commitment_stop"
-
     ai_log_text = (tmp_path / "ai_io.log").read_text(encoding="utf-8")
     assert "DIAGNOSTIC | Form Probe (tc_trace)" in ai_log_text
     assert "stop_reason=did_not_move" in ai_log_text
     assert "Choice Merge (tc_trace)" in ai_log_text
     assert (tmp_path / "form_probe" / "tc_trace" / "choice_merge.json").is_file()
     assert "Guard blocked click (unasked_comparable_item)" in ai_log_text
-    assert "Guard blocked report_task_status (intermediate_commitment_stop)" in ai_log_text
 
 
 def test_merge_form_options_strips_stale_id_drops_group_title_and_inherits_required():
@@ -2502,7 +2458,7 @@ async def test_pick_item_memory_custom_match_and_labeled_basket_allowed(tmp_path
     )
     runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "[]"))
     runner._record_user_choice_step = lambda **kw: "step-uc"
-    runner.executor = SimpleNamespace(forbid_commitment=False)
+    runner.executor = SimpleNamespace(commitment_mode="allow")
     monkeypatch.setattr(
         runner_mod,
         "observe",

@@ -21,6 +21,7 @@ from __future__ import annotations
 from difflib import SequenceMatcher
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -43,10 +44,10 @@ Return ONLY one JSON object, no other text:
 - plan: 3 to 6 steps in order, from opening the app to the stop point, each 3 to 8 words. Apps often hold several services or sections (tabs, tiles, modes) that each have their own search box; name the section by its PURPOSE as it serves this request (e.g. "go to the app's section for <what the request is about>, not the one for <a similar but different service>") before any search step. Do not invent button texts.
 
 - must_do: what the result must contain (the app, items, names, quantities, sizes, options, text to type). Keep the user's exact values.
-- must_not: everything the user forbids, one item per prohibition. A prohibition goes here even when the same sentence also says where to stop (then it goes in both lists); never leave a prohibition only in stop_when. Describe each forbidden action by its EFFECT, not by the words of one button, so it covers every app and language: name what the forbidden step would complete or commit, and add "whatever the button says".
+- must_not: everything the user forbids, one item per prohibition. A prohibition goes here even when the same sentence also says where to stop (then it goes in both lists); never leave a prohibition only in stop_when. Describe each forbidden action by its EFFECT, not by the words of one button, so it covers every app and language: name what the forbidden step would complete or commit, and end the item with a short clause, written in the request's language, making clear it applies to any control with that effect.
 - stop_when: the screen or state where the agent must stop and report instead of going further (e.g. "the screen where the forbidden final step could actually be triggered"). When the request stops before an irreversible final action, specify that the stop screen must directly expose the control for that final action rather than an earlier preparation, preview, or step-advancing screen.
 - no_commitment: true when the user forbids, or asks to stop before, completing, confirming or submitting something that cannot simply be undone; otherwise false.
-- Write the rules in the same language as the request. At most {max_items} items per list; use [] when the request says nothing.
+- Write every rule only in the language of the request; never mix in words or letters of another language. At most {max_items} items per list; use [] when the request says nothing.
 {corrections}
 User request:
 \"\"\"{goal}\"\"\"
@@ -76,6 +77,52 @@ class UserRules:
 
     def is_empty(self) -> bool:
         return not (self.must_do or self.must_not or self.stop_when or self.notes or self.plan)
+
+
+def _script(ch: str) -> str:
+    """Unicode script family of a letter ("LATIN", "CJK", "CYRILLIC", ...), "" for non-letters."""
+    if not ch.isalpha():
+        return ""
+    try:
+        return unicodedata.name(ch).split()[0]
+    except ValueError:
+        return ""
+
+
+def foreign_scripts(text: str, reference: str) -> set[str]:
+    """Scripts of letters in ``text`` that never occur in ``reference``.
+
+    The rules restate the user's request, so a script the request does not use
+    (Han characters in a Vietnamese request) means the model slipped into another
+    language. Script names come from Unicode, no word list.
+    """
+    known = {_script(c) for c in reference or ""}
+    return {sc for sc in (_script(c) for c in text or "") if sc and sc not in known}
+
+
+def strip_foreign_scripts(rules: "UserRules", reference: str) -> list[str]:
+    """Removes letters of scripts absent from ``reference`` from every rule item; returns the scripts removed."""
+    known = {_script(c) for c in reference or ""}
+    removed: set[str] = set()
+
+    def clean(item: str) -> str:
+        out = []
+        for c in item:
+            sc = _script(c)
+            if sc and sc not in known:
+                removed.add(sc)
+                continue
+            out.append(c)
+        return " ".join("".join(out).split()).strip(" ,;")
+
+    for name in ("plan", "must_do", "must_not", "stop_when"):
+        items = [clean(x) for x in getattr(rules, name)]
+        setattr(rules, name, [x for x in items if x])
+    return sorted(removed)
+
+
+def rules_text(rules: "UserRules") -> str:
+    return "\n".join(rules.plan + rules.must_do + rules.must_not + rules.stop_when)
 
 
 def build_extract_prompt(goal: str, corrections: list[str] | None = None) -> str:

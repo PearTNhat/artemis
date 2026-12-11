@@ -100,6 +100,9 @@ from artemis.agents.flash.user_rules import (
     UserRules,
     build_extract_prompt,
     parse_rules,
+    foreign_scripts,
+    rules_text,
+    strip_foreign_scripts,
     render_rules_block,
     render_rules_for_user,
 )
@@ -155,9 +158,9 @@ from artemis.services.llm import (
 )
 from artemis.tools.history import history_tool_declarations
 from artemis.tools.tool_wrapper import tool_result_messages
+from artemis.agents.flash.commitment_gate import CommitmentGateRunnerMixin
 from artemis.utils.model_image import shrink_for_model
 from artemis.utils.visualization import draw_som_marks
-from artemis.utils.screen_diff import COMMITMENT_PATTERN
 
 
 def _has_stale_screen_target(name: str, args: dict) -> bool:
@@ -354,7 +357,12 @@ _action_had_no_effect = action_had_no_effect
 
 
 class FlashRunner(
-    ChoiceHandlerMixin, FormMemoryMixin, TapGuardsMixin, FormProbeMixin, CompletionEvidenceMixin
+    ChoiceHandlerMixin,
+    CommitmentGateRunnerMixin,
+    FormMemoryMixin,
+    TapGuardsMixin,
+    FormProbeMixin,
+    CompletionEvidenceMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
@@ -398,6 +406,8 @@ class FlashRunner(
             )
             self.user_rules_enabled = bool(getattr(uc_cfg, "extract_rules", True))
             self.confirm_user_rules = bool(getattr(uc_cfg, "confirm_rules", True))
+            self.commitment_mode_cfg = str(getattr(uc_cfg, "commitment_mode", "auto") or "auto")
+            self.safety_judge_timeout_s = float(getattr(uc_cfg, "safety_judge_timeout_s", 30.0) or 30.0)
             wf_cfg = getattr(cfg.flash, "workflow", None)
         except Exception:
             wf_cfg = None
@@ -423,6 +433,8 @@ class FlashRunner(
             self._stuck_after_no_progress_turns = 2
             self.user_rules_enabled = True
             self.confirm_user_rules = True
+            self.commitment_mode_cfg = "auto"
+            self.safety_judge_timeout_s = 30.0
 
         if isinstance(getattr(self.ctx, "user_choice_enabled", None), bool):
             self.user_choice_enabled = bool(self.ctx.user_choice_enabled)
@@ -607,11 +619,14 @@ class FlashRunner(
         """Taps must declare their effect against the user's rules (L-083)."""
         rules = getattr(self, "user_rules", None)
         executor = getattr(self, "executor", None)
-        return bool(
-            rules is not None
-            and rules.must_not
-            and getattr(executor, "forbid_commitment", None) is True
-        )
+        if rules is None or not rules.must_not or executor is None:
+            return False
+        if hasattr(executor, "_commitment_gate_armed"):
+            armed = executor._commitment_gate_armed()
+            if isinstance(armed, bool):
+                return armed
+        mode = str(getattr(executor, "commitment_mode", "") or "").strip().lower()
+        return mode in ("ask", "forbid")
 
     @staticmethod
     def _with_rule_check(decl: ToolDeclaration) -> ToolDeclaration:
@@ -1540,6 +1555,7 @@ class FlashRunner(
                 form_swipe = self._form_swipe_override(name, args, index_elements)
                 if form_swipe:
                     self.ctx._form_probe_swipe_override = form_swipe
+                self.executor.pre_screenshot_bytes = shot_before_action
                 try:
                     exec_result = await self.executor.execute(
                         name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
@@ -1978,31 +1994,13 @@ class FlashRunner(
                     )
                 break
 
-            # Safety check: Commitment action cannot run in the middle of a burst
+            # Safety check: non-harmless action after an earlier burst action cannot run blind mid-burst
             target_desc = str(args.get("target_description") or args.get("text") or "")
-            target_val = args.get("target")
-            if not target_desc and index_elements:
-                try:
-                    t_idx = int(target_val) if isinstance(target_val, (int, str)) and str(target_val).isdigit() else None
-                    if t_idx is not None:
-                        # Visible UI elements are 1-indexed (index_elements[t_idx - 1] has index == t_idx)
-                        matching_el = None
-                        if 1 <= t_idx <= len(index_elements):
-                            candidate = index_elements[t_idx - 1]
-                            if candidate.get("index") == t_idx:
-                                matching_el = candidate
-                        if matching_el is None:
-                            matching_el = next((el for el in index_elements if el.get("index") == t_idx), None)
-                        if matching_el:
-                            target_desc = str(matching_el.get("text") or matching_el.get("content_description") or "")
-                except Exception:
-                    pass
-
-            is_commitment = bool(COMMITMENT_PATTERN.search(target_desc))
+            is_commitment = idx > 0 and self._should_break_burst_for_commitment(name, args, index_elements)
             if is_commitment and not is_last:
                 logger.warning(
-                    f"Commitment action '{name}' ('{target_desc}') detected mid-burst (call {idx+1}/{total_calls}). "
-                    f"Aborting burst before executing commitment action for user safety."
+                    f"Guarded action '{name}' ('{target_desc}') detected mid-burst (call {idx+1}/{total_calls}). "
+                    f"Aborting burst so the safety judge and live pixel check inspect it individually."
                 )
                 try:
                     obs, shot_bytes = await observe(self.ctx, self.controller, settle_ms=0)
@@ -2349,46 +2347,6 @@ class FlashRunner(
                             )
                         )
                     return None, pre_screenshot_bytes, xml_list, action_sequence
-                intermediate_err = self._check_intermediate_commitment_stop(args, state)
-                if intermediate_err is not None:
-                    guard_info = getattr(self, "_last_guard_event", None)
-                    rec = getattr(self, "_turn_rec", None)
-                    if rec is not None:
-                        entry = {
-                            "tool": "report_task_status",
-                            "args": turn_log.compact_args(args),
-                            "status": "error",
-                            "msg": turn_log._short(intermediate_err),
-                        }
-                        if isinstance(guard_info, dict) and guard_info:
-                            entry["guard"] = guard_info
-                        rec["actions"].append(entry)
-                    if isinstance(guard_info, dict) and guard_info:
-                        sdir, sid = self._diagnostic_log_target()
-                        log_diagnostic_event(
-                            "Guard blocked report_task_status (intermediate_commitment_stop)",
-                            [f"{k}={v!r}" for k, v in guard_info.items() if v is not None],
-                            session_dir=sdir,
-                            session_id=sid,
-                        )
-                    messages.append(
-                        ToolMessage(
-                            tool_call_id=tc_id,
-                            name="report_task_status",
-                            content=intermediate_err,
-                            status="error",
-                        )
-                    )
-                    for rem_tc in tool_calls[idx + 1:]:
-                        messages.append(
-                            ToolMessage(
-                                tool_call_id=rem_tc.get("id") or str(uuid.uuid4()),
-                                name=rem_tc.get("name", "").split(":")[-1],
-                                content="Action skipped: advance past intermediate screen before completing.",
-                                status="error",
-                            )
-                        )
-                    return None, pre_screenshot_bytes, xml_list, action_sequence
                 final_report = await self._finalize_task_report(
                     name,
                     args,
@@ -2609,115 +2567,6 @@ class FlashRunner(
             )
         )
         return new_bytes, new_xml, new_sequence
-
-    def _check_intermediate_commitment_stop(self, args: dict, state: State | None) -> str | None:
-        """Warn once if completing on an intermediate checkout/summary screen when no_commitment is armed."""
-        if str((args or {}).get("status", "")).lower() != "completed":
-            return None
-        forbid = getattr(getattr(self, "executor", None), "forbid_commitment", None)
-        if forbid is not True and not getattr(getattr(self, "user_rules", None), "no_commitment", False):
-            return None
-        listed = getattr(state, "indexed_elements", None) if state is not None else None
-        if not isinstance(listed, list) or not listed:
-            return None
-
-        from artemis.mcp.action_executor import is_commitment_text
-
-        def _el_text(el: dict) -> str:
-            return " ".join(
-                str(el.get("text") or el.get("content_desc") or el.get("hint") or "").split()
-            )
-
-        for el in listed:
-            if not isinstance(el, dict) or el.get("is_keyboard"):
-                continue
-            txt = _el_text(el)
-            if txt and is_commitment_text(txt):
-                return None
-
-        boxes = [
-            el["bounds"]
-            for el in listed
-            if isinstance(el, dict)
-            and isinstance(el.get("bounds"), (list, tuple))
-            and len(el["bounds"]) == 4
-        ]
-        dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
-        sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)
-        sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
-
-        bottom_rows: list[list[tuple[float, float, dict, str]]] = []
-        for el in listed:
-            if not isinstance(el, dict) or el.get("is_keyboard"):
-                continue
-            b = el.get("bounds")
-            if not (isinstance(b, (list, tuple)) and len(b) == 4):
-                continue
-            txt = _el_text(el)
-            if not txt or b[1] < sh * 0.85:
-                continue
-            cy = (b[1] + b[3]) / 2
-            placed = False
-            for row in bottom_rows:
-                if abs(row[0][0] - cy) <= max(b[3] - b[1], sh * 0.03):
-                    row.append((cy, (b[0] + b[2]) / 2, el, txt))
-                    placed = True
-                    break
-            if not placed:
-                bottom_rows.append([(cy, (b[0] + b[2]) / 2, el, txt)])
-
-        candidates: list[tuple[float, bool, str]] = []
-        for row in bottom_rows:
-            # Skip bottom navigation / tab bars (>= 3 horizontally aligned items).
-            if len(row) >= 3:
-                continue
-            for cy, cx, el, txt in row:
-                b = el["bounds"]
-                if el.get("is_hint") or len(txt) > 32 or sum(ch.isalpha() for ch in txt) < 3:
-                    continue
-                if sw * 0.20 <= cx <= sw * 0.85 and (b[2] - b[0]) >= sw * 0.28:
-                    candidates.append((cy, bool(el.get("is_ocr")), txt))
-        if not candidates:
-            return None
-
-        # Prefer the lowest non-OCR CTA (fallback OCR CTA like 'Reviewaddress' at the very bottom).
-        candidates.sort(key=lambda item: (-item[0], item[1]))
-        bottom_labels = [txt for _, _, txt in candidates]
-
-        sig = "|".join(sorted(set(bottom_labels))).lower()
-        # L-104: refused twice per screen, not once (run ec488adf: the model
-        # resent the same report on the basket and stopped before the order
-        # screen). The forbidden final tap stays blocked by the commitment gate,
-        # so going one step further is safe.
-        refused = getattr(self, "_intermediate_stop_refused", None)
-        if not isinstance(refused, dict):
-            refused = self._intermediate_stop_refused = {}
-        count = refused.get(sig, 0)
-        if count >= 2:
-            return None
-        refused[sig] = count + 1
-        cta = bottom_labels[0]
-        self._last_guard_event = {
-            "guard": "intermediate_commitment_stop",
-            "reason": "missing_commitment_button",
-            "bottom_cta": cta,
-            "bottom_candidates": bottom_labels[:4],
-        }
-        if count == 0:
-            return (
-                "Report not accepted yet: this run asks to stop at the final screen where the "
-                "forbidden commitment step (place order, pay, confirm, submit) could be taken, "
-                f"but no final commitment button is visible here — the bottom primary control is '{cta}'. "
-                f"If '{cta}' only leads to address/checkout/payment steps, tap it first to reach the "
-                "final screen before stopping; if this is already the intended stop screen, report again."
-            )
-        stop_when = [str(x) for x in (getattr(getattr(self, "user_rules", None), "stop_when", None) or []) if str(x).strip()]
-        wanted = f" The user's stop condition: '{'; '.join(stop_when)}'." if stop_when else ""
-        return (
-            f"Report not accepted (second time on this screen): you reported again without tapping '{cta}'.{wanted} "
-            f"'{cta}' is not that final step, and tapping it is safe: the final commitment button itself "
-            f"stays blocked. Tap '{cta}' and continue until the final commitment button is on screen."
-        )
 
     def _record_typed_field_entry(
         self,
@@ -3315,6 +3164,18 @@ class FlashRunner(
         effect, verdict = parsed
         if verdict == "no":
             return None
+        # Review Point 5 (L-132): when Prompt 1 declares 'unsure' and the independent
+        # Prompt-2 safety judge is armed with an LLM, let Prompt 2 evaluate first so
+        # obviously safe taps do not interrupt the user with an unnecessary card.
+        executor = getattr(self, "executor", None)
+        if (
+            verdict == "unsure"
+            and executor is not None
+            and hasattr(getattr(executor, "safety_judge_llm", None), "ainvoke")
+            and hasattr(executor, "_commitment_gate_armed")
+            and executor._commitment_gate_armed() is True
+        ):
+            return None
         key = f"{target.casefold()}|{effect.casefold()}"
         if not isinstance(getattr(self, "_rule_tap_answers", None), dict):
             self._rule_tap_answers = {}
@@ -3356,7 +3217,7 @@ class FlashRunner(
                 else f"AI không chắc có được bấm '{target or effect}' không ({effect}). Cho bấm?"
             ),
             options=[
-                {"id": "1", "label": "Cho bấm"},
+                {"id": "1", "label": "Cho bấm lần này"},
                 {"id": "2", "label": "Không bấm"},
             ],
             reason=f"Luật của bạn: {rules_text}",
@@ -3411,6 +3272,9 @@ class FlashRunner(
         if getattr(self, "user_rules", None) is None:
             self.user_rules = UserRules()
         self.user_rules.add_note(text, offset_label)
+        # The note may forbid something: re-arm the commitment gate with it (L-132).
+        if hasattr(self, "_configure_commitment_gate"):
+            self._configure_commitment_gate()
 
     def _check_completion_verification(
         self, args: dict, state: State | None, xml_list: str | None
@@ -3499,6 +3363,29 @@ class FlashRunner(
         return detail
 
     async def _extract_user_rules(self, llm: Any, corrections: list[str]) -> UserRules | None:
+        rules = await self._extract_user_rules_once(llm, corrections)
+        if rules is None:
+            return None
+        # Reference text: the request plus the user's own corrections on the rules card
+        # (a shop name in another script typed there is not a language slip).
+        reference = " ".join([self.goal or "", *corrections])
+        foreign = foreign_scripts(rules_text(rules), reference)
+        if not foreign:
+            return rules
+        # The model slipped into another language (Han characters in a Vietnamese
+        # request): ask once more, then drop the stray letters if it slips again.
+        logger.warning(f"User rules contain letters of {sorted(foreign)} absent from the request; re-extracting once.")
+        retry = await self._extract_user_rules_once(
+            llm, [*corrections, "Write every rule only in the language of the request, no other language."]
+        )
+        if retry is not None:
+            rules = retry
+        removed = strip_foreign_scripts(rules, reference)
+        if removed:
+            logger.warning(f"Dropped letters of {removed} from the user rules.")
+        return rules
+
+    async def _extract_user_rules_once(self, llm: Any, corrections: list[str]) -> UserRules | None:
         prompt = build_extract_prompt(self.goal, corrections)
         try:
             resp = await asyncio.wait_for(llm.ainvoke([HumanMessage(content=prompt)]), timeout=120)
@@ -3562,14 +3449,7 @@ class FlashRunner(
             for corr in corrections:
                 rules.add_note(corr, "before start")
         self.user_rules = rules
-        executor = getattr(self, "executor", None)
-        if executor is not None:
-            # On: always trusted. Off: trusted only when the user confirmed it;
-            # otherwise the executor keeps its own reading of the goal.
-            if rules is not None and (rules.no_commitment or rules.confirmed):
-                executor.forbid_commitment = rules.no_commitment
-            else:
-                executor.forbid_commitment = None
+        self._configure_commitment_gate()
         if rules is not None:
             logger.info(
                 f"User rules ({'confirmed' if rules.confirmed else 'unconfirmed'}): "
@@ -3666,6 +3546,7 @@ class FlashRunner(
 
         # Rules first: while they forbid something, tap tools carry rule_check.
         await self._prepare_user_rules(llm)
+        self._configure_commitment_gate()
 
         tools_declaration = self._get_tools()
         report_only_tools = [t for t in tools_declaration if t.name == "report_task_status"]

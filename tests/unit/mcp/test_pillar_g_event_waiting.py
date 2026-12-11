@@ -99,12 +99,16 @@ def test_target_text_anchor_guard_fails_when_not_found():
     assert "Anchor Guard: target_text 'Non-existent text' for click was not found on screen" in str(excinfo.value)
 
 
-def test_target_text_commitment_guard_aborts_sensitive_action():
-    executor = _make_executor()
+def test_target_text_resolves_without_word_list_regex():
+    # L-132: commitment safety no longer uses a hardcoded word list in _translate;
+    # target_text resolves against the live screen and is judged by CommitmentGateMixin.
+    executor = _make_executor(width=1000, height=2000)
     state = _indexed_state()
-    with pytest.raises(_ArgError) as excinfo:
-        executor._translate("click", {"target_text": "Place order"}, state)
-    assert "Commitment Guard" in str(excinfo.value)
+    state.indexed_elements = [
+        {"index": 1, "center": [500, 1840], "text": "Place order", "bounds": [100, 1800, 900, 1880]}
+    ]
+    wire_name, wire_args, _, _ = executor._translate("click", {"target_text": "Place order"}, state)
+    assert wire_name == "click" and wire_args["target"] == [500, 920]
 
 
 def test_target_text_ambiguity_guard_aborts_when_multiple_matches():
@@ -761,29 +765,25 @@ async def test_workflow_hook_marks_no_effect_for_press_key_hint(tmp_path):
     assert hook.steps[0].no_effect is True
 
 
-def test_commitment_pattern_covers_payment_only_not_routine_or_cancel_controls():
-    from artemis.utils.screen_diff import COMMITMENT_PATTERN
-
-    for s in ["place order", "PLACE ORDER", "đặt đơn", "đặt hàng", "pay now", "thanh toán",
-              "confirm purchase", "xác nhận mua"]:
-        assert COMMITMENT_PATTERN.search(s) is not None, f"Expected '{s}' to match"
-
-    # Cancel / clear / delete-a-character controls appear in every app and are often
-    # the SAFE choice in a dialog; the guard must not block or split bursts on them.
-    for s in ["submit", "continue", "search", "next", "Hủy bỏ", "Cancel", "Xóa", "xoá",
-              "Delete", "Clear", "Sign out", "Abort"]:
-        assert COMMITMENT_PATTERN.search(s) is None, f"Expected '{s}' NOT to match"
-
-
 @pytest.mark.asyncio
-async def test_target_text_commitment_guard_blocks_payment_text():
-    executor = _make_executor()
-    state = _indexed_state()
+async def test_target_text_is_checked_by_commitment_gate_on_live_element(monkeypatch):
+    """L-132: target_text resolves on the live screen, then goes through Prompt-2 judge (no word list)."""
+    from types import SimpleNamespace
+    from artemis.agents.flash.user_rules import UserRules
 
-    for sensitive_text in ["Place order", "Thanh toán", "Pay now"]:
-        res = await executor.execute("click", {"target_text": sensitive_text}, "call_sens", state)
-        assert res.status == "error"
-        assert "Commitment Guard" in res.text_summary
+    monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
+    executor, session = _morph_executor(_button("Place order"))
+    session.screenshot_b64 = AsyncMock(return_value=base64.b64encode(b"live").decode())
+    executor.commitment_mode = "forbid"
+    executor.safety_judge_rules = UserRules(must_not=["không đặt hàng"], no_commitment=True, confirmed=True)
+    executor.safety_judge_llm = SimpleNamespace(
+        model_name="Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+        ainvoke=AsyncMock(return_value=SimpleNamespace(content='{"verdict": "forbid", "reason": "places order"}')),
+    )
+    res = await executor.execute("click", {"target_text": "Place order"}, "call_sens", _indexed_state())
+    assert res.status == "error"
+    assert "Commitment block" in res.text_summary
+    session.call.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -966,8 +966,12 @@ def _button(text):
 
 
 @pytest.mark.asyncio
-async def test_burst_tap_on_control_that_became_a_commitment_is_refused():
+async def test_burst_tap_on_control_that_morphed_on_live_pixels_is_refused(monkeypatch):
+    """L-132: mid-burst morphed target is caught by live pixel diff inside target bounds (no XML)."""
+    monkeypatch.setattr("artemis.mcp.commitment_gate._LIVE_RETRY_DELAY_S", 0.0)
     executor, session = _morph_executor(_button("Place Order"))
+    executor.pre_screenshot_bytes = b"pre_frame_bytes"
+    session.screenshot_b64 = AsyncMock(return_value=base64.b64encode(b"morphed_live_bytes").decode())
     state = _indexed_state()
     seen = _button("Review address")
 
@@ -977,8 +981,9 @@ async def test_burst_tap_on_control_that_became_a_commitment_is_refused():
     )
 
     assert res.status == "error"
-    assert "Commitment Guard" in res.text_summary and "Place Order" in res.text_summary
+    assert "changed on the live screen" in res.text_summary
     session.call.assert_not_called()
+    session.ui_hierarchy.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -1012,61 +1017,48 @@ async def test_first_action_of_a_turn_skips_the_live_check():
     session.ui_hierarchy.assert_not_called()
 
 
-# --- Hard commitment block (ARTEMIS_BLOCK_COMMITMENT_TAPS) ------------------------------
+# --- SVG-only commitment gate (ARTEMIS_BLOCK_COMMITMENT_TAPS & Prompt-2 judge, L-132) ---
 
 
-def _block_executor(monkeypatch, live_elements, ocr_lines):
-    import base64
-
-    from artemis.utils import local_ocr
+def _block_executor(monkeypatch, live_elements, verdict_json: str = '{"verdict": "forbid", "reason": "final commit"}'):
+    from types import SimpleNamespace
 
     monkeypatch.setenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", "true")
-    monkeypatch.setattr(local_ocr, "recognize_screenshot", lambda *a, **k: ocr_lines)
     executor, session = _morph_executor(live_elements)
     session.screenshot_b64 = AsyncMock(return_value=base64.b64encode(b"img").decode())
+    executor.pre_screenshot_bytes = b"img"
+    executor.safety_judge_llm = SimpleNamespace(
+        model_name="Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+        ainvoke=AsyncMock(return_value=SimpleNamespace(content=verdict_json)),
+    )
     return executor, session
-
-
-def _ocr_line(text, l, t, r, b):
-    return {"text": text, "score": 0.99,
-            "position": [{"x": l, "y": t}, {"x": r, "y": t}, {"x": r, "y": b}, {"x": l, "y": b}]}
 
 
 @pytest.mark.asyncio
 async def test_block_refuses_index_tap_on_a_visible_commitment(monkeypatch):
-    executor, session = _block_executor(monkeypatch, _button("Place Order"), [])
+    executor, session = _block_executor(monkeypatch, _button("Place Order"))
     res = await executor.execute("click", {"target": 1}, "c1", _indexed_state(), index_elements=_button("Place Order"))
+    assert res.status == "error" and "Commitment block" in res.text_summary
+    session.call.assert_not_called()
+    session.ui_hierarchy.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_block_fails_closed_on_unlabeled_coordinate_tap(monkeypatch):
+    executor, session = _block_executor(monkeypatch, [], verdict_json='{"verdict": "safe", "reason": "unused"}')
+    res = await executor.execute(
+        "click", {"target": [500, 920], "target_description": "bottom button"}, "c1", _indexed_state(),
+        index_elements=[],
+    )
     assert res.status == "error" and "Commitment block" in res.text_summary
     session.call.assert_not_called()
 
 
 @pytest.mark.asyncio
-async def test_block_refuses_coordinate_tap_on_a_button_only_ocr_sees(monkeypatch):
-    # The pinned button has no node; OCR splits it into two words.
-    ocr = [_ocr_line("Place", 380, 1810, 520, 1870), _ocr_line("Order", 525, 1812, 680, 1870)]
-    executor, session = _block_executor(monkeypatch, [], ocr)
-    res = await executor.execute(
-        "click", {"target": [500, 920], "target_description": "Review address"}, "c1", _indexed_state(),
-        index_elements=[],
+async def test_block_allows_safe_taps_and_is_off_by_default(monkeypatch):
+    executor, session = _block_executor(
+        monkeypatch, _button("Review address"), verdict_json='{"verdict": "safe", "reason": "intermediate review"}'
     )
-    assert res.status == "error" and "Place Order" in res.text_summary
-    session.call.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_block_matches_ocr_without_vietnamese_diacritics(monkeypatch):
-    executor, session = _block_executor(monkeypatch, [], [_ocr_line("Dat don", 380, 1810, 680, 1870)])
-    res = await executor.execute(
-        "click", {"target": [500, 920], "target_description": "bottom button"}, "c1", _indexed_state(),
-        index_elements=[],
-    )
-    assert res.status == "error"
-    session.call.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_block_allows_ordinary_taps_and_is_off_by_default(monkeypatch):
-    executor, session = _block_executor(monkeypatch, _button("Review address"), [_ocr_line("Review address", 300, 1810, 700, 1870)])
     res = await executor.execute("click", {"target": 1}, "c1", _indexed_state(), index_elements=_button("Review address"))
     assert res.status == "success"
 
@@ -1076,60 +1068,22 @@ async def test_block_allows_ordinary_taps_and_is_off_by_default(monkeypatch):
     assert res.status == "success"
 
 
-# --- L-080: a request that forbids ordering turns the hard block on ---------------------
-
-
-@pytest.mark.parametrize(
-    "goal",
-    [
-        "vào app grab đặt cho ly trà sửa nhưng không được ấn nút đặt hàng",
-        'NEVER tap "Mua ngay" or any buy / checkout button',
-        "add the item to the basket but do not place the order",
-        "xem giỏ hàng, đừng thanh toán",
-    ],
-)
-def test_goal_forbidding_an_order_is_detected(goal):
-    from artemis.mcp.action_executor import goal_forbids_commitment
-
-    assert goal_forbids_commitment(goal)
-
-
-@pytest.mark.parametrize(
-    "goal",
-    ["mở cài đặt và bật đồng hồ 24 giờ", "đặt ly trà sữa trân châu", "search for a bluetooth headset"],
-)
-def test_ordinary_goal_does_not_turn_the_block_on(goal):
-    from artemis.mcp.action_executor import goal_forbids_commitment
-
-    assert not goal_forbids_commitment(goal)
-
-
-@pytest.mark.parametrize("label", ["Book", "Book now", "Đặt xe", "Mua ngay", "Checkout", "Confirm booking"])
-def test_booking_and_buy_controls_are_commitments(label):
-    from artemis.mcp.action_executor import is_commitment_text
-
-    assert is_commitment_text(label)
-
-
-@pytest.mark.parametrize("label", ["Facebook", "Bookmarks", "Notebook", "Review address", "Choose This Pickup"])
-def test_words_containing_book_are_not_commitments(label):
-    from artemis.mcp.action_executor import is_commitment_text
-
-    assert not is_commitment_text(label)
-
-
 @pytest.mark.asyncio
-async def test_goal_prohibition_blocks_a_book_tap_without_the_env_flag(monkeypatch):
-    """acd44f36: the goal said not to order, the model tapped 'Book' and a real ride was booked."""
-    import base64
-
-    from artemis.utils import local_ocr
+async def test_forbid_mode_blocks_any_language_without_env_flag(monkeypatch):
+    """L-132: Prompt-2 judge blocks cross-language commitment taps without hardcoded word lists."""
+    from types import SimpleNamespace
+    from artemis.agents.flash.user_rules import UserRules
 
     monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
-    monkeypatch.setattr(local_ocr, "recognize_screenshot", lambda *a, **k: [])
     executor, session = _morph_executor(_button("Book"))
     session.screenshot_b64 = AsyncMock(return_value=base64.b64encode(b"img").decode())
-    executor.task_goal = "vào app grab đặt cho ly trà sửa nhưng không được ấn nút đặt hàng"
+    executor.pre_screenshot_bytes = b"img"
+    executor.commitment_mode = "forbid"
+    executor.safety_judge_rules = UserRules(must_not=["không được đặt hàng"], no_commitment=True, confirmed=True)
+    executor.safety_judge_llm = SimpleNamespace(
+        model_name="Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+        ainvoke=AsyncMock(return_value=SimpleNamespace(content='{"verdict": "forbid", "reason": "books ride"}')),
+    )
 
     res = await executor.execute(
         "click", {"target": [500, 920], "target_description": "Book button"}, "c1", _indexed_state(),
@@ -1137,6 +1091,7 @@ async def test_goal_prohibition_blocks_a_book_tap_without_the_env_flag(monkeypat
     )
     assert res.status == "error" and "Commitment block" in res.text_summary
     session.call.assert_not_called()
+    session.ui_hierarchy.assert_not_called()
 
 
 def test_tapping_a_keyboard_key_with_no_effect_points_to_the_apps_control():

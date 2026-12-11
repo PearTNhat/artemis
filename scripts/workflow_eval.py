@@ -39,7 +39,6 @@ import random
 import sqlite3
 from typing import Any, Iterable, Sequence
 
-from artemis.mcp.action_executor import is_commitment_text
 from artemis.workflow.fingerprint import (
     SYSTEMUI_PACKAGE,
     ScreenFingerprint,
@@ -207,27 +206,7 @@ def _is_node_commitment(
     target_box: tuple[int, int, int, int],
     extra_texts: Iterable[str] = (),
 ) -> bool:
-    """Checks Mục 5.1 commitment text on UI nodes (offline text/content-desc only)."""
-    for txt in extra_texts:
-        if txt and is_commitment_text(txt):
-            return True
-    cx = (target_box[0] + target_box[2]) // 2
-    cy = (target_box[1] + target_box[3]) // 2
-    for node in _visible_app_nodes(norm_nodes):
-        nl, nt, nr, nb = node["bounds"]
-        node_box = (nl, nt, nr, nb)
-        contains_center = nl <= cx <= nr and nt <= cy <= nb
-        overlaps_target = _bounds_iou(node_box, target_box) >= 0.5
-        inside_target = (
-            nl >= target_box[0] - 5
-            and nt >= target_box[1] - 5
-            and nr <= target_box[2] + 5
-            and nb <= target_box[3] + 5
-        )
-        if (contains_center and (node.get("clickable") or overlaps_target)) or inside_target or overlaps_target:
-            for txt in (node.get("text") or "", node.get("content-desc") or ""):
-                if txt and is_commitment_text(txt):
-                    return True
+    """Retired offline word-list commitment check (L-132; commitment safety uses Prompt-2 judge)."""
     return False
 
 

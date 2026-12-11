@@ -10,6 +10,13 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.22 (Chốt chặn "không bấm bước cấm" thuần SVG, hội thoại thẩm định độc lập — 2026-12-11)
+- **L-132 (`docs/KE_HOACH_CHOT_CHAN_CTA_SVG.md`):** gỡ hoàn toàn nhánh XML (`ui_hierarchy`) và mọi danh sách chữ cố định (`COMMITMENT_PATTERN`, `is_commitment_text`, `goal_forbids_commitment`); thay bằng Prompt 2 thẩm định độc lập (stateless, tái dùng model đang chạy hoặc `safety_judge`), gửi toàn bộ nhãn hiển thị rút gọn (bỏ phần tử `covered`, tự đính crop ảnh quanh nút khi model là VL), bộ lọc đảo ngược chỉ bật cho `no_commitment` thuần (không bỏ qua `image`), cache `safe` theo `(action, label, screen_signature)`, kiểm pixel live trong `bounds` phần tử đích (dung sai + retry 1 lần), thẻ hỏi 2 nút (`Cho bấm lần này` / `Không bấm`) chỉ cho `unsure` hoặc lần thử 2 sau `forbid`. Module mới: `artemis/mcp/tap_safety_judge.py`, `artemis/mcp/commitment_gate.py`, `artemis/agents/flash/commitment_gate.py`; truyền `data_pos` trong `vision/svg_observation.py` + `test_wire_llm.py`.
+- **Kiểm chứng:** 17 unit test mới (`test_tap_safety_judge.py`, `test_commitment_gate.py`); hồi quy `mcp/ agents/ llm/` **1238 passed, 5 skipped** (chưa chạy đo model thật / máy thật — bàn giao người dùng & Claude kiểm chứng).
+- **Rà soát & sửa (Claude, 2026-12-11):** trích luật lỗi → chốt `ask` (không mở hẳn); lời dặn giữa chừng bật chốt và vào danh sách cấm gửi người chấm; câu báo fail-closed đúng nghĩa; từ chối nhớ theo nút + màn. Máy ảo: 4/4 lần chấm thật đúng (2.4–5.4 s); chấm trên ảnh form thật 5/5 đúng (Save góc trên phải → `forbid`, ô Company → `safe`). Hồi quy **1245 passed**.
+- **L-133 (bộ chuyển SVG):** khối `image` giả ghép từ nhiều vật rời màu phẳng (ngôi sao + mép nút Save, nút AM/PM) → không còn là ảnh, ngôi sao thành `(star icon)`. A/B 74 màn mẫu: chỉ 7 màn lỗi đổi, 67 màn giống hệt; `test_loose_cluster.py` 4 test, `svg_regression_cases.py` +4 kiểm.
+- **Luật trích lẫn chữ Trung:** bỏ cụm tiếng Anh bắt chép trong lời nhắc trích luật + lớp kiểm hệ chữ Unicode (`foreign_scripts`, trích lại 1 lần, vẫn lẫn thì gỡ). Model thật 6/6 sạch.
+
 ### 📌 Bản 3.21 (Thông báo trượt từ trên xuống ở chế độ SVG — 2026-12-11)
 - **L-131:** nhận banner đè lên đầu app chỉ từ ảnh (so với ảnh lượt trước, hoặc theo hình thẻ đặc bo góc), báo AI các `data-i` thuộc thông báo + chữ của nó, `swipe` vào thông báo = vuốt lên ẩn đi. `artemis/vision/overlay_banner.py` (mới), `mcp/observation.py`, `mcp/action_executor.py` (`_banner_swipe`).
 - **Kiểm chứng:** hồi quy **1378 passed, 1 skipped**; 0/230 màn + 0/298 cặp bắt nhầm; máy ảo `faece32f` (thông báo bật lên giữa task): AI ẩn thông báo và xong, `verified`, 134.6 s.

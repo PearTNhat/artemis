@@ -27,6 +27,8 @@ KB_TOP = {"contacts_phone_caret_handle_e2eb8a81.jpg": 683, "clock_minute_caret_f
 # name -> list of (check id, kind, args)
 CASES: dict[str, list[tuple[str, str, dict]]] = {
     "contacts_detail_edit_icon_gia_0b9ef75b.jpg": [
+        ("L-133 the picture card stays an image (one object, not split by the loose-cluster rule)", "image_at",
+         {"box": (64, 976, 176, 1136)}),
         ("same icons read as 'gia' next frame: still icons", "icon_at", {"box": (550, 85, 600, 140), "icon": "edit"}),
         ("no OCR text over the top-bar icons ('gia')", "no_text_in", {"box": (530, 77, 710, 143)}),
     ],
@@ -59,6 +61,9 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
         ("L-130 no message pill on a plain form", "message_pill", {"none": True}),
         ("L-131 no banner on a plain form", "banner", {"none": True}),
         ("L-114 Company field is tappable", "field", {"box": (95, 1081, 626, 1195)}),
+        ("L-133 star next to Save is a star icon, not merged with Save's edge into an image", "icon_at",
+         {"box": (384, 85, 432, 135), "icon": "star"}),
+        ("L-133 no image over the top bar (star + Save)", "no_image_in", {"box": (370, 55, 520, 170)}),
     ],
     "contacts_phone_notch_8429154b.jpg": [
         ("L-117 Phone field (floating label) is a field", "field", {"box": (95, 574, 625, 688)}),
@@ -70,6 +75,7 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
     "clock_time_picker_keyboard_091abac1.jpg": [
         ("AM is a tappable element", "label_inside", {"label": "AM", "box": (537, 246, 640, 324)}),
         ("PM is a tappable element", "label_inside", {"label": "PM", "box": (537, 330, 640, 408)}),
+        ("L-133 AM / PM buttons are not merged into one image", "no_image_in", {"box": (520, 235, 650, 420)}),
         ("OK is a tappable element", "label_inside", {"label": "OK", "box": (570, 515, 650, 570)}),
         ("keyboard folded: no key is an element", "max_elements", {"n": 16}),
         ("caret marks the Hour box focused", "focused", {"box": (85, 250, 269, 402)}),
@@ -127,6 +133,12 @@ def _check(kind: str, args: dict, obs: dict) -> tuple[bool, str]:
     if kind == "icon_at":
         hits = [e for e in els if e.get("data_kind") == "icon" and _inside(e["center"], args["box"], pad=0)]
         return any(args["icon"] in str(e.get("text")) for e in hits), str([e["text"] for e in hits])
+    if kind == "no_image_in":
+        hits = [e for e in els if e.get("data_kind") == "image" and _inside(e["center"], args["box"], pad=0)]
+        return not hits, str([e["bounds"] for e in hits])
+    if kind == "image_at":
+        hits = [e for e in els if e.get("data_kind") == "image" and _inside(e["center"], args["box"], pad=0)]
+        return bool(hits), str([e["bounds"] for e in hits])
     if kind == "label_inside":
         hits = [e for e in els if e["text"].strip() == args["label"]]
         return any(_inside(e["center"], args["box"], pad=0) for e in hits), str([e["center"] for e in hits])

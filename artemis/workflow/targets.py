@@ -291,9 +291,8 @@ def is_occluded(target: dict[str, Any], visible: list[dict[str, Any]]) -> bool:
 
 
 def _commitment(text: str) -> bool:
-    from artemis.mcp.action_executor import is_commitment_text
-
-    return bool(text) and is_commitment_text(text)
+    """Retired word-list commitment check (L-132): commitment safety runs via Prompt-2 judge."""
+    return False
 
 
 def is_commitment_at(norm: list[dict[str, Any]], box: Box, extra_texts: Iterable[str] = ()) -> bool:

@@ -32,16 +32,6 @@ from artemis.utils.visualization import parse_bounds
 
 CLOCK_PATTERN = re.compile(r"^\d{1,2}:\d{2}(?::\d{2})?(?:\.\d)?$")
 
-# Generic commerce / booking verbs (any app, any shop): placing an order,
-# booking a ride, room or ticket, paying. Not a list of one app's buttons.
-COMMITMENT_PATTERN = re.compile(
-    r"\b(place\s+order|order\s+now|đặt\s+(?:đơn|hàng|xe|chuyến|ngay|vé|phòng|bàn)|"
-    r"book(?:\s+(?:now|ride|this))?|buy\s+now|mua\s+ngay|check\s*out|pay\s+now|"
-    r"thanh\s+toán|confirm\s+(?:purchase|order|booking|payment|ride)|"
-    r"xác\s+nhận\s+(?:mua|đặt|thanh\s+toán))\b",
-    re.IGNORECASE,
-)
-
 
 def flatten_hierarchy(elements: Any) -> list[dict[str, Any]]:
     """Recursively flattens nested UI element hierarchies (e.g. tree with 'children').

@@ -209,6 +209,7 @@ def parse_wire_svg(svg: str) -> tuple[tuple[int, int], list[dict]]:
         tag = el.tag.split("}")[-1]
         kind = el.attrib.get("data-kind", tag)
         state = el.attrib.get("data-state", "")
+        pos = el.attrib.get("data-pos", "")
         txt = "".join(el.itertext()).strip() if tag == "text" else ""
         label = el.attrib.get("data-label", "") or txt
         box = _element_bbox(el)
@@ -216,14 +217,17 @@ def parse_wire_svg(svg: str) -> tuple[tuple[int, int], list[dict]]:
             continue
         cx = (box[0] + box[2]) // 2
         cy = (box[1] + box[3]) // 2
-        els.append(dict(
+        entry = dict(
             index=idx,
             kind=kind,
             label=label,
             state=state,
             bounds=box,
             center=[cx, cy],
-        ))
+        )
+        if pos:
+            entry["pos"] = pos
+        els.append(entry)
     els.sort(key=lambda e: e["index"])
     return (w, h), els
 

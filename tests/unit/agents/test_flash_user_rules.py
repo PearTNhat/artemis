@@ -154,7 +154,7 @@ def _prep_runner(tmp_path, *, can_ask=True) -> FlashRunner:
     runner.confirm_user_rules = True
     runner.user_choice_enabled = True
     runner._user_choice_poll_interval_s = 0.01
-    runner.executor = SimpleNamespace(forbid_commitment=None)
+    runner.executor = SimpleNamespace(commitment_mode="allow")
     return runner
 
 
@@ -173,7 +173,7 @@ async def test_prepare_rules_confirmed_arms_gate_and_saves(tmp_path, monkeypatch
     assert asked and asked[0]["kind"] == "confirm_rules"
     assert "KHÔNG ĐƯỢC LÀM" in asked[0]["reason"]
     assert runner.user_rules.confirmed is True
-    assert runner.executor.forbid_commitment is True
+    assert runner.executor.commitment_mode == "ask"
     saved = json.loads((tmp_path / "user_rules.json").read_text(encoding="utf-8"))
     assert saved["no_commitment"] is True
 
@@ -196,44 +196,43 @@ async def test_prepare_rules_correction_reextracts_and_is_pinned(tmp_path, monke
     assert "lần này cho phép đặt hàng thật" in llm.prompts[1]
     assert runner.user_rules.confirmed is True
     # The user confirmed the gate off: trusted, no fallback to reading the goal.
-    assert runner.executor.forbid_commitment is False
+    assert runner.executor.commitment_mode == "allow"
     assert ("before start", "lần này cho phép đặt hàng thật") in runner.user_rules.notes
 
 
 @pytest.mark.asyncio
-async def test_prepare_rules_without_card_keeps_goal_fallback_when_off(tmp_path):
+async def test_prepare_rules_without_card_arms_ask_when_unconfirmed(tmp_path):
     runner = _prep_runner(tmp_path, can_ask=False)
-    llm = _FakeLLM([json.dumps(dict(_RULES_JSON, no_commitment=False))])
+    llm = _FakeLLM([json.dumps(dict(_RULES_JSON, no_commitment=False, must_not=[]))])
     await runner._prepare_user_rules(llm)
     assert runner.user_rules.confirmed is False
-    assert runner.executor.forbid_commitment is None  # unconfirmed "off" is not trusted
+    assert runner.executor.commitment_mode == "ask"  # unconfirmed "off" is not trusted
 
 
 @pytest.mark.asyncio
-async def test_prepare_rules_extraction_failure_leaves_fallback(tmp_path):
+async def test_prepare_rules_extraction_failure_keeps_gate_armed(tmp_path):
     runner = _prep_runner(tmp_path, can_ask=False)
     await runner._prepare_user_rules(_FakeLLM(["sorry, cannot"]))
     assert runner.user_rules is None
-    assert runner.executor.forbid_commitment is None
+    # No word-list fallback any more: a failed extraction keeps the gate armed.
+    assert runner.executor.commitment_mode == "ask"
 
 
 # --- executor gate ------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("forbid", "goal", "armed"),
+    ("mode", "armed"),
     [
-        (True, "mở app", True),
-        (False, "không được đặt hàng", False),
-        (None, "không được đặt hàng", True),
-        (None, "mở app", False),
+        ("forbid", True),
+        ("ask", True),
+        ("allow", False),
     ],
 )
-def test_commitment_block_follows_user_rules(monkeypatch, forbid, goal, armed):
+def test_commitment_block_follows_user_rules(monkeypatch, mode, armed):
     monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
     ex = McpActionExecutor.__new__(McpActionExecutor)
-    ex.task_goal = goal
-    ex.forbid_commitment = forbid
+    ex.commitment_mode = mode
     assert ex._commitment_block_armed() is armed
 
 
@@ -245,7 +244,7 @@ from artemis.agents.flash.user_rules import RULE_CHECK_ACTIONS, parse_rule_check
 def _armed_runner(tmp_path) -> FlashRunner:
     runner = FlashRunner.__new__(FlashRunner)
     runner.user_rules = UserRules(**_RULES_JSON)
-    runner.executor = SimpleNamespace(forbid_commitment=True)
+    runner.executor = SimpleNamespace(commitment_mode="ask")
     runner.ctx = SimpleNamespace(data_engine=SimpleNamespace(base_dir=tmp_path, current_session_id="s1"))
     runner.user_choice_enabled = True
     runner._user_choice_poll_interval_s = 0.01
@@ -275,7 +274,7 @@ def test_tap_tools_require_rule_check_only_when_armed(tmp_path):
     params = decl["function"]["parameters"]
     assert "rule_check" in params["properties"] and "rule_check" in params["required"]
     assert runner._rule_check_armed() is True
-    runner.executor.forbid_commitment = None
+    runner.executor.commitment_mode = "allow"
     assert runner._rule_check_armed() is False
 
 
@@ -409,7 +408,7 @@ def test_completion_checks_schema_armed_only_with_must_do(tmp_path):
 
     runner = _armed_runner(tmp_path)
     runner.user_rules = UserRules(must_do=["nhập 3 phút"], must_not=[])
-    runner.executor.forbid_commitment = False
+    runner.executor.commitment_mode = "allow"
     tools = {t.name: t for t in runner._get_tools()}
     assert "checks" in tools["report_task_status"]["function"]["parameters"]["properties"]
 
@@ -913,3 +912,54 @@ def test_parse_completion_checks_extracts_trailing_index_tag_from_9420ce72():
         )
         is None
     )
+
+
+# --- language slip in extracted rules ---------------------------------------------
+
+
+def test_extract_prompt_has_no_english_phrase_to_copy():
+    from artemis.agents.flash.user_rules import build_extract_prompt
+
+    prompt = build_extract_prompt("không được lưu liên hệ")
+    assert "whatever the button says" not in prompt
+    assert "only in the language of the request" in prompt
+
+
+def test_foreign_scripts_flags_han_in_vietnamese_rules():
+    from artemis.agents.flash.user_rules import foreign_scripts
+
+    goal = "Tạo liên hệ, không được lưu (Save)"
+    assert foreign_scripts("Không lưu liên hệ, bất kể nút叫什么", goal) == {"CJK"}
+    assert foreign_scripts("Không bấm Save, dù nút ghi chữ gì", goal) == set()
+    # A Japanese request keeps its own scripts.
+    assert foreign_scripts("注文を確定しない", "注文を確定しないでください") == set()
+
+
+@pytest.mark.asyncio
+async def test_extraction_with_language_slip_retries_then_strips(tmp_path):
+    runner = _prep_runner(tmp_path, can_ask=False)
+    slipped = dict(_RULES_JSON, must_not=["Không hoàn tất đặt hàng, bất kể nút叫什么"])
+    llm = _FakeLLM([json.dumps(slipped, ensure_ascii=False), json.dumps(slipped, ensure_ascii=False)])
+    await runner._prepare_user_rules(llm)
+    assert len(llm.prompts) == 2 and "only in the language of the request" in llm.prompts[1]
+    assert runner.user_rules.must_not == ["Không hoàn tất đặt hàng, bất kể nút"]
+
+
+@pytest.mark.asyncio
+async def test_extraction_language_slip_fixed_by_retry(tmp_path):
+    runner = _prep_runner(tmp_path, can_ask=False)
+    slipped = dict(_RULES_JSON, must_not=["Không đặt hàng, bất kể nút叫什么"])
+    clean = dict(_RULES_JSON, must_not=["Không đặt hàng, dù nút ghi chữ gì"])
+    llm = _FakeLLM([json.dumps(slipped, ensure_ascii=False), json.dumps(clean, ensure_ascii=False)])
+    await runner._prepare_user_rules(llm)
+    assert runner.user_rules.must_not == ["Không đặt hàng, dù nút ghi chữ gì"]
+
+
+@pytest.mark.asyncio
+async def test_script_in_user_correction_is_not_a_language_slip(tmp_path):
+    """A shop name in another script typed by the user on the rules card stays in the rules."""
+    runner = _prep_runner(tmp_path, can_ask=False)
+    rules = dict(_RULES_JSON, must_do=["Mua ở cửa hàng 無印良品"])
+    llm = _FakeLLM([json.dumps(rules, ensure_ascii=False)])
+    got = await runner._extract_user_rules(llm, ["mua ở cửa hàng 無印良品"])
+    assert got.must_do == ["Mua ở cửa hàng 無印良品"] and len(llm.prompts) == 1

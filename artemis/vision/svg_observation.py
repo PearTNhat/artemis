@@ -126,6 +126,8 @@ def _element(e: dict[str, Any]) -> dict[str, Any]:
     }
     if e.get("icon"):
         el["data_icon"] = e["icon"]
+    if e.get("pos"):
+        el["data_pos"] = str(e["pos"])
     if state:
         el["data_state"] = state
     if "checked" in state or "on" == state:

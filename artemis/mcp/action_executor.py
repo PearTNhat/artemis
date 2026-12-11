@@ -85,76 +85,22 @@ AGENT_TOOL_NAMES: frozenset[str] = (
     frozenset({"read_note", "list_notes", "ask_explorer", "video_analyzer"}) | HISTORY_TOOL_NAMES
 )
 
+from artemis.mcp.commitment_gate import (
+    CommitmentBlockError,
+    CommitmentGateMixin,
+    commitment_block_enabled,
+)
+
 #: Actions whose ``target`` is a single point: an element index or an [x, y] pair.
 _POINT_TARGET_ACTIONS: frozenset[str] = frozenset({"click", "long_press", "input_text"})
 
 
-
-def commitment_block_enabled() -> bool:
-    """``ARTEMIS_BLOCK_COMMITMENT_TAPS``: refuse every tap on a commitment control (test runs)."""
-    import os
-
-    return os.environ.get("ARTEMIS_BLOCK_COMMITMENT_TAPS", "").strip().lower() in ("1", "true", "yes", "on")
-
-
-def is_commitment_text(text: str) -> bool:
-    """Commitment wording, also when OCR dropped the Vietnamese diacritics ("Dat don")."""
-    import unicodedata
-
-    from artemis.utils.screen_diff import COMMITMENT_PATTERN
-
-    if COMMITMENT_PATTERN.search(text or ""):
-        return True
-    plain = unicodedata.normalize("NFKD", (text or "").replace("đ", "d").replace("Đ", "D"))
-    plain = "".join(c for c in plain if not unicodedata.combining(c))
-    return bool(COMMITMENT_PATTERN_ASCII.search(plain))
-
-
-COMMITMENT_PATTERN_ASCII = re.compile(
-    r"\b(place\s*order|order\s+now|dat\s+(?:don|hang|xe|chuyen|ngay|ve|phong|ban)|"
-    r"book(?:\s+(?:now|ride|this))?|buy\s+now|mua\s+ngay|check\s*out|pay\s+now|"
-    r"thanh\s+toan|confirm\s+(?:purchase|order|booking|payment|ride)|"
-    r"xac\s+nhan\s+(?:mua|dat|thanh\s+toan))\b",
-    re.IGNORECASE,
-)
-
-# Words a request uses to forbid an action ("không được ấn nút đặt hàng",
-# "never tap Buy", "do not place the order"), after diacritics are removed.
-_GOAL_NEGATION = re.compile(
-    r"\b(khong|dung|cam|chua|never|don'?t|do\s+not|not|no|without)\b", re.IGNORECASE
-)
-# A goal-level commitment term: the controls above plus the bare verbs a request
-# uses for them ("order", "pay", "mua", "đặt").
-_GOAL_COMMITMENT = re.compile(
-    r"\b(order|pay|payment|purchase|buy|book|booking|checkout|mua|dat|thanh\s+toan)\b",
-    re.IGNORECASE,
-)
-
-
 def _fold(text: str) -> str:
+    """Case- and diacritic-folded text for app-agnostic matching."""
     import unicodedata
 
     plain = unicodedata.normalize("NFKD", (text or "").replace("đ", "d").replace("Đ", "D"))
     return "".join(c for c in plain if not unicodedata.combining(c)).lower()
-
-
-def goal_forbids_commitment(goal: str, window: int = 6) -> bool:
-    """True when the request forbids ordering / paying / booking (L-080).
-
-    A negation word followed within ``window`` words by a commitment term. Such
-    a run gets the hard commitment block, so the prohibition does not depend on
-    the model obeying the prompt.
-    """
-    words = re.findall(r"[\w']+", _fold(goal))
-    for i, word in enumerate(words):
-        if not _GOAL_NEGATION.fullmatch(word) and not (
-            word == "do" and i + 1 < len(words) and words[i + 1] == "not"
-        ):
-            continue
-        tail = " ".join(words[i + 1 : i + 1 + window])
-        if _GOAL_COMMITMENT.search(tail):
-            return True
-    return False
 
 
 def _timings(obs: Any) -> dict[str, float]:
@@ -170,8 +116,7 @@ class _RepeatedTapError(_ArgError):
     """Repeated/ineffective tap rejection from the executor's local tap guards."""
 
 
-class _CommitmentBlockError(_ArgError):
-    """Tap refusal from ``_guard_commitment_block`` (run with commitment taps blocked)."""
+_CommitmentBlockError = CommitmentBlockError
 
 
 def _disabled_element_at(
@@ -432,7 +377,7 @@ def _snap_corner_to_center(
     return best[1]
 
 
-class McpActionExecutor:
+class McpActionExecutor(CommitmentGateMixin):
     """Routes agent tool calls through the unified action MCP session."""
 
     def __init__(
@@ -997,13 +942,6 @@ class McpActionExecutor:
                     if not target_clean:
                         raise _ArgError(f"Error during {raw_name}: target_text cannot be empty.")
 
-                    from artemis.utils.screen_diff import COMMITMENT_PATTERN
-                    if COMMITMENT_PATTERN.search(target_clean):
-                        raise _ArgError(
-                            f"Commitment Guard: Action '{raw_name}' targeting commitment text '{target_clean}' "
-                            f"cannot be executed via target_text. Please verify the screen and use element index or explicit confirmation."
-                        )
-
                     # target_text always resolves against the live screen, never
                     # against the turn's snapshot: an earlier action in the burst
                     # may have changed the screen, and the same text at its old
@@ -1219,14 +1157,12 @@ class McpActionExecutor:
                             raw_name, target_coordinates, state, index_elements
                         )
 
-                        # 4. Morphed-commitment guard: later in a burst the screen may
-                        # have changed under a point chosen on the turn's screenshot. A
-                        # control that turned into a commitment button ("Review address"
-                        # becoming "Place Order" at the same spot) must not be tapped
-                        # blind. target_text taps carry their own Commitment Guard.
+                        # 4. Morphed-target guard (SVG-only, no XML): later in a burst
+                        # the screen may have changed under a point chosen on the turn's
+                        # screenshot. Compare live pixels inside the target element's box.
                         if verify_live_target and not args.get("target_text"):
-                            await self._guard_morphed_commitment(
-                                session, target_coordinates, state, index_elements
+                            await self._guard_morphed_target(
+                                session, target_coordinates, state, index_elements, args=args
                             )
                 if raw_name == "click_sequence" and target_sequence:
                     if self._last_point_action and self._last_point_action.get("screen_unchanged", False):
@@ -1250,14 +1186,21 @@ class McpActionExecutor:
                             f"Repeated tap rejected: Every point in sequence {target_sequence} was already "
                             "tapped on this screen without effect, and nothing else changed since."
                         )
-                if self._commitment_block_armed():
+                if self._commitment_gate_armed():
                     block_points: list[Any] = []
                     if raw_name in _POINT_TARGET_ACTIONS and wire_args.get("target"):
                         block_points = [wire_args.get("target")]
                     elif raw_name == "click_sequence":
                         block_points = list(wire_args.get("sequence") or [])
-                    if block_points:
-                        await self._guard_commitment_block(session, block_points, state, index_elements)
+                    await self._guard_commitment_action(
+                        session,
+                        raw_name,
+                        args,
+                        block_points,
+                        state,
+                        index_elements,
+                        verify_live_target=verify_live_target,
+                    )
                 extension = raw_name not in (REQUIRED_ACTIONS | OPTIONAL_ACTIONS)
                 pre_input_field = (
                     self._locate_live_target_field(target_coordinates, target_semantics)
@@ -2333,8 +2276,10 @@ class McpActionExecutor:
         label = str(el.get("text") or "").strip()
         entry = f"[{idx}] {label!r}" if label else f"[{idx}]"
 
-        if self._commitment_block_armed():
-            await self._guard_commitment_block(session, [list(target_point)], state, index_elements)
+        if self._commitment_gate_armed():
+            await self._guard_commitment_action(
+                session, "click", {"target": idx}, [list(target_point)], state, index_elements
+            )
         logger.info(f"L-093: {entry} is not an input field; tapping it once to open one")
         tap_res = await session.call("click", {"target": list(target_point)})
         if not getattr(tap_res, "ok", False):
@@ -2950,14 +2895,9 @@ class McpActionExecutor:
         if not target_clean:
             raise _ArgError(f"Error during {label}: target_text cannot be empty.")
 
-        # 1. Commitment Guard: Never allow commitment button targeting via target_text on unseen screens
-        from artemis.utils.screen_diff import COMMITMENT_PATTERN, find_matching_text_elements
-
-        if COMMITMENT_PATTERN.search(target_clean):
-            raise _ArgError(
-                f"Commitment Guard: Action '{label}' targeting commitment text '{target_clean}' "
-                f"cannot be executed via target_text. Please verify the screen and use element index or explicit confirmation."
-            )
+        # 1. Resolve target_text against the live screen (commitment safety is enforced
+        #    on the resolved element by CommitmentGateMixin, with no hardcoded word list).
+        from artemis.utils.screen_diff import find_matching_text_elements
 
         elements = self._index_elements(state, index_elements) if state is not None else index_elements
         width, height = self._screen_size()
@@ -3294,115 +3234,6 @@ class McpActionExecutor:
                 if best is None or area < best[0]:
                     best = (area, label)
         return best[1] if best else ""
-
-    #: Set by the runner from the user's confirmed rules (L-082): True arms the
-    #: commitment block, False keeps it off, None falls back to reading the goal.
-    forbid_commitment: bool | None = None
-
-    def _commitment_block_armed(self) -> bool:
-        if commitment_block_enabled():
-            return True
-        forbid = getattr(self, "forbid_commitment", None)
-        if isinstance(forbid, bool):
-            return forbid
-        return goal_forbids_commitment(str(getattr(self, "task_goal", "") or ""))
-
-    async def _guard_commitment_block(
-        self,
-        session: Any,
-        points: list[Any],
-        state: Any,
-        index_elements: list[dict[str, Any]] | None,
-    ) -> None:
-        """Hard block (``ARTEMIS_BLOCK_COMMITMENT_TAPS``): no tap may land on a commitment control.
-
-        For test runs on real accounts. Each point is checked against the element
-        list the model decided on, the live hierarchy, and local OCR of the live
-        screenshot around the point (a pinned button often has no node). Fails
-        closed: when the live screen cannot be read, the tap is refused.
-        """
-        width, height = self._screen_size()
-        seen = self._index_elements(state, index_elements)
-        try:
-            live = await session.ui_hierarchy(timeout=2.0)
-            shot_b64 = await session.screenshot_b64(timeout=5.0)
-        except Exception as err:  # pylint: disable=broad-exception-caught
-            raise _CommitmentBlockError(
-                f"Commitment block: the live screen could not be read ({err}); tap refused."
-            ) from err
-        import base64
-
-        from artemis.utils.local_ocr import local_ocr_settings, read_unread, recognize_screenshot
-        from artemis.utils.visualization import _merge_ocr_words, _ocr_box
-
-        shot = base64.b64decode(shot_b64) if shot_b64 else b""
-        for point in points:
-            if not isinstance(point, (list, tuple)) or len(point) < 2:
-                continue
-            for source, label in (("listed", self._label_at(seen, point)), ("live", self._label_at(live, point))):
-                if label and is_commitment_text(label):
-                    raise _CommitmentBlockError(
-                        f"Commitment block: the control at {list(point)} is '{label}' ({source} element)."
-                        " Commitment actions (placing an order, booking, paying) are disabled for this run;"
-                        " stop here and report the task status instead."
-                    )
-            if not shot:
-                raise _CommitmentBlockError("Commitment block: no screenshot to check the tap point; tap refused.")
-            px, py = point[0] * width / 1000.0, point[1] * height / 1000.0
-            band = (max(0, int(py - height * 0.06)), min(height, int(py + height * 0.06)))
-            mx, my = width * 0.03, height * 0.015
-            try:
-                cfg = local_ocr_settings(self.ctx)
-                lines = await asyncio.to_thread(recognize_screenshot, shot, live, cfg, band)
-                # VietOCR mode only located the lines: read the ones at the tap point.
-                spot = [(int(px - mx), int(py - my), int(px + mx), int(py + my))]
-                lines = await asyncio.to_thread(read_unread, shot, lines, cfg, spot)
-            except Exception as err:  # pylint: disable=broad-exception-caught
-                raise _CommitmentBlockError(f"Commitment block: OCR check failed ({err}); tap refused.") from err
-            for res in _merge_ocr_words(lines):
-                box = _ocr_box(res)
-                text = str(res.get("text") or "")
-                if box and box[0] - mx <= px <= box[2] + mx and box[1] - my <= py <= box[3] + my:
-                    if is_commitment_text(text):
-                        raise _CommitmentBlockError(
-                            f"Commitment block: the screen shows '{text}' at {list(point)}."
-                            " Commitment actions (placing an order, booking, paying) are disabled for this run;"
-                            " stop here and report the task status instead."
-                        )
-
-    async def _guard_morphed_commitment(
-        self,
-        session: Any,
-        point: Any,
-        state: Any,
-        index_elements: list[dict[str, Any]] | None,
-    ) -> None:
-        """Refuses a point tap whose target became a commitment control.
-
-        Checks the live hierarchy (one fetch, ~0.1-0.3 s; only for point actions
-        after the first device action of a burst). When the check cannot run,
-        the tap proceeds: this guard narrows a risk, it is not a gate.
-        """
-        from artemis.utils.screen_diff import COMMITMENT_PATTERN
-
-        if session is None or not hasattr(session, "ui_hierarchy"):
-            return
-        try:
-            live = await session.ui_hierarchy(timeout=2.0)
-        except Exception as err:  # pylint: disable=broad-exception-caught
-            logger.debug(f"Morphed-commitment check skipped: {err}")
-            return
-        live_label = self._label_at(live, point)
-        if not live_label or not COMMITMENT_PATTERN.search(live_label):
-            return
-        seen_label = self._label_at(self._index_elements(state, index_elements), point)
-        if seen_label == live_label:
-            return  # the model saw this very control and chose it
-        raise _ArgError(
-            f"Commitment Guard: the control at {point} is now '{live_label}' (it was "
-            f"'{seen_label or 'something else'}' on the screen you decided on). The screen changed "
-            f"during this burst; look at the new screen before tapping a commitment control."
-        )
 
     @staticmethod
     def _index_elements(

@@ -1598,6 +1598,56 @@ def _with_state(img, e: El, bg) -> El:
 # 4. Icon và vùng ảnh
 # --------------------------------------------------------------------------- #
 
+def _loose_cluster(img, box, texts: list[El], unit: float) -> bool:
+    """Vùng "ảnh" thật ra là nhiều vật rời nhau trên nền trống (không phải một ảnh).
+
+    Ô lưới "bận" ở nét viền mảnh của một icon và ở mép khử răng cưa của một nút bên cạnh bị MORPH_CLOSE nối thành
+    một khối: icon ngôi sao + mép trái nút Save (form Danh bạ), hai nút AM / PM của đồng hồ. Ảnh thật (ảnh chụp,
+    icon app, logo) là MỘT vật liền: nền của nó là dải quanh khung; bỏ nền và chữ đi thì còn một mảng. Ở đây:
+    nền (màu trung vị dải ~2 dp quanh khung) chiếm >= 40% khung, phần còn lại (đã bỏ chữ OCR) tách thành
+    >= 2 mảng đáng kể, VÀ khung gần như chỉ có màu phẳng (3 màu lượng tử hoá chiếm >= 83%, không tính chữ).
+    Điều kiện màu giữ ảnh sản phẩm nhiều vật trên nền trơn (đôi giày, combo, khung video: <= 0.80) - các vùng
+    gộp nhầm đo được >= 0.856. Chỉ hình học và màu, không theo app."""
+    H, W = img.shape[:2]
+    x1, y1, x2, y2 = (int(v) for v in box)
+    p = max(2, int(2 * unit))
+    X1, Y1, X2, Y2 = max(0, x1 - p), max(0, y1 - p), min(W, x2 + p), min(H, y2 + p)
+    if x2 - x1 < 4 or y2 - y1 < 4:
+        return False
+    outer = img[Y1:Y2, X1:X2].astype(np.int16)
+    ring_mask = np.ones(outer.shape[:2], bool)
+    ring_mask[y1 - Y1:y2 - Y1, x1 - X1:x2 - X1] = False
+    ring = outer[ring_mask]
+    if len(ring) < 20:
+        return False
+    bg = np.median(ring, axis=0)
+    reg = img[y1:y2, x1:x2].astype(np.int16)
+    fg = (np.abs(reg - bg).max(axis=2) > 40).astype(np.uint8)
+    if fg.mean() > 0.6:
+        return False  # khung gần như đầy: ảnh chụp / icon đặc
+    for t in texts:  # chữ không phải một vật (chữ trong nút AM/PM)
+        tx1, ty1, tx2, ty2 = t.box
+        a, b, c, d = max(x1, tx1), max(y1, ty1), min(x2, tx2), min(y2, ty2)
+        if a < c and b < d:
+            fg[b - y1:d - y1, a - x1:c - x1] = 0
+    n, _, st, _ = cv2.connectedComponentsWithStats(fg, 8)
+    min_area = (6 * unit) ** 2
+    if sum(1 for k in range(1, n) if st[k][4] >= min_area) < 2:
+        return False
+    keep = np.ones(reg.shape[:2], bool)
+    for t in texts:
+        tx1, ty1, tx2, ty2 = t.box
+        a, b, c, d = max(x1, tx1), max(y1, ty1), min(x2, tx2), min(y2, ty2)
+        if a < c and b < d:
+            keep[b - y1:d - y1, a - x1:c - x1] = False
+    px = img[y1:y2, x1:x2][keep]
+    if len(px) == 0:
+        return False
+    q = (px // 32).astype(np.int32)
+    counts = np.sort(np.unique(q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2], return_counts=True)[1])[::-1]
+    return bool(counts[:3].sum() / counts.sum() >= 0.83)
+
+
 def detect_images(img, texts: list[El], unit: float) -> list[El]:
     """Ảnh/minh hoạ = vùng nhiều màu và nhiều chi tiết liên tục (ô lưới 8 dp 'bận'), không phải chữ."""
     H, W = img.shape[:2]
@@ -1657,7 +1707,9 @@ def detect_images(img, texts: list[El], unit: float) -> list[El]:
                             out.append(El("image", pb))
                 continue
         if w * cell >= 40 * unit and h * cell >= 40 * unit and area / (w * h) > 0.45:
-            out.append(El("image", (x * cell, y * cell, min(W, (x + w) * cell), min(H, (y + h) * cell))))
+            box = (x * cell, y * cell, min(W, (x + w) * cell), min(H, (y + h) * cell))
+            if not _loose_cluster(img, box, texts, unit):
+                out.append(El("image", box))
     return out
 
 
