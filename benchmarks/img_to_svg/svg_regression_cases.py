@@ -46,6 +46,10 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
         ("L-130 'Alarm set for ...' toast is its own block (not merged into the card), found as a message pill",
          "message_pill", {"box": (17, 776, 705, 873), "text": "Alarm set for"}),
     ],
+    "settings_headsup_timer_banner.jpg": [
+        ("L-131 heads-up card over the Settings title is found as a banner (shape alone, no previous frame)",
+         "banner", {"box": (32, 64, 688, 324)}),
+    ],
     "clock_alarm_switch_on_dark_4f5f3bff.jpg": [
         ("big knob on a dark theme: 7:30 switch reads ON", "switch_state", {"box": (544, 360, 649, 425), "on": True}),
         ("8:30 switch reads OFF", "switch_state", {"box": (544, 674, 649, 740), "on": False}),
@@ -53,6 +57,7 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
     "contacts_create_form_8f8cbf02.jpg": [
         ("L-114 Name field is tappable", "field", {"box": (95, 917, 626, 1035)}),
         ("L-130 no message pill on a plain form", "message_pill", {"none": True}),
+        ("L-131 no banner on a plain form", "banner", {"none": True}),
         ("L-114 Company field is tappable", "field", {"box": (95, 1081, 626, 1195)}),
     ],
     "contacts_phone_notch_8429154b.jpg": [
@@ -142,6 +147,16 @@ def _check(kind: str, args: dict, obs: dict) -> tuple[bool, str]:
             return pill is None, str(pill and pill["text"])
         ok = pill is not None and args["text"] in pill["text"] and _iou(pill["bounds"], args["box"]) > 0.8
         return ok, str(pill and (pill["bounds"], pill["text"]))
+    if kind == "banner":
+        import cv2
+        import numpy as np
+
+        from artemis.vision.overlay_banner import banner_by_shape
+
+        box = banner_by_shape(cv2.imdecode(np.frombuffer(obs["_img"], np.uint8), cv2.IMREAD_COLOR))
+        if args.get("none"):
+            return box is None, str(box)
+        return box is not None and _iou(box, args["box"]) > 0.8, str(box)
     if kind == "max_elements":
         return len(els) <= args["n"], f"{len(els)} numbered elements"
     raise ValueError(kind)

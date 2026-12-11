@@ -10,6 +10,10 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.21 (Thông báo trượt từ trên xuống ở chế độ SVG — 2026-12-11)
+- **L-131:** nhận banner đè lên đầu app chỉ từ ảnh (so với ảnh lượt trước, hoặc theo hình thẻ đặc bo góc), báo AI các `data-i` thuộc thông báo + chữ của nó, `swipe` vào thông báo = vuốt lên ẩn đi. `artemis/vision/overlay_banner.py` (mới), `mcp/observation.py`, `mcp/action_executor.py` (`_banner_swipe`).
+- **Kiểm chứng:** hồi quy **1378 passed, 1 skipped**; 0/230 màn + 0/298 cặp bắt nhầm; máy ảo `faece32f` (thông báo bật lên giữa task): AI ẩn thông báo và xong, `verified`, 134.6 s.
+
 ### 📌 Bản 3.20 (Thông báo nổi toast/snackbar ở chế độ SVG — 2026-12-11)
 - **L-130:** observation SVG nhận thông báo nổi (viên thuốc màu trung tính, nửa dưới màn) từ ảnh, chờ nó tự tắt (≤ 4 s), chụp lại và báo chữ thông báo cho AI trên một dòng riêng; khối không tắt được nhớ là nút thật. `artemis/vision/transient_message.py` (mới), `mcp/observation.py`.
 - **Kiểm chứng:** hồi quy **1374 passed, 1 skipped**; ca ảnh thật 11 màn pass hết; 0/170 màn bắt nhầm. Máy ảo Đồng hồ: `007fe9ba` 167 s `verified` (chờ thông báo 1.9 s), trước đó `fe96aca0` 285 s chưa verified.

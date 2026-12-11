@@ -280,6 +280,37 @@ def _publish_raw_observation(ctx: Any, elements: Any, width: Any, height: Any) -
 
 
 
+def _mark_overlay_banner(ctx: Any, screenshot_bytes: bytes, elements: list[dict]) -> tuple[str, list[dict]]:
+    """SVG mode: a banner over the top of the app (heads-up notification) is named for the model and its
+    elements flagged ``overlay`` (copies: the SVG observation is a shared cache entry). The previous
+    screenshot is kept on ``ctx`` for the next comparison; the box goes to ``ctx.last_svg_banner`` so a swipe
+    on it hides it."""
+    from artemis.vision import overlay_banner as ob
+
+    note, out, box = "", elements, None
+    try:
+        import cv2
+        import numpy as np
+
+        cur = cv2.imdecode(np.frombuffer(screenshot_bytes, np.uint8), cv2.IMREAD_COLOR)
+        prev_bytes = getattr(ctx, "last_svg_screenshot", None)
+        prev = cv2.imdecode(np.frombuffer(prev_bytes, np.uint8), cv2.IMREAD_COLOR) if prev_bytes else None
+        found = ob.find_banner(prev, cur)
+        if found is not None:
+            box, how = found
+            out = [dict(e, overlay=True) if ob.inside(e, box) else e for e in elements]
+            note = ob.note(box, how, out)
+            logger.info(f"Banner over the app ({how}) at {box}.")
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.debug(f"Overlay banner check failed: {e}")
+    try:
+        ctx.last_svg_screenshot = screenshot_bytes
+        ctx.last_svg_banner = box
+    except (AttributeError, TypeError, ValueError):
+        pass
+    return note, out
+
+
 async def _wait_out_transient_message(
     controller: Any, screenshot_bytes: bytes, svg_obs: dict, kb_top: int | None, timings: dict[str, float]
 ) -> tuple[bytes, dict, str]:
@@ -412,6 +443,9 @@ async def observe(
             if message:
                 minimal_list_str = f"{minimal_list_str}\n{message}"
             elements = svg_obs["elements"]
+            banner_note, elements = _mark_overlay_banner(ctx, screenshot_bytes, elements)
+            if banner_note:
+                minimal_list_str = f"{minimal_list_str}\n{banner_note}"
             scrollable = None
             timings["svg"] = svg_obs["timings"].get("svg_total", 0.0)
             try:

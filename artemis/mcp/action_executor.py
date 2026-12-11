@@ -3447,6 +3447,40 @@ class McpActionExecutor:
             avoid_x=avoid_x,
         )
 
+    def _banner_swipe(
+        self, args: dict[str, Any], state: Any, index_elements: list[dict[str, Any]] | None, width: int, height: int
+    ) -> tuple[str, dict[str, Any], Any, dict[str, Any]] | None:
+        """``swipe(target=<data-i inside a banner over the app>)``: flick the banner up to hide it (a heads-up
+        notification goes back to the shade). Without this the swipe would run inside the tapped piece of
+        the banner (a "Stop" button) and press it."""
+        box = getattr(self.ctx, "last_svg_banner", None)
+        if not box or args.get("start") or args.get("to_percent") is not None:
+            return None
+        try:
+            idx = int(args.get("target"))
+        except (TypeError, ValueError):
+            return None
+        elements = self._index_elements(state, index_elements) or []
+        el = elements[idx - 1] if 0 < idx <= len(elements) else None
+        if not isinstance(el, dict) or not el.get("overlay"):
+            return None
+        from artemis.vision.overlay_banner import hide_gesture
+
+        x1, y1, x2, y2 = hide_gesture(box)
+
+        def _norm(v: float, size: int) -> int:
+            return int(max(0, min(1000, round(v * 1000 / max(1, size)))))
+
+        start, end = [_norm(x1, width), _norm(y1, height)], [_norm(x2, width), _norm(y2, height)]
+
+        def finalize(res: ActionResult) -> str:
+            return "Hid the banner (flicked it up)." if res.ok else f"Error hiding the banner: {res.detail}"
+
+        resolved = {"coordinates": start + end, "normalized_coordinates": start + end,
+                    "normalized_start_coordinates": start, "normalized_end_coordinates": end,
+                    "target_description": "banner over the app -> hidden"}
+        return "swipe", {"start": start, "end": end, "duration_ms": 200}, finalize, resolved
+
     def _slider_swipe(
         self, args: dict[str, Any], state: Any, index_elements: list[dict[str, Any]] | None, width: int, height: int
     ) -> tuple[str, dict[str, Any], Any, dict[str, Any]] | None:
@@ -3496,6 +3530,9 @@ class McpActionExecutor:
         avoid_x: int | None = None,
     ) -> tuple[str, dict[str, Any], Any, dict[str, Any]]:
         width, height = self._screen_size()
+        banner = self._banner_swipe(args, state, index_elements, width, height)
+        if banner is not None:
+            return banner
         slider = self._slider_swipe(args, state, index_elements, width, height)
         if slider is not None:
             return slider
