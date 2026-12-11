@@ -1,0 +1,183 @@
+"""Obstacle-aware scroll swipes for SVG observation (no accessibility tree).
+
+The XML path (``safe_swipe_in_norm``, ``_keep_vertical_swipe_above_keyboard``) reads the tree to keep
+a scroll off the keyboard and off pinned bars; with screenshot-only observation that tree is gone,
+so a swipe crossed the keyboard (glide typing) or started on a pinned bottom bar and did not scroll.
+Here the obstacles come from what is left:
+
+* the soft keyboard: its top edge from ``dumpsys window InputMethod`` (read when the screen is
+  observed, :func:`keyboard_top`), never from the UI tree;
+* pinned bars: wide elements of the SVG list sitting at the bottom of the screen (Sticky Bottom CTA /
+  Primary Action Bar, bottom navigation, a chat input bar). The scrollable area is what lies above;
+* small controls (floating buttons, icons): the swipe neither starts nor ends on one.
+
+App-agnostic: geometry only, no text. Pure functions except :func:`keyboard_top`.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+_TOUCHABLE_RE = re.compile(r"touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)")
+
+# Fractions of the screen height / width.
+TOP_BAR = 0.15  # status bar + app bar: never start a vertical scroll up there
+NAV_BAR = 0.94  # gesture/nav bar below this
+MIN_BAND = 0.35  # a pinned-bar cut may not leave less than this to scroll in
+MIN_KB_BAND = 0.08  # above the keyboard, at least this much is needed
+PINNED_ZONE = 0.70  # a pinned bar starts below this
+PINNED_MIN_W = 0.5
+SMALL_W, SMALL_H = 0.3, 0.12
+TRAVEL = 0.6  # a scroll moves 60% of the band (40% stays visible as an anchor)
+
+
+def parse_keyboard_top(input_method_dump: str, window_dump: str, height: int) -> int | None:
+    """Top edge (px) of the soft keyboard, or None when it is hidden or cannot be read."""
+    if "mInputShown=true" not in (input_method_dump or ""):
+        return None
+    m = _TOUCHABLE_RE.search(window_dump or "")
+    if not m:
+        return None
+    top = int(m.group(2))
+    return top if 0 < top < height else None
+
+
+async def keyboard_top(controller: Any, height: int) -> int | None:
+    """Keyboard top edge via ``dumpsys`` (two short shell calls, ~50 ms); None if hidden/unknown."""
+    driver = getattr(controller, "_driver", None)
+    if driver is None or not hasattr(driver, "execute_shell"):
+        return None
+    try:
+        ime = await driver.execute_shell("dumpsys input_method | grep -m1 mInputShown", timeout_seconds=3.0)
+        if "mInputShown=true" not in str(ime or ""):
+            return None
+        win = await driver.execute_shell(
+            "dumpsys window InputMethod | grep -m1 'touchable region'", timeout_seconds=3.0
+        )
+    except Exception:  # pylint: disable=broad-exception-caught
+        return None
+    return parse_keyboard_top(str(ime), str(win), height)
+
+
+def _bounds(el: dict[str, Any]) -> tuple[int, int, int, int] | None:
+    b = el.get("bounds")
+    if isinstance(b, (list, tuple)) and len(b) == 4:
+        try:
+            return int(b[0]), int(b[1]), int(b[2]), int(b[3])
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def scroll_band(
+    elements: list[dict[str, Any]] | None,
+    width: int,
+    height: int,
+    kb_top: int | None = None,
+    container: tuple[int, int, int, int] | None = None,
+) -> tuple[int, int]:
+    """Vertical band ``(top, bottom)`` in px where a scroll can run: below the app bar, above the
+    keyboard, the nav bar and any pinned bottom bar, inside ``container`` when given."""
+    top = int(height * TOP_BAR)
+    bottom = int(height * NAV_BAR)
+    if container:
+        top = max(top, container[1])
+        bottom = min(bottom, container[3])
+    if kb_top:
+        kb_bottom = kb_top - int(height * 0.02)
+        if kb_bottom - top >= int(height * MIN_KB_BAND):
+            bottom = min(bottom, kb_bottom)
+    for el in elements or []:
+        b = _bounds(el)
+        if not b:
+            continue
+        l, t, r, btm = b
+        if t < height * PINNED_ZONE or (r - l) < width * PINNED_MIN_W or t >= bottom:
+            continue
+        cut = t - int(height * 0.02)
+        if cut - top >= int(height * MIN_BAND):
+            bottom = min(bottom, cut)
+    return top, bottom
+
+
+def _on_small_control(x: int, y: int, elements: list[dict[str, Any]] | None, width: int, height: int) -> bool:
+    for el in elements or []:
+        b = _bounds(el)
+        if not b:
+            continue
+        l, t, r, btm = b
+        if (r - l) < width * SMALL_W and (btm - t) < height * SMALL_H and l <= x <= r and t <= y <= btm:
+            return True
+    return False
+
+
+def safe_swipe(
+    finger_direction: str,
+    elements: list[dict[str, Any]] | None,
+    width: int,
+    height: int,
+    kb_top: int | None = None,
+    container: tuple[int, int, int, int] | None = None,
+    avoid_x: int | None = None,
+) -> tuple[int, int, int, int] | None:
+    """Start/end px of a scroll swipe that stays off the keyboard, pinned bars and small controls.
+
+    ``finger_direction`` is the finger movement ('up' scrolls the page down). None for an unknown
+    direction (the caller keeps its own computation).
+    """
+    d = str(finger_direction or "").strip().lower()
+    top, bottom = scroll_band(elements, width, height, kb_top, container)
+    left = container[0] if container else 0
+    right = container[2] if container else width
+    band = max(1, bottom - top)
+    if d in ("up", "down"):
+        travel = int(band * TRAVEL)
+        low = bottom - int(band * 0.12)  # start of a finger-up swipe, near the band bottom
+        high = low - travel
+        y1, y2 = (low, high) if d == "up" else (high, low)
+        xs = [0.5, 0.35, 0.65, 0.2, 0.8]
+        if avoid_x is not None:
+            xs.sort(key=lambda f: -abs(left + (right - left) * f - avoid_x))
+        for f in xs:
+            x = int(left + (right - left) * f)
+            if not _on_small_control(x, y1, elements, width, height) and not _on_small_control(
+                x, y2, elements, width, height
+            ):
+                return x, y1, x, y2
+        x = int(left + (right - left) * xs[0])
+        return x, y1, x, y2
+    if d in ("left", "right"):
+        span = right - left
+        x_hi = right - int(span * 0.15)
+        x_lo = left + int(span * 0.15)
+        x1, x2 = (x_hi, x_lo) if d == "left" else (x_lo, x_hi)
+        y_mid = (container[1] + container[3]) // 2 if container else (top + bottom) // 2
+        y_mid = max(top, min(bottom, y_mid))
+        for dy in (0, -int(band * 0.15), int(band * 0.15)):
+            y = y_mid + dy
+            if not _on_small_control(x1, y, elements, width, height):
+                return x1, y, x2, y
+        return x1, y_mid, x2, y_mid
+    return None
+
+
+def slider_drag(bounds: list[int] | tuple[int, ...], current: str | None, to_percent: float) -> tuple[int, int, int, int]:
+    """Pixel drag (x1, y1, x2, y2) that sets a horizontal slider to ``to_percent``.
+
+    ``bounds`` = the slider's track box (SVG ``data-kind="slider"``), ``current`` = its ``data-state``
+    ("53%") when known. The drag starts on the knob (current value) and ends on the wanted point of the
+    track, so the model never converts screen pixels to 0-1000 coordinates (run 4f1308ab: pixel x=420
+    sent as 420 per mille, two drags landed on the wrong spot)."""
+    x1, y1, x2, y2 = (int(v) for v in bounds)
+    cy = (y1 + y2) // 2
+    p = max(0.0, min(100.0, float(to_percent))) / 100.0
+    dest = round(x1 + p * (x2 - x1))
+    try:
+        cur = float(str(current or "").strip().rstrip("%")) / 100.0
+        start = round(x1 + max(0.0, min(1.0, cur)) * (x2 - x1))
+    except ValueError:
+        start = dest  # unknown knob: press on the wanted point (the knob jumps there) and hold
+    if start == dest:
+        start = dest + (6 if dest < x2 - 6 else -6)
+    return start, cy, dest, cy

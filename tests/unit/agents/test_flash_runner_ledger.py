@@ -131,7 +131,7 @@ def test_history_tools_bound_only_with_a_data_engine_session(mock_context):
         prompt = runner._render_system_prompt(tools)
         assert "`search_history`" in prompt
         assert "`replay_steps`" in prompt
-        assert "`get_step_screenshot`" in prompt
+        # SVG-only prompt: the model gets no images, so the screenshot tool is not taught.
 
 
 def test_search_history_alone_follows_the_recall_config_gate(mock_context):

@@ -568,8 +568,8 @@ def test_recall_tools_can_be_omitted_statically_and_situational_hints_match_ui(m
     # Section 3 in frozen mode documents # STEP, [Compressed history], ○ ring, crop & tried notices.
     assert '# STEP n [T+mm:ss] screen: "<title>"' in sys_prompt
     assert "[Compressed history]" in sys_prompt
-    assert "Marked ○" in sys_prompt
-    assert "Previous Screenshot Crop" in sys_prompt
+    assert "Marked ○" not in sys_prompt  # SVG-only prompt: no screenshot marks or crops
+    assert "Previous Screenshot Crop" not in sys_prompt
     assert "[Already tried on this screen" in sys_prompt
     assert "Action Execution Result" in sys_prompt
     assert "--- Historical Visual Transition ---" not in sys_prompt

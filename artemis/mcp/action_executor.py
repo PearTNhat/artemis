@@ -64,6 +64,7 @@ from artemis.utils.coordinates import (
     compute_smart_swipe_coordinates,
     finger_direction_for_scroll,
     parse_swipe_parameters,
+    resolve_scrollable_container_bounds,
 )
 from artemis.utils.notes import (
     format_list_notes_failure,
@@ -2112,6 +2113,13 @@ class McpActionExecutor:
         el = elements[idx - 1]
         if el.get("is_ocr") or el.get("is_hint") or el.get("hint"):
             return None
+        from artemis.vision.svg_observation import svg_mode
+
+        if svg_mode() and el.get("data_kind") not in ("switch", "checkbox", "radio", "slider"):
+            # SVG observation (no accessibility tree): no element (SVG box, explorer hit) carries a real
+            # Android class, so "not an EditText" says nothing; tap it and type (runs 3e923557, 8429154b:
+            # form fields were refused and the L-093 retry looked for focus in an XML tree).
+            return None
         cls = str(el.get("class") or "")
         editable_flag = str(el.get("editable") or "").strip().lower() == "true" or bool(el.get("editable") is True)
         if "EditText" in cls or "AutoCompleteTextView" in cls or editable_flag:
@@ -3405,6 +3413,79 @@ class McpActionExecutor:
             return index_elements
         return getattr(state, "indexed_elements", None) or []
 
+    def _svg_safe_swipe(
+        self,
+        args: dict[str, Any],
+        scroll_direction: Any,
+        state: Any,
+        index_elements: list[dict[str, Any]] | None,
+        width: int,
+        height: int,
+        avoid_x: int | None,
+    ) -> tuple[int, int, int, int] | None:
+        """SVG mode: a directional scroll kept off the keyboard, pinned bars and small controls."""
+        from artemis.vision.svg_observation import svg_mode
+        from artemis.vision.svg_swipe import safe_swipe
+
+        if not svg_mode():
+            return None
+        elements = self._index_elements(state, index_elements) if state is not None else index_elements
+        container = None
+        if args.get("target") is not None:
+            box = resolve_scrollable_container_bounds(
+                target=args.get("target"), indexed_elements=elements, screen_width=width, screen_height=height
+            )
+            if box != [0, 0, width, height]:
+                container = tuple(int(v) for v in box)
+        return safe_swipe(
+            finger_direction_for_scroll(scroll_direction),
+            elements,
+            width,
+            height,
+            kb_top=getattr(self.ctx, "last_svg_keyboard_top", None),
+            container=container,
+            avoid_x=avoid_x,
+        )
+
+    def _slider_swipe(
+        self, args: dict[str, Any], state: Any, index_elements: list[dict[str, Any]] | None, width: int, height: int
+    ) -> tuple[str, dict[str, Any], Any, dict[str, Any]] | None:
+        """``swipe(target=<slider index>, to_percent=P)``: drag computed from the slider's track box."""
+        pct = args.get("to_percent")
+        if pct is None or isinstance(pct, bool):
+            return None
+        try:
+            pct = float(pct)
+            idx = int(args.get("target"))
+        except (TypeError, ValueError):
+            raise _ArgError("Error during swipe: to_percent needs target = the slider's element index.") from None
+        elements = self._index_elements(state, index_elements) or []
+        el = elements[idx - 1] if 0 < idx <= len(elements) else None
+        if not isinstance(el, dict) or not el.get("bounds"):
+            raise _ArgError(f"Error during swipe: element {idx} is not on the current screen.")
+        b = el["bounds"]
+        if (b[2] - b[0]) < 2 * (b[3] - b[1]):
+            raise _ArgError(f"Error during swipe: element {idx} is not a horizontal slider.")
+        from artemis.vision.svg_swipe import slider_drag
+
+        x1, y1, x2, y2 = slider_drag(b, el.get("data_state"), pct)
+
+        def _norm(v: float, size: int) -> int:
+            return int(max(0, min(1000, round(v * 1000 / max(1, size)))))
+
+        start, end = [_norm(x1, width), _norm(y1, height)], [_norm(x2, width), _norm(y2, height)]
+        label = str(el.get("text") or f"slider {idx}")
+
+        def finalize(res: ActionResult) -> str:
+            if not res.ok:
+                return f"Error setting slider: {res.detail}"
+            return f"Dragged '{label}' to {pct:g}%."
+
+        resolved = {"coordinates": start + end, "normalized_coordinates": start + end,
+                    "normalized_start_coordinates": start, "normalized_end_coordinates": end,
+                    "target_description": f"{label} -> {pct:g}%"}
+        return "swipe", {"start": start, "end": end, "duration_ms": 600}, finalize, resolved
+
     def _translate_swipe(
         self,
         args: dict[str, Any],
@@ -3415,6 +3496,9 @@ class McpActionExecutor:
         avoid_x: int | None = None,
     ) -> tuple[str, dict[str, Any], Any, dict[str, Any]]:
         width, height = self._screen_size()
+        slider = self._slider_swipe(args, state, index_elements, width, height)
+        if slider is not None:
+            return slider
         raw_probe_ov = getattr(self.ctx, "_form_probe_swipe_override", None)
         probe_ov = raw_probe_ov if isinstance(raw_probe_ov, dict) else {}
         default_duration = args.get("duration", probe_ov.get("duration", 400))
@@ -3432,6 +3516,7 @@ class McpActionExecutor:
                 width = int(raw_obs["width"])
                 height = int(raw_obs["height"])
             swipe_debug: dict[str, Any] = {"direction": dir_name}
+            svg_xy = self._svg_safe_swipe(args, target, state, index_elements, width, height, avoid_x)
             x1, y1, x2, y2, smart_dur = compute_smart_swipe_coordinates(
                 direction=finger_direction_for_scroll(target),
                 target=args.get("target"),
@@ -3445,6 +3530,11 @@ class McpActionExecutor:
                 max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
                 debug_out=swipe_debug,
             )
+            if svg_xy is not None:
+                # SVG mode: no UI tree, so the tree-based safe swipe and keyboard check above saw
+                # nothing; use the SVG/dumpsys obstacles (keyboard, pinned bars, small controls).
+                x1, y1, x2, y2 = svg_xy
+                swipe_debug.setdefault("adjustments", []).append("svg_safe_swipe")
             pre_y1, pre_y2 = y1, y2
             y1, y2 = _keep_vertical_swipe_above_keyboard(y1, y2, ui_tree, width, height)
             if (y1, y2) != (pre_y1, pre_y2):

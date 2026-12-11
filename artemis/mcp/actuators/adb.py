@@ -91,6 +91,15 @@ async def ensure_focus_at_coords(controller, x: int, y: int) -> str | None:
     Returns an error string on failure, ``None`` on success. Moved from
     ``artemis.mcp.adb_server``.
     """
+    from artemis.vision.svg_observation import svg_mode
+
+    if svg_mode():
+        # No accessibility tree at runtime: tap, then wait for the soft keyboard (dumpsys, not XML).
+        result = await controller.tap_at(x=x, y=y)
+        if hasattr(result, "error") and result.error:
+            return result.error
+        await _wait_for_keyboard(controller, timeout_s=1.0)
+        return None
     try:
         elements = await controller.get_ui_elements()
         elem = find_element_at_coords(elements, x, y)
@@ -108,6 +117,33 @@ async def ensure_focus_at_coords(controller, x: int, y: int) -> str | None:
     # screen with its own search field), at most the old fixed 1.0 s.
     await _wait_for_focused_input(controller, timeout_s=1.0)
     return None
+
+
+async def _keyboard_shown(controller) -> bool | None:
+    """Soft keyboard visible, from ``dumpsys input_method`` (no UI tree); None when it cannot be read."""
+    driver = getattr(controller, "_driver", None)
+    if driver is None or not hasattr(driver, "execute_shell"):
+        return None
+    try:
+        out = await driver.execute_shell("dumpsys input_method | grep -m1 mInputShown", timeout_seconds=3.0)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.debug(f"Keyboard check failed: {e}")
+        return None
+    return "mInputShown=true" in str(out or "")
+
+
+async def _wait_for_keyboard(controller, timeout_s: float = 1.0, poll_s: float = 0.15) -> bool:
+    """True once the soft keyboard is up (a field took focus); False after ``timeout_s``."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_s
+    await asyncio.sleep(poll_s)
+    while True:
+        shown = await _keyboard_shown(controller)
+        if shown:
+            return True
+        if shown is None or loop.time() + poll_s > deadline:
+            return False
+        await asyncio.sleep(poll_s)
 
 
 async def _wait_for_focused_input(controller, timeout_s: float = 1.0, poll_s: float = 0.15) -> bool:

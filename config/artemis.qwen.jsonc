@@ -146,7 +146,7 @@
         "jpeg_quality": 75,
         "marks": "unlabeled" // 'unlabeled' (draw Set-of-Mark [index] only on unlabeled controls, inputs, OCR gap-fill) | 'off'
       },
-      "element_list": "compact", // UI list: 'compact' (lean, lists unlabeled icons) | 'full'
+      "element_list": "svg", // always SVG: screenshot -> SVG wireframe, no XML tree, no image to the AI
       // 🔤 Local OCR (ONNX, on the host), merged XML-first into the element list:
       // XML text always wins; OCR names unlabeled controls and adds text no element covers
       // (a pinned bottom button, canvas/WebView text). 'always' reads every screen (~0.8 s);

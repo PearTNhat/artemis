@@ -1027,12 +1027,14 @@ class FlashProfileConfig(BaseModel):
         default_factory=FlashOcrConfig,
         description="Local ONNX OCR fused into Flash observations.",
     )
-    element_list: Literal["full", "compact"] = Field(
-        default="full",
+    element_list: Literal["full", "compact", "svg"] = Field(
+        default="svg",
         description=(
             "Format of the UI element list sent to the model. 'compact' drops status-bar"
             " nodes and default states, writes '[n] \"text\" l,t,r,b', and lists unlabeled"
             " clickable controls as '[n] (icon) l,t,r,b' (about 60% fewer characters)."
+            " Runtime is always 'svg' (artemis/vision/svg_observation.py: screenshot -> SVG wireframe,"
+            " no accessibility tree, no image); 'full'/'compact' remain only for legacy unit tests."
         ),
     )
 

@@ -279,6 +279,47 @@ def _publish_raw_observation(ctx: Any, elements: Any, width: Any, height: Any) -
         pass
 
 
+
+async def _wait_out_transient_message(
+    controller: Any, screenshot_bytes: bytes, svg_obs: dict, kb_top: int | None, timings: dict[str, float]
+) -> tuple[bytes, dict, str]:
+    """SVG mode: a toast/snackbar drawn over the page is waited out and the screen captured again (ce21fd03).
+
+    Returns (screenshot, svg observation, note for the model); unchanged with an empty note when there is no
+    such message, it does not close (a real control) or no quick screenshot source exists."""
+    from artemis.vision import transient_message as tm
+    from artemis.vision.svg_observation import build_svg_observation
+
+    client = getattr(getattr(controller, "_driver", None), "_ui_adb_client", None)
+    if client is None or not hasattr(client, "get_screenshot"):
+        return screenshot_bytes, svg_obs, ""
+    start = time.monotonic()
+    try:
+        import cv2
+        import numpy as np
+
+        img = cv2.imdecode(np.frombuffer(screenshot_bytes, np.uint8), cv2.IMREAD_COLOR)
+        pill = tm.find_message_pill(svg_obs.get("elements"), int(svg_obs.get("w") or 0), int(svg_obs.get("h") or 0), img)
+        if pill is None:
+            return screenshot_bytes, svg_obs, ""
+        box = tuple(int(v) for v in pill["bounds"])
+        closed = await tm.wait_message_gone(
+            lambda: asyncio.to_thread(client.get_screenshot), img[:, :, ::-1], box, str(pill.get("text") or "")
+        )
+        if not closed:
+            return screenshot_bytes, svg_obs, ""
+        data = await _capture(controller)
+        fresh = base64.b64decode(data.base64)
+        fresh_obs = await asyncio.to_thread(build_svg_observation, fresh, kb_top)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.debug(f"Transient message wait failed: {e}")
+        return screenshot_bytes, svg_obs, ""
+    finally:
+        timings["transient_wait"] = round(time.monotonic() - start, 3)
+    logger.info(f"Transient message closed after {timings['transient_wait']:.1f}s; re-captured the screen.")
+    return fresh, fresh_obs, tm.note(str(pill.get("text") or ""))
+
+
 async def observe(
     ctx: ArtemisContext,
     controller: UnifiedMobileController,
@@ -348,10 +389,40 @@ async def observe(
             ctx.device.device_width = width
             ctx.device.device_height = height
 
-        _publish_raw_observation(ctx, xml_hierarchy, width, height)
-        scrollable = has_large_scrollable(xml_hierarchy, width, height)
+        from artemis.vision.svg_observation import build_svg_observation, svg_mode
+
         compact = getattr(ctx, "flash_compact_list", False) is True
-        if compact and not ocr_results and isinstance(xml_hierarchy, list):
+        if svg_mode():
+            # Screenshot only: image -> SVG wireframe; the model gets the SVG, not the image or a tree.
+            phase_start = time.monotonic()
+            from artemis.vision.svg_swipe import keyboard_top
+
+            # keyboard edge first (dumpsys, not the UI tree): its keys are folded out of the SVG
+            kb_top = await keyboard_top(controller, int(height or 0) or 100000)
+            svg_obs = await asyncio.to_thread(build_svg_observation, screenshot_bytes, kb_top)
+            screenshot_bytes, svg_obs, message = await _wait_out_transient_message(
+                controller, screenshot_bytes, svg_obs, kb_top, timings
+            )
+            xml_hierarchy = None
+            width, height = svg_obs["w"], svg_obs["h"]
+            if ctx.device:
+                ctx.device.device_width = width
+                ctx.device.device_height = height
+            minimal_list_str = svg_obs["text"]
+            if message:
+                minimal_list_str = f"{minimal_list_str}\n{message}"
+            elements = svg_obs["elements"]
+            scrollable = None
+            timings["svg"] = svg_obs["timings"].get("svg_total", 0.0)
+            try:
+                ctx.last_svg_observation = svg_obs
+                ctx.last_svg_keyboard_top = kb_top  # svg_obs is a shared cache entry: keep it unmutated
+            except (AttributeError, TypeError, ValueError):
+                pass
+            compact = False  # relation hints are for the XML list
+        elif compact and not ocr_results and isinstance(xml_hierarchy, list):
+            _publish_raw_observation(ctx, xml_hierarchy, width, height)
+            scrollable = has_large_scrollable(xml_hierarchy, width, height)
             # Flash: XML-first fusion. The list is built from the accessibility
             # tree, then local OCR fills what the tree lacks (see _flash_ocr_list).
             minimal_list_str, elements, ocr_results = await _flash_ocr_list(
@@ -387,6 +458,8 @@ async def observe(
             # "list" keeps meaning list building only; OCR time is under "ocr".
             phase_start = time.monotonic() - timings.pop("list_s_without_ocr", 0.0)
         else:
+            _publish_raw_observation(ctx, xml_hierarchy, width, height)
+            scrollable = has_large_scrollable(xml_hierarchy, width, height)
             xml_first = False
             if not ocr_results:
                 phase_start = time.monotonic()
@@ -439,6 +512,16 @@ async def observe(
             logger.error(f"Failed to save fallback screenshot: {e}")
 
     from pathlib import Path
+
+    svg_obs = getattr(ctx, "last_svg_observation", None) if hierarchy_ok else None
+    if persist and screenshot_path and svg_obs and xml_hierarchy is None:
+        # Keep the SVG next to the screenshot: what the model read (.svg) and the full drawing (.full.svg).
+        try:
+            base = Path(screenshot_path).with_suffix("")
+            base.with_suffix(".svg").write_text(svg_obs["svg"], encoding="utf-8")
+            base.with_suffix(".full.svg").write_text(svg_obs["svg_full"], encoding="utf-8")
+        except OSError as e:
+            logger.debug(f"Could not save the SVG next to the screenshot: {e}")
 
     timings["persist"] = round(time.monotonic() - phase_start, 3)
     return (

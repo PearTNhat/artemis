@@ -175,24 +175,24 @@ FLASH_FULL = frozenset({"manage_app", "wait_for_delay", "click_sequence", "click
 
 def test_flash_full_set_keeps_both_segments():
     out = _render_flash(FLASH_FULL)
-    assert "**App Launching**" in out
-    assert "**Loading & Transitions**" in out
+    assert "**Apps**" in out
+    assert "`wait_for_delay`" in out
     assert "{%" not in out
 
 
 def test_flash_without_manage_app_drops_app_launching():
     out = _render_flash(FLASH_FULL - {"manage_app"})
-    assert "**App Launching**" not in out
+    assert "**Apps**" not in out
     assert not _tool_refs(out, "manage_app")
     # The neighbouring numbered rule survives.
-    assert "**Never borrow another element's index.**" in out
+    assert "Never borrow another element's index." in out
 
 
 def test_flash_without_wait_for_delay_drops_timed_waiting():
     out = _render_flash(FLASH_FULL - {"wait_for_delay"})
-    assert "**Loading & Transitions**" not in out
+    assert "`wait_for_delay`" not in out
     assert not _tool_refs(out, "wait_for_delay")
-    assert "**State Drift & Progression Tolerance**" in out
+    assert "**Time-Sensitive Tasks & Transient UI**" in out
 
 
 def test_flash_goal_comes_last_so_the_prefix_is_shared_across_tasks():
@@ -204,13 +204,13 @@ def test_flash_goal_comes_last_so_the_prefix_is_shared_across_tasks():
 def test_flash_user_choice_prompt_segments_gated_by_tool():
     without = _render_flash(FLASH_FULL)
     with_tool = _render_flash(FLASH_FULL | {"ask_user_choice"})
-    assert "**Asking the user.**" not in without
+    assert "ASK THE USER" not in without
     assert not _tool_refs(without, "ask_user_choice")
-    assert "elements whose purpose you are unsure of" not in without
+    assert "If unsure what a control does" not in without
 
-    assert "**Asking the user.**" in with_tool
+    assert "ASK THE USER" in with_tool
     assert _tool_refs(with_tool, "ask_user_choice")
-    assert "elements whose purpose you are unsure of" in with_tool
+    assert "If unsure what a control does" in with_tool
     for forbidden in ("Shopee", "Grab", "TikTok", "Add to cart", "Place Order"):
         assert forbidden.lower() not in with_tool.lower()
 
@@ -262,13 +262,13 @@ def test_flash_render_matrix_and_size_budget():
                     situational_hints_in_tail=False,
                 )
                 assert "{%" not in out and "{{" not in out
-                assert len(out) <= 12500, f"Prompt grew past budget ({len(out)} chars) for {history_mode}/{compact_list}"
+                assert len(out) <= 8000, f"Prompt grew past budget ({len(out)} chars) for {history_mode}/{compact_list}"
                 for bad in forbidden_strings:
                     assert bad.lower() not in out.lower(), f"Forbidden phrase {bad!r} appeared in rendered prompt"
                 if tools is full_tools:
                     # Rule 6 bottom CTA warning must survive trimming (runner probe runs only at completed).
                     assert "bottom confirm/submit bar does NOT mean" in out
-                    assert "Within one turn every index refers to this list" in out
+                    assert "Indices belong to the current SVG only" in out
                     assert "Never redo earlier steps" in out
                     assert "which option was chosen and by which criterion" in out
                     assert "if a value differs between screens" in out

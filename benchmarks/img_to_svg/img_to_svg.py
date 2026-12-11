@@ -880,6 +880,59 @@ def _nms(els: list[El], thr: float) -> list[El]:
 # 3. Hình viền: radio, checkbox, khung ô nhập / thẻ
 # --------------------------------------------------------------------------- #
 
+def _notched_label(edges, box, texts: list[El]) -> str | None:
+    """Label of a notched outlined field (see _notched_field), or None."""
+    field = _notched_field(edges, box, texts)
+    return field[0] if field else None
+
+
+def _notched_field(edges, box, texts: list[El]) -> tuple[str, int] | None:
+    """Ô nhập viền có nhãn nổi (Material outlined field): nhãn nằm vắt qua cạnh trên nên đường bao bị hở,
+    contourArea ~0 và bị loại. Nhận khi trái/phải/dưới gần đủ nét và cạnh trên đủ nét ngoài đúng đoạn có chữ
+    vắt qua viền. Trả về chữ của nhãn (tên ô), None nếu không phải."""
+    x1, y1, x2, y2 = box
+    H, W = edges.shape[:2]
+    if x2 - x1 < 20 or y2 - y1 < 20:
+        return None
+
+    # dải dò lệch vào trong ô: hộp bao có thể rộng hơn viền vài px (nét icon sát bên, dilate)
+    def cov_row(y, xa, xb, inward=0):
+        ya, yb = (y - 2, y + 3 + inward) if inward >= 0 else (y - 2 + inward, y + 3)
+        band = edges[max(0, ya):min(H, yb), max(0, xa):min(W, xb)]
+        return float(band.any(axis=0).mean()) if band.size else 0.0
+
+    def cov_col(x, ya, yb, inward=0):
+        xa, xb = (x - 2, x + 3 + inward) if inward >= 0 else (x - 2 + inward, x + 3)
+        band = edges[max(0, ya):min(H, yb), max(0, xa):min(W, xb)]
+        return float(band.any(axis=1).mean()) if band.size else 0.0
+
+    r = max(4, (y2 - y1) // 5)  # bỏ góc bo
+    # một nét nhô xuống dưới viền (tay cầm con trỏ của ô đang gõ, run e2eb8a81) kéo hộp bao dài ra: viền dưới
+    # thật là hàng đủ nét gần nhất trong 1/4 cuối hộp
+    bottom = next((y for y in range(y2 - 1, y2 - 1 - max(4, (y2 - y1) // 4), -1)
+                   if cov_row(y, x1 + r, x2 - r, -6) >= 0.85), None)
+    if bottom is None:
+        return None
+    y2 = bottom + 1
+    r = max(4, (y2 - y1) // 5)
+    if min(cov_col(x1, y1 + r, y2 - r, 6), cov_col(x2 - 1, y1 + r, y2 - r, -6)) < 0.85:
+        return None
+    straddle = [t for t in texts if t.kind == "text" and t.label and t.box[1] < y1 + 2 < t.box[3]
+                and t.box[0] >= x1 and t.box[2] <= x2]
+    if not straddle:
+        return None
+    # OCR có thể tách / đọc thêm mảnh chữ trên khe (cờ, "1"): khe = hợp các mảnh, nhãn = mảnh dài nhất
+    gap_l = max(x1 + r, min(t.box[0] for t in straddle) - 12)
+    gap_r = min(x2 - r, max(t.box[2] for t in straddle) + 12)
+    t = max(straddle, key=lambda e: len(e.label.strip()))
+    rest = [(x1 + r, gap_l), (gap_r, x2 - r)]
+    covered = sum(cov_row(y1, a, b) * (b - a) for a, b in rest if b - a > 4)
+    total = sum(b - a for a, b in rest if b - a > 4)
+    if total <= 0 or covered / total < 0.85 or (gap_r - gap_l) > 0.7 * (x2 - x1):
+        return None
+    return t.label, y2
+
+
 def detect_outlines(img, texts: list[El], bg) -> list[El]:
     H, W = img.shape[:2]
     unit = W / 360.0
@@ -929,6 +982,15 @@ def detect_outlines(img, texts: list[El], bg) -> list[El]:
             if fill is not None:  # viên thuốc màu đặc không phải công tắc: có thể là badge số ("99+"), đọc chữ sau
                 found.append(El("badge", box, color=_hex(fill), state="unread"))
                 continue
+        if w >= 60 * unit and h >= 28 * unit and w * h < 0.85 * W * H and area / (w * h) <= 0.85:
+            field = _notched_field(edges, box, texts)
+            if field:
+                notch, bottom = field
+                box = (box[0], box[1], box[2], bottom)  # hộp cắt về viền dưới thật (bỏ phần nhô xuống)
+                col = _border_color(img, box)
+                found.append(El("outline", box, color=_hex(col), label=notch,
+                                state="error" if _is_error_color(col) else "", radius=0))
+                continue
         if w >= 60 * unit and h >= 28 * unit and w * h < 0.85 * W * H and area / (w * h) > 0.85:
             col = _border_color(img, box)
             filled = np.zeros((h, w), np.uint8)  # đường bao tô đặc -> đo bo góc như khối màu
@@ -977,7 +1039,9 @@ def detect_lines_sliders(img, texts: list[El]) -> tuple[list[El], list[El]]:
     lines, sliders = [], []
     for x1, y1, x2, y2, col, parts in tracks:
         cy = (y1 + y2) // 2
-        thumb = _find_thumb(img, x1, x2, cy, unit)
+        # a track that is the top/bottom edge of a box (both ends turn into vertical sides) is a border:
+        # the focused field's text-cursor handle (a drop on its bottom border) is not a slider knob
+        thumb = None if _framed_edge(g, x1, x2, cy, unit) else _find_thumb(img, x1, x2, cy, unit)
         if thumb is not None:
             tx, tr, tcol = thumb
             left = [p for p in parts if (p[0] + p[2]) / 2 < tx]
@@ -993,6 +1057,28 @@ def detect_lines_sliders(img, texts: list[El]) -> tuple[list[El], list[El]]:
         else:
             lines.append(El("divider", (x1, y1, x2, y2), color=_hex(col)))
     return lines, sliders
+
+
+def _framed_edge(g, x1, x2, cy, unit) -> bool:
+    """True when both ends of a horizontal line continue as vertical strokes on the same side (up or down):
+    the line is an edge of a rectangle (input field border), not a free-standing slider track
+    (run e2eb8a81: focused Phone field + caret handle read as a slider at 31%)."""
+    H, W = g.shape[:2]
+    reach, off = int(18 * unit), max(2, int(1.5 * unit))
+
+    def side(x: int, ys: range) -> float:
+        xa, xb = max(0, x - off), min(W - 1, x + off)
+        ys = [y for y in ys if 0 <= y < H]
+        if not ys:
+            return 0.0
+        return float(np.mean([abs(int(g[y, xa]) - int(g[y, xb])) > 18 for y in ys]))
+
+    for ys in (range(cy - reach, cy - int(3 * unit)), range(cy + int(3 * unit), cy + reach)):
+        # the side stroke sits within a few px of the line's end
+        ends = [max(side(x, ys) for x in range(x0 - off, x0 + off + 1)) for x0 in (x1, x2 - 1)]
+        if min(ends) >= 0.7:
+            return True
+    return False
 
 
 def _find_thumb(img, x1, x2, cy, unit):
@@ -1310,6 +1396,34 @@ def _square_border(img, box, bg) -> bool:
     return float((np.linalg.norm(edge - bg, axis=1) > 50).mean()) >= 0.75
 
 
+def _knob_side_from_row(img, box) -> bool | None:
+    """Đọc dòng ngang qua tâm công tắc: núm = đoạn màu dài 0.4–1.05 chiều cao, kẹp giữa hai đoạn cùng màu khác nó
+    (rãnh hai bên). Trả True nếu núm lệch phải (on), False nếu lệch trái, None nếu không tìm được.
+    Núm to của công tắc đang bật (giao diện tối, run 4f5f3bff) phủ cả điểm giữa rãnh, nên mốc "màu ở giữa" đọc
+    nhầm thành off; đoạn kẹp giữa không phụ thuộc vào cỡ núm."""
+    x1, y1, x2, y2 = box
+    h = y2 - y1
+    cy = (y1 + y2) // 2
+    row = img[max(0, cy - 1):cy + 2, x1:x2].astype(float).mean(axis=0)
+    if len(row) < 8:
+        return None
+    segs = []  # [start, end, colour]
+    start = 0
+    for i in range(1, len(row) + 1):
+        if i == len(row) or _dist(row[i], row[start]) > 45:
+            segs.append((start, i, row[start:i].mean(axis=0)))
+            start = i
+    segs = [sg for sg in segs if sg[1] - sg[0] >= 3]  # bỏ dải chuyển màu chống răng cưa
+    for k in range(1, len(segs) - 1):
+        a0, a1, col = segs[k]
+        left, right = segs[k - 1][2], segs[k + 1][2]
+        if 0.4 * h <= a1 - a0 <= 1.05 * h and _dist(left, right) < 45 and _dist(col, left) > 45:
+            c = (a0 + a1) / 2
+            if abs(c - len(row) / 2) > 0.08 * len(row):
+                return c > len(row) / 2
+    return None
+
+
 def _switch_state(img, e: El, bg) -> El:
     """Công tắc: núm là vùng tròn khác màu rãnh. Núm bên phải -> on, bên trái -> off."""
     x1, y1, x2, y2 = e.box
@@ -1319,7 +1433,9 @@ def _switch_state(img, e: El, bg) -> El:
     left, right, mid = patch(x1 + e.h // 2), patch(x2 - e.h // 2), patch((x1 + x2) // 2)
     if _dist(left, right) < 30:  # hai đầu cùng màu (vd tab đang chọn có icon ở giữa) -> không phải công tắc
         return None
-    on = _dist(right, mid) > _dist(left, mid)  # núm khác rãnh (giữa) nhiều hơn phía kia
+    on = _knob_side_from_row(img, e.box)
+    if on is None:
+        on = _dist(right, mid) > _dist(left, mid)  # núm khác rãnh (giữa) nhiều hơn phía kia
     if not _knob_is_disc(img, e.box, on):
         return None  # đầu "núm" là chữ/hình khác (badge "99+", tag "★ 4.6", "12-12"): viên thuốc màu, không phải công tắc
     e.state = "on" if on else "off"
@@ -1822,11 +1938,22 @@ def _chip_rows(cands: list[El], unit: float, H: int | None = None, page_bg=None)
                 d.state = "selected" if d in odd else (d.state if d.state == "low-contrast" else "unselected")
 
 
+def _short_word(t: El) -> bool:
+    """Từ 2 chữ cái thật (AM, PM, OK): hộp rộng >= 1.3 lần cao. Icon bị OCR đọc nhầm ("ID", "B") có hộp gần
+    vuông theo hình icon, nên giữ luật icon cho chúng (đo trên clock_time_picker: AM 1.70, PM 1.51, OK 1.47)."""
+    return len(t.label) == 2 and t.label.isalpha() and t.w >= 1.3 * t.h
+
+
 def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg=None) -> list[El]:
     els = blocks + outlines + icons + texts
     # chữ 1–2 ký tự trùng/chạm icon (OCR đọc icon X thành "X", số trong icon đếm tab "15") -> gộp vào icon,
     # icon được vẽ lại cả phần chữ số từ pixel, bỏ chữ đoán sai
     for t in list(texts):
+        if len(t.label) <= 2 and _short_word(t):
+            # từ thật nằm đè icon do bước dò icon vẽ ra từ chính nét chữ: bỏ icon, giữ chữ
+            for ic in [ic for ic in icons if ic.kind == "icon" and _iou(t.box, ic.box) > 0.3 and ic in els]:
+                els.remove(ic)
+            continue
         if len(t.label) <= 2:
             for ic in icons:
                 if ic.kind != "icon":
@@ -1852,7 +1979,7 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
                        for o in texts)
         short = len(t.label) == 1 or (len(t.label) == 2 and (not t.label.isalnum() or lone)) \
             or (len(t.label) <= 3 and not any(ch.isalnum() for ch in t.label))
-        if short and not t.label.isdigit() and t.state != "status-bar" \
+        if short and not t.label.isdigit() and not _short_word(t) and t.state != "status-bar" \
                 and (lone or not any(_inside(t.box, c.box) for c in blocks + outlines)):
             t.kind, t.label, t.path, t.state = "icon", "", "", ""
             side = max(t.w, t.h) * 1.1  # hộp OCR chỉ ôm phần nét đọc được (vd vạch của "÷"): mở thành ô vuông
@@ -2096,6 +2223,40 @@ def _scale_el(e: El, k: float) -> El:
     return e
 
 
+def _ink_gap_ratio(img, t: El) -> float:
+    """Widest horizontal gap between ink blobs inside a text box, as a fraction of the box height.
+    Letters of one word sit close together (< ~0.35 h; a word space ~0.3–0.5 h); two icons OCR read as one
+    short "word" are separated by an icon-wide gap."""
+    x1, y1, x2, y2 = (int(v) for v in t.box)
+    crop = img[max(0, y1):y2, max(0, x1):x2]
+    if crop.size == 0 or t.h <= 0:
+        return 0.0
+    grey = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.int16)
+    ink = np.abs(grey - int(np.median(grey))) > 50
+    cols = np.flatnonzero(ink.any(axis=0))
+    if cols.size < 2:
+        return 0.0
+    return float(np.diff(cols).max() - 1) / t.h
+
+
+def _icons_read_as_text(t: El, img=None) -> bool:
+    """A line of 1–3 characters whose box gives each character more width than 1.1x its height (1.6x when it
+    has lowercase letters) is not text: glyphs are narrower than tall (digits ~0.55, "W"/"M" ~1.0). It is a row of icons OCR read as characters
+    (run f6af3753: the edit pencil and the contact-settings icon read as "01", box 163x66, so the model could
+    not find Edit). Dropped before shape detection, so the icon pass sees the icons themselves."""
+    label = t.label.strip()
+    n = len(label)
+    # lowercase "m"/"w" boxes are only x-height tall and ~1.15x as wide: real text, looser limit
+    limit = 1.6 if any(ch.islower() for ch in label) else 1.1
+    if not (0 < n <= 3 and t.h > 0):
+        return False
+    if t.w / (n * t.h) > limit:
+        return True
+    # same icons read as "gia" in the next frame (run 0b9ef75b): lowercase passes the width limit, but the
+    # ink is two blobs an icon apart
+    return img is not None and t.w / (n * t.h) > 0.9 and _ink_gap_ratio(img, t) > 0.6
+
+
 def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | None = None,
             recognizer: str | None = None, skip_on_images: bool = True, output: str = "both",
             icon_names: bool = True) -> dict:
@@ -2110,6 +2271,7 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
     timing = {}
     t = time.perf_counter()
     texts = detect_text(img_bytes, img, det_width, recognizer, skip_on_images)
+    texts = [x for x in texts if not _icons_read_as_text(x, img)]
     timing["ocr"] = time.perf_counter() - t
     t = time.perf_counter()
     bg = page_background(img)

@@ -103,14 +103,23 @@ def test_session_aware_logging(tmp_path, monkeypatch):
     # Global log should NOT be written when session_dir is provided
     assert not global_log.exists()
 
-    # Fallback: when session_dir is None, it writes to global log
+    # When only session_id is provided (session_dir=None), write to <traces_dir>/<session_id>/ai_io.log
+    monkeypatch.setattr("artemis.config.paths.get_traces_dir", lambda: tmp_path / "traces")
     ai_io_logger.log_ai_output(
-        response=SimpleNamespace(content="Fallback response", tool_calls=[]),
-        latency_s=0.5, turn=1, session_id="sess-fallback", session_dir=None
+        response=SimpleNamespace(content="By session id", tool_calls=[]),
+        latency_s=0.5, turn=1, session_id="sess-by-id", session_dir=None
     )
-    assert global_log.exists()
-    g_text = global_log.read_text(encoding="utf-8")
-    assert "BẮT ĐẦU PHIÊN CHAT / TASK: [sess-fallback]" in g_text
-    assert "Fallback response" in g_text
+    sid_log = tmp_path / "traces" / "sess-by-id" / "ai_io.log"
+    assert sid_log.exists()
+    assert "By session id" in sid_log.read_text(encoding="utf-8")
+    assert not global_log.exists()
+
+    # When neither session_dir nor session_id is known, do NOT fall back to global logs/ai_io.log
+    monkeypatch.setattr(ai_io_logger, "resolve_current_session_info", lambda: (None, None))
+    ai_io_logger.log_ai_output(
+        response=SimpleNamespace(content="Orphan response", tool_calls=[]),
+        latency_s=0.5, turn=1, session_id=None, session_dir=None
+    )
+    assert not global_log.exists()
 
     ai_io_logger.set_ai_io_debug_enabled(None)

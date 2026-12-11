@@ -172,7 +172,13 @@ def resolve_scrollable_container_bounds(
     if target is not None:
         direct_b = _extract_bounds(target)
         if direct_b and len(direct_b) == 4:
-            return direct_b
+            # Bounds typed by the model (not an element index) can be in the wrong scale, e.g.
+            # [10, 16, 90, 90] meant as percent: a box that small cannot hold a scroll and the swipe
+            # moves a few pixels. Same size floor as the scrollable-container scan below.
+            bw, bh = direct_b[2] - direct_b[0], direct_b[3] - direct_b[1]
+            if bw >= int(screen_width * 0.25) and bh >= int(screen_height * 0.15):
+                return direct_b
+            target = None
 
         target_idx = None
         if isinstance(target, (int, float)):

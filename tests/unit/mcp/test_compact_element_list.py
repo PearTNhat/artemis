@@ -200,8 +200,9 @@ def test_flash_prompt_describes_the_list_format_in_use():
     tpl = (Path(runner_mod.__file__).parent / "flash_runner.md").read_text(encoding="utf-8")
     compact = Template(tpl).render(goal="g", available_tools=[], compact_list=True)
     full = Template(tpl).render(goal="g", available_tools=[], compact_list=False)
-    assert '`[3] "Wi-Fi" 40,120,344,143`' in compact and "(icon)" in compact
-    assert "`[3] Text: 'Wi-Fi' | Bounds: ...`" in full and "(icon)" not in full
+    # The prompt is SVG-only now (no accessibility tree): it describes data-i, not the XML list formats.
+    assert compact == full
+    assert 'data-i="N"' in compact and "Bounds:" not in compact
     assert "1-2 sentences" in compact
 
 

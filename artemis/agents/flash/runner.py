@@ -56,6 +56,7 @@ from langchain_core.messages import (
 )
 
 from artemis.core.tool_declaration import ToolDeclaration
+from artemis.vision.svg_observation import svg_mode
 from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
 from artemis.agents.flash.form_memory import FormMemoryMixin
@@ -812,11 +813,14 @@ class FlashRunner(
         blocks: list[dict] = [
             {"type": "text", "text": obs_header}
         ]
-        if img_bytes and not self._send_image(turns, img_bytes, xml_list, bool(notices)):
+        if img_bytes and svg_mode():
+            # SVG mode: the model reads only the SVG wireframe, never the screenshot.
+            img_bytes = None
+        elif img_bytes and not self._send_image(turns, img_bytes, xml_list, bool(notices)):
             img_bytes = None
             blocks.append({"type": "text", "text": TEXT_ONLY_NOTE})
         missed_tap_pt = getattr(self, "_pending_missed_tap", None)
-        diff_crop = getattr(self, "_pending_diff_crop", None)
+        diff_crop = None if svg_mode() else getattr(self, "_pending_diff_crop", None)
         if img_bytes:
             # Only the model's copy gets SoM marks and shrinks; OCR, guards and traces keep the original.
             image_cfg = getattr(self, "model_image_cfg", None)

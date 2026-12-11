@@ -571,6 +571,14 @@ _SPECS: tuple[ActionSpec, ...] = (
                     required=False,
                     default=None,
                 ),
+                ParamSpec(
+                    "to_percent",
+                    int | None,
+                    "Set a slider: with target = the slider's element index, the value to set (0-100)."
+                    " The drag from the knob to that point of the track is computed for you; no coordinates.",
+                    required=False,
+                    default=None,
+                ),
             ),
         ),
         wire=WireDialect(

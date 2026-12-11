@@ -1138,11 +1138,19 @@ def find_comparable_items(
     screen_w = int(width or 0) or (max(rights) if rights else 0)
     if screen_w <= 0:
         return []
+    # A control's own label (slider / switch / checkbox / radio row of a settings page) names a setting,
+    # not an item to pick (run 4f1308ab: "Media / Notification / Alarm volume" sliders raised a pick_item card)
+    control_labels = {
+        _clean_label(e.get("text")) for e in elements
+        if isinstance(e, dict) and str(e.get("data_kind") or "") in ("slider", "switch", "checkbox", "radio")
+    }
     groups: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for el in elements:
         if not isinstance(el, dict) or el.get("is_ocr") or el.get("is_hint"):
             continue
         text = _clean_label(el.get("text"))
+        if text in control_labels:
+            continue
         bounds = el.get("bounds")
         if len(text) < min_text_len or not isinstance(bounds, (list, tuple)) or len(bounds) != 4:
             continue

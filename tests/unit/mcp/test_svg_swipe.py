@@ -1,0 +1,60 @@
+"""SVG-mode scroll swipes stay off the keyboard, pinned bottom bars and small controls (no UI tree)."""
+
+from artemis.vision.svg_swipe import parse_keyboard_top, safe_swipe, scroll_band
+
+W, H = 720, 1280
+
+
+def _el(l, t, r, b, kind="block"):
+    return {"bounds": [l, t, r, b], "data_kind": kind}
+
+
+def test_keyboard_top_comes_from_dumpsys_only_when_shown():
+    win = "    touchable region=SkRegion((0,700,720,1280))"
+    assert parse_keyboard_top("  mInputShown=true", win, H) == 700
+    assert parse_keyboard_top("  mInputShown=false", win, H) is None
+
+
+def test_scroll_up_stays_above_the_keyboard():
+    x1, y1, x2, y2 = safe_swipe("up", [], W, H, kb_top=700)
+    assert max(y1, y2) < 700 and y1 > y2
+
+
+def test_pinned_bottom_bar_shrinks_the_band():
+    bar = _el(40, 1100, 680, 1200)  # Sticky Bottom CTA
+    top, bottom = scroll_band([bar], W, H)
+    assert bottom < 1100
+    x1, y1, x2, y2 = safe_swipe("up", [bar], W, H)
+    assert max(y1, y2) < 1100
+
+
+def test_swipe_never_starts_on_a_small_control():
+    top, bottom = scroll_band([], W, H)
+    band = bottom - top
+    y_start = bottom - int(band * 0.12)
+    fab = _el(330, y_start - 30, 390, y_start + 30, "icon")  # floating button at the centre start point
+    x1, y1, x2, y2 = safe_swipe("up", [fab], W, H)
+    assert not (330 <= x1 <= 390)
+
+
+def test_scroll_down_direction_moves_finger_down():
+    x1, y1, x2, y2 = safe_swipe("down", [], W, H)
+    assert y2 > y1
+
+
+def test_slider_drag_goes_from_the_knob_to_the_wanted_point_of_the_track():
+    """Run 4f1308ab: the model sent pixel x=420 as 420 per mille; to_percent needs no coordinates."""
+    from artemis.vision.svg_swipe import slider_drag
+
+    assert slider_drag([144, 528, 664, 552], "53%", 30) == (420, 540, 300, 540)
+    x1, y1, x2, y2 = slider_drag([144, 528, 664, 552], None, 100)
+    assert x2 == 664 and y1 == y2 == 540 and x1 != x2  # unknown knob: press-and-hold drag at the target
+
+
+def test_control_labels_are_not_items_to_pick():
+    from artemis.agents.flash.user_choice import find_comparable_items
+
+    rows = [{"index": i + 1, "text": name, "bounds": [144, 400 + 180 * i, 664, 440 + 180 * i],
+             "class": "android.widget.SeekBar", "data_kind": "slider", "is_svg": True}
+            for i, name in enumerate(["Media volume", "Notification volume", "Alarm volume"])]
+    assert find_comparable_items(rows, 720, 1280) == []

@@ -436,39 +436,93 @@ async def set_debug_ai_io(payload: DebugAiIoRequest):
 
 
 @router.get("/ai-io-log")
-async def get_ai_io_log(lines: int = 150, session_id: str | None = None):
-    """Retrieve the latest lines of the dedicated AI I/O debug log.
+async def get_ai_io_log(lines: int = 400, session_id: str | None = None):
+    """Retrieve the AI I/O debug log for a specific session.
 
-    If ``session_id`` is provided, retrieves the log specific to that session.
-    Otherwise, retrieves the global latest AI I/O log.
+    ``lines <= 0`` returns the full file (up to a 5 MB safety cap).
     """
-    from artemis.utils.ai_io_logger import get_ai_io_log_file_path
+    from pathlib import Path
     from artemis.config.paths import get_traces_dir
 
-    if session_id:
-        log_path = get_traces_dir() / session_id / "ai_io.log"
-    else:
-        log_path = get_ai_io_log_file_path()
-
-    if not os.path.exists(log_path):
+    if not session_id or not session_id.strip():
         return {
             "exists": False,
+            "session_dir": "",
+            "path": "",
+            "size_bytes": 0,
+            "total_lines": 0,
+            "returned_lines": 0,
+            "truncated": False,
+            "content": "Vui lòng chọn một session để xem ai_io.log.",
+        }
+
+    clean_sid = session_id.strip()
+    if "/" in clean_sid or "\\" in clean_sid or ".." in clean_sid:
+        raise HTTPException(status_code=400, detail="Invalid session_id")
+
+    traces_root = get_traces_dir().resolve()
+    session_dir = (traces_root / clean_sid).resolve()
+    try:
+        session_dir.relative_to(traces_root)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid session_id")
+
+    log_path = session_dir / "ai_io.log"
+
+    if not log_path.exists():
+        return {
+            "exists": False,
+            "session_dir": str(session_dir),
             "path": str(log_path),
-            "content": "Log file does not exist yet. Run an action with Debug AI I/O enabled.",
+            "size_bytes": 0,
+            "total_lines": 0,
+            "returned_lines": 0,
+            "truncated": False,
+            "content": "",
         }
 
     try:
-        with open(log_path, "r", encoding="utf-8", errors="replace") as f:
-            all_lines = f.readlines()
-            tail_lines = all_lines[-lines:] if len(all_lines) > lines else all_lines
-            return {
-                "exists": True,
-                "path": str(log_path),
-                "total_lines": len(all_lines),
-                "content": "".join(tail_lines),
-            }
+        size_bytes = log_path.stat().st_size
+        max_bytes = 5 * 1024 * 1024
+        byte_capped = False
+        with open(log_path, "rb") as fb:
+            if size_bytes > max_bytes:
+                fb.seek(size_bytes - max_bytes)
+                raw = fb.read()
+                byte_capped = True
+            else:
+                raw = fb.read()
+        text = raw.decode("utf-8", errors="replace")
+        all_lines = text.splitlines(keepends=True)
+        total_lines = len(all_lines)
+        if lines > 0 and total_lines > lines:
+            tail_lines = all_lines[-lines:]
+            truncated = True
+        else:
+            tail_lines = all_lines
+            truncated = byte_capped
+        return {
+            "exists": True,
+            "session_dir": str(session_dir),
+            "path": str(log_path),
+            "size_bytes": size_bytes,
+            "total_lines": total_lines,
+            "returned_lines": len(tail_lines),
+            "truncated": truncated,
+            "content": "".join(tail_lines),
+        }
     except Exception as exc:
-        return {"exists": True, "path": str(log_path), "error": str(exc), "content": ""}
+        return {
+            "exists": True,
+            "session_dir": str(session_dir),
+            "path": str(log_path),
+            "size_bytes": 0,
+            "total_lines": 0,
+            "returned_lines": 0,
+            "truncated": False,
+            "error": str(exc),
+            "content": "",
+        }
 
 
 class RecordingToggleRequest(BaseModel):

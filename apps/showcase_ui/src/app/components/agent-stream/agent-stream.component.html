@@ -450,7 +450,7 @@ limitations under the License.
   </header>
 
   <!-- Floating Top-Right Badges & Toolbar (Pinned overlay, hidden in empty/initial state) -->
-  @if (consolidatedBlocks().length > 0 || showPlanningLoader()) {
+  @if (consolidatedBlocks().length > 0 || showPlanningLoader() || agentService.currentSessionId()) {
     <div class="stream-floating-toolbar">
       <!-- Active Architecture Chip: click opens the run info popover -->
       @if (agentService.viewedModel(); as model) {
@@ -697,6 +697,19 @@ limitations under the License.
           </div>
         </ng-template>
       }
+      <!-- Session AI I/O Log Viewer Button -->
+      @if (agentService.currentSessionId()) {
+        <button
+          type="button"
+          class="model-info-chip ai-log-chip"
+          [class.active]="isAiLogOpen()"
+          (click)="openAiLog($event)"
+          title="Xem đường dẫn session & nội dung file ai_io.log"
+          >
+          <span class="material-symbols-outlined model-icon">terminal</span>
+          <span class="model-name">AI Log</span>
+        </button>
+      }
       <!-- Screen Recording Action Button (Interactive Button) -->
       <button
         class="btn-screen-recording"
@@ -784,6 +797,29 @@ limitations under the License.
         <h3>No Stream Activity Selected</h3>
         <p>Please select a session from the Task List on the right to view its real-time log payloads.</p>
       </div>
+    }
+
+    <!-- Full Session Prompt Banner -->
+    @if (!agentService.isSessionContentLoading() && currentSessionPrompt(); as promptText) {
+      <section class="session-prompt-banner" aria-label="Session prompt">
+        <div class="session-prompt-header">
+          <div class="session-prompt-label">
+            <span class="material-symbols-outlined">chat_bubble</span>
+            <span>Prompt</span>
+          </div>
+          <button
+            type="button"
+            class="session-prompt-copy-btn"
+            [class.copied]="copiedPrompt()"
+            (click)="copyCurrentSessionPrompt($event)"
+            title="Copy toàn bộ prompt của session này"
+          >
+            <span class="material-symbols-outlined">{{ copiedPrompt() ? 'check' : 'content_copy' }}</span>
+            <span>{{ copiedPrompt() ? 'Đã copy' : 'Copy' }}</span>
+          </button>
+        </div>
+        <div class="session-prompt-text">{{ promptText }}</div>
+      </section>
     }
 
     <!-- The phase-based session logs list -->
@@ -1327,6 +1363,16 @@ limitations under the License.
                                               </div>
                                             </div>
                                           }
+                                          @if (getStepSvgUrl(block.data, item.data); as svgUrl) {
+                                            <div class="screenshot-column svg-column" #svgCol>
+                                              <span class="screenshot-label">SVG gửi AI</span>
+                                              <div class="image-wrapper" (click)="openImageModal(svgUrl, null, $event)">
+                                                <div class="img-relative-box">
+                                                  <img [src]="svgUrl" (error)="svgCol.hidden = true" alt="SVG sent to the model" />
+                                                </div>
+                                              </div>
+                                            </div>
+                                          }
                                           @if (getStepPostImageUrl(block.data, item.data)) {
                                             <div class="screenshot-column">
                                               <span class="screenshot-label">Post-Action (After)</span>
@@ -1679,6 +1725,16 @@ limitations under the License.
                                                 </div>
                                               </div>
                                             }
+                                            @if (getStepSvgUrl(block.data, item.data); as svgUrl) {
+                                              <div class="screenshot-column svg-column" #svgColTool>
+                                                <span class="screenshot-label">SVG gửi AI</span>
+                                                <div class="image-wrapper" (click)="openImageModal(svgUrl, null, $event)">
+                                                  <div class="img-relative-box">
+                                                    <img [src]="svgUrl" (error)="svgColTool.hidden = true" alt="SVG sent to the model" />
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            }
                                             @if (getStepPostImageUrl(block.data, item.data)) {
                                               <div class="screenshot-column">
                                                 <span class="screenshot-label">Post-Action (After)</span>
@@ -1840,4 +1896,12 @@ limitations under the License.
       </div>
     </div>
   }
+
+  <!-- Session AI I/O Log Viewer Modal -->
+  <app-ai-log-modal
+    [sessionId]="agentService.currentSessionId()"
+    [isOpen]="isAiLogOpen()"
+    [isRunning]="agentService.isCurrentSessionRunning()"
+    (closed)="closeAiLog()"
+  ></app-ai-log-modal>
 </div>

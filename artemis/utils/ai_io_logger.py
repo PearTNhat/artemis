@@ -26,7 +26,6 @@ logger = logging.getLogger("artemis.ai_io")
 
 # Global override if set programmatically
 _OVERRIDE_ENABLED: bool | None = None
-_LAST_LOGGED_SESSION_ID: str | None = None
 
 _ANSI_ESCAPE_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 
@@ -79,50 +78,40 @@ def _write_to_log_file(
     session_dir: Path | str | None = None,
     session_id: str | None = None,
 ) -> None:
-    """Appends clean text without ANSI colors to the session log file.
+    """Appends clean text without ANSI colors to the session's ``ai_io.log``.
 
-    1. Writes to ``<session_dir>/ai_io.log`` when ``session_dir`` is known.
-    2. Falls back to global ``<ROOT_DIR>/logs/ai_io.log`` only when no session
-       directory is available.
+    Writes exclusively to ``<session_dir>/ai_io.log`` (or
+    ``<traces_dir>/<session_id>/ai_io.log`` when only ``session_id`` is known).
+    Does NOT fall back to a global ``logs/ai_io.log`` file so sessions never
+    mix into a single shared log.
     """
-    global _LAST_LOGGED_SESSION_ID
     clean_text = _ANSI_ESCAPE_RE.sub("", text)
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     entry = f"\n[{now_str}]\n{clean_text}\n"
 
     auto_sid, auto_sdir = resolve_current_session_info()
     effective_sid = session_id or auto_sid
-    effective_sdir = session_dir or auto_sdir
+    effective_sdir: Path | str | None = session_dir or auto_sdir
 
-    # 1. Write to session-specific log file when available
-    if effective_sdir:
+    if not effective_sdir and effective_sid:
         try:
-            s_log_path = Path(effective_sdir) / "ai_io.log"
-            s_log_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(s_log_path, "a", encoding="utf-8") as f:
-                f.write(entry)
-        except Exception as exc:
-            logger.debug(f"Could not append to session log {effective_sdir}: {exc}")
+            from artemis.config.paths import get_traces_dir
+
+            effective_sdir = get_traces_dir() / str(effective_sid)
+        except Exception:
+            effective_sdir = None
+
+    if not effective_sdir:
+        logger.debug("Skipping ai_io.log file write: no active session_dir or session_id.")
         return
 
-    # 2. Fallback to global log file only when no session directory is known
     try:
-        global_log_path = get_ai_io_log_file_path()
-        global_log_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(global_log_path, "a", encoding="utf-8") as f:
-            if effective_sid and effective_sid != _LAST_LOGGED_SESSION_ID:
-                sep = "=" * 80
-                banner = (
-                    f"\n{sep}\n"
-                    f"🚀 BẮT ĐẦU PHIÊN CHAT / TASK: [{effective_sid}]\n"
-                    f"📁 Thư mục Trace: {effective_sdir or 'N/A'}\n"
-                    f"{sep}\n"
-                )
-                f.write(banner)
-                _LAST_LOGGED_SESSION_ID = effective_sid
+        s_log_path = Path(effective_sdir) / "ai_io.log"
+        s_log_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(s_log_path, "a", encoding="utf-8") as f:
             f.write(entry)
     except Exception as exc:
-        logger.debug(f"Could not append to global log {global_log_path}: {exc}")
+        logger.debug(f"Could not append to session log {effective_sdir}: {exc}")
 
 
 def is_ai_io_debug_enabled() -> bool:

@@ -25,6 +25,7 @@ import { Session, ModelInfo, SessionUsage } from '../../core/models/session.mode
 import { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote } from '../../core/models/markdown.model';
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { UserChoiceCardComponent } from '../user-choice-card/user-choice-card.component';
+import { AiLogModalComponent } from '../ai-log-modal/ai-log-modal.component';
 import { StepBlock, PhaseBlock, StepEvent, ActionParam, CheckerResult, StreamResetNotice, DEFAULT_STREAM_RESET_MESSAGE } from '../../core/models/stream.model';
 import {
   contextPercent,
@@ -181,6 +182,7 @@ import {
   extractActionExtraParams,
   getStepPreImageUrl,
   getStepPostImageUrl,
+  getStepSvgUrl,
   isAutopilotAction,
   getActionWorkflowId,
   getAutopilotVerified,
@@ -245,7 +247,7 @@ export type { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote, StreamRe
 @Component({
   selector: 'app-agent-stream',
   standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule, UserChoiceCardComponent],
+  imports: [CommonModule, FormsModule, OverlayModule, UserChoiceCardComponent, AiLogModalComponent],
   templateUrl: './agent-stream.component.html',
   styleUrl: './agent-stream.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -303,6 +305,42 @@ export class AgentStreamComponent implements AfterViewInit {
   });
   public copiedSessionId = signal<boolean>(false);
   private copiedSessionIdTimer: ReturnType<typeof setTimeout> | null = null;
+
+  public isAiLogOpen = signal<boolean>(false);
+  public copiedPrompt = signal<boolean>(false);
+  private copiedPromptTimer: ReturnType<typeof setTimeout> | null = null;
+
+  public currentSessionPrompt = computed(() => {
+    const sessGoal = this.agentService.currentSession()?.initial_goal?.trim();
+    if (sessGoal) return sessGoal;
+    if (this.agentService.isCurrentSessionRunning()) {
+      return this.agentService.runningGoal()?.trim() || '';
+    }
+    return '';
+  });
+
+  public openAiLog(event?: Event): void {
+    event?.stopPropagation();
+    if (!this.agentService.currentSessionId()) return;
+    this.closeAllDropdowns();
+    this.isTimingOpen.set(false);
+    this.isAiLogOpen.set(true);
+  }
+
+  public closeAiLog(): void {
+    this.isAiLogOpen.set(false);
+  }
+
+  public copyCurrentSessionPrompt(event?: Event): void {
+    event?.stopPropagation();
+    const prompt = this.currentSessionPrompt();
+    if (!prompt || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard.writeText(prompt).then(() => {
+      this.copiedPrompt.set(true);
+      if (this.copiedPromptTimer) clearTimeout(this.copiedPromptTimer);
+      this.copiedPromptTimer = setTimeout(() => this.copiedPrompt.set(false), 1600);
+    }).catch(() => {});
+  }
 
   public copyCurrentSessionId(event?: Event): void {
     event?.stopPropagation();
@@ -1583,6 +1621,10 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public getStepPostImageUrl(stepData: any, actionData?: any): string | null {
     return getStepPostImageUrl(stepData, actionData);
+  }
+
+  public getStepSvgUrl(stepData: any, actionData?: any): string | null {
+    return getStepSvgUrl(stepData, actionData);
   }
 
   // Zoom Modal & Overlay Methods

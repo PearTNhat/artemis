@@ -1262,3 +1262,120 @@ Trace: 9d3867b1, b7d37ee7, 7e7a8f39 thất bại; e60b1cec lưu được (thiế
 - Test: `test_reminder_points_each_cup_to_its_own_row`, `test_reminder_names_no_row_when_its_group_is_undecidable` (màn thật turn 5); hồi quy **1344 passed, 1 skipped**.
 - Còn mở: model vẫn có thể bỏ qua lời nhắc; phương án chắc hơn là Mục D1 (hệ thống tự cuộn tới lựa chọn còn thiếu).
 - Bài học: guard chặn sau khi sai không thay được việc chỉ đường trước khi làm; với tên trùng, phải chỉ bằng index chứ không bằng tên.
+
+---
+
+## Lỗi của luồng ảnh → SVG (không XML), 10/12/2026
+
+Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_observation.py`, bộ chuyển `benchmarks/img_to_svg`), không đọc cây XML. Model: Qwen 35B-A3B (không thinking), máy ảo `Grab_API34` 720×1280, app Danh bạ. Ảnh màn hình của từng ca nằm ở `tests/fixtures/svg_regression/`; chạy lại toàn bộ ca bằng `uv run python benchmarks/img_to_svg/svg_regression_cases.py` (dùng để kiểm bộ chuyển SVG mới, ví dụ bản ~1 s).
+
+### [L-114] `data-i` đánh từ 0, executor tra `elements[index - 1]` → mọi cú bấm theo index lệch sang phần tử đứng trước (`8f8cbf02`) — ĐÃ SỬA (10/12)
+- Triệu chứng: model bấm ô "Name" (`data-i=17`) nhưng máy bấm avatar (`data-i=16`) → mở hộp "Choose picture" → model BACK rồi bấm lại, lặp vô hạn. `input_text(target=17)` gõ vào chỗ avatar.
+- Nguyên nhân gốc: bộ chuyển đánh `data-i` từ 0; executor, guard, swipe, history đều tra `elements[index - 1]` (danh sách XML đánh từ 1, liên tục).
+- Cách sửa: `build_svg_observation` đánh lại `data-i` liên tục 1..n trong cả SVG gửi AI, SVG đầy đủ và danh sách phần tử (`_renumber_data_i`), nên `data-i=N` luôn là `elements[N-1]`.
+- Test: `test_svg_data_i_is_renumbered_one_based_so_elements_index_minus_one_is_that_element`.
+- Kiểm bộ chuyển mới: mọi `data-i` trong SVG phải khớp đúng một phần tử, và tâm bấm của phần tử N phải nằm trong hình có `data-i=N`.
+
+### [L-115] Vuốt quá ngắn: model tự viết bounds `[10,16,90,90]` (ý là phần trăm) cho `swipe(target=...)` (`8f8cbf02` step 12) — ĐÃ SỬA (10/12)
+- Triệu chứng: "Scrolled up (from [81,30] to [81,52])" — vuốt 22/1000 ở góc trên trái, trang không cuộn.
+- Nguyên nhân gốc: mô tả tool không nói thang đo của bounds; `resolve_scrollable_container_bounds` coi bounds model viết là pixel và dùng thẳng.
+- Cách sửa: bounds do model viết nhỏ hơn 25% rộng × 15% cao (cùng ngưỡng với dò container) bị bỏ qua, quay về cả màn (`utils/coordinates.py`). Prompt: "Never write bounds yourself", dùng `data-i` của danh sách làm target.
+- Test: `test_directional_swipe_ignores_model_bounds_too_small_to_scroll`.
+
+### [L-116] `input_text` vào ô SVG bị từ chối "is not an input field", bước L-093 tìm focus trong cây XML (`3e923557`, `8429154b`) — ĐÃ SỬA (10/12)
+- Triệu chứng: "input_text: [18] 'Name' is not an input field. It was tapped once to open one, but no input field took focus". Với ô SĐT lặp tới lượt 35 rồi mới hỏi `stuck`.
+- Nguyên nhân gốc: phần tử SVG (và phần tử `ask_explorer` thêm vào) không có class Android thật; luật L-050 coi "không phải EditText" là không phải ô nhập. L-093 rồi đọc `last_raw_observation` (cây XML) để tìm ô focus — ở SVG luôn rỗng. `ensure_focus_at_coords` / `_wait_for_focused_input` cũng poll cây phần tử.
+- Cách sửa: ở chế độ SVG `_non_input_target_error` không từ chối theo class (trừ switch/checkbox/radio/slider). `ensure_focus_at_coords` ở SVG: bấm rồi chờ bàn phím bằng `dumpsys input_method` (`mInputShown`), không đọc cây.
+- Test: `test_input_text_on_an_svg_outline_is_not_refused_as_non_input`, `test_input_text_on_an_explorer_element_is_not_refused_in_svg_mode`, `test_input_focus_in_svg_mode_taps_and_checks_the_keyboard_never_the_tree`.
+
+### [L-117] Ô nhập viền có nhãn nổi (Material outlined field, nhãn nằm trên khe của viền trên) không thành `outline` (`8429154b`, `a9510ec9`) — ĐÃ SỬA (10/12)
+- Triệu chứng: ô "Phone (Mobile)" không có trong SVG, chỉ còn nhãn chữ, icon cờ và "+1" (đọc thành icon "plus one"). AI không có ô SĐT để bấm. Ô Name đang focus cũng mất viền (thành chữ "- Name", "TE", "he").
+- Nguyên nhân gốc (`detect_outlines`): nhãn cắt viền trên nên đường bao hở, `contourArea/(w·h)` ≈ 0.02 < 0.85 → bị loại. Hai cái bẫy thêm khi sửa: (a) OCR đọc thêm mảnh "1" trên khe (nên không thể đòi đúng 1 chữ vắt qua viền); (b) hộp bao rộng hơn viền thật ~4 px (nét icon kề bên), dải dò ±2 px bỏ lỡ cạnh phải.
+- Cách sửa: `_notched_label` (img_to_svg.py): nhận khi trái/phải/dưới phủ nét ≥ 85% (dải dò lệch vào trong 6 px), cạnh trên phủ nét ≥ 85% ngoài khe; khe = hợp các mảnh chữ vắt qua viền, nhãn = mảnh dài nhất, khe ≤ 70% bề rộng.
+- Test: `test_notched_outlined_field_is_detected_with_its_floating_label`; golden `img_to_svg` 134 passed; ca ảnh thật `contacts_phone_notch*.jpg`.
+- Kiểm bộ chuyển mới: ô có nhãn nổi, có và không có bàn phím, phải là một phần tử bấm được bao trọn ô.
+
+### [L-118] Bấm nhãn nổi của ô làm focus ở lại ô trước → số điện thoại ghi đè lên tên, AI vẫn báo completed (`a9510ec9`) — ĐÃ SỬA (10/12)
+- Triệu chứng: AI bấm chữ "Phone (Mobile)" (nằm trên viền), focus vẫn ở ô Name, `input_text` (xoá rồi gõ) thay "Svg Test" bằng "0901234567". Liên hệ lưu với tên "0901234567", không có SĐT; report vẫn `completed` (dù `verified: false`).
+- Nguyên nhân gốc: nhãn nổi nằm ngoài hộp ô; bấm vào nó là bấm lên viền.
+- Cách sửa: trong `build_svg_observation`, phần tử chữ trùng nhãn của một `outline` và vắt qua cạnh trên của nó lấy luôn bounds của ô → bấm nhãn = bấm giữa ô.
+- Còn mở: kết quả `verified: false` mà status vẫn `completed` — kiểm "PHẢI LÀM" không chặn được báo cáo sai. Liên hệ lỗi "0901234567" vẫn còn trên máy ảo.
+
+### [L-119] Vuốt ở chế độ SVG không né bàn phím / thanh ghim đáy / nút nổi — ĐÃ SỬA (10/12)
+- Triệu chứng: vuốt có thể đi xuyên bàn phím (thành gõ lướt) hoặc bắt đầu trên thanh CTA ghim đáy nên không cuộn.
+- Nguyên nhân gốc: `safe_swipe_in_norm` và `_keep_vertical_swipe_above_keyboard` chỉ chạy khi có cây XML.
+- Cách sửa: `artemis/vision/svg_swipe.py` (mới): mép trên bàn phím từ `dumpsys window InputMethod` (`touchable region`, chỉ khi `mInputShown=true`), đo lúc observe và lưu `ctx.last_svg_keyboard_top`; dải cuộn = dưới thanh trên (15%), trên bàn phím, trên thanh nav (94%), trên phần tử rộng ≥ 50% nằm ở 30% đáy (Sticky Bottom CTA / Primary Action Bar), không cắt dải xuống dưới 35% màn; điểm đầu/cuối không nằm trên control nhỏ (FAB, icon). Nối vào `_translate_swipe` qua `_svg_safe_swipe`.
+- Đo (`a9510ec9` step 4, bàn phím mở): vuốt 470 → 252 (0-1000), nằm trọn trên bàn phím.
+- Test: `tests/unit/mcp/test_svg_swipe.py` (5 test).
+
+### [L-120] SVG lưu cạnh ảnh không hiển thị trên giao diện (thiếu `xmlns`) — ĐÃ SỬA (10/12)
+- Triệu chứng: SVG gửi AI (`traces/images/<hash>.svg`) mở bằng `<img>` không hiện gì.
+- Cách sửa: route `/api/images/<hash>.svg` thêm `xmlns` khi phục vụ; cột "SVG gửi AI" cạnh ảnh Pre-Action trong từng bước (agent-stream).
+- Test: `test_media_api_serves_the_observation_svg_with_xmlns`.
+
+### [L-121] Chữ 2 ký tự thật ("AM", "PM", "OK") bị đổi thành icon → không có `data-i`, không chọn được AM (`091abac1`) — ĐÃ SỬA (10/12)
+- Triệu chứng: hộp chọn giờ của Đồng hồ không có AM/PM/OK trong SVG; "OK" thành icon "brand ok ru"; model không đặt được giờ sáng.
+- Nguyên nhân gốc: OCR đọc đúng cả ba, nhưng `assemble` coi mọi chữ 1–2 ký tự đứng riêng là icon bị đọc nhầm (luật cho "B", "ID", "O") và gộp chữ 2 ký tự chạm icon vào icon.
+- Cách sửa: `_short_word` (`img_to_svg.py`): 2 chữ cái và hộp rộng ≥ 1.3 lần cao là từ thật (đo: AM 1.70, PM 1.51, OK 1.47; icon đọc nhầm có hộp gần vuông) → giữ là chữ, bỏ icon do bước dò icon vẽ đè lên chính nét chữ.
+- Test: `test_two_letter_words_stay_text_but_square_misreads_become_icons`; ca ảnh thật "AM/PM/OK is a tappable element".
+
+### [L-122] Bàn phím ảo bị đánh số từng phím: ~40 `data-i` sai tên, phím xoá không tên, phím hoàn thành đọc thành mũi tên (`8429154b`, `bcd41901`, `091abac1`) — ĐÃ SỬA (10/12)
+- Triệu chứng: model bấm phím thay vì gõ; không biết phím nào là xoá; nhãn "Phone" trên dải gợi ý bị nhận là thanh trượt nên `input_text` bị từ chối "(SeekBar)"; SVG dài gấp 3–4 lần.
+- Nguyên nhân gốc: bàn phím hệ thống là một phần của ảnh chụp, bộ chuyển vẽ nó như mọi nút khác.
+- Cách sửa: `observe()` đo cạnh trên bàn phím (`dumpsys window InputMethod`, không đọc cây) trước khi dựng SVG; `build_svg_observation(img, kb_top)` bỏ mọi phần tử dưới cạnh đó và vẽ một hộp `data-kind="keyboard"` thay cho cả bàn phím. Chú giải dạy: gõ bằng `input_text`, xoá bằng `press_key("delete")`, xác nhận / sang ô sau bằng `press_key("enter")`, ẩn bàn phím bằng `back`, không bấm vào trong bàn phím. Màn Danh bạ có bàn phím: 56 → 13 phần tử, 10.9k → 2.9k ký tự.
+- Test: `test_open_keyboard_is_folded_into_one_box_and_its_keys_are_not_elements`; ca ảnh thật "keyboard folded".
+
+### [L-123] SVG không có con trỏ nhập: model không biết ô nào đang được gõ (`091abac1`) — ĐÃ SỬA (10/12)
+- Triệu chứng: gõ "7" rồi "30" dồn cả vào ô Hour ("73", "77").
+- Cách sửa: `artemis/vision/caret.py` tìm con trỏ trong từng ô (một vạch dọc mảnh ≥ 45% chiều cao ô, hai bên không có nét) và gắn `data-state="focused"` cho đúng một ô. Con trỏ nhấp nháy nên khoảng nửa số ảnh không thấy: khi đó không đánh dấu gì (không bao giờ đánh dấu sai ô); chú giải ghi rõ "ô không có dấu vẫn có thể đang focus".
+- Test: `test_caret_bar_marks_the_focused_field_only`; ca ảnh thật "caret marks the Hour box focused".
+
+### [L-125] Con trỏ đứng sát chữ bị OCR đọc thành chữ "l": "|00" → "loo"; ô đang focus không được đánh dấu (`f3e43cfc` step 6) — ĐÃ SỬA (10/12)
+- Triệu chứng: ô Minute đang được gõ hiện `data-label="loo"`, không có `data-state="focused"`.
+- Nguyên nhân gốc: (1) OCR đọc vạch con trỏ là một ký tự; (2) bộ dò con trỏ L-123 đòi hai bên vạch đều trống (con trỏ sát chữ số không qua) và coi viền sáng của ô đang focus là vạch thứ hai.
+- Cách sửa (`vision/caret.py`): bỏ vạch sát mép ô (viền), chỉ cần một bên trống; tìm được con trỏ thì tô vạch bằng màu nền ô và đọc lại chữ của ô (`reread_without_caret`, OCR một dòng, chỉ chạy khi thấy con trỏ), sửa nhãn trong SVG (`_relabel`).
+- Test: `test_caret_touching_text_inside_a_highlighted_border_is_found`; ca ảnh thật `clock_minute_caret_f3e43cfc.jpg`.
+- Siết thêm (10/12): (1) chỉ đọc lại khi nhãn có ký tự giống con trỏ (`l|I!i1[]`), và chỉ nhận kết quả khi nó đúng bằng nhãn cũ bỏ ĐÚNG MỘT ký tự đó (so `o`/`0` như nhau: "loo" → "00"); kết quả khác (dài hơn, chữ khác) thì giữ nhãn cũ (`accept_reread`). (2) Con trỏ tắt lúc chụp: giữ ô focus của ảnh trước nếu bàn phím vẫn mở và bố cục ô/nút không đổi (lệch ≤ 4 px), quên ngay khi bàn phím đóng hoặc bố cục đổi (`StickyFocus`). Thời gian: dò con trỏ 4–15 ms/màn, đọc lại ~60 ms (chỉ khi cần). Test: `test_reread_is_taken_only_when_it_drops_one_caret_glyph`, `test_focus_is_carried_over_a_caret_off_frame_only_on_the_same_layout_with_keyboard_open`.
+
+### [L-124] Công tắc đang BẬT trên giao diện tối đọc thành OFF → model bấm "bật" thực ra là tắt, bật/tắt qua lại (`4f5f3bff` step 9–11) — ĐÃ SỬA (10/12)
+- Triệu chứng: báo thức 7:30 vừa lưu đang bật, SVG ghi `data-state="off"`, model bấm công tắc 3 lần.
+- Nguyên nhân gốc: `_switch_state` lấy màu ở giữa công tắc làm màu rãnh; núm của công tắc bật (Material 3) to, phủ qua điểm giữa → "rãnh" chính là núm → đầu kia khác màu hơn → off.
+- Cách sửa: `_knob_side_from_row` đọc dòng ngang qua tâm: núm là đoạn màu dài 0.4–1.05 chiều cao kẹp giữa hai đoạn rãnh cùng màu; lệch phải = on. Không tìm được thì quay về cách cũ.
+- Test: `test_switch_with_a_big_knob_over_the_track_middle_reads_on`; ca ảnh thật `clock_alarm_switch_on_dark_4f5f3bff.jpg`.
+- Kết quả chạy lại (`f3e43cfc`, 10/12): Đồng hồ tạo báo thức 6:45 AM đang bật, `verified: true`, 13 bước, ~3 phút 20 s (model quên chọn AM lần đầu, tự mở lại báo thức để sửa).
+
+### [L-126] Ô đang gõ + tay cầm con trỏ thành thanh trượt 31%: ô Phone mất, `input_text` bị từ chối "(SeekBar)" (`e2eb8a81` step 8) — ĐÃ SỬA (10/12)
+- Nguyên nhân gốc: viền dưới của ô = "đường ngang", giọt tay cầm con trỏ nằm trên nó = "núm" → `slider`; giọt nhô xuống dưới viền làm hộp bao dài ra nên `_notched_label` đo viền dưới sai hàng.
+- Cách sửa (`img_to_svg.py`): `_framed_edge` — đường ngang mà hai đầu nối tiếp thành nét dọc cùng phía (cạnh của hình chữ nhật) không phải rãnh thanh trượt; `_notched_field` dò viền dưới thật trong 1/4 cuối hộp và cắt hộp về đó.
+- Test: ca ảnh thật `contacts_phone_caret_handle_e2eb8a81.jpg` (không có slider, ô Phone là ô nhập).
+
+### [L-127] Dán bị bàn phím nuốt (chỉ hiện chip clipboard), ô trống nhưng `input_text` báo thành công → liên hệ lưu không tên (`f6af3753` step 4) — ĐÃ SỬA (10/12)
+- Nguyên nhân gốc: ở chế độ SVG `_verify_focused_text` luôn trả True (không đọc được ô), nên tầng gõ dự phòng (`send_text` của helper, `input text`) không bao giờ chạy.
+- Cách sửa: `artemis/vision/typing_check.py` + `AdbDriver._svg_frame/_svg_landed`: chụp vùng trên bàn phím ngay trước và sau khi gửi chữ (ảnh 1/4, ô 8×8); y hệt → chữ chưa vào → sang tầng sau. Không chụp được → giữ câu trả lời cũ (không chặn oan).
+- Test: `test_typing_check_sees_text_land_and_an_unchanged_screen`. Chạy lại `4df5f4ae`: tên và số vào đúng.
+
+### [L-128] Icon bị OCR đọc thành chữ ngắn: bút chì Sửa + icon cài đặt liên hệ thành "01" rồi "gia" → AI không tìm thấy nút Sửa (`f6af3753`, `0b9ef75b`) — ĐÃ SỬA (10/12)
+- Cách sửa (`_icons_read_as_text`, trước bước dò hình): dòng 1–3 ký tự mà mỗi ký tự rộng > 1.1× cao (1.6× nếu có chữ thường: "m", "w" vốn rộng) hoặc mực bên trong tách thành khối cách nhau > 0.6× chiều cao → không phải chữ, bỏ để bước dò icon thấy icon thật (ra `edit`, `user cog`).
+- Test: ca ảnh thật `contacts_detail_edit_icon_f6af3753.jpg`, `contacts_detail_edit_icon_gia_0b9ef75b.jpg`; golden 134 pass. Chạy lại `4df5f4ae`: bấm `(edit icon)` đúng, sửa số 0911222333 → 0944555666, `verified`.
+
+### [L-129] Thanh trượt: model đưa toạ độ pixel của SVG vào chỗ 0–1000 (x=420 px gửi thành 420‰), kéo 2 lần sai; thẻ `pick_item` vô lý "Media / Notification / Alarm volume" (`4f1308ab`) — ĐÃ SỬA (10/12)
+- Cách sửa: `swipe(target=<data-i thanh trượt>, to_percent=P)` — executor tính đường kéo từ núm (`data-state`) tới điểm P% của rãnh (`svg_swipe.slider_drag`, `_slider_swipe`); prompt thêm 1 dòng. `find_comparable_items` bỏ các hàng là nhãn của slider/switch/checkbox/radio (cài đặt, không phải món để chọn).
+- Test: `test_slider_drag_goes_from_the_knob_to_the_wanted_point_of_the_track`, `test_control_labels_are_not_items_to_pick`; fixture schema `swipe` cập nhật. Chạy lại `9084851b`: 70% trong 1 lần kéo (thực tế 11/15 = 73%), 5 bước, 2.3 phút (trước 4.5 phút).
+
+### [L-130] Thông báo nổi (toast/snackbar) che thẻ vừa tạo → AI sửa nhầm báo thức có sẵn (`ce21fd03`) — ĐÃ SỬA (11/12)
+- Triệu chứng: sau khi lưu báo thức, "Alarm set for…" che nửa dưới thẻ mới. SVG gộp chữ thông báo vào thẻ, "9:15" bị cắt đôi thành icon ("four", "number 5"); model chỉ thấy "9:00" của báo thức có sẵn, tưởng lưu sai và **sửa báo thức có sẵn** thành 9:15 PM.
+- Nguyên nhân gốc: observation chụp ngay khi màn "ổn định" (thông báo đứng yên nên bước chờ ổn định coi là xong). Thông báo do app tự vẽ, `dumpsys window` không liệt kê (đã kiểm trên máy ảo), nên chỉ nhận được từ ảnh.
+- Cách sửa (`artemis/vision/transient_message.py`, gọi từ `observation._wait_out_transient_message`): khối có chữ dạng viên thuốc thật (4 góc hộp lộ nền phía sau), màu nền trung tính, rộng ≥ 55% màn, thấp, nằm giữa ở nửa dưới → chờ (tối đa 4 s, chụp nhanh vùng đó mỗi 0.35 s) tới khi ≥ 35% điểm ảnh của vùng đổi màu → chụp lại, dựng SVG từ màn sạch, báo AI một dòng `Transient message (closed by itself…): "<chữ>"`. Khối không tắt = nút thật: nhớ (vị trí + chữ), không chờ lại.
+- Bẫy đã gặp khi chạy thật: so bằng độ xám thì viên xám trên thẻ xanh chỉ lệch 14 (cùng độ sáng) → tưởng thông báo vẫn còn, chờ hết 4 s. Phải so theo màu và đếm tỷ lệ điểm ảnh đổi.
+- Không bắt nhầm: 0/170 màn thật không có thông báo (Grab, Shopee, Danh bạ, Cài đặt, bàn phím, nút ghim đáy, nút nổi đè thẻ); bắt đúng 4/4 ảnh có "Alarm set…".
+- Test: `tests/unit/mcp/test_transient_message.py` (4 test); ca ảnh thật `clock_alarm_toast_over_card.jpg` + kiểm form Danh bạ không bị bắt. Máy ảo: `007fe9ba` tạo 11:40 AM, chờ thông báo 1.9 s, `verified`, các báo thức có sẵn còn nguyên (trước: `fe96aca0` không chờ được, 285 s, `verified: false`; sau: 167 s).
+
+### Lỗi SVG còn mở (chưa sửa, dùng để kiểm bộ chuyển mới)
+- Thông báo nổi có màu nhấn (snackbar xanh/đỏ tuỳ app) hoặc góc không bo tròn hết: chưa được chờ (L-130 chỉ nhận viên thuốc màu trung tính). Toast hệ thống "… pasted from your clipboard" (có icon app) hiện cũng chưa được nhận.
+- `ask_explorer` ở chế độ SVG trả ứng viên không có thật (`[22]` ở [88, 799], `0b9ef75b`).
+- "+1" trong ô SĐT đọc thành icon "plus one" / chữ "Sy"; giá trị đang gõ bị OCR cắt ("Svg Test The" → "Svg Test", thêm mảnh "TE", "he").
+- Đồng hồ: bấm lại ô "77" 3 lần không đổi màn mà chốt lặp không chặn (`091abac1`); model bấm OK trước khi chọn AM (`f3e43cfc`, tự sửa được) — lỗi suy luận.
+- Kết quả chạy lại sau sửa (`bcd41901`, 10/12): Danh bạ tạo "Svg Two" / 0907654321 đúng, `verified: true`, 9 bước.
+- Chữ ghép sai dòng: "contact" + "Svg Test" → "contactSvg Test" khi trang cuộn dưới thanh tiêu đề.
+- Thời gian ảnh → SVG: 1–6 s/màn trên laptop (OCR ~1 s, shapes ~2.5 s, icon ~1 s); mục tiêu bản mới ~1 s.
+- Máy ảo: `-gpu host` (NVIDIA PRIME) crash "Failed to find emulated EGL config 6"; chạy được với `-gpu swiftshader_indirect`.

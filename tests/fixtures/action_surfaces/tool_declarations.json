@@ -239,6 +239,10 @@
           "duration": {
             "type": "integer",
             "description": "Optional swipe/drag duration in milliseconds (default 800; computed automatically for directional swipes)."
+          },
+          "to_percent": {
+            "type": "integer",
+            "description": "Set a slider: with target = the slider's element index, the value to set (0-100). The drag from the knob to that point of the track is computed for you; no coordinates."
           }
         },
         "required": []

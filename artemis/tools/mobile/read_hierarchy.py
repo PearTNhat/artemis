@@ -66,6 +66,13 @@ class GetUiHierarchyTool(ArtemisTool):
     ) -> str:
         try:
             logger.info("get_ui_hierarchy tool called.")
+            from artemis.vision.svg_observation import svg_mode
+
+            if svg_mode():
+                return ToolFailure(
+                    "get_ui_hierarchy is disabled: observations are screenshot -> SVG only, the"
+                    " accessibility XML tree is not read."
+                )
             if ctx is not None and getattr(ctx, "ui_adb_client", None) is not None:
                 xml_hierarchy = ctx.ui_adb_client.get_hierarchy()
                 if inspect.iscoroutine(xml_hierarchy):

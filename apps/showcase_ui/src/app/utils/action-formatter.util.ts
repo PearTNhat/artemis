@@ -935,6 +935,24 @@ export function getStepPostImageUrl(stepData: any, actionData?: any): string | n
 }
 
 /**
+ * SVG wireframe the model read for this step's pre-action screen (SVG observation mode).
+ * Screenshots are stored by content hash; the SVG sits next to them as `<hash>.svg`.
+ * Returns null when the pre image has no hash name; the <img> hides itself on 404 (XML mode).
+ */
+export function getStepSvgUrl(stepData: any, actionData?: any): string | null {
+  const pre = getStepPreImageUrl(stepData, actionData);
+  if (!pre) return null;
+  let decoded = pre;
+  try {
+    decoded = decodeURIComponent(pre);
+  } catch {
+    /* keep raw */
+  }
+  const m = decoded.match(/([0-9a-f]{64})(?:\.jpg)?(?:$|[?&#])/i);
+  return m ? `/api/images/${m[1]}.svg` : null;
+}
+
+/**
  * Extract an ordered array of visual StepReplayFrames from session logs or step blocks
  */
 export function extractStepReplayFrames(logsOrSteps: any[]): StepReplayFrame[] {

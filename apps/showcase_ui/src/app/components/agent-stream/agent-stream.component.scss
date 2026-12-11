@@ -5177,3 +5177,91 @@ $stream-row-height: 25px;
     }
   }
 }
+
+// SVG wireframe the model read (SVG observation mode): transparent drawing, black strokes -> white backdrop.
+.svg-column img,
+img[src$='.svg'] {
+  background: #fff;
+}
+
+.ai-log-chip {
+  cursor: pointer;
+
+  &.active {
+    border-color: rgba(59, 130, 246, 0.55);
+    background: rgba(59, 130, 246, 0.14);
+  }
+}
+
+.session-prompt-banner {
+  margin: 0 0 14px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  .session-prompt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .session-prompt-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #475569;
+
+    .material-symbols-outlined {
+      font-size: 15px;
+      color: #3b82f6;
+    }
+  }
+
+  .session-prompt-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 7px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: #fff;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+    .material-symbols-outlined {
+      font-size: 14px;
+    }
+
+    &:hover {
+      background: #f1f5f9;
+      border-color: rgba(59, 130, 246, 0.4);
+      color: #1d4ed8;
+    }
+
+    &.copied {
+      background: #ecfdf5;
+      border-color: #86efac;
+      color: #15803d;
+    }
+  }
+
+  .session-prompt-text {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+  }
+}

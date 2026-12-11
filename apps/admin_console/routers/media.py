@@ -15,7 +15,7 @@
 import asyncio
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from artemis.config import IMAGES_DIR, TRACES_PATH, WORKSPACE_ROOT
 
@@ -88,6 +88,8 @@ async def get_admin_index():
 @router.get("/images/{image_name}")
 @router.get("/api/images/{image_name}")
 async def get_image(image_name: str):
+    if image_name.endswith(".svg"):
+        return _get_observation_svg(image_name)
     if not image_name.endswith(".jpg"):
         image_name += ".jpg"
     try:
@@ -99,6 +101,23 @@ async def get_image(image_name: str):
         raise HTTPException(status_code=404, detail="Image not found")
 
     return FileResponse(image_path, media_type="image/jpeg")
+
+
+def _get_observation_svg(image_name: str) -> Response:
+    """SVG wireframe the model read for a screenshot (``<hash>.svg``) or the full drawing (``<hash>.full.svg``),
+    saved next to the screenshot in SVG observation mode. The stored SVG has no xmlns (it is model text);
+    add it so a browser renders it as an image."""
+    try:
+        images_root = IMAGES_DIR.resolve()
+        svg_path = (images_root / image_name).resolve(strict=True)
+    except (OSError, ValueError):
+        raise HTTPException(status_code=404, detail="SVG not found")
+    if not svg_path.is_file() or not svg_path.is_relative_to(images_root):
+        raise HTTPException(status_code=404, detail="SVG not found")
+    svg = svg_path.read_text(encoding="utf-8", errors="replace")
+    if "xmlns=" not in svg[:300]:
+        svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+    return Response(content=svg, media_type="image/svg+xml")
 
 
 @router.get("/videos/{video_path:path}")

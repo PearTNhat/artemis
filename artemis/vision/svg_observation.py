@@ -1,0 +1,304 @@
+"""Screen observation from the screenshot only: image -> SVG wireframe (no accessibility XML tree).
+
+Always on: the accessibility XML tree is not read at runtime (only unit tests turn it off with
+:func:`set_svg_mode`, to exercise the legacy XML path). The driver captures only the screenshot, and :func:`build_svg_observation` turns it into
+
+* the SVG sent to the model (version 12 of ``benchmarks/img_to_svg``: icon names from the real crop,
+  icon folded into its text, nav bar / sheet backdrop, ``data-pos``, number boxes, cards), and
+* an element list in the usual ``indexed_elements`` shape (``index`` = ``data-i``, ``bounds`` = where to
+  tap) so index-based actions keep working.
+
+The converter still lives in ``benchmarks/img_to_svg`` (imported from there until it is moved into the
+package). Guards that read the XML tree are off in this mode (see KE_HOACH_USER_CHOICE_SVG_KHONG_XML.md,
+sections 9-11).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import sys
+import threading
+import time
+from collections import OrderedDict
+from pathlib import Path
+from typing import Any
+
+_IMG_TO_SVG = Path(__file__).resolve().parents[2] / "benchmarks" / "img_to_svg"
+
+SVG_LEGEND = (
+    "The screen is given as an SVG wireframe built from the screenshot (viewBox = screen pixels); there is no"
+    " screenshot image.\n"
+    '- Elements you can act on carry data-i="N": use N as the element index. If a label or icon sits inside a'
+    " numbered button/card, use that parent's data-i.\n"
+    "- Black stroke = interactive control; faint gray stroke = passive container/card.\n"
+    '- Fill #e6e6e6 or data-state="selected" = currently selected option/chip; dashed stroke or #9e9e9e'
+    " (low-contrast) = disabled/muted; strikethrough = crossed-out text.\n"
+    '- Controls: data-kind="switch" (on/off), "radio", "checkbox", "slider", "image".\n'
+    '- data-icon="name" = what the icon looks like, recognised from the screenshot; a named icon may be given'
+    ' only as its box (<rect data-kind="icon" ...>), or on the text it labels.'
+)
+
+_EXTRA_LEGEND = (
+    ('data-kind="card"', '- <g data-kind="card"> = one item of a grid/list: its picture, the buttons on the picture'
+                         " and the price/name under it; a button inside a card acts on that card's item."),
+    ('data-pos="', '- data-pos="k/n" = k-th of n items on a navigation bar / tab row, counted left to right.'),
+    ('data-state="covered', '- data-state="covered" = behind an open sheet or dialog (dimmed backdrop,'
+                            ' data-kind="scrim"); it cannot be tapped and has no data-i.'),
+    ('data-kind="nav-bar"', '- data-kind="nav-bar" = the system gesture bar, not part of the app;'
+                            ' data-state="under-nav-bar" = element partly hidden under it.'),
+    ('data-state="focused"', '- data-state="focused" = the text cursor is in this field: typing goes here. The'
+                             ' cursor blinks, so a field without the mark may still be focused.'),
+    ('data-kind="keyboard"', '- data-kind="keyboard" = the on-screen keyboard is open over that area; its keys are'
+                             " not listed. Type with input_text (the field's data-i, or no target to type into the"
+                             ' focused field), delete characters with press_key("delete"), confirm / go to the next'
+                             ' field with press_key("enter"). Never tap inside the keyboard; press_key("back") hides it.'),
+)
+
+_KIND_CLASS = {
+    "radio": "android.widget.RadioButton",
+    "checkbox": "android.widget.CheckBox",
+    "switch": "android.widget.Switch",
+    "image": "android.widget.ImageView",
+    "icon": "android.widget.ImageView",
+    "text": "android.widget.TextView",
+    "slider": "android.widget.SeekBar",
+}
+
+_lock = threading.Lock()
+_cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
+_CACHE_SIZE = 16
+
+
+_svg_mode: bool | None = None
+
+
+def set_svg_mode(on: bool | None) -> None:
+    """Tests only: ``False`` exercises the legacy XML observation path. Runtime never calls this."""
+    global _svg_mode
+    _svg_mode = on
+
+
+def svg_mode() -> bool:
+    """True when observations are built from the screenshot only (no XML tree)."""
+    return _svg_mode is not False
+
+
+def _converter():
+    if str(_IMG_TO_SVG) not in sys.path:
+        sys.path.insert(0, str(_IMG_TO_SVG))
+    import cv2  # noqa: F401  (fail early with a clear import error)
+    from bar_pos import add_bar_positions
+    from card_group import group_cards
+    from image_text import unnumber_image_text
+    from img_to_svg import convert
+    from number_box import mark_number_boxes
+    from overlays import apply_overlays
+    from test_wire_llm import parse_wire_svg, trim_wire_svg
+    from wireframe import attach_icons_to_text, compact_named_icons
+
+    return dict(convert=convert, add_bar_positions=add_bar_positions, group_cards=group_cards,
+                unnumber_image_text=unnumber_image_text, mark_number_boxes=mark_number_boxes,
+                apply_overlays=apply_overlays, attach_icons_to_text=attach_icons_to_text,
+                compact_named_icons=compact_named_icons, parse_wire_svg=parse_wire_svg,
+                trim_wire_svg=trim_wire_svg)
+
+
+def legend_for(svg: str) -> str:
+    extra = [line for key, line in _EXTRA_LEGEND if key in svg]
+    return "\n".join([SVG_LEGEND, *extra])
+
+
+def _element(e: dict[str, Any]) -> dict[str, Any]:
+    kind = str(e.get("kind") or "")
+    state = str(e.get("state") or "")
+    b = [int(v) for v in e["bounds"]]
+    el: dict[str, Any] = {
+        "index": int(e["index"]),
+        "center": [(b[0] + b[2]) // 2, (b[1] + b[3]) // 2],
+        "text": str(e.get("label") or ""),
+        "bounds": b,
+        "class": _KIND_CLASS.get(kind, "android.view.View"),
+        "resource_id": None,
+        "is_ocr": False,
+        "is_svg": True,
+        "data_kind": kind,
+    }
+    if e.get("icon"):
+        el["data_icon"] = e["icon"]
+    if state:
+        el["data_state"] = state
+    if "checked" in state or "on" == state:
+        el["checked"] = True
+    if "selected" in state:
+        el["selected"] = True
+    if "focused" in state:
+        el["focused"] = True
+    if "low-contrast" in state:
+        el["unavailable"] = True
+    if kind in ("radio", "checkbox", "switch"):
+        el["checkable"] = "true"
+    if not el["text"] and el.get("data_icon"):
+        el["text"] = f'({el["data_icon"]} icon)'  # unlabeled icon: its recognised shape, for guards and logs
+    if not e.get("label"):
+        el["is_hint"] = True
+    return el
+
+
+def _renumber_data_i(svg: str, renum: dict[str, str]) -> str:
+    """Rewrite every data-i="old" as data-i="new"; a data-i without an element entry is dropped."""
+
+    def sub(m: re.Match) -> str:
+        new = renum.get(m.group(1))
+        return f' data-i="{new}"' if new else ""
+
+    return re.sub(r' data-i="(\d+)"', sub, svg)
+
+
+_Y_ATTR = re.compile(r'\s(?:y|cy|y1)="(-?\d+(?:\.\d+)?)"')
+_PATH_Y = re.compile(r'\sd="M\s*-?\d+(?:\.\d+)?[ ,](-?\d+(?:\.\d+)?)')
+_LEAF = re.compile(r"^\s*<(rect|text|path|circle|ellipse|line|polygon|polyline)\b.*(/>|</\1>)\s*$")
+
+
+def _relabel(svg: str, index: int, old: str, new: str) -> str:
+    """Replace the label text of element ``data-i=index`` (attribute or the text node right after it)."""
+    from html import escape
+
+    o, n = escape(old, quote=True), escape(new, quote=True)
+
+    def sub(m: re.Match) -> str:
+        return m.group(0).replace(f'data-label="{o}"', f'data-label="{n}"').replace(f">{o}<", f">{n}<")
+
+    return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>(?:[^<]*<)?', sub, svg, count=1)
+
+
+def _mark_focused(svg: str, index: int) -> str:
+    """Add data-state="focused" (or append it to an existing data-state) on the element ``data-i=index``."""
+
+    def sub(m: re.Match) -> str:
+        tag = m.group(0)
+        if 'data-state="' in tag:
+            return re.sub(r'data-state="([^"]*)"', lambda s: f'data-state="{s.group(1)} focused"', tag, count=1)
+        return tag.replace(f'data-i="{index}"', f'data-i="{index}" data-state="focused"', 1)
+
+    return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>', sub, svg, count=1)
+
+
+def _fold_keyboard(svg: str, kb_top: int, width: int, height: int) -> str:
+    """Drop every drawn key below the keyboard's top edge and put one ``data-kind="keyboard"`` box there.
+
+    The system keyboard's keys came out as ~40 numbered boxes with wrong or missing names (backspace
+    unnamed, the action key read as an arrow, "Phone" on the suggestion strip read as a slider), so the
+    model tapped keys instead of typing (runs 8429154b, bcd41901, 091abac1). Leaf shapes whose top is in
+    the keyboard area are removed; a group spanning it loses its data-i (see the element filter).
+    """
+    out = []
+    for line in svg.splitlines():
+        if _LEAF.match(line):
+            m = _Y_ATTR.search(line) or _PATH_Y.search(line)
+            if m is not None:
+                y = float(m.group(1))
+                # a <text> y is its baseline: a line of text sits in the keyboard when its baseline is below it
+                if y >= kb_top - (0 if line.lstrip().startswith("<text") else 2):
+                    continue
+        if line.strip() == "</svg>":
+            out.append(f'<rect data-kind="keyboard" x="0" y="{kb_top}" width="{width}" height="{height - kb_top}"'
+                       ' fill="#d0d0d0" fill-opacity="0.5"/>')
+        out.append(line)
+    return "\n".join(out)
+
+
+def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[str, Any]:
+    """Screenshot bytes -> {'svg' (sent to the model), 'svg_full', 'text' (legend + svg), 'elements', 'w', 'h',
+    'timings'}. ``kb_top``: top edge of the open system keyboard (``svg_swipe.keyboard_top``, from dumpsys);
+    its keys are folded into one keyboard box. Cached by image hash + ``kb_top`` (the executor and the
+    runner often observe the same frame)."""
+    key = f"{hashlib.sha1(img_bytes).hexdigest()}:{kb_top}"
+    with _lock:
+        if key in _cache:
+            _cache.move_to_end(key)
+            return _cache[key]
+    import cv2
+    import numpy as np
+
+    f = _converter()
+    t0 = time.perf_counter()
+    r = f["convert"](img_bytes, output="wire", icon_names=True)
+    full = r["svg_wire"]
+    img = cv2.imdecode(np.frombuffer(img_bytes, np.uint8), cv2.IMREAD_COLOR)
+    h, w = img.shape[:2]
+    att, _log, tap = f["attach_icons_to_text"](full)
+    att, tap, ov = f["apply_overlays"](att, tap, img)
+    att, _ = f["mark_number_boxes"](att, img)
+    att, tap, _ = f["unnumber_image_text"](att, tap, w, h)
+    att = f["add_bar_positions"](att, w, h, ov["nav_top"])
+    full_drawing = f["group_cards"](re.sub(r' data-fill="[^"]*"', "", att), w, h)[0]
+    sent, _ = f["group_cards"](f["compact_named_icons"](att), w, h)
+    _, els = f["parse_wire_svg"](sent)
+    for e in els:
+        b = tap.get(str(e["index"]))
+        if b:
+            e["bounds"] = [int(v) for v in b]
+    trimmed = f["trim_wire_svg"](sent)
+    icons = {m.group(1): m.group(2) for m in re.finditer(r'<[^>]*\bdata-i="(\d+)"[^>]*\bdata-icon="([^"]*)"', sent)}
+    icons.update({m.group(2): m.group(1) for m in re.finditer(r'<[^>]*\bdata-icon="([^"]*)"[^>]*\bdata-i="(\d+)"', sent)})
+    for e in els:
+        if str(e["index"]) in icons:
+            e["icon"] = icons[str(e["index"])]
+    # The floating label of an outlined field sits on its top border, outside the box: a tap on the label
+    # lands on the border and leaves focus where it was (run a9510ec9: "Phone (Mobile)" tapped, the number
+    # was typed over the focused Name). A label element of a field taps the field itself.
+    fields = [e for e in els if e.get("kind") == "outline" and e.get("label") and e.get("bounds")]
+    for e in els:
+        if e.get("kind") != "text" or not e.get("label") or not e.get("bounds"):
+            continue
+        tb = e["bounds"]
+        for fld in fields:
+            fb = fld["bounds"]
+            if (str(fld["label"]).strip() == str(e["label"]).strip() and fb[0] <= tb[0] and tb[2] <= fb[2]
+                    and tb[1] < fb[1] + 4 and tb[3] > fb[1] - 4):
+                e["bounds"] = list(fb)
+                break
+    # Executors and guards resolve an index as ``elements[index - 1]`` (the XML list is 1-based and dense);
+    # the converter numbers data-i from 0. Renumber densely 1..n in the element list and both SVGs, so
+    # data-i N is always elements[N - 1] (a 0-based data-i tapped the element before the one meant).
+    if kb_top and 0 < kb_top < h:
+        # system keyboard open: its keys are not elements (one keyboard box replaces them, _fold_keyboard)
+        els = [e for e in els if not e.get("bounds") or (e["bounds"][1] + e["bounds"][3]) / 2 < kb_top]
+        trimmed = _fold_keyboard(trimmed, kb_top, w, h)
+        full_drawing = _fold_keyboard(full_drawing, kb_top, w, h)
+    from artemis.vision import caret
+
+    tc = time.perf_counter()
+    hit = caret.focused_caret(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), els)
+    focus = caret.sticky.update(els, hit[0] if hit else None, bool(kb_top and 0 < kb_top < h))
+    if focus is not None:
+        for e in els:
+            if e["index"] == focus:
+                e["state"] = " ".join(x for x in (str(e.get("state") or ""), "focused") if x)
+                old = str(e.get("label") or "")
+                # re-read only when the caret is in this frame and the label holds a caret-like glyph
+                if hit is not None and caret.has_caret_glyph(old):
+                    new = caret.reread_without_caret(img, tuple(e["bounds"]), hit[1])
+                    if new and caret.accept_reread(old, new):  # "|00" read as "loo" -> "00"
+                        e["label"] = new
+                        trimmed, full_drawing = (_relabel(t, focus, old, new) for t in (trimmed, full_drawing))
+        trimmed, full_drawing = (_mark_focused(t, focus) for t in (trimmed, full_drawing))
+    caret_s = round(time.perf_counter() - tc, 3)
+    els.sort(key=lambda e: int(e["index"]))
+    renum = {str(e["index"]): str(pos) for pos, e in enumerate(els, start=1)}
+    for e in els:
+        e["index"] = int(renum[str(e["index"])])
+    trimmed = _renumber_data_i(trimmed, renum)
+    full_drawing = _renumber_data_i(full_drawing, renum)
+    elements = [_element(e) for e in els]
+    timings = dict(r.get("timing_s") or {})
+    timings["caret"] = caret_s
+    timings["svg_total"] = round(time.perf_counter() - t0, 3)
+    out = dict(svg=trimmed, svg_full=full_drawing, text=f"{legend_for(trimmed)}\n{trimmed}",
+               elements=elements, w=w, h=h, timings=timings)
+    with _lock:
+        _cache[key] = out
+        while len(_cache) > _CACHE_SIZE:
+            _cache.popitem(last=False)
+    return out

@@ -27,6 +27,18 @@ import {
   EmulatorLaunchStage
 } from '../core/models/system.model';
 
+export interface AiIoLogResponse {
+  exists: boolean;
+  session_dir: string;
+  path: string;
+  size_bytes: number;
+  total_lines: number;
+  returned_lines: number;
+  truncated: boolean;
+  content: string;
+  error?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -732,6 +744,17 @@ export class SystemService {
 
   public isDebugAiIo = signal<boolean>(false);
   public isTogglingDebugAiIo = signal<boolean>(false);
+
+  /**
+   * Fetch AI I/O debug log for a specific session.
+   */
+  public fetchAiIoLog(sessionId: string, lines = 400): Observable<AiIoLogResponse> {
+    const params = new URLSearchParams({
+      session_id: sessionId,
+      lines: String(lines)
+    });
+    return this.http.get<AiIoLogResponse>(`/api/system/ai-io-log?${params.toString()}`);
+  }
 
   /**
    * Fetch current status of ARTEMIS_DEBUG_AI_IO

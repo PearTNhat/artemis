@@ -350,3 +350,12 @@ sau khi bị chặn (mục 8.4), và có thể làm tầng “cứu” để gi�
    - Áp dụng luôn cho bước (a) trước khi bấm (y hệt = trung bình < 2 **và** ô lớn nhất < 8): chặn đúng 327/329 (trước 326), đổi lại cho qua ít hơn ở ca “sau bấm, phần tử còn” (78/158 so với 94/158). Chọn bản chặt hơn vì chặn oan chỉ tốn 1 lượt 35B.
 4. **Lưới 2 cột / hàng có phần tự đổi ở phía đối diện:** dải hết chiều rộng sẽ chặn oan khi cột bên kia đổi. Khi có SVG của ảnh 35B vừa thấy, dùng **khối chứa điểm bấm** (`data-kind="block"` nhỏ nhất, vd. thẻ sản phẩm) thay cho cả hàng; không có khối thì giữ dải hết chiều rộng. Ghi nhận đây là nguồn chặn oan đầu tiên cần theo dõi khi chạy app thật.
 5. **Không có cờ XML ở runtime** (mục 9, quyết định của sếp) — giữ nguyên. Nhưng làm trên **nhánh riêng**, chỉ merge thay luồng cũ khi đã qua: test hồi quy chốt cam kết, bộ ca riêng cho chốt màn đổi, và E2E trên máy thật (mục 5, Giai đoạn 5).
+
+---
+
+## 11. Chốt phạm vi (2026-12-10)
+- **Giữ APK helper và adb như hiện tại** cho: chụp ảnh (`adb exec-out screencap`), bấm / vuốt / phím, gõ chữ tiếng Việt, clipboard.
+- **Chỉ tắt phần lấy cây XML** (`get_hierarchy`, `get_hierarchy_json`, `ui_hierarchy`, lệnh `dump` / `dump_xml` / `snapshot` của helper) và gỡ các tool đọc cây (`read_hierarchy`, `xml_search_server`).
+- **Thứ tự bắt buộc:** chỉ tắt sau khi (1) `img_to_svg` bản 12 đã thay danh sách phần tử trong Flash, (2) các chốt ở mục 9–10 đã chạy bằng ảnh / SVG, (3) qua test chốt cam kết và E2E trên máy thật. Tắt sớm thì Flash không có gì để chọn và chốt cam kết từ chối mọi cú bấm.
+- **Để sau, việc riêng:** chạy không cần chế độ gỡ lỗi (Accessibility `takeScreenshot()` + `dispatchGesture` + nối PC qua WiFi thay cho `adb forward`). APK đã khai báo sẵn `canTakeScreenshot`, `canPerformGestures`.
+- **Hỏi sếp:** có giữ lưu XML vào trace chỉ để làm đáp án chấm benchmark (không đưa vào luồng quyết định) không.
