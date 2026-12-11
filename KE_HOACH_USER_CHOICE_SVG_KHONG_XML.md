@@ -378,6 +378,8 @@ Chỗ còn đọc XML (grep `last_raw_observation|ui_hierarchy|flatten_hierarchy
 - Kiểm: ca ảnh thật cho CTA ghim đáy (Grab/Shopee/form Danh bạ) + không bắt nhầm nút thường; máy ảo: task có luật cấm, dừng trước bước chốt. **Không bao giờ đặt hàng/thanh toán thật.**
 
 ### 12.3. Việc 2 — Hiển thị danh sách lựa chọn từ SVG (Giai đoạn 2–3)
+
+> **Cập nhật 2026-12-11:** kế hoạch chi tiết, đã chốt, nằm ở [`docs/KE_HOACH_DANH_SACH_LUA_CHON_SVG.md`](docs/KE_HOACH_DANH_SACH_LUA_CHON_SVG.md). Việc 1 (chốt chặn) đã làm theo hướng người chấm AI (L-132), không theo hình dạng nút đáy.
 - `flash/user_choice.py` `extract_form_groups(elements, width=, height=)` và `find_comparable_items(elements, w, h)`, gọi từ `choice_handler.py` (~847/889) và `form_probe.py`, hiện chạy trên phần tử SVG nhưng logic viết cho XML.
 - Mốc đo (script `/tmp/claude-1000/s/058658924699/scratchpad/choice_eval.py`, có thể đã bị xoá — viết lại từ mục 4.2): đúng loại **5/9** màn. Sai: `08_case_07`, `15_case_14` (không ra gì), `42_n04`, `50_n12` (ra `form_options` thay vì `pick_item`); `43_n05`, `47_n09` có nhóm rác/trùng.
 - Đã sửa 1 phần: hàng là nhãn của slider/switch/checkbox/radio không còn bị coi là món để chọn (L-129).

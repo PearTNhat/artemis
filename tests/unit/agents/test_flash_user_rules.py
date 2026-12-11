@@ -963,3 +963,30 @@ async def test_script_in_user_correction_is_not_a_language_slip(tmp_path):
     llm = _FakeLLM([json.dumps(rules, ensure_ascii=False)])
     got = await runner._extract_user_rules(llm, ["mua ở cửa hàng 無印良品"])
     assert got.must_do == ["Mua ở cửa hàng 無印良品"] and len(llm.prompts) == 1
+
+
+@pytest.mark.asyncio
+async def test_rules_card_off_auto_accepts_without_asking(tmp_path, monkeypatch):
+    runner = _prep_runner(tmp_path)
+    runner.confirm_user_rules = False
+    asked = []
+
+    async def fake_wait(**kw):
+        asked.append(kw)
+        return {"type": "option", "option_id": "1"}, 0.1
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    no_ban = dict(_RULES_JSON, no_commitment=False, must_not=[])
+    await runner._prepare_user_rules(_FakeLLM([json.dumps(no_ban, ensure_ascii=False)]))
+    assert asked == []
+    assert runner.user_rules.confirmed is True
+    assert runner.executor.commitment_mode == "allow"  # nothing forbidden: no judge calls
+
+
+@pytest.mark.asyncio
+async def test_rules_card_off_still_arms_gate_when_rules_forbid(tmp_path):
+    runner = _prep_runner(tmp_path)
+    runner.confirm_user_rules = False
+    await runner._prepare_user_rules(_FakeLLM([json.dumps(_RULES_JSON, ensure_ascii=False)]))
+    assert runner.user_rules.confirmed is True
+    assert runner.executor.commitment_mode == "ask"

@@ -1407,6 +1407,13 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - Test: `benchmarks/img_to_svg/test_loose_cluster.py` (4 test ảnh dựng), `svg_regression_cases.py` thêm 4 kiểm L-133 (ngôi sao là icon, không `image` trên thanh trên, AM/PM không gộp, ảnh thẻ ở 0b9ef75b vẫn là `image`); bộ test `img_to_svg` 157 passed; hồi quy `mcp/ agents/ llm/` 1241 passed.
 - Bài học: "nhiều vật rời nhau trên nền trống" một mình không đủ phân biệt (ảnh sản phẩm cũng vậy); phải kèm điều kiện màu phẳng, và đo A/B toàn bộ ảnh mẫu, xem tận mắt mọi phần tử đổi loại trước khi chốt.
 
+### [L-134] Phần tử SVG "unchecked" / "unselected" bị gắn cờ `checked` / `selected` — ĐÃ SỬA (11/12)
+- Triệu chứng: thẻ hỏi chọn lựa ghi "(selected)" cho MỌI lựa chọn (case_02: cả 4 mức đá, 2 size; n06: cả 11 bộ lọc). Trên 74 màn mẫu: 20 radio + 8 checkbox "unchecked" thành `checked=True`, 11 phần tử "unselected" thành `selected=True`. Chuỗi SVG gửi AI vẫn đúng; sai là cờ mà code đọc (thẻ lựa chọn, bộ nhớ form, chốt tick, bằng chứng hoàn thành).
+- Nguyên nhân gốc: `svg_observation._element` so chuỗi con (`"checked" in state`), mà "unchecked" chứa "checked".
+- Cách sửa: tách `data_state` thành từ (`state.split()`) rồi so nguyên từ.
+- Test: `tests/unit/mcp/test_svg_element_state.py`; đo lại 9 màn: case_02 chỉ "Size M", "Bình Thường" đang chọn; n06 chỉ "Được đề xuất", "Khuyến mãi". Hồi quy 1251 passed.
+- Bài học: trạng thái dạng chuỗi phải so nguyên từ; kiểm cờ bằng thống kê trên bộ ảnh mẫu (đếm theo cặp kind/state), không chỉ vài ca.
+
 ### Lỗi SVG còn mở (chưa sửa, dùng để kiểm bộ chuyển mới)
 - Thông báo nổi có màu nhấn (snackbar xanh/đỏ tuỳ app) hoặc góc không bo tròn hết: chưa được chờ (L-130 chỉ nhận viên thuốc màu trung tính). Toast hệ thống "… pasted from your clipboard" (có icon app) hiện cũng chưa được nhận.
 - Banner (L-131) hẹp hơn 60% màn, nằm lệch một bên, hoặc trượt xuống cùng lúc màn đổi (AI vừa bấm chuyển trang) và có màu gần nền trang: chưa bắt được. Cú bấm rơi đúng lúc thông báo vừa trượt xuống (giữa lúc chụp và lúc bấm) vẫn có thể trúng thông báo (`faece32f` lượt 3).

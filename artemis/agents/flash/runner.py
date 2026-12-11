@@ -405,7 +405,7 @@ class FlashRunner(
                 getattr(uc_cfg, "stuck_after_no_progress_turns", 2)
             )
             self.user_rules_enabled = bool(getattr(uc_cfg, "extract_rules", True))
-            self.confirm_user_rules = bool(getattr(uc_cfg, "confirm_rules", True))
+            self.confirm_user_rules = bool(getattr(uc_cfg, "confirm_rules", False))
             self.commitment_mode_cfg = str(getattr(uc_cfg, "commitment_mode", "auto") or "auto")
             self.safety_judge_timeout_s = float(getattr(uc_cfg, "safety_judge_timeout_s", 30.0) or 30.0)
             wf_cfg = getattr(cfg.flash, "workflow", None)
@@ -432,7 +432,7 @@ class FlashRunner(
             self._user_choice_max_form_options = 60
             self._stuck_after_no_progress_turns = 2
             self.user_rules_enabled = True
-            self.confirm_user_rules = True
+            self.confirm_user_rules = False
             self.commitment_mode_cfg = "auto"
             self.safety_judge_timeout_s = 30.0
 
@@ -3444,6 +3444,14 @@ class FlashRunner(
                 continue
             rules.confirmed = True
             break
+        if (
+            rules is not None
+            and not rules.confirmed
+            and not getattr(self, "confirm_user_rules", False)
+        ):
+            # The rules card is switched off: the extracted rules are accepted as they are.
+            rules.confirmed = True
+            logger.info("User rules auto-accepted (confirm_rules is off).")
         if rules is None and corrections:
             rules = UserRules()
             for corr in corrections:

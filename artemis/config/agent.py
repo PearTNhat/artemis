@@ -915,10 +915,12 @@ class FlashUserChoiceConfig(BaseModel):
         ),
     )
     confirm_rules: bool = Field(
-        default=True,
+        default=False,
         description=(
             "Show the extracted rules on a choice card for the user to confirm or correct"
-            " before the device is touched. Needs the master switch 'enabled'."
+            " before the device is touched. Needs the master switch 'enabled'. Off (default"
+            " since 2026-12-11): the extracted rules are accepted as they are (treated as"
+            " confirmed), so a run whose rules forbid nothing keeps the commitment gate open."
         ),
     )
     commitment_mode: Literal["auto", "allow", "ask", "forbid"] = Field(

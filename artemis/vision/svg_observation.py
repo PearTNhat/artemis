@@ -130,13 +130,15 @@ def _element(e: dict[str, Any]) -> dict[str, Any]:
         el["data_pos"] = str(e["pos"])
     if state:
         el["data_state"] = state
-    if "checked" in state or "on" == state:
+    # Whole tokens, not substrings: "unchecked" / "unselected" contain "checked" / "selected" (L-134).
+    tokens = set(state.split())
+    if "checked" in tokens or "on" in tokens:
         el["checked"] = True
-    if "selected" in state:
+    if "selected" in tokens:
         el["selected"] = True
-    if "focused" in state:
+    if "focused" in tokens:
         el["focused"] = True
-    if "low-contrast" in state:
+    if "low-contrast" in tokens:
         el["unavailable"] = True
     if kind in ("radio", "checkbox", "switch"):
         el["checkable"] = "true"
