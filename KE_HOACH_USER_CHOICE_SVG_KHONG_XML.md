@@ -359,3 +359,26 @@ sau khi bị chặn (mục 8.4), và có thể làm tầng “cứu” để gi�
 - **Thứ tự bắt buộc:** chỉ tắt sau khi (1) `img_to_svg` bản 12 đã thay danh sách phần tử trong Flash, (2) các chốt ở mục 9–10 đã chạy bằng ảnh / SVG, (3) qua test chốt cam kết và E2E trên máy thật. Tắt sớm thì Flash không có gì để chọn và chốt cam kết từ chối mọi cú bấm.
 - **Để sau, việc riêng:** chạy không cần chế độ gỡ lỗi (Accessibility `takeScreenshot()` + `dispatchGesture` + nối PC qua WiFi thay cho `adb forward`). APK đã khai báo sẵn `canTakeScreenshot`, `canPerformGestures`.
 - **Hỏi sếp:** có giữ lưu XML vào trace chỉ để làm đáp án chấm benchmark (không đưa vào luồng quyết định) không.
+
+---
+
+## 12. Bàn giao cho phiên mới (2026-12-11)
+
+### 12.1. Trạng thái hiện tại (chưa commit)
+- Runtime **chỉ SVG**: `svg_mode()` luôn bật, driver không đọc cây; `session.ui_hierarchy` và `ctx.last_raw_observation` ở chế độ SVG **rỗng/None** → mọi chốt còn đọc XML đang **tắt lặng lẽ** (không báo lỗi).
+- Đã có từ ảnh/SVG: bàn phím (`dumpsys`), con trỏ/ô focus (`vision/caret.py`), chữ đã vào ô (`vision/typing_check.py`), thanh trượt `to_percent`, toast chờ tắt (`vision/transient_message.py`, L-130), banner trên đầu app (`vision/overlay_banner.py`, L-131), vuốt né vật cản (`vision/svg_swipe.py` — đã có `pinned_bars`: thanh ghim đáy theo hình học).
+- Hồi quy 1378 passed; ca ảnh thật `benchmarks/img_to_svg/svg_regression_cases.py` 12 màn pass.
+
+### 12.2. Việc 1 — Chốt chặn "không được bấm" chạy trên SVG (làm trước: an toàn)
+Chỗ còn đọc XML (grep `last_raw_observation|ui_hierarchy|flatten_hierarchy`):
+- `mcp/action_executor.py` `_guard_commitment_block` (~3310) và `_guard_morphed_commitment` (~3373): đọc `session.ui_hierarchy` + **danh sách chữ cố định** `COMMITMENT_PATTERN` (`utils/screen_diff.py`) / `COMMITMENT_PATTERN_ASCII`. Ở SVG chỉ còn nhánh nhãn SVG + OCR quanh điểm bấm.
+- `action_executor.py` ~1892, 2362, 2451, 2566, 3548 (`last_raw_observation`, `latest_ui_hierarchy`); `flash/runner.py` 857, 1462–1464, 1715, 2791, 2860, 2962, 3433; `flash/workflow_hook.py`, `flash/history_context.py`.
+- Hướng đã đề xuất (memory `commitment-gate-redesign`): khi luật người dùng cấm (`no_commitment` → `executor.forbid_commitment`), mọi cú bấm vào **nút hành động chính ghim đáy** (nhận từ SVG theo hình học: khối có nhãn, rộng ≥ ~0.4–0.5 W, dải đáy trên thanh điều hướng, đứng yên khi cuộn — tái dùng `svg_swipe.pinned_bars`) → giữ lại, hỏi người dùng (thẻ `confirm_tap`), nhớ câu trả lời theo nhãn; 3 chế độ forbid / ask (mặc định) / allow. Giữ `rule_check` (AI tự khai) làm lớp song song.
+- **Cần người dùng chốt:** danh sách chữ cố định — bỏ hẳn hay giữ làm lớp phụ.
+- Kiểm: ca ảnh thật cho CTA ghim đáy (Grab/Shopee/form Danh bạ) + không bắt nhầm nút thường; máy ảo: task có luật cấm, dừng trước bước chốt. **Không bao giờ đặt hàng/thanh toán thật.**
+
+### 12.3. Việc 2 — Hiển thị danh sách lựa chọn từ SVG (Giai đoạn 2–3)
+- `flash/user_choice.py` `extract_form_groups(elements, width=, height=)` và `find_comparable_items(elements, w, h)`, gọi từ `choice_handler.py` (~847/889) và `form_probe.py`, hiện chạy trên phần tử SVG nhưng logic viết cho XML.
+- Mốc đo (script `/tmp/claude-1000/s/058658924699/scratchpad/choice_eval.py`, có thể đã bị xoá — viết lại từ mục 4.2): đúng loại **5/9** màn. Sai: `08_case_07`, `15_case_14` (không ra gì), `42_n04`, `50_n12` (ra `form_options` thay vì `pick_item`); `43_n05`, `47_n09` có nhóm rác/trùng.
+- Đã sửa 1 phần: hàng là nhãn của slider/switch/checkbox/radio không còn bị coi là món để chọn (L-129).
+- Mục tiêu: cùng schema, dùng `data_kind`/`data_state`/hình học SVG (nhóm theo cột, card, radio/checkbox), đo lại 9 màn rồi chạy máy ảo.
