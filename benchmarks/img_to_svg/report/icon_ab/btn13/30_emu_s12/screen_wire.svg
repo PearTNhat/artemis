@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w1" data-kind="block" data-i="6" data-icon="shield cog" x="76" y="723" width="58" height="58" rx="29" />
+<rect data-kind="icon" data-i="10" data-icon="sort 0 9" x="633" y="904" width="52" height="29" />
+<rect data-kind="icon" data-state="under-nav-bar" data-i="17" data-icon="snippet folder" x="52" y="1201" width="39" height="31" />
+<rect data-kind="icon" data-i="13" data-icon="device mobile down" x="58" y="1053" width="27" height="43" />
+<rect data-kind="icon" data-i="11" data-icon="trash" x="56" y="915" width="31" height="35" />
+<rect data-kind="icon" data-i="0" data-icon="left arrow" x="40" y="88" width="31" height="31" />
+<text data-i="2" x="46" y="532" font-size="89" fill="#000" textLength="157" lengthAdjust="spacingAndGlyphs">7.3</text>
+<text data-i="1" x="46" y="347" font-size="60" fill="#000" textLength="254" lengthAdjust="spacingAndGlyphs">Storage</text>
+<text data-i="7" x="175" y="776" font-size="28" fill="#000" textLength="473" lengthAdjust="spacingAndGlyphs">Go to Files app to manage and free up</text>
+<text data-i="15" x="145" y="1214" font-size="27" fill="#000" textLength="341" lengthAdjust="spacingAndGlyphs">Documents &amp; other</text>
+<text data-i="5" x="176" y="736" font-size="35" fill="#000" textLength="252" lengthAdjust="spacingAndGlyphs">Free up space</text>
+<text data-i="14" x="142" y="1079" font-size="36" fill="#000" textLength="140" lengthAdjust="spacingAndGlyphs">System</text>
+<text data-i="12" x="568" y="1073" font-size="31" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">2.3 GB</text>
+<text data-i="9" x="140" y="932" font-size="34" fill="#000" textLength="109" lengthAdjust="spacingAndGlyphs">Trash</text>
+<text data-i="16" x="585" y="1215" font-size="31" fill="#000" textLength="107" lengthAdjust="spacingAndGlyphs">33 KB</text>
+<text data-i="4" x="542" y="541" font-size="22" fill="#000" textLength="150" lengthAdjust="spacingAndGlyphs">8.0 GB total</text>
+<text data-i="3" x="231" y="541" font-size="23" fill="#000" textLength="107" lengthAdjust="spacingAndGlyphs">GB used</text>
+<text data-i="8" x="173" y="809" font-size="24" fill="#000" textLength="83" lengthAdjust="spacingAndGlyphs">space</text>
+</svg>

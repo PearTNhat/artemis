@@ -42,7 +42,20 @@ def _load(name: str) -> tuple[list[dict], int, int]:
 
 
 def _elements(tree: list[dict], width: int, height: int) -> list[dict]:
+    """The dump as the SVG observation would draw it: text lines stay text; an unlabeled square
+    box at the left of a row is the row's tick control (the converter draws it as a radio /
+    checkbox); other unlabeled boxes are icons. The runtime has no tree (SVG only); the dumps
+    are kept as real layouts."""
     _, elements, _ = format_minimal_list_with_elements(tree, width, height, compact=True)
+    for e in elements:
+        l, t, r, b = e["bounds"]
+        if str(e.get("text") or "").strip():
+            e["data_kind"] = "text"
+        elif str(e.get("class") or "").endswith(".View") and (r - l) <= width * 0.15:
+            e["data_kind"] = "radio"
+            e["data_state"] = "checked" if str(e.get("checked")).lower() == "true" else "unchecked"
+        else:
+            e["data_kind"] = "icon"
     return elements
 
 
@@ -101,15 +114,6 @@ def test_non_form_screens_yield_no_groups(name):
     elements = _elements(tree, w, h)
     assert extract_form_groups(elements, width=w, height=h) == []
     assert find_selectable_group(elements, width=w, height=h) == (None, [])
-
-
-def test_row_label_is_the_rows_own_text_not_a_longer_grazing_line():
-    """9420ce72 turn 22: a longer line from the layer below grazed the radio's row
-    and won on letter count; the row's own label must win."""
-    groups = _groups("grab_delivery_sheet")
-    labels = [lab for g in groups for lab in g[3]]
-    assert "Two restaurants, one delivery fee" not in labels
-    assert "Meet at lobby" in labels and "Other" in labels
 
 
 # ---------------------------------------------------------------------------

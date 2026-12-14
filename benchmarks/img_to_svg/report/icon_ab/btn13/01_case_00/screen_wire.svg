@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:#fff;stroke:#000;stroke-width:3px}.w3{fill:#fff;stroke:#d0d0d0;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w1" data-kind="block" data-i="12" x="267" y="850" width="188" height="190" rx="95" />
+<rect class="w1" data-kind="block" data-i="14" x="11" y="1099" width="124" height="60" rx="28" />
+<g data-kind="switch" data-i="11" data-state="off" data-label="Sun, Sat">
+<rect class="w2" x="543" y="665" width="114" height="58" rx="29" />
+<circle class="w2" cx="572" cy="694" r="18" />
+</g>
+<g data-kind="switch" data-i="6" data-state="off" data-label="Mon, Tue, Wed, Thu, Fri">
+<rect class="w2" x="544" y="382" width="113" height="58" rx="29" />
+<circle class="w2" cx="573" cy="411" r="18" />
+</g>
+<rect data-kind="icon" data-i="2" data-icon="circle caret down" x="612" y="220" width="39" height="39" />
+<rect data-kind="icon" data-i="7" data-icon="circle caret down" x="612" y="503" width="39" height="39" />
+<rect data-kind="icon" data-i="1" data-icon="more options" x="672" y="96" width="7" height="31" />
+<text data-i="3" x="63" y="318" font-size="69" fill="#000" textLength="206" lengthAdjust="spacingAndGlyphs">8:30</text>
+<text data-i="8" x="66" y="602" font-size="69" fill="#000" textLength="204" lengthAdjust="spacingAndGlyphs">9:00</text>
+<text data-i="5" x="71" y="419" font-size="20" fill="#000" textLength="296" lengthAdjust="spacingAndGlyphs">Mon, Tue, Wed, Thu, Fri</text>
+<text data-i="0" x="43" y="127" font-size="38" fill="#000" textLength="125" lengthAdjust="spacingAndGlyphs">Alarm</text>
+<text data-i="10" x="67" y="705" font-size="28" fill="#000" textLength="114" lengthAdjust="spacingAndGlyphs">Sun, Sat</text>
+<text data-i="18" data-pos="1/5" x="28" y="1201" font-size="28" font-weight="bold" fill="#000" textLength="88" lengthAdjust="spacingAndGlyphs">Alarm</text>
+<text data-i="19" data-pos="2/5" data-icon="clock edit" x="174" y="1200" font-size="26" fill="#000" textLength="85" lengthAdjust="spacingAndGlyphs">Clock</text>
+<text data-i="20" data-pos="3/5" data-icon="hourglass" x="319" y="1199" font-size="24" fill="#000" textLength="82" lengthAdjust="spacingAndGlyphs">Timer</text>
+<text data-i="21" data-pos="4/5" data-icon="timer off" x="434" y="1200" font-size="22" fill="#000" textLength="138" lengthAdjust="spacingAndGlyphs">Stopwatch</text>
+<text data-i="22" data-pos="5/5" data-icon="bed single" x="595" y="1200" font-size="22" fill="#000" textLength="106" lengthAdjust="spacingAndGlyphs">Bedtime</text>
+<text data-i="4" x="304" text-anchor="middle" y="326" font-size="31" fill="#000">AM</text>
+<text data-i="9" x="304" text-anchor="middle" y="609" font-size="31" fill="#000">AM</text>
+</svg>

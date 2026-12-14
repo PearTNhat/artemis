@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#fff;stroke:#000;stroke-width:2px}.w1{fill:#000}.w2{fill:#000;fill-rule:evenodd}.w3{fill:#000;font-weight:bold}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w0" data-kind="block" data-i="1" data-label="Bạn có muốn ăn gì không?" x="210" y="194" width="1020" height="128" rx="37" />
+<rect class="w0" data-kind="block" data-i="24" data-label="Cơm Tấm Phúc Lộc Thọ" x="53" y="1396" width="651" height="103" rx="51" />
+<rect class="w0" data-kind="block" data-i="4" data-state="unselected" data-label="Đi Ăn Nhà Hàng" x="654" y="361" width="550" height="117" rx="58" />
+<rect class="w0" data-kind="block" data-i="77" data-label="Tiếng Việt" x="459" y="2457" width="489" height="128" rx="18" />
+<rect data-kind="block" data-i="3" data-state="selected" data-label="Giao hàng" x="82" y="363" width="544" height="112" rx="55" fill="#e6e6e6" stroke="#000" stroke-width="5" />
+<rect class="w0" data-kind="block" data-i="6" data-label="Trà Sữa Maycha" x="53" y="729" width="486" height="103" rx="51" />
+<rect class="w0" data-kind="block" data-i="20" data-label="Phúc Long" x="370" y="1239" width="368" height="103" rx="51" />
+<rect class="w0" data-kind="block" data-i="8" data-label="Trà Sữa" x="565" y="729" width="306" height="103" rx="51" />
+<rect class="w0" data-kind="block" data-i="12" data-label="Pho 24" x="53" y="885" width="295" height="103" rx="51" />
+<rect class="w0" data-kind="block" data-i="10" data-label="Phở 24" x="898" y="729" width="295" height="103" rx="51" />
+<rect class="w0" data-kind="block" data-i="14" data-label="phở bò" x="375" y="885" width="292" height="103" rx="50" />
+<rect class="w0" data-kind="block" data-i="18" data-label="Mi Cay" x="53" y="1239" width="290" height="103" rx="51" />
+<rect class="w0" data-kind="block" data-i="26" data-label="Cơm" x="731" y="1396" width="241" height="103" rx="50" />
+<rect class="w0" data-kind="block" data-i="22" data-label="Kfc" x="764" y="1239" width="212" height="103" rx="50" />
+<rect class="w0" data-kind="block" data-i="79" x="1093" y="2459" width="173" height="126" rx="63" />
+<rect class="w0" data-kind="block" data-i="74" data-label="2123" x="18" y="2460" width="169" height="125" rx="60" />
+<rect class="w0" data-kind="block" data-i="72" x="1093" y="2313" width="171" height="115" rx="30" />
+<rect class="w0" data-kind="block" data-i="64" x="18" y="2313" width="169" height="114" rx="25" />
+<rect class="w0" data-kind="block" data-i="76" data-icon="globe" x="332" y="2457" width="109" height="128" rx="18" />
+<rect class="w0" data-kind="block" data-i="78" data-icon="more options" x="967" y="2459" width="107" height="126" rx="18" />
+<rect class="w0" data-kind="block" data-i="16" data-icon="caret down" x="693" y="885" width="130" height="103" rx="50" />
+<rect class="w0" data-kind="block" data-i="28" data-icon="caret down" x="999" y="1396" width="130" height="103" rx="50" />
+<rect class="w0" data-kind="block" data-i="75" x="210" y="2459" width="105" height="126" rx="18" />
+<rect class="w0" data-kind="block" data-i="71" data-label="m" x="965" y="2313" width="111" height="117" rx="18" />
+<rect class="w0" data-kind="block" data-i="69" data-label="b" x="711" y="2313" width="110" height="117" rx="18" />
+<rect class="w0" data-kind="block" data-i="62" data-label="k" x="965" y="2169" width="111" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="53" data-label="o" x="1029" y="2025" width="111" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="65" data-label="z" x="206" y="2313" width="109" height="117" rx="18" />
+<rect class="w0" data-kind="block" data-i="66" data-label="x" x="332" y="2313" width="109" height="117" rx="18" />
+<rect class="w0" data-kind="block" data-i="70" data-label="n" x="839" y="2313" width="109" height="117" rx="18" />
+<rect class="w0" data-kind="block" data-i="48" data-label="r" x="395" y="2025" width="110" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="49" data-label="t" x="521" y="2025" width="110" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="60" data-label="h" x="711" y="2169" width="110" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="51" data-label="u" x="775" y="2025" width="110" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="67" data-label="c" x="459" y="2313" width="108" height="117" rx="18" />
+<rect class="w0" data-kind="block" data-i="68" data-label="v" x="585" y="2313" width="108" height="117" rx="18" />
+<rect class="w0" data-kind="block" data-i="56" data-label="s" x="206" y="2169" width="109" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="47" data-label="e" x="270" y="2025" width="109" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="57" data-label="d" x="332" y="2169" width="109" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="61" data-label="j" x="839" y="2169" width="109" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="52" data-label="i" x="903" y="2025" width="109" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="63" data-label="l" x="1093" y="2169" width="109" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="54" data-label="p" x="1157" y="2025" width="109" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="45" data-label="q" x="18" y="2025" width="108" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="55" data-label="a" x="80" y="2169" width="108" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="46" data-label="w" x="144" y="2025" width="108" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="58" data-label="f" x="459" y="2169" width="108" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="59" data-label="g" x="585" y="2169" width="108" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="50" data-label="y" x="649" y="2025" width="108" height="115" rx="18" />
+<rect class="w0" data-kind="block" data-i="43" data-label="9" x="1029" y="1890" width="111" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="38" data-label="4" x="395" y="1890" width="110" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="39" data-label="5" x="521" y="1890" width="110" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="41" data-label="7" x="775" y="1890" width="110" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="37" data-label="3" x="270" y="1890" width="109" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="42" data-label="8" x="903" y="1890" width="109" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="44" data-label="0" x="1157" y="1890" width="109" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="35" data-label="1" x="18" y="1890" width="108" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="36" data-label="2" x="144" y="1890" width="108" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="40" data-label="6" x="649" y="1890" width="108" height="110" rx="18" />
+<rect class="w0" data-kind="block" data-i="34" data-icon="microphone" x="1152" y="1737" width="108" height="108" rx="54" />
+<rect data-kind="icon" data-i="30" data-icon="grid" x="45" y="1759" width="60" height="60" />
+<rect data-kind="icon" data-i="33" data-icon="settings" x="893" y="1759" width="57" height="59" />
+<rect data-kind="icon" data-i="0" data-icon="left arrow" x="84" y="230" width="65" height="51" />
+<rect data-kind="icon" data-i="32" data-icon="clipboard list" x="613" y="1756" width="53" height="58" />
+<rect data-kind="icon" data-state="under-nav-bar" data-i="81" data-icon="globe" x="1113" y="2667" width="54" height="54" />
+<rect data-kind="icon" data-i="19" data-icon="trending up" x="95" y="1274" width="44" height="31" />
+<rect data-kind="icon" data-i="2" data-icon="search" x="249" y="232" width="48" height="48" />
+<rect data-kind="icon" data-i="21" data-icon="trending up" x="411" y="1274" width="44" height="31" />
+<rect data-kind="icon" data-i="15" data-icon="clock fading" x="416" y="914" width="43" height="43" />
+<rect data-kind="icon" data-i="7" data-icon="clock fading" x="95" y="758" width="43" height="43" />
+<rect data-kind="icon" data-i="13" data-icon="clock fading" x="95" y="914" width="43" height="43" />
+<rect data-kind="icon" data-i="23" data-icon="trending up" x="805" y="1274" width="44" height="31" />
+<rect data-kind="icon" data-i="11" data-icon="clock fading" x="939" y="758" width="43" height="43" />
+<rect data-kind="icon" data-i="9" data-icon="clock fading" x="606" y="758" width="43" height="43" />
+<rect data-kind="icon" data-i="25" data-icon="trending up" x="95" y="1430" width="44" height="31" />
+<rect data-kind="icon" data-i="73" data-icon="face grinning" x="241" y="2475" width="35" height="35" />
+<rect data-kind="icon" data-i="27" data-icon="arrow wave right up" x="772" y="1432" width="43" height="29" />
+<rect data-kind="icon" data-i="80" data-icon="down chevron" x="123" y="2684" width="32" height="19" />
+<text class="w3" data-i="5" x="48" y="638" font-size="58" textLength="585" lengthAdjust="spacingAndGlyphs">Đã tìm kiếm gần đây</text>
+<text class="w3" data-i="17" x="55" y="1146" font-size="48" textLength="401" lengthAdjust="spacingAndGlyphs">Gọi ý tìm kiếm</text>
+<text class="w3" data-i="29" x="49" y="1653" font-size="48" textLength="368" lengthAdjust="spacingAndGlyphs">Được đề xuất</text>
+<text class="w3" data-i="31" x="314" y="1804" font-size="39" textLength="87" lengthAdjust="spacingAndGlyphs">GIF</text>
+</svg>

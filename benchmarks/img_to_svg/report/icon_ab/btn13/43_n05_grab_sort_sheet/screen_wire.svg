@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#000}.w2{fill:#9e9e9e}.w3{fill:#fff;stroke:#000;stroke-width:2px}.w4{fill:#000;font-weight:bold}.w5{fill:#fff;stroke:#000;stroke-width:3px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w3" data-kind="block" data-i="13" data-label="Tiết kiệm đến 12.000đ phí giao hàng với Grabunlimited 1" x="53" y="674" width="887" height="176" rx="25" />
+<rect class="w3" data-kind="block" data-i="33" data-label="Giảm 8.0000 Đơn hàng từ 120.00.." x="466" y="1273" width="585" height="163" rx="55" />
+<rect data-kind="outline" data-i="38" data-state="low-contrast" data-label="COMBO TÚI Matem 119K" x="52" y="1658" width="361" height="222" rx="55" fill="#fff" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="10,6" />
+<rect class="w3" data-kind="outline" data-i="10" data-label="D. Dưới 18.000đ" x="628" y="477" width="427" height="106" rx="52" />
+<rect class="w3" data-kind="outline" data-i="8" data-label="NGọc theo" x="208" y="477" width="397" height="106" rx="52" />
+<g data-kind="image" data-i="14">
+<rect x="996" y="711" width="199" height="142" fill="#fff" stroke="#9e9e9e" stroke-width="2" />
+<path d="M996 711l199 142zM1195 711l-199 142z" stroke="#d0d0d0" stroke-width="2" />
+</g>
+<g data-kind="radio" data-i="47" data-state="checked" data-label="Được đề xuất">
+<circle class="w5" cx="1164" cy="2149" r="32" />
+<circle class="w1" cx="1164" cy="2149" r="17" />
+</g>
+<g data-kind="radio" data-i="53" data-state="unchecked" data-label="Thời gian giao hàng">
+<circle class="w5" cx="1164" cy="2539" r="31" />
+</g>
+<g data-kind="radio" data-i="51" data-state="unchecked" data-label="Phí giao hàng">
+<circle class="w5" cx="1164" cy="2409" r="31" />
+</g>
+<g data-kind="radio" data-i="49" data-state="unchecked" data-label="Đánh giá">
+<circle class="w5" cx="1164" cy="2278" r="31" />
+</g>
+<g data-kind="icon" data-i="15">
+<circle class="w3" cx="1080" cy="797" r="53" />
+<path class="w0" d="M1070 763l-22 17 -3 28 15 20 31 5 18-13 -9-9 -17 10 -18-6 -8-15 4-15 12-9 18 1 33 32 1-18 -23-23 -14-6z" />
+</g>
+<rect data-kind="icon" data-i="34" data-icon="grab" x="503" y="1301" width="103" height="103" />
+<g data-kind="icon" data-i="28">
+<path class="w3" d="M105 1183l-6 2 1 12zM105 1162l-5 2 -1 16 6-3zM111 1150l-3 12 5 12 3-21zM103 1143l-4 15 6-7zM110 1120l0 26 4 0 2-25zM105 1120l-6 5 1 15z" />
+<path class="w0" d="" />
+</g>
+<g data-kind="icon" data-i="35">
+<path class="w3" d="M1167 1359l-3 8 5-2zM1180 1322l-2 8 -2-4 -25 0 0 10 30-4zM1123 1316l-9 18 0 39 9 18 20 13 55-4 4-32 -7 0 1-18 -5-5 11-3 0-31 -17-10 -38 0zM1148 1393l8 1 -5 4zM1197 1391l-4 10 -11-7zM1172 1353l5 5 -2 10 -14 5 -5-12 6-7zM1154 1351l-1 23 -6 0 0-7 -8 0 0 8 -6 2 0-22 6-2 1 8zM1186 1346l7 4 0 7 -7 3 7 7 -10 4 -7-15zM1201 1318l-4 15 -64 10 0-12 7-8z" />
+<path class="w0" d="M1137 1394l4 6 9-3 -7-1 1-5zM1201 1366l-10 10 -17 1 0 12 -15 9 -2-4 5-2 -4-2 -5 10 13-2 1-8 4 14 27-4 4-4zM1197 1391l-4 10 -11-7zM1180 1322l-2 8 -20-4 1 6 22 0zM1167 1301l8 4 -5 3 5 9 -5 2 27-4 3 15 -42 9 14 1 0 10 21-12 7 1 -5 4 7-1 0-31 -17-10z" />
+<path class="w0" d="M1167 1359l-3 8 5-2zM1195 1342l-20 9 -42-1 -4 30 64-6 3-24 -5-5zM1172 1353l5 5 -2 10 -14 5 -5-12 6-7zM1154 1351l-1 23 -6 0 0-7 -8 0 0 8 -6 2 0-22 6-2 1 8zM1186 1346l7 4 0 7 -7 3 7 7 -10 4 -7-15z" />
+</g>
+<rect data-kind="icon" data-i="0" data-icon="left arrow" x="84" y="230" width="65" height="51" />
+<rect data-kind="icon" data-i="52" data-icon="clock fading" x="90" y="2511" width="53" height="53" />
+<rect data-kind="icon" data-i="3" data-icon="circle x" x="1135" y="229" width="54" height="54" />
+<rect data-kind="icon" data-i="48" data-icon="star outline" x="90" y="2251" width="53" height="50" />
+<rect data-kind="icon" data-i="50" data-icon="moped" x="90" y="2384" width="53" height="47" />
+<rect data-kind="icon" data-i="46" data-icon="file like" x="93" y="2122" width="49" height="49" />
+<rect data-kind="icon" data-i="24" data-icon="currency dollar off" x="809" y="1040" width="19" height="34" />
+<rect data-kind="icon" data-i="7" data-icon="settings minus" x="95" y="509" width="43" height="39" />
+<path data-kind="icon" data-i="43" d="M255 1792l-1 3 2 9z" fill="#9e9e9e" fill-rule="evenodd" />
+<path class="w0" data-kind="icon" data-i="6" d="M56 514l-2 24 10 19 -8-19z" />
+<rect data-kind="icon" data-i="9" data-icon="down" x="523" y="520" width="29" height="17" />
+<rect data-kind="icon" data-i="5" data-icon="down" x="960" y="384" width="29" height="17" />
+<path class="w0" data-kind="icon" data-i="16" d="M89 971l-4 5 -11-1 3 12 12 0z" />
+<text class="w1" data-i="4" x="51" y="411" font-size="49" textLength="893" lengthAdjust="spacingAndGlyphs">Hiển thị kết quả tìm kiếm trong Giao hàng</text>
+<text class="w4" data-i="37" x="463" y="1707" font-size="38" textLength="752" lengthAdjust="spacingAndGlyphs">Trà sữa MayCha - Nguyễn Duy Tr.</text>
+<text class="w2" data-i="44" data-state="low-contrast" x="466" y="1836" font-size="32" textLength="742" lengthAdjust="spacingAndGlyphs">CO Miễn phí 10.000402 phút trở lên</text>
+<text class="w4" data-i="19" x="675" y="1001" font-size="39" textLength="538" lengthAdjust="spacingAndGlyphs">KOI THé - Lumiere Rive...</text>
+<text class="w2" data-i="27" data-state="low-contrast" x="467" y="1130" font-size="31" textLength="647" lengthAdjust="spacingAndGlyphs">500000110000-144 phút trở lên</text>
+<text class="w2" data-i="36" data-state="low-contrast" x="51" y="1535" font-size="39" textLength="408" lengthAdjust="spacingAndGlyphs">Xem tất cả 13 quán</text>
+<text class="w4" data-i="45" x="48" y="2031" font-size="57" textLength="281" lengthAdjust="spacingAndGlyphs">Lọc theo</text>
+<text class="w4" data-i="31" data-icon="starburst" x="544" y="1222" font-size="39" textLength="386" lengthAdjust="spacingAndGlyphs">Quán trứ danh Grab</text>
+<text class="w1" data-i="2" data-icon="find in page" x="334" y="275" font-size="43" textLength="338" lengthAdjust="spacingAndGlyphs">Trà Sữa Maycha</text>
+<text data-i="20" data-state="low-contrast" x="70" y="1033" font-size="40" font-weight="bold" fill="#9e9e9e" textLength="316" lengthAdjust="spacingAndGlyphs">MIANCHA</text>
+<text class="w1" data-i="23" data-icon="star" x="529" y="1070" font-size="32" textLength="275" lengthAdjust="spacingAndGlyphs">4.9 (544) sss</text>
+<text class="w1" data-i="40" data-icon="star" x="529" y="1772" font-size="33" textLength="222" lengthAdjust="spacingAndGlyphs">4.5 (2K+) - S</text>
+<text class="w2" data-i="18" data-state="low-contrast" x="475" y="999" font-size="32" textLength="190" lengthAdjust="spacingAndGlyphs">Quảng cáo</text>
+<text class="w1" data-i="42" x="863" y="1772" font-size="33" textLength="137" lengthAdjust="spacingAndGlyphs">Trà Sữa</text>
+<text class="w1" data-i="25" x="866" y="1070" font-size="32" textLength="137" lengthAdjust="spacingAndGlyphs">Trà Sữa</text>
+<text class="w1" data-i="12" data-icon="photo bolt" x="1188" y="546" font-size="45" textLength="90" lengthAdjust="spacingAndGlyphs">Dưới</text>
+<text class="w2" data-i="41" data-state="low-contrast" x="756" y="1772" font-size="33" textLength="91" lengthAdjust="spacingAndGlyphs">555</text>
+<text class="w2" data-i="21" data-state="low-contrast" x="67" y="1069" font-size="24" textLength="104" lengthAdjust="spacingAndGlyphs">Bùi Thơm</text>
+<text class="w2" data-i="26" data-state="low-contrast" x="68" y="1088" font-size="20" textLength="76" lengthAdjust="spacingAndGlyphs">Dậm Vị</text>
+<text class="w2" data-i="32" data-state="low-contrast" x="148" y="1222" font-size="27" textLength="54" lengthAdjust="spacingAndGlyphs">Hot The</text>
+<text class="w2" data-i="17" data-state="low-contrast" x="96" y="987" font-size="22" textLength="62" lengthAdjust="spacingAndGlyphs">KOI THẾ</text>
+<text class="w2" data-i="29" data-state="low-contrast" x="189" text-anchor="middle" y="1190" font-size="30">K</text>
+</svg>

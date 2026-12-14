@@ -43,7 +43,7 @@ The device keeps running while you think; adapt to the live screen.
 # 6. ASK THE USER (`ask_user_choice`) instead of guessing
 - `kind='pick_item'`: several comparable items and the goal does not decide (max 8 options).
 - `kind='stuck'`: no clear path, unfamiliar screen, target missing after search/scroll.
-- `kind='form_options'`: options not stated in the goal; list all with their extra cost. Never ask on final commitment buttons.
+- `kind='form_options'`: options not stated in the goal; list all with their extra cost. Never ask on final commitment buttons. Ask from the screen you are on with the groups you can see: the system itself scrolls the form and adds the groups further down to the card, so do not scroll to collect them first.
 {% endif %}
 # 7. FINISH (`report_task_status`)
 `status="completed"` only after the latest screen shows the goal done; `status="failed"` with the exact blocker otherwise. Write the explanation in the user's language: a 1-line outcome, short `##` sections, a Markdown table when comparing options, stating which option was chosen and by which criterion. Quote on-screen values exactly; if a value differs between screens, give both and say which screen each came from.

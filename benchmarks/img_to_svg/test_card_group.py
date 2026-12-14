@@ -50,3 +50,35 @@ def test_card_without_members_is_left_alone():
     svg = _svg([_img(1, 50, 400), _img(2, 421, 400), _txt(3, 50, 1500, "Far away")])
     out, log = group_cards(svg, W, H)
     assert log == [] and out == svg
+
+
+def test_tab_bar_labels_under_the_last_card_row_are_not_card_lines():
+    """Run ef490a19 (720x1280): the bottom tab bar's labels sat under the last row of product cards and were
+    put inside those cards."""
+    w, h = 720, 1280
+    body = [_img(1, 19, 768, 333, 263), _img(2, 369, 768, 333, 263),
+            '<text data-i="3" x="38" y="1073" font-size="27">Khăn choàng len</text>',
+            '<text data-i="4" x="40" y="1111" font-size="23">149.000d</text>',
+            '<text data-i="5" x="386" y="1072" font-size="27">Túi đeo chéo</text>',
+            '<text data-i="6" x="388" y="1112" font-size="23">219.000d</text>',
+            '<text data-i="7" x="42" y="1197" font-size="25">Trang chủ</text>',
+            '<text data-i="8" x="450" y="1199" font-size="28">Giỏ hàng</text>']
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">\n' + "\n".join(body) + "\n</svg>"
+    out, log = group_cards(svg, w, h)
+    assert [c["members"] for c in log] == [["3", "4"], ["5", "6"]]
+
+
+def test_card_is_written_after_the_page_blocks_so_they_do_not_cover_its_text():
+    """Run ef490a19: cards were written at their picture's place (first in the SVG); the white background
+    blocks written after them hid the names and prices in the drawing."""
+    w, h = 720, 1280
+    body = [_img(1, 19, 768, 333, 263), _img(2, 369, 768, 333, 263),
+            '<rect data-kind="block" x="21" y="1030" width="680" height="113" fill="#fff"/>',
+            '<text data-i="3" x="38" y="1073" font-size="27">Khăn choàng len</text>',
+            '<text data-i="4" x="386" y="1072" font-size="27">Túi đeo chéo</text>']
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">\n' + "\n".join(body) + "\n</svg>"
+    out, _ = group_cards(svg, w, h)
+    lines = out.splitlines()
+    block = next(i for i, ln in enumerate(lines) if 'data-kind="block"' in ln)
+    cards = [i for i, ln in enumerate(lines) if ln.strip() == '<g data-kind="card">']
+    assert len(cards) == 2 and all(c > block for c in cards)

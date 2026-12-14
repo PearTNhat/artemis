@@ -56,6 +56,34 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
         ("big knob on a dark theme: 7:30 switch reads ON", "switch_state", {"box": (544, 360, 649, 425), "on": True}),
         ("8:30 switch reads OFF", "switch_state", {"box": (544, 674, 649, 740), "on": False}),
     ],
+    "settings_screen_timeout_radios.png": [
+        ("L-137 thin empty radios on a 720 px screen are radios, not circle icons", "radios",
+         {"labels": ["15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes", "30 minutes"]}),
+    ],
+    "chrome_form_short_label_it.png": [
+        ("L-139 'Ít' (2 letters) beside a Chrome radio stays the radio's label, not a letter icon", "controls",
+         {"want": [("radio", "Size S", False), ("radio", "Size M", False), ("radio", "Size L", False),
+                   ("radio", "Bình thường", False), ("radio", "ít", False), ("radio", "Không", False)]}),
+    ],
+    "chrome_form_checked_radio_focus.png": [
+        ("L-139 Chrome radios (thin ring at the box edge) incl. the checked one with a focus ring", "controls",
+         {"want": [("radio", "Bình thường", False), ("radio", "ít", False), ("radio", "Không", False),
+                   ("radio", "Sữa tươi", False), ("radio", "Sữa yến mạch", True), ("radio", "Sữa hạnh nhân", False)]}),
+    ],
+    "chrome_form_checkboxes.png": [
+        ("L-139 Chrome checkboxes (thin rounded border), one checked", "controls",
+         {"want": [("radio", "Không", False), ("checkbox", "Ống hút giấy", True), ("checkbox", "Không lấy túi", False),
+                   ("checkbox", "Thêm ly đá riêng", False)]}),
+    ],
+    "play_update_sheet_close_x.jpg": [
+        ("L-138 the sheet's close X is kept (dim backdrop box reaching it through the sheet's rounded corner)",
+         "icon_at", {"box": (650, 328, 677, 353), "icon": "close"}),
+    ],
+    "settings_screen_timeout_checked.jpg": [
+        ("L-137 the checked radio (filled dot) is a checked radio, not a '(speaker icon)'", "radios",
+         {"labels": ["15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes", "30 minutes"],
+          "checked": ["2 minutes"]}),
+    ],
     "contacts_create_form_8f8cbf02.jpg": [
         ("L-114 Name field is tappable", "field", {"box": (95, 917, 626, 1035)}),
         ("L-130 no message pill on a plain form", "message_pill", {"none": True}),
@@ -169,6 +197,14 @@ def _check(kind: str, args: dict, obs: dict) -> tuple[bool, str]:
         if args.get("none"):
             return box is None, str(box)
         return box is not None and _iou(box, args["box"]) > 0.8, str(box)
+    if kind == "radios":  # every row's radio is a radio with its row label (not a "(circle icon)")
+        got = [e["text"] for e in els if e.get("data_kind") == "radio"]
+        checked = [e["text"] for e in els if e.get("data_kind") == "radio" and e.get("checked")]
+        return got == args["labels"] and checked == args.get("checked", []), f"{got} checked={checked}"
+    if kind == "controls":  # radios + checkboxes with their labels and checked flag, top to bottom
+        got = [(e["data_kind"], e["text"], bool(e.get("checked"))) for e in els if e.get("data_kind") in ("radio", "checkbox")]
+        want = [tuple(x) for x in args["want"]]
+        return got == want, str(got)
     if kind == "max_elements":
         return len(els) <= args["n"], f"{len(els)} numbered elements"
     raise ValueError(kind)

@@ -928,6 +928,10 @@ class TapGuardsMixin:
             m_head = m_clean.split(",")[0].strip()
             if m_clean in chosen_items or (m_head and m_head in chosen_items):
                 return None  # User already chose this item via pick_item (b95ea0d0 Step 17)
+            # a typed pick may be part of the name ("khăn len" for "Khăn choàng len"): every typed word in it
+            m_words = set(m_clean.split())
+            if any(len(c) >= 3 and set(c.split()) <= m_words for c in chosen_items):
+                return None
 
         list_key = frozenset(_fold(it).strip() for it in items)
         if list_key in (getattr(self, "_pick_escape_screens", None) or set()):

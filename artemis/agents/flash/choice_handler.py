@@ -280,6 +280,18 @@ class ChoiceHandlerMixin:
                 injected = (
                     f'Asked user ({kind}): "{question}" -> User instructed: "{text}" [release_loop]'
                 )
+            elif kind == "pick_item":
+                # the typed text is usually the name of an item not on the card (further down the list):
+                # it IS the pick. The generic message below said "ask again", so after opening the named
+                # item the model asked once more (run 61c12550)
+                tool_msg = (
+                    f'User answer: "{text}". None of the listed options; if this names an item, that item is '
+                    "the user's pick: find it (the app's search box if it has one, otherwise scroll this list) "
+                    "and open it. Opening it makes the choice: do not ask which item again. If the text is "
+                    "an instruction instead, carry it out first. If the named item cannot be found, ask the "
+                    "user (ask_user_choice) with what you can see, saying it was not found."
+                )
+                injected = f'Asked user ({kind}): "{question}" -> User answered: "{text}"'
             else:
                 tool_msg = (
                     f'User instruction: "{text}". The user did NOT pick any of the options you '
@@ -625,6 +637,23 @@ class ChoiceHandlerMixin:
             self._form_selection_refused = set()
             self._remember_form_answer(norm_args, answer)
 
+        if norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and matched_custom_pick is None:
+            # the user named an item that was not on the card ("Món khác", an item further down the list): it is
+            # their pick, so the unasked-item guard must let the tap on it through (run 2bb503e0 re-asked)
+            from artemis.mcp.action_executor import _fold
+
+            typed = _fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip()
+            if len(typed) >= 3:
+                chosen_set = getattr(self, "_chosen_pick_items", None)
+                if not isinstance(chosen_set, set):
+                    chosen_set = self._chosen_pick_items = set()
+                chosen_set.add(typed)
+
+        if answer.get("type") not in (None, "", "manual") and hasattr(self, "_add_evidence"):
+            from artemis.agents.flash.user_rules import ASKED_EVIDENCE
+
+            self._add_evidence("_acted_evidence", [f"{ASKED_EVIDENCE} {norm_args['kind']}: {short_summary}"])
+
         self._last_answered_choice_summary = short_summary
         self._declined_choice = None
         if answer.get("type") == "custom" and matched_custom_pick is None:
@@ -642,7 +671,12 @@ class ChoiceHandlerMixin:
                 "refused": False,
             }
         if norm_args["kind"] in ("pick_item", "form_options"):
-            if answer.get("type") in ("custom", "manual") and matched_custom_pick is None:
+            typed_pick = (
+                # a name typed on a pick_item card is the pick (run 538f1b51: refused "user has not picked")
+                norm_args["kind"] == "pick_item" and answer.get("type") == "custom"
+                and len(str(answer.get("text") or "").strip()) >= 3
+            )
+            if answer.get("type") in ("custom", "manual") and matched_custom_pick is None and not typed_pick:
                 self._open_choice_kind = norm_args["kind"]
                 self._open_choice_rejections = 0
                 # New items will appear: let the structural hint fire for them again.

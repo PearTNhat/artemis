@@ -1002,24 +1002,38 @@ async def test_cli_no_ask_user_daemon_flags_unbounded_wait_and_stop_event_cleanu
 
 # --- Structural "comparable items" hint -------------------------------------
 
+_SVG_KIND = {"RadioButton": "radio", "CheckBox": "checkbox", "Switch": "switch", "ImageView": "image",
+             "Button": "block", "EditText": "outline"}
+
+
 def _el(text, bounds, cls="android.widget.TextView", **extra):
-    return {"text": text, "bounds": list(bounds), "class": cls, **extra}
+    """An element as the SVG observation gives it (``data_kind`` / ``data_state`` / flags); the old
+    accessibility-style arguments (``cls``, ``checked="true"``) are mapped onto it."""
+    short = str(cls).rsplit(".", 1)[-1]
+    kind = extra.pop("data_kind", None) or _SVG_KIND.get(short, "text")
+    checked = str(extra.pop("checked", "")).lower() == "true"
+    extra.pop("checkable", None)
+    el = {"text": text, "bounds": list(bounds), "class": cls, "data_kind": kind, **extra}
+    if kind in ("radio", "checkbox", "switch"):
+        el["data_state"] = "checked" if checked else "unchecked"
+    if checked:
+        el["checked"] = True
+    return el
 
 
 def test_find_comparable_items_detects_two_column_product_grid():
+    """SVG: a 2-column grid of product cards (thumbnail above, name below); prices are not names."""
     from artemis.agents.flash.user_choice import find_comparable_items
 
-    els = [
-        _el("Search results", (0, 100, 1080, 180)),
-        _el("Wireless earbuds model alpha 5.3", (20, 600, 530, 680)),
-        _el("Wireless earbuds model beta pro", (550, 600, 1060, 680)),
-        _el("Over-ear headphones gamma noise", (20, 1300, 530, 1380)),
-        _el("Sport neckband delta waterproof", (550, 1300, 1060, 1380)),
-        _el("125.000", (20, 700, 200, 740)),  # short price label: ignored
-    ]
+    names = ["Wireless earbuds model alpha", "Wireless earbuds model beta", "Over-ear headphones gamma", "Sport neckband delta"]
+    els = [_el("Search results", (0, 100, 1080, 180))]
+    for i, name in enumerate(names):
+        x, y = 20 + 530 * (i % 2), 250 + 700 * (i // 2)
+        els.append(_el("", (x, y, x + 500, y + 500), data_kind="image"))
+        els.append(_el(name, (x, y + 515, x + 500, y + 570)))
+        els.append(_el("125.000", (x, y + 580, x + 180, y + 620)))  # price: not the name
     texts = find_comparable_items(els, 1080, 2400)
-    assert len(texts) == 4
-    assert "Wireless earbuds model alpha 5.3" in texts
+    assert texts == names
 
 
 def test_find_comparable_items_ignores_single_row_tabs_and_short_labels():
@@ -1061,46 +1075,19 @@ def test_comparable_items_notice_never_quotes_developer_ids():
     assert "screenshot" in text and "(3)" in text
 
 
-def test_id_only_cards_take_their_inner_title_and_skeletons_are_skipped():
+def test_card_title_is_the_name_not_the_tag_or_the_rating_line():
+    """SVG list rows: thumbnail left, a small tag line, the name (larger type), a rating line."""
     from artemis.agents.flash.user_choice import find_comparable_items
 
-    cards = [
-        _el("dd_module_product_card_0", (20, 533, 489, 873), cls="android.view.ViewGroup"),
-        _el("dd_module_product_card_1", (510, 533, 979, 880), cls="android.view.ViewGroup"),
-        _el("dd_module_product_card_2", (20, 900, 489, 1240), cls="android.view.ViewGroup"),
-        _el("dd_module_product_card_3", (510, 900, 979, 1240), cls="android.view.ViewGroup"),
-    ]
-    titles = [
-        _el("Wireless earbuds model alpha 5.3", (30, 760, 480, 800)),
-        _el("Wireless earbuds model beta pro", (520, 760, 970, 800)),
-        _el("Over-ear headphones gamma noise", (30, 1130, 480, 1170)),
-        _el("-50%", (900, 540, 970, 560)),
-    ]
-    texts = find_comparable_items(cards + titles, 1080, 2400)
-    assert texts == [
-        "Wireless earbuds model alpha 5.3",
-        "Wireless earbuds model beta pro",
-        "Over-ear headphones gamma noise",
-    ]
-    # Still loading: cards without readable titles never trigger the hint.
-    assert find_comparable_items(cards, 1080, 2400) == []
-
-
-def test_card_title_prefers_letters_over_rating_and_strips_separators():
-    from artemis.agents.flash.user_choice import find_comparable_items
-
-    cards = [
-        _el(f"dd_module_product_card_{i}", (20 + 490 * (i % 2), 533 + 400 * (i // 2), 489 + 490 * (i % 2), 900 + 400 * (i // 2)), cls="android.view.ViewGroup")
-        for i in range(4)
-    ]
-    inner = []
-    for i, title in enumerate(["Cable alpha fast charge", "Cable beta braided long", "Cable gamma short spare"]):
-        x = 30 + 490 * (i % 2)
-        y = 760 + 400 * (i // 2)
-        inner.append(_el(f"!!{title}!!", (x, y, x + 440, y + 40)))
-        inner.append(_el("!!!!4.9!780,2k ratings!", (x, y + 50, x + 440, y + 80)))
-    texts = find_comparable_items(cards + inner, 1080, 2400)
-    assert texts == ["Cable alpha fast charge", "Cable beta braided long", "Cable gamma short spare"]
+    els = []
+    for i, name in enumerate(["Cable alpha fast charge", "Cable beta braided long", "Cable gamma short spare"]):
+        y = 400 + 420 * i
+        els.append(_el("", (40, y, 400, y + 360), data_kind="image"))
+        els.append(_el("Sponsored", (440, y, 640, y + 34)))  # tag: smaller type
+        els.append(_el(name, (440, y + 44, 1040, y + 96)))
+        els.append(_el("4.9 (780) ratings", (440, y + 110, 800, y + 144)))
+    assert find_comparable_items(els, 1080, 2400) == [
+        "Cable alpha fast charge", "Cable beta braided long", "Cable gamma short spare"]
 
 
 # --- form_options: radio / checkbox groups ----------------------------------
@@ -1198,29 +1185,6 @@ def test_user_answer_summary_wording():
     assert user_answer_summary({"type": "option", "option_id": "2", "label": "Cable B"}) == "2. Cable B"
     assert user_answer_summary({"type": "options", "labels": ["Cheese", "Egg"]}) == "Cheese, Egg"
     assert "xem thêm" in user_answer_summary({"type": "custom", "text": "xem thêm"})
-
-
-def test_custom_drawn_tick_boxes_form_a_group():
-    """Pick-N lists whose tick boxes are plain unlabeled buttons (no checkable flag)."""
-    from artemis.agents.flash.user_choice import find_selectable_group
-
-    W, H = 1280, 2772
-    def px(l, t, r, b):  # 0-1000 grid -> pixels
-        return (l * W // 1000, t * H // 1000, r * W // 1000, b * H // 1000)
-    els = [
-        _el("Item list", px(40, 389, 251, 432)),
-        _el("Pick 3", px(849, 398, 939, 419)),
-        _el("Milk tea pearl size M", px(172, 446, 718, 475)),
-        _el("Kumquat tea size L", px(172, 498, 644, 526)),
-        _el("checkbox_tick", px(71, 554, 111, 573), cls="android.widget.ImageView"),
-        _el("Oolong jasmine milk tea M", px(172, 550, 839, 578)),
-        _el("", px(30, 432, 152, 484), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 484, 152, 536), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(40, 68, 142, 115), cls="android.view.ViewGroup", is_icon=True),  # back button, alone
-    ]
-    multi, labels = find_selectable_group(els, width=W, height=H)
-    assert multi is None
-    assert labels == ["Milk tea pearl size M", "Kumquat tea size L", "Oolong jasmine milk tea M"]
 
 
 @pytest.mark.asyncio
@@ -1494,15 +1458,15 @@ def test_trace_82c523b8_selectable_group_no_false_positives_and_keeps_sugar_ice_
         _el("Đá Riêng", px(172, 809, 342, 837)),
         _el("Không Đá", px(172, 861, 359, 889)),
         _el("Toppings", px(40, 937, 251, 970)),
-        _el("", px(30, 507, 152, 558), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 558, 152, 615), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 692, 152, 743), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 743, 152, 795), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 795, 152, 847), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 847, 152, 903), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 507, 152, 558), data_kind="radio"),
+        _el("", px(30, 558, 152, 615), data_kind="radio"),
+        _el("", px(30, 692, 152, 743), data_kind="radio"),
+        _el("", px(30, 743, 152, 795), data_kind="radio"),
+        _el("", px(30, 795, 152, 847), data_kind="radio"),
+        _el("", px(30, 847, 152, 903), data_kind="radio"),
     ]
     multi, labels = find_selectable_group(turn14_els, width=W, height=H)
-    assert multi is None
+    assert multi is True  # two groups (Đường, Đá)
     assert labels == ["100 % Ngọt", "50% Ngọt", "Đá Bình Thường", "Ít Đá", "Đá Riêng", "Không Đá"]
 
 
@@ -1540,13 +1504,13 @@ def test_extract_form_groups_splits_headers_verbatim_rules_details_and_horizonta
         _el("+7.000", px(807, 909, 939, 936)),
         _el("Trân châu trắng 3Q", px(172, 960, 543, 970)),
         _el("+7.000", px(807, 961, 939, 970)),
-        _el("", px(30, 555, 152, 606), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 606, 152, 658), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 658, 152, 709), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 709, 152, 766), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 843, 152, 895), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 895, 152, 946), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 946, 152, 970), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 555, 152, 606), data_kind="radio"),
+        _el("", px(30, 606, 152, 658), data_kind="radio"),
+        _el("", px(30, 658, 152, 709), data_kind="radio"),
+        _el("", px(30, 709, 152, 766), data_kind="radio"),
+        _el("", px(30, 843, 152, 895), data_kind="checkbox"),
+        _el("", px(30, 895, 152, 946), data_kind="checkbox"),
+        _el("", px(30, 946, 152, 970), data_kind="checkbox"),
     ]
     groups = extract_form_groups(turn13_els, width=W, height=H)
     assert len(groups) == 2
@@ -1576,9 +1540,9 @@ def test_extract_form_groups_splits_headers_verbatim_rules_details_and_horizonta
     horiz_els = [
         _el("Size", px(40, 380, 140, 420)),
         _el("Pick 1", px(850, 390, 940, 410)),
-        _el("S", px(40, 435, 180, 490)),
-        _el("M", px(200, 435, 340, 490)),
-        _el("L", px(360, 435, 500, 490)),
+        _el("S", px(40, 435, 180, 490), data_kind="block"),
+        _el("M", px(200, 435, 340, 490), data_kind="block"),
+        _el("L", px(360, 435, 500, 490), data_kind="block"),
     ]
     h_groups = extract_form_groups(horiz_els, width=W, height=H)
     assert len(h_groups) == 1
@@ -1704,8 +1668,8 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
         _el("Pick 1", px(853, 521, 939, 541)),
         _el("Đá vừa", px(172, 569, 306, 597)),
         _el("Đá ít", px(172, 620, 260, 648)),
-        _el("", px(30, 555, 152, 606), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 606, 152, 658), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 555, 152, 606), data_kind="radio"),
+        _el("", px(30, 606, 152, 658), data_kind="radio"),
     ]
     screen2_els = [
         _el("Topping", px(40, 200, 228, 243)),
@@ -1714,8 +1678,8 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
         _el("+8.000", px(800, 258, 939, 284)),
         _el("Trân châu trắng 3Q", px(172, 309, 543, 337)),
         _el("+7.000", px(807, 309, 939, 336)),
-        _el("", px(30, 243, 152, 295), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(30, 295, 152, 346), cls="android.view.ViewGroup", is_icon=True),
+        _el("", px(30, 243, 152, 295), data_kind="radio"),
+        _el("", px(30, 295, 152, 346), data_kind="radio"),
     ]
 
     state = State.initial("Đặt trà sữa")
@@ -1805,13 +1769,13 @@ def test_extract_form_groups_ignores_top_bar_back_button_beside_pinned_title():
 
     els = [
         _el("COMBO 3 LY SIGNATURE MAYCHA", (162, 75, 837, 109)),
-        _el("", (40, 68, 142, 115), cls="android.widget.Button", is_icon=True),  # Back button at 6.8%
+        _el("", (40, 68, 142, 115), data_kind="icon"),  # Back button at 6.8%
         _el("Chọn Ly 2", (40, 471, 254, 515)),
         _el("Pick 1", (853, 481, 939, 501)),
         _el("Triple Luck Choco M", (172, 529, 565, 557)),
-        _el("", (30, 515, 152, 566), cls="android.widget.Button", is_icon=True),
+        _el("", (30, 515, 152, 566), data_kind="radio"),
         _el("Triple Luck Choco L", (172, 580, 552, 608)),
-        _el("", (30, 566, 152, 618), cls="android.widget.Button", is_icon=True),
+        _el("", (30, 566, 152, 618), data_kind="radio"),
     ]
     groups = extract_form_groups(els, width=1000, height=1000)
     assert len(groups) == 1
@@ -1822,11 +1786,11 @@ def test_extract_form_groups_ignores_top_bar_back_button_beside_pinned_title():
 
     # Custom options starting at 10% height (below the 9% top bar cutoff) are kept.
     high_els = [
-        _el("", (40, 65, 142, 88), cls="android.widget.Button", is_icon=True),
+        _el("", (40, 65, 142, 88), data_kind="icon"),
         _el("Option Near Top A", (172, 102, 500, 130)),
-        _el("", (30, 95, 152, 140), cls="android.view.View", is_icon=True),
+        _el("", (30, 95, 152, 140), data_kind="radio"),
         _el("Option Near Top B", (172, 152, 500, 180)),
-        _el("", (30, 145, 152, 190), cls="android.view.View", is_icon=True),
+        _el("", (30, 145, 152, 190), data_kind="radio"),
     ]
     high_groups = extract_form_groups(high_els, width=1000, height=1000)
     assert [o["label"] for g in high_groups for o in g["options"]] == [
@@ -1845,42 +1809,42 @@ async def test_probe_merges_same_title_missing_rule_and_split_headerless_tail(tm
         _el("Đá", (40, 300, 120, 340)),
         _el("Optional, max 1", (713, 310, 939, 330)),
         _el("Đá Bình Thường", (172, 360, 478, 390)),
-        _el("", (30, 350, 152, 400), cls="android.widget.Button"),
+        _el("", (30, 350, 152, 400), data_kind="radio"),
         _el("Ít Đá", (172, 412, 261, 442)),
-        _el("", (30, 402, 152, 452), cls="android.widget.Button"),
+        _el("", (30, 402, 152, 452), data_kind="radio"),
         _el("Toppings", (40, 500, 250, 540)),
         _el("Optional, max 19", (693, 510, 939, 530)),
         _el("Trân Châu Hoàng Kim", (172, 560, 500, 590)),
-        _el("", (30, 550, 152, 600), cls="android.widget.Button"),
+        _el("", (30, 550, 152, 600), data_kind="radio"),
         _el("Bánh Flan", (172, 612, 380, 642)),
-        _el("", (30, 602, 152, 652), cls="android.widget.Button"),
+        _el("", (30, 602, 152, 652), data_kind="radio"),
     ]
     # Screen 2: Đá clipped its rule ("Optional, max 1" missing), followed by Toppings continuation
     screen2 = [
         _el("Đá", (40, 150, 120, 190)),
         _el("Đá Bình Thường", (172, 210, 478, 240)),
-        _el("", (30, 200, 152, 250), cls="android.widget.Button"),
+        _el("", (30, 200, 152, 250), data_kind="radio"),
         _el("Ít Đá", (172, 262, 261, 292)),
-        _el("", (30, 252, 152, 302), cls="android.widget.Button"),
+        _el("", (30, 252, 152, 302), data_kind="radio"),
         _el("Toppings", (40, 350, 250, 390)),
         _el("Optional, max 19", (693, 360, 939, 380)),
         _el("Trân Châu Hoàng Kim", (172, 410, 500, 440)),
-        _el("", (30, 400, 152, 450), cls="android.widget.Button"),
+        _el("", (30, 400, 152, 450), data_kind="radio"),
         _el("Bánh Flan", (172, 462, 380, 492)),
-        _el("", (30, 452, 152, 502), cls="android.widget.Button"),
+        _el("", (30, 452, 152, 502), data_kind="radio"),
         _el("Trân Châu Đen", (172, 514, 420, 544)),
-        _el("", (30, 504, 152, 554), cls="android.widget.Button"),
+        _el("", (30, 504, 152, 554), data_kind="radio"),
     ]
     # Screen 3: Headerless tail of Toppings split across 2 vertical clusters (gap > 2.5*h)
     screen3 = [
         _el("Thạch Sợi", (172, 180, 400, 210)),
-        _el("", (30, 170, 152, 220), cls="android.widget.Button"),
+        _el("", (30, 170, 152, 220), data_kind="radio"),
         _el("Sương Sáo", (172, 232, 380, 262)),
-        _el("", (30, 222, 152, 272), cls="android.widget.Button"),
+        _el("", (30, 222, 152, 272), data_kind="radio"),
         _el("Combo 6 Topping", (172, 550, 450, 580)),
-        _el("", (30, 540, 152, 590), cls="android.widget.Button"),
+        _el("", (30, 540, 152, 590), data_kind="radio"),
         _el("Trân Châu Matcha", (172, 602, 460, 632)),
-        _el("", (30, 592, 152, 642), cls="android.widget.Button"),
+        _el("", (30, 592, 152, 642), data_kind="radio"),
     ]
 
     runner = object.__new__(FlashRunner)
@@ -1946,17 +1910,17 @@ def test_selectable_group_notice_tracks_group_titles_separately():
         _el("Chọn Ly 1", (40, 488, 248, 531)),
         _el("Pick 1", (853, 497, 939, 518)),
         _el("Triple Luck Choco M", (172, 545, 565, 573)),
-        _el("", (30, 531, 152, 583), cls="android.widget.Button"),
+        _el("", (30, 531, 152, 583), data_kind="radio"),
         _el("Triple Luck Choco L", (172, 597, 552, 625)),
-        _el("", (30, 583, 152, 634), cls="android.widget.Button"),
+        _el("", (30, 583, 152, 634), data_kind="radio"),
     ]
     ly3 = [
         _el("Chọn Ly 3", (40, 488, 248, 531)),
         _el("Pick 1", (853, 497, 939, 518)),
         _el("Triple Luck Choco M", (172, 545, 565, 573)),
-        _el("", (30, 531, 152, 583), cls="android.widget.Button"),
+        _el("", (30, 531, 152, 583), data_kind="radio"),
         _el("Triple Luck Choco L", (172, 597, 552, 625)),
-        _el("", (30, 583, 152, 634), cls="android.widget.Button"),
+        _el("", (30, 583, 152, 634), data_kind="radio"),
     ]
     notices1: list[str] = []
     runner._add_comparable_items_hint(SimpleNamespace(indexed_elements=ly1), notices1)
@@ -1968,35 +1932,6 @@ def test_selectable_group_notice_tracks_group_titles_separately():
     notices3: list[str] = []
     runner._add_comparable_items_hint(SimpleNamespace(indexed_elements=ly3), notices3)
     assert len(notices3) == 1 and "Chọn Ly 3" in notices3[0]
-
-
-def test_find_comparable_items_detects_button_paired_ocr_menu_cards():
-    from artemis.agents.flash.user_choice import find_comparable_items
-
-    # Exact screen geometry from trace 149c1bbd Turn 13 (1280x2772) where card '+' buttons
-    # come through visualization as is_icon=True (and button [30] picked up ocr_label="GrabMore")
-    # alongside OCR-virtual titles [33] & [34].
-    W, H = 1280, 2772
-    def px(l, t, r, b):
-        return (l * W // 1000, t * H // 1000, r * W // 1000, b * H // 1000)
-
-    turn13_els = [
-        _el("MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER, 42.000", px(30, 512, 889, 673)),
-        _el("COMBO 3 LY TRÁI CÂY TƯƠI, 95.000", px(909, 512, 1000, 669)),
-        _el("For You", px(40, 701, 210, 744)),
-        _el("Most ordered", px(86, 768, 249, 784)),
-        _el("", px(40, 68, 142, 115), cls="android.view.ViewGroup", is_icon=True),
-        _el("", px(878, 462, 959, 500), cls="android.view.View", is_icon=True),
-        _el("", px(743, 598, 865, 654), cls="android.view.View", is_icon=True),
-        _el("GrabMore", px(337, 891, 459, 947), cls="android.view.View", is_icon=True, ocr_label=True),
-        _el("", px(837, 891, 959, 947), cls="android.view.View", is_icon=True),
-        _el("Trà Lựu Đỏ Thạch Dừa", px(42, 963, 413, 979), is_ocr=True, ocr_virtual=True),
-        _el("COMBO 3 LY", px(540, 963, 759, 979), is_ocr=True, ocr_virtual=True),
-    ]
-    items = find_comparable_items(turn13_els, W, H)
-    assert "Trà Lựu Đỏ Thạch Dừa" in items
-    assert "COMBO 3 LY" in items
-    assert len(items) >= 3
 
 
 def test_find_comparable_items_ignores_social_feed_unlabeled_icon_row():
@@ -2026,35 +1961,35 @@ async def test_probe_merges_shared_option_tail_into_last_group_not_dropped_by_ea
         _el("Chọn Ly 1", (40, 120, 254, 155)),
         _el("Pick 1", (853, 125, 939, 145)),
         _el("Triple Luck Choco M", (172, 170, 565, 198)),
-        _el("", (30, 160, 152, 205), cls="android.view.View", is_icon=True),
+        _el("", (30, 160, 152, 205), data_kind="radio"),
         _el("Triple Luck Choco L", (172, 220, 552, 248)),
-        _el("", (30, 210, 152, 255), cls="android.view.View", is_icon=True),
+        _el("", (30, 210, 152, 255), data_kind="radio"),
         _el("Oreo Mint M", (172, 270, 500, 298)),
-        _el("", (30, 260, 152, 305), cls="android.view.View", is_icon=True),
+        _el("", (30, 260, 152, 305), data_kind="radio"),
         _el("Oreo Mint L", (172, 320, 500, 348)),
-        _el("", (30, 310, 152, 355), cls="android.view.View", is_icon=True),
+        _el("", (30, 310, 152, 355), data_kind="radio"),
         _el("Chọn Ly 2", (40, 460, 254, 495)),
         _el("Pick 1", (853, 465, 939, 485)),
         _el("Triple Luck Choco M", (172, 510, 565, 538)),
-        _el("", (30, 500, 152, 545), cls="android.view.View", is_icon=True),
+        _el("", (30, 500, 152, 545), data_kind="radio"),
         _el("Triple Luck Choco L", (172, 560, 552, 588)),
-        _el("", (30, 550, 152, 595), cls="android.view.View", is_icon=True),
+        _el("", (30, 550, 152, 595), data_kind="radio"),
         _el("Oreo Mint M", (172, 610, 500, 638)),
-        _el("", (30, 600, 152, 645), cls="android.view.View", is_icon=True),
+        _el("", (30, 600, 152, 645), data_kind="radio"),
     ]
     # Screen k+1: header 'Chọn Ly 2' scrolled off top; top headerless cluster has
     # Oreo Mint M + Oreo Mint L (which already exist in Chọn Ly 1, NOT in Chọn Ly 2's partial list!).
     screen2 = [
         _el("Oreo Mint M", (172, 130, 500, 158)),
-        _el("", (30, 120, 152, 165), cls="android.view.View", is_icon=True),
+        _el("", (30, 120, 152, 165), data_kind="radio"),
         _el("Oreo Mint L", (172, 180, 500, 208)),
-        _el("", (30, 170, 152, 215), cls="android.view.View", is_icon=True),
+        _el("", (30, 170, 152, 215), data_kind="radio"),
         _el("Chọn Ly 3", (40, 460, 254, 495)),
         _el("Pick 1", (853, 465, 939, 485)),
         _el("Triple Luck Choco M", (172, 510, 565, 538)),
-        _el("", (30, 500, 152, 545), cls="android.view.View", is_icon=True),
+        _el("", (30, 500, 152, 545), data_kind="radio"),
         _el("Triple Luck Choco L", (172, 560, 552, 588)),
-        _el("", (30, 550, 152, 595), cls="android.view.View", is_icon=True),
+        _el("", (30, 550, 152, 595), data_kind="radio"),
     ]
     runner = object.__new__(FlashRunner)
     runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000, device_id="t"), tmp_path=tmp_path)
@@ -2099,34 +2034,34 @@ async def test_probe_drops_headerless_subset_repeat_when_header_clipped(tmp_path
 
     # Screen 1: full group Chọn Ly 2 (4 options)
     screen1 = [
-        _el("", (40, 110, 142, 155), cls="android.widget.Button", is_icon=True),  # pinned icon at 11%
+        _el("", (40, 110, 142, 155), data_kind="radio"),  # pinned icon at 11%
         _el("Chọn Ly 2", (40, 300, 254, 344)),
         _el("Pick 1", (853, 310, 939, 330)),
         _el("Option A", (172, 360, 400, 390)),
-        _el("", (30, 350, 152, 400), cls="android.view.View", is_icon=True),
+        _el("", (30, 350, 152, 400), data_kind="radio"),
         _el("Option B", (172, 412, 400, 442)),
-        _el("", (30, 402, 152, 452), cls="android.view.View", is_icon=True),
+        _el("", (30, 402, 152, 452), data_kind="radio"),
         _el("Option C", (172, 464, 400, 494)),
-        _el("", (30, 454, 152, 504), cls="android.view.View", is_icon=True),
+        _el("", (30, 454, 152, 504), data_kind="radio"),
         _el("Option D", (172, 516, 400, 546)),
-        _el("", (30, 506, 152, 556), cls="android.view.View", is_icon=True),
+        _el("", (30, 506, 152, 556), data_kind="radio"),
     ]
     # Screen 2 after scroll: header "Chọn Ly 2" clipped off under pinned bar while A, B, C stay visible;
     # pinned icon stays at identical bounds (40, 110, 142, 155) and Chọn Ly 3 is below.
     screen2 = [
-        _el("", (40, 110, 142, 155), cls="android.widget.Button", is_icon=True),
+        _el("", (40, 110, 142, 155), data_kind="radio"),
         _el("Option A", (172, 120, 400, 150)),
-        _el("", (30, 110, 152, 160), cls="android.view.View", is_icon=True),
+        _el("", (30, 110, 152, 160), data_kind="radio"),
         _el("Option B", (172, 172, 400, 202)),
-        _el("", (30, 162, 152, 212), cls="android.view.View", is_icon=True),
+        _el("", (30, 162, 152, 212), data_kind="radio"),
         _el("Option C", (172, 224, 400, 254)),
-        _el("", (30, 214, 152, 264), cls="android.view.View", is_icon=True),
+        _el("", (30, 214, 152, 264), data_kind="radio"),
         _el("Chọn Ly 3", (40, 480, 254, 524)),
         _el("Pick 1", (853, 490, 939, 510)),
         _el("Option X", (172, 540, 400, 570)),
-        _el("", (30, 530, 152, 580), cls="android.view.View", is_icon=True),
+        _el("", (30, 530, 152, 580), data_kind="radio"),
         _el("Option Y", (172, 592, 400, 622)),
-        _el("", (30, 582, 152, 632), cls="android.view.View", is_icon=True),
+        _el("", (30, 582, 152, 632), data_kind="radio"),
     ]
     runner = object.__new__(FlashRunner)
     runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000, device_id="t"), tmp_path=tmp_path)
@@ -2204,17 +2139,17 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
         _el("Đá", (40, 200, 120, 240)),
         _el("Pick 1", (853, 210, 939, 230)),
         _el("Ít Đá", (172, 260, 300, 290)),
-        _el("", (30, 250, 152, 300), cls="android.view.View", is_icon=True),
+        _el("", (30, 250, 152, 300), data_kind="radio"),
         _el("Không Đá", (172, 312, 340, 342)),
-        _el("", (30, 302, 152, 352), cls="android.view.View", is_icon=True),
+        _el("", (30, 302, 152, 352), data_kind="radio"),
     ]
     screen2 = [
         _el("Toppings", (40, 200, 250, 240)),
         _el("Optional, max 5", (693, 210, 939, 230)),
         _el("Thạch Chocolate", (172, 260, 480, 290)),
-        _el("", (30, 250, 152, 300), cls="android.view.View", is_icon=True),
+        _el("", (30, 250, 152, 300), data_kind="radio"),
         _el("Trân Châu Đen", (172, 312, 420, 342)),
-        _el("", (30, 302, 152, 352), cls="android.view.View", is_icon=True),
+        _el("", (30, 302, 152, 352), data_kind="radio"),
     ]
 
     init_shot = tmp_path / "init.png"
@@ -2368,18 +2303,18 @@ def test_merge_form_options_strips_stale_id_drops_group_title_and_inherits_requi
     # immediately above child header 'Hand it to me' (no options in between), which owns
     # 'Meet at lobby' and 'Other'.
     els = [
-        _el("Delivery instructions", (40, 566, 507, 599), required=True),
+        _el("Delivery instructions *", (40, 566, 507, 599)),
         _el("Hand it to me", (233, 647, 496, 674)),
         _el("Meet at lobby", (81, 722, 807, 749)),
-        _el("", (807, 707, 928, 764), cls="android.view.View", is_icon=True),
+        _el("", (807, 707, 928, 764), data_kind="radio"),
         _el("Other", (81, 778, 807, 805)),
-        _el("", (807, 764, 928, 820), cls="android.view.View", is_icon=True),
+        _el("", (807, 764, 928, 820), data_kind="radio"),
         # Another headed group so form validation keeps the screen groups:
-        _el("Block / floor", (40, 200, 350, 235), required=True),
+        _el("Block / floor *", (40, 200, 350, 235)),
         _el("A1", (81, 260, 200, 290)),
-        _el("", (807, 250, 928, 300), cls="android.view.View", is_icon=True),
+        _el("", (807, 250, 928, 300), data_kind="radio"),
         _el("A2", (81, 320, 200, 350)),
-        _el("", (807, 310, 928, 360), cls="android.view.View", is_icon=True),
+        _el("", (807, 310, 928, 360), data_kind="radio"),
     ]
     groups = extract_form_groups(els, width=1000, height=1000)
     by_title = {g["title"]: g for g in groups}
@@ -2401,16 +2336,16 @@ def test_merge_form_options_strips_stale_id_drops_group_title_and_inherits_requi
 
     # A sibling group separated by options must NOT inherit required from an earlier group.
     sib_els = [
-        _el("Size", (40, 100, 200, 140), required=True),
+        _el("Size *", (40, 100, 200, 140)),
         _el("Medium", (172, 160, 280, 190)),
-        _el("", (30, 150, 152, 200), cls="android.view.View", is_icon=True),
+        _el("", (30, 150, 152, 200), data_kind="radio"),
         _el("Large", (172, 212, 280, 242)),
-        _el("", (30, 202, 152, 252), cls="android.view.View", is_icon=True),
+        _el("", (30, 202, 152, 252), data_kind="radio"),
         _el("Note", (40, 300, 200, 340)),
         _el("Cutlery", (172, 360, 300, 390)),
-        _el("", (30, 350, 152, 400), cls="android.view.View", is_icon=True),
+        _el("", (30, 350, 152, 400), data_kind="radio"),
         _el("Napkins", (172, 412, 300, 442)),
-        _el("", (30, 402, 152, 452), cls="android.view.View", is_icon=True),
+        _el("", (30, 402, 152, 452), data_kind="radio"),
     ]
     sib_groups = {g["title"]: g for g in extract_form_groups(sib_els, width=1000, height=1000)}
     assert sib_groups["Size"]["rule"] == "required"
@@ -3279,3 +3214,25 @@ def test_name_in_several_groups_without_a_title_on_screen_is_no_evidence():
     els = [_el("Trân Châu Trắng", (172, 420, 490, 448), index=13)]
     runner._update_form_selection_evidence(els, els, "swipe", {"direction": "down"}, _ok("Scrolled."), SimpleNamespace())
     assert not runner._pending_form_selections[1]["seen"]
+
+
+def test_typed_pick_of_an_item_not_on_the_card_lets_the_tap_through():
+    """Run 2bb503e0: the user typed 'Khăn choàng len' (further down the list) on the pick_item card; after
+    scrolling to it the unasked-item guard refused the tap and asked again."""
+    from artemis.agents.flash.runner import FlashRunner
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.ctx = SimpleNamespace(data_engine=None, device=SimpleNamespace(device_width=720, device_height=1280))
+    runner._pending_comparable_pick = ["Áo khoác gió", "Dép quai ngang", "Khăn choàng len"]
+    els = [_el("Khăn choàng len", (40, 960, 270, 990), index=16), _el("Dép quai ngang", (390, 560, 600, 590), index=12)]
+    st = SimpleNamespace(indexed_elements=els)
+    assert runner._unasked_comparable_item_tap("click", {"target": 16}, els, st) is not None
+    runner._chosen_pick_items = {"khan choang len"}
+    assert runner._unasked_comparable_item_tap("click", {"target": 16}, els, st) is None
+    runner._chosen_pick_items = {"khan len"}  # part of the name
+    assert runner._unasked_comparable_item_tap("click", {"target": 16}, els, st) is None
+    assert runner._unasked_comparable_item_tap("click", {"target": 12}, els, st) is not None  # another item

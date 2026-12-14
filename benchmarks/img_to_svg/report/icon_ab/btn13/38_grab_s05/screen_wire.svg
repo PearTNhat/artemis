@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#fff;stroke:#000;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w0" data-kind="outline" data-i="11" data-label="Western Sahara (EH)" x="50" y="1076" width="621" height="98" rx="8" />
+<rect class="w0" data-kind="outline" data-i="10" data-label="Wallis &amp; Futuna (WF)" x="50" y="978" width="621" height="98" rx="8" />
+<rect class="w0" data-kind="outline" data-i="9" data-label="Vietnam (VN)" x="50" y="880" width="621" height="98" rx="8" />
+<rect class="w0" data-kind="outline" data-i="7" data-label="Vatican City (VA)" x="50" y="684" width="621" height="98" rx="8" />
+<rect class="w0" data-kind="outline" data-i="6" data-label="Vanuatu (VU)" x="50" y="586" width="621" height="98" rx="8" />
+<rect class="w0" data-kind="outline" data-i="5" data-label="Uzbekistan (UZ)" x="50" y="488" width="621" height="98" rx="8" />
+<rect class="w0" data-kind="outline" data-i="8" data-label="Venezuela (VE)" x="50" y="783" width="621" height="97" rx="8" />
+<rect class="w0" data-kind="outline" data-i="4" data-label="Uruguay (UY)" x="50" y="391" width="621" height="97" rx="8" />
+<text data-i="0" x="99" y="159" font-size="33" fill="#000" textLength="419" lengthAdjust="spacingAndGlyphs">Select Country / Region</text>
+<text data-i="3" x="88" y="352" font-size="29" fill="#000" textLength="288" lengthAdjust="spacingAndGlyphs">United States (US)</text>
+<text data-i="2" data-icon="search" x="113" y="248" font-size="31" fill="#000" textLength="118" lengthAdjust="spacingAndGlyphs">Search</text>
+</svg>

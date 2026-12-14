@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}.w2{fill:none;stroke:#9e9e9e;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w1" data-kind="block" data-i="9" data-label="Continue With Mobile Numb.." x="50" y="1074" width="622" height="110" rx="55" />
+<rect class="w1" data-kind="block" data-i="5" data-label="Continue With Google" x="50" y="816" width="622" height="108" rx="54" />
+<rect class="w1" data-kind="block" data-i="3" data-label="Continue With Facebook" x="50" y="680" width="622" height="108" rx="54" />
+<g data-kind="image" data-i="8">
+<rect x="48" y="1072" width="96" height="112" fill="#fff" stroke="#9e9e9e" stroke-width="2" />
+<text x="54" y="1095" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text>
+</g>
+<rect data-kind="icon" data-i="6" data-icon="logo google" x="101" y="850" width="36" height="36" />
+<rect data-kind="icon" data-i="4" data-icon="brand facebook" x="103" y="714" width="34" height="36" />
+<g data-kind="icon" data-i="7">
+<path class="w1" d="M375 998l-8 0 0 18 3 0 0-12 5-2zM351 998l-5 6 0 7 5 5 9 0 3-4 -1-10 -3-4zM353 1002l6 2 1 6 -3 4 -7-4z" />
+<path class="w0" d="" />
+<path class="w0" d="" />
+</g>
+<rect data-kind="icon" data-i="0" data-icon="caret forward" x="45" y="85" width="21" height="37" />
+<text data-i="1" data-state="low-contrast" x="230" y="348" font-size="83" fill="#9e9e9e" textLength="263" lengthAdjust="spacingAndGlyphs">Grab</text>
+<text data-i="2" data-state="low-contrast" x="131" y="428" font-size="30" fill="#9e9e9e" textLength="459" lengthAdjust="spacingAndGlyphs">Your everyday everything app</text>
+</svg>

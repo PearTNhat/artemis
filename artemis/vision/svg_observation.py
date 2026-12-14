@@ -95,11 +95,11 @@ def _converter():
     from number_box import mark_number_boxes
     from overlays import apply_overlays
     from test_wire_llm import parse_wire_svg, trim_wire_svg
-    from wireframe import attach_icons_to_text, compact_named_icons
+    from wireframe import compact_named_icons
 
     return dict(convert=convert, add_bar_positions=add_bar_positions, group_cards=group_cards,
                 unnumber_image_text=unnumber_image_text, mark_number_boxes=mark_number_boxes,
-                apply_overlays=apply_overlays, attach_icons_to_text=attach_icons_to_text,
+                apply_overlays=apply_overlays,
                 compact_named_icons=compact_named_icons, parse_wire_svg=parse_wire_svg,
                 trim_wire_svg=trim_wire_svg)
 
@@ -231,7 +231,9 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     full = r["svg_wire"]
     img = cv2.imdecode(np.frombuffer(img_bytes, np.uint8), cv2.IMREAD_COLOR)
     h, w = img.shape[:2]
-    att, _log, tap = f["attach_icons_to_text"](full)
+    # icons stay their own elements: folding an icon into the text next to it (wireframe.attach_icons_to_text)
+    # scored the same on the 110-case A/B (106/107 both ways, 2026-12-11) and can join an icon to the wrong row
+    att, tap = full, {}
     att, tap, ov = f["apply_overlays"](att, tap, img)
     att, _ = f["mark_number_boxes"](att, img)
     att, tap, _ = f["unnumber_image_text"](att, tap, w, h)

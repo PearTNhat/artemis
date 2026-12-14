@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000}.w1{fill:#9e9e9e}.w2{fill:#000;fill-rule:evenodd}.w3{fill:#fff;stroke:#000;stroke-width:2px}.w4{fill:#fff;stroke:#d0d0d0;stroke-width:2px}.w5{fill:#000;font-weight:bold}.w6{fill:#9e9e9e;font-weight:bold}.w7{fill:#fff;stroke:#9e9e9e;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w3" data-kind="outline" data-i="2" data-label="cáp sạc Type C" x="155" y="185" width="971" height="119" rx="38" />
+<rect data-kind="icon" data-i="3" data-icon="photo star" x="191" y="211" width="67" height="64" />
+<rect data-kind="icon" data-i="1" data-icon="left arrow" x="44" y="214" width="68" height="59" />
+<rect data-kind="icon" data-i="0" data-icon="swap vertically" x="1173" y="213" width="59" height="64" />
+<rect data-kind="icon" data-i="6" data-icon="checked box" x="1177" y="397" width="62" height="39" />
+<text class="w0" data-i="9" x="35" y="899" font-size="44" textLength="646" lengthAdjust="spacingAndGlyphs">Sắp xếp theo giá: Cao đến Thấp</text>
+<text class="w0" data-i="10" x="38" y="1054" font-size="39" textLength="643" lengthAdjust="spacingAndGlyphs">Sắp xếp theo giá: Thấp đến Cao</text>
+<text class="w0" data-i="8" x="33" y="745" font-size="49" textLength="197" lengthAdjust="spacingAndGlyphs">Bán chạy</text>
+<text class="w0" data-i="5" x="34" y="433" font-size="43" textLength="208" lengthAdjust="spacingAndGlyphs">Liên quan</text>
+<text class="w0" data-i="7" x="34" y="585" font-size="44" textLength="189" lengthAdjust="spacingAndGlyphs">Mới nhất</text>
+</svg>

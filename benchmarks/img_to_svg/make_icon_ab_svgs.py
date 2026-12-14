@@ -2,6 +2,7 @@
   noicon : wireframe without data-icon / data-fill (as before icon naming)
   icon   : wireframe with data-icon (names from the real crop: Dekho S >= 0.95 -> SigLIP 2)
   compact: icon + every named icon drawn as its box only (wireframe.compact_named_icons)
+  sep    : the attach pipeline without attach_icons_to_text (icons stay separate elements)
   attach : icon folded into the text it labels (wireframe.attach_icons_to_text), then screen overlays
            (overlays.py: gesture nav bar, dimmed backdrop of a sheet), squares with a number (number_box.py),
            text printed on thumbnails loses its data-i (image_text.py),
@@ -52,10 +53,18 @@ for d in sorted((HERE / "report" / "output").iterdir()):
     variants = {"noicon": noicon, "icon": re.sub(r' data-fill="[^"]*"', "", full),
                 "compact": compact_named_icons(full), "attach": compact_named_icons(att)}
     variants["attach"], ov["cards"] = group_cards(variants["attach"], img.shape[1], img.shape[0])
+    if "sep" in want:  # same steps as attach, but icons stay separate elements (no attach_icons_to_text)
+        sep, tap_sep, _ = apply_overlays(full, {}, img)
+        sep, _ = mark_number_boxes(sep, img)
+        sep, tap_sep, _ = unnumber_image_text(sep, tap_sep, img.shape[1], img.shape[0])
+        sep = add_bar_positions(sep, img.shape[1], img.shape[0], ov["nav_top"])
+        variants["sep"] = group_cards(compact_named_icons(sep), img.shape[1], img.shape[0])[0]
     for v in want:
         p = OUT / f"{v}{a.suffix}" / d.name
         p.mkdir(parents=True, exist_ok=True)
         (p / "screen_wire.svg").write_text(variants[v], encoding="utf-8")
+        if v == "sep":
+            (p / "tap_boxes.json").write_text(json.dumps(tap_sep))
         if v == "attach":
             (p / "tap_boxes.json").write_text(json.dumps(tap))
             # same SVG before compact: icon drawings kept, for the report's "full drawing" panel (not sent to the AI)

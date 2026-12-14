@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w1" data-kind="block" data-i="3" data-label="Start" x="34" y="699" width="654" height="252" rx="126" />
+<rect class="w1" data-kind="block" data-i="7" x="450" y="1110" width="110" height="63" rx="31" />
+<rect data-kind="icon" data-i="1" data-icon="more options" x="664" y="96" width="7" height="31" />
+<text data-i="2" x="37" y="359" font-size="113" fill="#000" textLength="648" lengthAdjust="spacingAndGlyphs">00:00.00</text>
+<text data-i="11" data-icon="hourglass" x="306" y="1214" font-size="32" fill="#000" textLength="252" lengthAdjust="spacingAndGlyphs">Timers Stopw...</text>
+<text data-i="0" x="46" y="129" font-size="37" fill="#000" textLength="214" lengthAdjust="spacingAndGlyphs">Stopwatch</text>
+<text data-i="12" x="581" y="1214" font-size="32" fill="#000" textLength="134" lengthAdjust="spacingAndGlyphs">Bedtime</text>
+<text data-i="10" data-icon="globe code" x="145" y="1209" font-size="25" fill="#000" textLength="120" lengthAdjust="spacingAndGlyphs">World...</text>
+<text data-i="9" data-icon="clock fading" x="15" y="1209" font-size="25" fill="#000" textLength="113" lengthAdjust="spacingAndGlyphs">Alarms</text>
+<text data-i="8" x="647" text-anchor="middle" y="1154" font-size="41" fill="#000">ID</text>
+</svg>

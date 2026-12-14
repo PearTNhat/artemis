@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w1" data-kind="block" data-i="2" data-label="chess.com I//llyyoolline/l" x="98" y="65" width="430" height="80" rx="40" />
+<g data-kind="icon" data-i="0" data-label="2">
+<rect x="566" y="86" width="36" height="36" rx="7" fill="none" stroke="#000" stroke-width="2" />
+<text x="584" y="110" font-size="18" text-anchor="middle" fill="#000">2</text>
+</g>
+<rect data-kind="icon" data-i="1" data-icon="home" x="30" y="86" width="35" height="35" />
+<rect data-kind="icon" data-i="4" data-icon="arrow bounce" x="646" y="86" width="35" height="35" />
+<rect data-kind="icon" data-i="3" data-icon="lock" x="126" y="91" width="19" height="25" />
+</svg>

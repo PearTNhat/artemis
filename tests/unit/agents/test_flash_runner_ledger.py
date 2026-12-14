@@ -1013,3 +1013,58 @@ async def test_reminder_stops_after_two_silent_turns_in_a_row(mock_context):
         REASONING_REMINDER in [b.get("text") for b in call["messages"][-1].content] for call in runner.calls
     ]
     assert reminded[:5] == [False, True, True, False, False]
+
+
+@pytest.mark.asyncio
+async def test_completion_with_unknown_scrollable_probes(mock_context):
+    """SVG mode has no accessibility flag (``screen_scrollable is None``): the completion probe still
+    runs (L-135), it was silently off before."""
+    capture = AsyncMock(return_value=("s.png", _png(1), "[1] Place Order"))
+    with (
+        patch("artemis.controllers.unified_controller.get_driver"),
+        patch("artemis.agents.flash.runner.capture_screenshot_and_parse_ui", capture),
+    ):
+        runner = _scroll_probe_runner(mock_context, [_report(explanation="ok")], [_png(1)])
+        state = State(initial_goal="x")
+        state.screen_scrollable = None
+        result = await runner.run(state)
+    assert result == {"status": "completed", "explanation": "ok"}
+    assert [c[0] for c in runner.device_calls] == ["swipe"]
+
+
+@pytest.mark.asyncio
+async def test_completion_with_unknown_scrollable_skips_probe_on_canvas(mock_context):
+    """Unknown scrollability on a map / canvas screen: no probing swipe (it would move the map)."""
+    capture = AsyncMock(return_value=("s.png", _png(1), "[1] Done"))
+    with (
+        patch("artemis.controllers.unified_controller.get_driver"),
+        patch("artemis.agents.flash.runner.capture_screenshot_and_parse_ui", capture),
+        patch("artemis.vision.svg_scrollable.has_large_canvas", return_value=True),
+    ):
+        runner = _scroll_probe_runner(mock_context, [_report(explanation="ok")], [])
+        state = State(initial_goal="x")
+        state.screen_scrollable = None
+        result = await runner.run(state)
+    assert result == {"status": "completed", "explanation": "ok"}
+    assert runner.device_calls == []
+
+
+def test_quoted_template_with_placeholder_is_present_when_its_fixed_part_is_on_screen():
+    """Run 538f1b51: the goal quoted 'Đã mở: <tên sản phẩm>'; the screen showed 'Đã mở: Khăn choàng len'."""
+    from types import SimpleNamespace
+
+    from artemis.agents.flash.runner import FlashRunner
+
+    r = object.__new__(FlashRunner)
+    r.goal = 'Xong khi trang hiện thông báo "Đã mở: <tên sản phẩm>".'
+    r.executor = SimpleNamespace(_typed_values=[])
+    r._typed_field_history = []
+    from artemis.workflow.targets import normalize_field_value
+
+    r._screen_text_blob = lambda state, xml_list, editable_ok=True: normalize_field_value("Đã mở: Khăn choàng len")
+    assert r._consume_missing_requested_literals(None, "", quoted=True) == []
+    r2 = object.__new__(FlashRunner)
+    r2.goal = r.goal
+    r2.executor, r2._typed_field_history = r.executor, []
+    r2._screen_text_blob = lambda state, xml_list, editable_ok=True: normalize_field_value("Cửa hàng thử")
+    assert r2._consume_missing_requested_literals(None, "", quoted=True) == ['Đã mở: <tên sản phẩm>']

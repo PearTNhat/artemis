@@ -143,3 +143,42 @@ def test_oscillating_cff3f998_ticking_clock_screen(monkeypatch):
     g.note("click", {"target": 31}, {"key": menu_k}, [375, 930])
     g.note("click", {"target": 18}, {"key": basket_keys[2]}, [90, 90])
     assert g.stop_reason and "oscillating" in g.stop_reason
+
+
+# --- SVG mode: no raw tree is published, the guard keys on the SVG elements --------------------------------
+
+
+def _svg_ctx(*labels):
+    from types import SimpleNamespace
+
+    els = [
+        {"index": i, "text": t, "bounds": [40, 100 * i, 600, 100 * i + 60], "class": "android.widget.TextView",
+         "is_svg": True, "data_kind": "text"}
+        for i, t in enumerate(labels, 1)
+    ]
+    return SimpleNamespace(last_raw_observation=None, last_svg_observation={"elements": els, "w": 720, "h": 1280})
+
+
+def test_guard_screen_falls_back_to_svg_elements():
+    from artemis.agents.flash.loop_guard import guard_screen
+    from artemis.workflow.targets import screen_content_key
+
+    ctx = _svg_ctx("Size S", "Size M")
+    scr = guard_screen(ctx)
+    assert scr is not None and screen_content_key(scr) is not None
+    assert guard_screen(_svg_ctx("Size S", "Size M")) == scr  # same screen -> same key input
+
+
+def test_svg_swipe_down_up_oscillation_is_stopped():
+    """Run f6b2afe6: the model swiped down, then up, then down... 20 turns; the guard saw no screen."""
+    from artemis.agents.flash.loop_guard import guard_screen
+
+    top, below = _svg_ctx("Kích cỡ", "Size S", "Size M"), _svg_ctx("Lượng đường", "Topping", "Kem cheese")
+    g = LoopGuard()
+    seq = [(top, "down"), (below, "up")] * 3
+    for i, (ctx, d) in enumerate(seq):
+        g.note("swipe", {"direction": d}, guard_screen(ctx))
+        if g.stop_reason:
+            break
+    assert g.stop_reason and "oscillating" in g.stop_reason
+    assert i < len(seq)

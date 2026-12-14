@@ -726,6 +726,18 @@ def _missing_concrete_must_do(
     return None
 
 
+ASKED_EVIDENCE = "ask_user_choice"
+
+
+def asked_user_covered(on_screen: str, past_evidence: list[str] | None) -> bool:
+    """A check that cites the question the agent asked the user (``on_screen`` names the ask_user_choice tool):
+    true when the system recorded an answered question in this run. Asking is an action, never text on the
+    final screen, so such a check was refused until the model gave up (run 538f1b51, 3 refusals)."""
+    if ASKED_EVIDENCE not in str(on_screen or "").casefold():
+        return False
+    return any(str(e).startswith(ASKED_EVIDENCE) for e in past_evidence or ())
+
+
 def covered_by_past_steps(text: str, past_evidence: list[str] | None) -> bool:
     """Every part of ``text`` that needs a visible value names a recorded past step (L-109)."""
     if not past_evidence:
@@ -785,6 +797,8 @@ def verify_completion_checks(
                 )
             continue
 
+        if asked_user_covered(on_screen, past_evidence):
+            continue  # "asked the user with a card": a step the system recorded, not text on the screen
         idx = entry.get("index")
         if idx is not None:
             target_el = by_index.get(idx)
@@ -831,7 +845,8 @@ def verify_completion_checks(
             f"Completion refused: for '{wanted}', you wrote on_screen='{on_screen}', which is "
             "not on the current screen or typed history. Copy the exact text visible on screen "
             "(put the element number in the index field, not inside on_screen; do not alter "
-            "digits or units) or scroll to verify it first.",
+            "digits or units) or scroll to verify it first. A step that was asking the user is "
+            "not screen text: write on_screen='ask_user_choice' for it.",
         )
 
     mismatches = [c for c in parsed if c["match"] == "no"]

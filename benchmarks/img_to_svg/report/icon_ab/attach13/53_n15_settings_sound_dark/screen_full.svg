@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#fff;stroke:#000;stroke-width:2px}.w1{fill:#000;fill-rule:evenodd}.w2{fill:#fff;stroke:#000;stroke-width:3px}</style>
+<rect width="1280" height="2772" fill="#fff"/>
+<path d="M284 1457H1150M306 1546H1156" stroke="#d0d0d0" stroke-width="2" fill="none"/>
+<rect data-kind="block" x="41" y="1296" width="1202" height="903" rx="50" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<rect data-kind="block" x="41" y="2352" width="1202" height="420" rx="50" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+<rect class="w0" data-kind="block" data-i="6" data-label="Thông báo Giọt nước" x="41" y="526" width="581" height="617" rx="50"/>
+<rect class="w0" data-kind="block" data-i="7" data-label="Báo thức Nhac bao thuc" x="661" y="855" width="582" height="288" rx="50"/>
+<rect class="w0" data-kind="block" data-i="2" data-label="Nhạc chuông nhac" x="661" y="526" width="582" height="288" rx="50"/>
+<g data-kind="slider" data-i="12" data-state="16%" data-label="Phương tiện"><rect class="w0" x="90" y="1456" width="1103" height="88" rx="44"/><rect x="90" y="1456" width="178" height="88" rx="44" fill="#9e9e9e"/><circle class="w2" cx="268" cy="1500" r="35"/></g>
+<g data-kind="slider" data-i="18" data-state="65%" data-label="Báo thức"><rect class="w0" x="92" y="2061" width="1101" height="87" rx="44"/><rect x="92" y="2061" width="716" height="87" rx="44" fill="#9e9e9e"/><circle class="w2" cx="808" cy="2104" r="34"/></g>
+<g data-kind="slider" data-i="15" data-state="96%" data-label="Nhạc chuông"><rect class="w0" x="92" y="1760" width="1030" height="87" rx="44"/><rect x="92" y="1760" width="986" height="87" rx="44" fill="#9e9e9e"/><circle class="w2" cx="1078" cy="1804" r="34"/></g>
+<g data-kind="image" data-i="5"><rect x="92" y="644" width="189" height="186" fill="#fff" stroke="#9e9e9e" stroke-width="2"/><text x="103" y="685" font-size="32" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text></g>
+<g data-kind="switch" data-i="24" data-state="off under-nav-bar" data-label="Tất tiếnng phương tiện trong Chế độ im lặng"><rect class="w2" x="1035" y="2672" width="157" height="92" rx="46"/><circle class="w2" cx="1081" cy="2718" r="29"/></g>
+<g data-kind="switch" data-i="21" data-state="on" data-label="Chế độ im lặng"><rect x="1034" y="2416" width="158" height="91" rx="46" fill="#e6e6e6" stroke="#000" stroke-width="3"/><circle cx="1146" cy="2462" r="28" fill="#000" stroke="#000" stroke-width="3"/></g>
+<rect class="w0" data-kind="block" data-i="4" data-icon="phone in talk" x="713" y="619" width="105" height="105" rx="30"/>
+<g data-kind="icon" data-i="3" data-icon="phone in talk"><path class="w0" d="M808 622l-26-8 -53 3 -11 8 -8 13 0 60 10 19 17 6 63-1 10-7 7-12 0-67z"/><path class="w1" d="M740 640l-5 14 15 26 28 20 15 0 6-12 -14-9 -19 1 -12-14 4-13 -11-16z"/></g>
+<g data-kind="icon" data-i="8" data-icon="alarm clock plus"><path class="w0" d="M722 949l-12 17 0 64 7 12 18 9 59 0 14-6 9-13 0-70 -5-8 -27-12 -41 0z"/><path class="w1" d="M747 974l-13 21 9 26 -5 11 10-7 10 4 23-4 10 7 -5-11 9-24 -6-16 -19-12zM763 978l4 1 0 17 13 1 0 5 -18-2zM778 966l16 11 -3-12zM751 966l-13-1 -3 12z"/></g>
+<g data-kind="icon" data-state="status-bar"><path class="w0" d="M1105 74l0 21 8 9 56 0 10-13 0-12 -14-15 -50 0z"/><path class="w1" d="M1113 66l43-1 1 39 12 0 10-13 0-12 -14-15z"/><path class="w1" d="M1137 74l-12 8 1 10 7 4 7-5 -1-8 -7-3zM1151 73l-8 6 1 7 8 3 -5 6 11-9zM1150 77l2 8 -4-1z"/></g>
+<g data-kind="icon" data-i="0" data-icon="left arrow"><path class="w0" d="M90 240l25 27 4-5 -16-18 61 0 0-5 -61 0 17-20 -2-5z"/><path class="w1" d="M118 214l-28 26 25 27 -24-27z"/></g>
+<path class="w1" data-kind="icon" data-i="13" data-icon="bell cancel" d="M115 1675l-8 23 32 1zM121 1660l25 28 -4-24 -8-6zM106 1654l-3 4 51 48z"/>
+<path class="w1" data-kind="icon" data-i="10" data-icon="volume mute" d="M143 1373l-1 18 5-5zM149 1366l4 19 -6 11 4 2 5-24zM132 1357l-11 11 -18 6 0 13 32 16 1-44z"/>
+<path class="w1" data-kind="icon" data-i="16" data-icon="alarm clock plus" d="M116 1967l-11 15 8 21 -4 7 41 0 -4-6 6-11 -4-21 -15-9zM129 1970l2 14 10 0 0 4 -13-1zM140 1961l12 8 -4-11zM119 1961l-8-3 -6 10z"/>
+<g data-kind="icon" data-state="status-bar"><path class="w0" d="M248 65l-19 22 17 17 7 0 15-15 0-7zM242 94l6-1 1 6zM235 87l6-1 1 6zM257 79l7 5 -6 1zM250 72l7 5 -6 1z"/><path class="w1" d="M248 73l-4 5 4-4 1 5 -12 6 14 13 4-5 -4 4 -1-5 12-6zM244 86l5-1 1 5zM249 81l6 4 -5 1z"/><path class="w1" d="M248 67l-17 20 20 17 17-20zM248 68l19 16 -16 19 -19-16z"/></g>
+<text data-state="under-nav-bar" data-i="23"><tspan x="82" y="2681" font-size="53" fill="#000" textLength="879" lengthAdjust="spacingAndGlyphs">Tất tiếnng phương tiện trong Chế độ</tspan><tspan x="81" y="2745" font-size="58" fill="#000" textLength="192" lengthAdjust="spacingAndGlyphs">im lặng</tspan></text>
+<text data-i="1" x="82" y="455" font-size="95" fill="#000" textLength="758" lengthAdjust="spacingAndGlyphs">Âm thanh &amp; rung</text>
+<text data-i="22" x="85" y="2517" font-size="42" fill="#000" textLength="681" lengthAdjust="spacingAndGlyphs">Tắt âm cuộc gọi đến và thông báo</text>
+<text data-i="20" x="88" y="2456" font-size="54" fill="#000" textLength="365" lengthAdjust="spacingAndGlyphs">Chế độ im lặng</text>
+<text data-i="9" x="84" y="1255" font-size="45" fill="#000" textLength="420" lengthAdjust="spacingAndGlyphs">Điều chỉnh âm lượng</text>
+<text x="845" y="658" font-size="53" fill="#000" textLength="326" lengthAdjust="spacingAndGlyphs">Nhạc chuông</text>
+<text data-i="14" x="202" y="1707" font-size="53" fill="#000" textLength="326" lengthAdjust="spacingAndGlyphs">Nhạc chuông</text>
+<text data-i="19" x="86" y="2313" font-size="40" fill="#000" textLength="388" lengthAdjust="spacingAndGlyphs">Tùy chọn âm thanh</text>
+<text data-i="11" x="204" y="1403" font-size="46" fill="#000" textLength="298" lengthAdjust="spacingAndGlyphs">Phương tiện</text>
+<text x="84" y="948" font-size="51" fill="#000" textLength="267" lengthAdjust="spacingAndGlyphs">Thông báo</text>
+<text x="846" y="1050" font-size="38" fill="#000" textLength="298" lengthAdjust="spacingAndGlyphs">Nhac bao thuc</text>
+<text data-i="17" x="204" y="2003" font-size="44" fill="#000" textLength="223" lengthAdjust="spacingAndGlyphs">Báo thức</text>
+<text x="848" y="980" font-size="41" fill="#000" textLength="222" lengthAdjust="spacingAndGlyphs">Báo thức</text>
+<text x="86" y="1015" font-size="42" fill="#000" textLength="203" lengthAdjust="spacingAndGlyphs">Giọt nước</text>
+<text data-state="status-bar" x="91" y="101" font-size="38" fill="#000" textLength="124" lengthAdjust="spacingAndGlyphs">17:17</text>
+<text x="841" y="724" font-size="39" fill="#000" textLength="116" lengthAdjust="spacingAndGlyphs">nhac</text>
+<rect data-kind="nav-bar" x="0" y="2720" width="1280" height="52" fill="#9e9e9e" fill-opacity="0.45"/>
+</svg>

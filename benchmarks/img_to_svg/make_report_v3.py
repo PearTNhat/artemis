@@ -25,9 +25,20 @@ AB = HERE / "report" / "icon_ab"
 OUT = HERE / "report" / "bao_cao_wire_llm_35b_v3.html"
 ARTEMIS_35B = HERE.parent / "payload_grounding" / "results" / "qwen4-35b-v2-wire110.jsonl"
 
-VARIANTS = [  # (folder in report/icon_ab, title, subtitle); older versions removed, history in README.md
-    ("attach12", "★ Bản 12: gom ảnh, nút trên ảnh, giá, tên thành một thẻ (card)",
+VARIANTS = [  # (results key, folder in report/icon_ab, title, subtitle); older versions removed, history in README.md
+    ("attach12", "attach12", "★ Bản 12: gom ảnh, nút trên ảnh, giá, tên thành một thẻ (card)",
      "Chỉ SVG từ ảnh, không XML: tên icon từ ảnh thật, icon gắn vào chữ, thanh điều hướng / lớp phủ, data-pos, ô số, ≥/★, thẻ món (card_group.py)"),
+    ("attach13_r1", "attach13", "Bản 13 gộp icon (lần 1)", "Bản 12 + sửa L-133 / L-137 của bộ chuyển; icon gắn vào chữ"),
+    ("sep13_r1", "sep13", "Bản 13 tách icon (lần 1)", "Như bản 13 gộp nhưng không chạy attach_icons_to_text: icon là phần tử riêng"),
+    ("btn13_r1", "btn13", "Bản 13 chỉ gửi nút (lần 1)", "Bản 13 gộp, bỏ mọi phần tử không có data-i (chữ thường, đường kẻ, nền)"),
+    ("list13_r1", "attach13", "Bản 13 danh sách rút gọn (lần 1)",
+     "Không gửi SVG: danh sách [N] loại \"nhãn\" icon= state= (x1,y1,x2,y2) + dòng chữ thường; Inspector hiện SVG bản 13 gộp cho dễ xem"),
+]
+COMPARE = [  # (title, results keys of the repeated runs, folder)
+    ("Gộp icon (bản 13, như đang chạy thật)", ["attach13_r1", "attach13_r2"], "attach13"),
+    ("Tách icon", ["sep13_r1", "sep13_r2"], "sep13"),
+    ("Chỉ gửi nút (SVG chỉ còn phần tử có data-i)", ["btn13_r1", "btn13_r2"], "btn13"),
+    ("Danh sách rút gọn (không SVG)", ["list13_r1", "list13_r2"], "attach13"),
 ]
 
 MAIN = "attach12"  # version whose misses are explained below
@@ -58,6 +69,7 @@ FIX_GROUP = {  # cause -> where the fix lives
 
 
 def prep_times(v):
+    v = FOLDER.get(v, v)
     """CPU seconds image -> SVG per screen for one version (timing<suffix>.json written by make_icon_ab_svgs).
     timing.json (first run) holds {"noicon", "icon"} per screen; later runs hold the step split with "total"."""
     suffix = re.sub(r"^[a-z]+", "", v)
@@ -71,6 +83,53 @@ def prep_times(v):
         if val is not None:
             out[sid] = float(val)
     return out
+
+
+FOLDER = {k: f for k, f, *_ in VARIANTS}
+
+
+def compare_html() -> str:
+    """Section: the 4 forms of the same screens (bản 13), 2 runs each: score, tokens, time, cases that differ."""
+    import statistics
+    rows, per = [], {}
+    for title, keys, _ in COMPARE:
+        runs = [load(k) for k in keys]
+        runs = [r for r in runs if r]
+        if not runs:
+            continue
+        oks = [sum(x["ok"] for x in r) for r in runs]
+        toks = [x["in_tok"] for r in runs for x in r if x.get("in_tok")]
+        walls = [x["wall"] for r in runs for x in r if x.get("wall")]
+        per[title] = [{x["step"]: x["ok"] for x in r} for r in runs]
+        rows.append(f'<tr><td>{html.escape(title)}</td>' + "".join(f'<td class="num">{o}/{len(r)}</td>' for o, r in zip(oks, runs))
+                    + "".join('<td class="num">-</td>' for _ in range(2 - len(runs)))
+                    + f'<td class="num">{statistics.mean(toks):.0f}</td><td class="num">{statistics.median(walls):.2f}s</td></tr>')
+    # a case is "always right" in a form when every run got it right, "always wrong" when no run did
+    base = next(iter(per), None)
+    diff = []
+    if base:
+        steps = sorted({s for v in per.values() for r in v for s in r})
+        for st in steps:
+            cell = {t: sum(r.get(st, False) for r in v) for t, v in per.items()}
+            if len(set(cell.values())) > 1:
+                diff.append(f'<tr><td><code>{st}</code></td>' + "".join(
+                    f'<td class="num" style="background:{"#e6f4ea" if c == len(per[t]) else "#fde8e8" if c == 0 else "#fff8e1"}">'
+                    f'{c}/{len(per[t])}</td>' for t, c in cell.items()) + "</tr>")
+    head = "".join(f"<th>{html.escape(t)}</th>" for t in per)
+    ex = ""
+    exf = AB / "list13_example.txt"
+    if exf.exists():
+        ex = f'<h3 style="margin:14px 0 6px">Ví dụ danh sách rút gọn gửi cho AI (case_02, trà sữa)</h3><pre style="white-space:pre-wrap;font-size:12px">{html.escape(exf.read_text(encoding="utf-8"))}</pre>'
+    return f"""<section class="panel">
+    <h2>Bản 13: gộp icon / tách icon / chỉ gửi nút / danh sách rút gọn (mỗi cách 2 lần)</h2>
+    <div class="exec-summary"><b>Cách đo</b><div>Cả 4 cách dùng cùng một lần chuyển ảnh → SVG (bộ chuyển hiện tại), cùng 110 ca,
+    cùng model 35B không thinking, cùng cách chấm (khung bấm của phần tử được chọn có trúng đích không). Model chênh ~±3 ca giữa
+    hai lần chạy cùng dữ liệu, nên mỗi cách chạy 2 lần và so theo từng ca.</div></div>
+    <table><thead><tr><th>Cách gửi</th><th class="num">Lần 1</th><th class="num">Lần 2</th><th class="num">Token vào TB</th>
+    <th class="num">Thời gian (trung vị)</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+    <h3 style="margin:14px 0 6px">Các ca kết quả khác nhau giữa các cách (số lần đúng / số lần chạy)</h3>
+    <table><thead><tr><th>Ca</th>{head}</tr></thead><tbody>{"".join(diff)}</tbody></table>{ex}
+  </section>"""
 
 
 def load(v):
@@ -171,20 +230,20 @@ def clean_review_html() -> str:
 def main():
     cases = bench.load_cases(None)
     results, stores, titles, prep = [], {}, {}, {}
-    for v, t, sub in VARIANTS:
+    for v, _f, t, sub in VARIANTS:
         R = load(v)
         if not R:
             continue
         m = f"wire_{v}"
         results += R
-        stores[m] = w.load_wire_svgs(sorted({c["screen"] for c in cases}), AB / v, False)
+        stores[m] = w.load_wire_svgs(sorted({c["screen"] for c in cases}), AB / FOLDER[v], False)
         titles[m] = (t, sub)
         prep[m] = prep_times(v)
     # The sent SVG drops the drawing of named icons (only the name is sent); preview each version's own full drawing,
     # keeping its nav bar / scrim bands so the preview shows what is covered.
     for m in stores:
         for sid, sc in stores[m].items():
-            own = AB / m[len("wire_"):] / sid / "screen_full.svg"
+            own = AB / FOLDER[m[len("wire_"):]] / sid / "screen_full.svg"
             if not own.exists():
                 continue
             disp = own.read_text(encoding="utf-8")
@@ -229,7 +288,7 @@ def main():
         model_name="Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf (không thinking)", ollama_url="server 35B (OpenAI API)",
         dry_run=False, out_html=OUT, artemis_results=art,
         mode_stores=stores, mode_titles=titles, case_notes=notes, mode_prep=prep,
-        extra_html=analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed, broke) + clean_review_html(),
+        extra_html=compare_html() + analysis_html(cases, R2, causes, fail_rows, n_ok, n, n_conv, art_ok, fixed, broke) + clean_review_html(),
     )
     print(f"Wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB); {MAIN} {n_ok}/{n}; fixed {fixed} broke {broke}; ARTEMIS 35B {art_ok}; causes:",
           {k: len(v) for k, v in causes.items()})

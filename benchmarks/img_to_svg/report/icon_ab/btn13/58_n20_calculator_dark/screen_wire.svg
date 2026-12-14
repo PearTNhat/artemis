@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#fff;stroke:#000;stroke-width:2px}.w1{fill:#000;fill-rule:evenodd}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w0" data-kind="block" data-i="12" data-label="7" x="91" y="1765" width="249" height="192" rx="60" />
+<rect class="w0" data-kind="block" data-i="24" data-icon="red envelope" x="91" y="2441" width="249" height="192" rx="60" />
+<rect class="w0" data-kind="block" data-i="13" data-icon="number 8" x="375" y="1765" width="249" height="192" rx="55" />
+<rect class="w0" data-kind="block" data-i="14" data-icon="number 9" x="658" y="1765" width="249" height="192" rx="55" />
+<rect class="w0" data-kind="block" data-i="15" data-icon="close" x="942" y="1765" width="249" height="192" rx="55" />
+<rect class="w0" data-kind="block" data-i="8" data-icon="letter c small" x="91" y="1541" width="249" height="191" rx="55" />
+<rect class="w0" data-kind="block" data-i="9" data-icon="red envelope" x="375" y="1541" width="249" height="191" rx="55" />
+<rect class="w0" data-kind="block" data-i="10" data-icon="percentage" x="658" y="1541" width="249" height="191" rx="55" />
+<rect class="w0" data-kind="block" data-i="11" data-icon="math equal greater" x="942" y="1541" width="249" height="191" rx="55" />
+<rect class="w0" data-kind="block" data-i="20" data-label="1" x="91" y="2217" width="249" height="190" rx="55" />
+<rect class="w0" data-kind="block" data-i="16" data-label="4" x="91" y="1991" width="249" height="190" rx="55" />
+<rect class="w0" data-kind="block" data-i="21" data-label="2" x="375" y="2217" width="249" height="190" rx="55" />
+<rect class="w0" data-kind="block" data-i="17" data-label="5" x="375" y="1991" width="249" height="190" rx="55" />
+<rect class="w0" data-kind="block" data-i="22" data-label="3" x="658" y="2217" width="249" height="190" rx="55" />
+<rect class="w0" data-kind="block" data-i="18" data-icon="number 6" x="658" y="1991" width="249" height="190" rx="55" />
+<rect class="w0" data-kind="block" data-i="19" data-icon="minus" x="942" y="1991" width="249" height="190" rx="55" />
+<rect class="w0" data-kind="block" data-i="23" data-icon="add" x="942" y="2217" width="249" height="190" rx="55" />
+<rect data-kind="icon" data-i="25" data-pos="1/4" data-icon="red envelope" x="89" y="2439" width="249" height="192" />
+<rect class="w0" data-kind="block" data-i="26" data-pos="2/4" data-icon="number 0" x="375" y="2441" width="249" height="192" rx="55" />
+<rect class="w0" data-kind="block" data-i="27" data-pos="3/4" data-icon="colon" x="658" y="2441" width="249" height="192" rx="55" />
+<rect class="w0" data-kind="block" data-i="28" data-pos="4/4" data-icon="equal" x="944" y="2441" width="247" height="190" rx="60" />
+<rect data-kind="icon" data-i="7" data-icon="percentage" x="751" y="1604" width="65" height="61" />
+<rect data-kind="icon" data-i="6" data-icon="copyright" x="190" y="1602" width="48" height="62" />
+<rect data-kind="icon" data-i="1" data-icon="collapse" x="78" y="211" width="62" height="62" />
+<path class="w1" data-kind="icon" data-i="0" data-label="⋮" d="M1157 214l-3 8 -8-3 3-8zM1157 238l-3 8 -8-3 3-8zM1157 262l-3 8 -8-3 3-8z" />
+<text data-i="4" x="686" y="1292" font-size="96" fill="#000" textLength="502" lengthAdjust="spacingAndGlyphs">100x30</text>
+<text data-i="3" x="638" y="267" font-size="57" fill="#000" textLength="330" lengthAdjust="spacingAndGlyphs">Chuyển đổi</text>
+<text data-i="5" x="907" y="1430" font-size="55" fill="#000" textLength="284" lengthAdjust="spacingAndGlyphs">= 3.000</text>
+<text data-i="2" x="313" y="268" font-size="56" fill="#000" textLength="258" lengthAdjust="spacingAndGlyphs">Máy tính</text>
+</svg>

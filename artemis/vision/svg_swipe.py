@@ -120,11 +120,14 @@ def safe_swipe(
     kb_top: int | None = None,
     container: tuple[int, int, int, int] | None = None,
     avoid_x: int | None = None,
+    max_span_norm: int | float | None = None,
 ) -> tuple[int, int, int, int] | None:
     """Start/end px of a scroll swipe that stays off the keyboard, pinned bars and small controls.
 
     ``finger_direction`` is the finger movement ('up' scrolls the page down). None for an unknown
-    direction (the caller keeps its own computation).
+    direction (the caller keeps its own computation). ``max_span_norm`` caps a vertical swipe at that
+    many thousandths of the screen height (a form probe scrolls in short steps so no group header is
+    skipped).
     """
     d = str(finger_direction or "").strip().lower()
     top, bottom = scroll_band(elements, width, height, kb_top, container)
@@ -133,6 +136,8 @@ def safe_swipe(
     band = max(1, bottom - top)
     if d in ("up", "down"):
         travel = int(band * TRAVEL)
+        if max_span_norm:
+            travel = min(travel, int(height * float(max_span_norm) / 1000))
         low = bottom - int(band * 0.12)  # start of a finger-up swipe, near the band bottom
         high = low - travel
         y1, y2 = (low, high) if d == "up" else (high, low)

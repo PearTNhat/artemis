@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<g data-kind="image" data-i="0">
+<rect x="240" y="80" width="256" height="192" fill="#fff" stroke="#9e9e9e" stroke-width="2" />
+<text x="246" y="103" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text>
+</g>
+<g data-kind="image" data-i="2">
+<rect x="240" y="256" width="160" height="144" fill="#fff" stroke="#9e9e9e" stroke-width="2" />
+<text x="246" y="279" font-size="18" textLength="37" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e">IMG</text>
+</g>
+<rect data-kind="block" data-i="1" x="300" y="116" width="146" height="139" rx="52" fill="#fff" stroke="#000" stroke-width="2" />
+<rect data-kind="block" data-i="6" data-label="UPDATE" x="244" y="1051" width="234" height="76" rx="3" fill="#fff" stroke="#000" stroke-width="2" />
+<text data-i="5">
+<tspan x="108" y="595" font-size="25" fill="#000" textLength="506" lengthAdjust="spacingAndGlyphs">An update is available with new features</tspan>
+<tspan x="122" y="641" font-size="25" fill="#000" textLength="479" lengthAdjust="spacingAndGlyphs">a faster experience, fixes, and more.It</tspan>
+<tspan x="150" y="687" font-size="27" fill="#000" textLength="420" lengthAdjust="spacingAndGlyphs">typicallytakes less than 1 minute.</tspan>
+</text>
+<text data-i="4" x="212" y="525" font-size="37" font-weight="bold" fill="#000" textLength="297" lengthAdjust="spacingAndGlyphs">Update your app</text>
+</svg>

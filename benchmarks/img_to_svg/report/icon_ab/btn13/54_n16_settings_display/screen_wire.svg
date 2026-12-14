@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#d0d0d0;stroke-width:2px}.w2{fill:#fff;stroke:#000;stroke-width:2px}.w3{fill:#fff;stroke:#000;stroke-width:3px}.w4{fill:#fff;stroke:#9e9e9e;stroke-width:2px}.w5{fill:#9e9e9e;stroke:#9e9e9e;stroke-width:1.5px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w2" data-kind="block" data-i="4" data-label="Tùy chọn Chế độ nền tối" x="41" y="1307" width="1202" height="177" rx="50" />
+<rect data-state="under-nav-bar" class="w2" data-kind="block" data-i="16" data-label="Bảna màu" x="41" y="2665" width="1202" height="107" rx="50" />
+<g data-kind="slider" data-i="9" data-state="38%" data-label="Độ sáng màn hình">
+<rect class="w2" x="92" y="1812" width="1101" height="86" rx="43" />
+<rect x="92" y="1812" width="422" height="86" rx="43" fill="#9e9e9e" />
+<circle class="w3" cx="514" cy="1855" r="34" />
+</g>
+<g data-kind="switch" data-i="13" data-state="off" data-label="Mở rộng phạm vi độ sáng và tự động điều chỉnh độ sáng trong điều kiện đủ sáng, Tính năng này sẽ khiến thiết bị của bạn nóng lên và tiêu thụ nhiều điện năng hơn">
+<rect class="w3" x="1034" y="2275" width="158" height="92" rx="46" />
+<circle class="w3" cx="1080" cy="2321" r="29" />
+</g>
+<g data-kind="switch" data-i="11" data-state="off" data-label="Độ sáng tự động">
+<rect class="w3" x="1034" y="1994" width="158" height="92" rx="46" />
+<circle class="w3" cx="1080" cy="2040" r="29" />
+</g>
+<rect data-kind="icon" data-i="0" data-icon="left arrow" x="90" y="214" width="74" height="53" />
+<rect data-kind="icon" data-i="5" data-icon="right chevron" x="1164" y="1372" width="23" height="42" />
+<text data-i="14">
+<tspan x="88" y="2296" font-size="39" fill="#000" textLength="833" lengthAdjust="spacingAndGlyphs">Mở rộng phạm vi độ sáng và tự động điều</tspan>
+<tspan x="88" y="2349" font-size="39" fill="#000" textLength="877" lengthAdjust="spacingAndGlyphs">chỉnh độ sáng trong điều kiện đủ sáng, Tính</tspan>
+<tspan x="88" y="2402" font-size="35" fill="#000" textLength="916" lengthAdjust="spacingAndGlyphs">năng này sẽ khiến thiết bị của bạn nóng lên và</tspan>
+<tspan x="85" y="2454" font-size="38" fill="#000" textLength="586" lengthAdjust="spacingAndGlyphs">tiêu thụ nhiều điện năng hơn</tspan>
+</text>
+<text data-i="1" x="84" y="452" font-size="88" fill="#000" textLength="820" lengthAdjust="spacingAndGlyphs">Hiển thị &amp; độ sáng</text>
+<text data-i="10" x="84" y="2065" font-size="53" fill="#000" textLength="405" lengthAdjust="spacingAndGlyphs">Độ sáng tự động</text>
+<text data-i="12" x="88" y="2235" font-size="51" fill="#000" textLength="390" lengthAdjust="spacingAndGlyphs">Chế độ Sunlight</text>
+<text data-i="8" data-icon="brightness" x="206" y="1756" font-size="40" fill="#000" textLength="432" lengthAdjust="spacingAndGlyphs">Độ sáng màn hình</text>
+<text data-i="2" x="191" y="1229" font-size="51" fill="#000" textLength="291" lengthAdjust="spacingAndGlyphs">Chế độ sáng</text>
+<text data-i="3" x="780" y="1225" font-size="40" fill="#000" textLength="331" lengthAdjust="spacingAndGlyphs">Chế độ nền tối</text>
+<text data-i="6" x="81" y="1602" font-size="52" fill="#000" textLength="178" lengthAdjust="spacingAndGlyphs">Độ sáng</text>
+<text data-i="15" x="86" y="2622" font-size="37" fill="#000" textLength="192" lengthAdjust="spacingAndGlyphs">Màn hình</text>
+</svg>

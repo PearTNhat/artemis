@@ -131,7 +131,7 @@ def trail_icon(img, t) -> tuple | None:
     return icon, keep, " ".join(tok[:-1])
 
 
-def drop_cut_by_sheet(els: list, W: int, unit: float) -> list:
+def drop_cut_by_sheet(els: list, W: int, unit: float, img=None) -> list:
     """Menu thả xuống / bottom sheet / hộp thoại phủ ngang màn: chữ, icon nằm VẮT QUA mép trên/dưới của tấm phủ là
     nội dung bên dưới bị che mất một phần (mảnh chữ bị cắt đọc thành icon): coi như không thấy, bỏ."""
     sheets = [e for e in els if e.kind == "block" and e.w >= 0.9 * W and e.h >= 100 * unit]
@@ -145,9 +145,24 @@ def drop_cut_by_sheet(els: list, W: int, unit: float) -> list:
             for edge in (sh.box[1], sh.box[3]):
                 if e.box[1] + 0.2 * e.h < edge < e.box[3] - 0.2 * e.h and sh.box[0] <= e.cx <= sh.box[2]:
                     drop.add(id(e))
-            if abs(e.box[1] - sh.box[3]) <= 2 and sh.box[0] <= e.cx <= sh.box[2]:
+            if abs(e.box[1] - sh.box[3]) <= 2 and sh.box[0] <= e.cx <= sh.box[2] and _sheet_above(img, sh, e):
                 drop.add(id(e))  # mảnh bắt đầu đúng ở mép dưới tấm phủ: phần còn lại bị tấm phủ che
     return [e for e in els if id(e) not in drop]
+
+
+def _sheet_above(img, sh, e) -> bool:
+    """The panel really lies right above the element: the strip just above it has the panel's colour. A box whose
+    bottom edge only reaches the element through a rounded corner (dim backdrop over a bottom sheet: its box runs down
+    the sheet's rounded corner to the close "X" in the sheet's top row, case_06) has the element's own surface there."""
+    if img is None or not getattr(sh, "color", ""):
+        return True
+    y = int(sh.box[3]) - 3
+    strip = img[max(0, y - 3):max(1, y), int(e.box[0]):int(e.box[2])].reshape(-1, 3).astype(float)
+    if not len(strip):
+        return True
+    c = sh.color.lstrip("#")
+    col = np.array([int(c[4:6], 16), int(c[2:4], 16), int(c[0:2], 16)], float)  # BGR like the image
+    return float(np.linalg.norm(strip.mean(axis=0) - col)) < 40
 
 
 def drop_glyph_text_in_icons(els: list) -> list:

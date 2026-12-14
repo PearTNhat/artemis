@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2772" viewBox="0 0 1280 2772" font-family="sans-serif">
+<style>.w0{fill:#000;fill-rule:evenodd}.w1{fill:#fff;stroke:#000;stroke-width:3px}.w2{fill:#fff;stroke:#000;stroke-width:2px}rect[data-kind=icon]{fill:none;stroke:#000;stroke-width:2px;stroke-dasharray:5 3}</style>
+<rect class="w2" data-kind="block" data-i="25" data-label="Đặt lại" x="80" y="2462" width="535" height="178" rx="85" />
+<rect class="w2" data-kind="block" data-i="26" x="814" y="2462" width="390" height="182" rx="5" />
+<g data-kind="checkbox" data-i="22" data-state="unchecked" data-label="Gần đây">
+<rect class="w1" x="1130" y="2039" width="68" height="68" rx="4" />
+</g>
+<g data-kind="checkbox" data-i="18" data-state="checked" data-label="Khuyến mãi">
+<rect x="1130" y="1779" width="68" height="68" rx="4" fill="#000" stroke="#000" stroke-width="3" />
+<polyline points="1145,1814 1159,1828 1183,1799" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g data-kind="checkbox" data-i="14" data-state="unchecked" data-label="Dưới 30 phút">
+<rect class="w1" x="1130" y="1519" width="68" height="68" rx="4" />
+</g>
+<g data-kind="radio" data-i="3" data-state="checked" data-label="Được đề xuất">
+<circle class="w1" cx="1164" cy="624" r="32" />
+<circle cx="1164" cy="624" r="17" fill="#000" />
+</g>
+<g data-kind="checkbox" data-i="24" data-state="unchecked" data-label="Có thể xuất hóa đơn">
+<rect class="w1" x="1130" y="2170" width="68" height="67" rx="4" />
+</g>
+<g data-kind="checkbox" data-i="20" data-state="unchecked" data-label="Bán chạy">
+<rect class="w1" x="1130" y="1909" width="68" height="67" rx="4" />
+</g>
+<g data-kind="checkbox" data-i="16" data-state="unchecked" data-label="Từ 4.4">
+<rect class="w1" x="1130" y="1650" width="68" height="67" rx="4" />
+</g>
+<g data-kind="checkbox" data-i="12" data-state="unchecked" data-label="Dưới 18.000đ">
+<rect class="w1" x="1130" y="1389" width="68" height="67" rx="4" />
+</g>
+<g data-kind="radio" data-i="9" data-state="unchecked" data-label="Thời gian giao hàng">
+<circle class="w1" cx="1164" cy="1014" r="31" />
+</g>
+<g data-kind="radio" data-i="7" data-state="unchecked" data-label="Phí giao hàng">
+<circle class="w1" cx="1164" cy="884" r="31" />
+</g>
+<g data-kind="radio" data-i="5" data-state="unchecked" data-label="Đánh giá">
+<circle class="w1" cx="1164" cy="754" r="31" />
+</g>
+<rect data-kind="icon" data-i="23" data-icon="wallet" x="85" y="2178" width="58" height="47" />
+<rect data-kind="icon" data-i="0" data-icon="close" x="91" y="230" width="51" height="51" />
+<rect data-kind="icon" data-i="8" data-icon="clock fading" x="90" y="986" width="53" height="53" />
+<rect data-kind="icon" data-i="17" data-icon="tag" x="90" y="1785" width="53" height="53" />
+<rect data-kind="icon" data-i="15" data-icon="star outline" x="90" y="1655" width="53" height="50" />
+<rect data-kind="icon" data-i="4" data-icon="star outline" x="90" y="726" width="53" height="50" />
+<rect data-kind="icon" data-i="2" data-icon="thumbs up" x="93" y="597" width="49" height="49" />
+<rect data-kind="icon" data-i="13" data-icon="photo bolt" x="95" y="1522" width="43" height="59" />
+<text data-i="10" x="51" y="1296" font-size="54" font-weight="bold" fill="#000" textLength="430" lengthAdjust="spacingAndGlyphs">Tùy chọn quán</text>
+<text data-i="1" x="46" y="495" font-size="51" font-weight="bold" fill="#000" textLength="257" lengthAdjust="spacingAndGlyphs">Lọc theo</text>
+<text data-i="21" data-icon="tag starred" x="118" text-anchor="middle" y="2099" font-size="74" fill="#000">0</text>
+<text data-i="11" x="118" text-anchor="middle" y="1446" font-size="66" fill="#000">3</text>
+<text data-i="6" x="117" text-anchor="middle" y="907" font-size="66" fill="#000">52</text>
+</svg>

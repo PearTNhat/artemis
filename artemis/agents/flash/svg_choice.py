@@ -1,0 +1,439 @@
+"""Choice lists from the SVG element list (no phone XML): option groups and comparable items.
+
+Pure functions (AGENTS §5). Input: the runtime SVG elements (``data_kind``, ``data_state``, ``text``,
+``bounds``; flags ``checked`` / ``selected`` / ``unavailable`` set by ``svg_observation._element``).
+
+* An option is a control with a selection state: radio, checkbox, or a chip (a filled / outlined box
+  with a short label). Plain text is never an option, so ordinary lines cannot form junk groups.
+* A group is the run of options under one heading (bold text above, in the same column); a group may
+  have one chip and span several rows. A group whose chips all look the same has nothing selected.
+* Comparable items are thumbnails of the same size repeated in a column or grid, each with its title.
+
+No app names, no word lists (AGENTS §2.7): kinds, states and geometry only.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+_CHOICE_CONTROLS = ("radio", "checkbox")
+_CHIP_KINDS = ("block", "outline")
+
+
+def _box(el: dict[str, Any]) -> tuple[int, int, int, int] | None:
+    b = el.get("bounds")
+    if isinstance(b, (list, tuple)) and len(b) == 4:
+        try:
+            return int(b[0]), int(b[1]), int(b[2]), int(b[3])
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _kind(el: dict[str, Any]) -> str:
+    return str(el.get("data_kind") or el.get("kind") or "")
+
+
+def _text(el: dict[str, Any]) -> str:
+    t = str(el.get("text") or "").strip()
+    if t.startswith("(") and t.endswith(")"):  # icon name, not a label
+        return ""
+    return re.sub(r"\s+", " ", t)
+
+
+def _letters(t: str) -> int:
+    return sum(ch.isalpha() for ch in t)
+
+
+def _flag(el: dict[str, Any], key: str) -> bool:
+    return el.get(key) is True or str(el.get(key) or "").strip().lower() == "true"
+
+
+def _same_row(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
+    mid = (a[1] + a[3]) / 2
+    if b[1] <= mid <= b[3]:
+        return True
+    ov = min(a[3], b[3]) - max(a[1], b[1])
+    return ov >= 0.4 * max(1, min(a[3] - a[1], b[3] - b[1]))
+
+
+def _inside(inner: tuple[int, int, int, int], outer: tuple[int, int, int, int], pad: int = 4) -> bool:
+    return (inner[0] >= outer[0] - pad and inner[1] >= outer[1] - pad
+            and inner[2] <= outer[2] + pad and inner[3] <= outer[3] + pad)
+
+
+# --------------------------------------------------------------------------- options
+
+
+def _chip_candidate(el: dict[str, Any], b: tuple[int, int, int, int], w: int, h: int) -> bool:
+    label = _text(el).replace(" ", "")
+    if _kind(el) not in _CHIP_KINDS or not label or (len(label) < 2 and not label.isalpha()):
+        return False  # a lone digit / sign is a keypad key; a lone letter can be a size (S / M / L)
+    bw, bh = b[2] - b[0], b[3] - b[1]
+    if not (h * 0.02 <= bh <= h * 0.075) or bw > w * 0.6 or bw < h * 0.02:
+        return False
+    state = set(str(el.get("data_state") or "").split())
+    return "error" not in state and "focused" not in state  # a text field, not a chip
+
+
+def _controls(elements: list[dict[str, Any]], w: int, h: int) -> list[dict[str, Any]]:
+    """Every option-like control: ``{"el", "box", "type": radio|checkbox|chip, "label", "detail"}``."""
+    texts = [(e, _box(e)) for e in elements if _kind(e) == "text" and _text(e) and _box(e)]
+    out: list[dict[str, Any]] = []
+    used_text: set[int] = set()
+    for e in elements:
+        b = _box(e)
+        if not b:
+            continue
+        k = _kind(e)
+        if k in _CHOICE_CONTROLS:
+            label, detail, label_el = _text(e), [], None
+            row = [t for t in texts if _same_row(b, t[1]) and id(t[0]) not in used_text and not _text(t[0]).startswith("+")]
+            if not label and row:
+                # the row's name: a worded line first (a price nearer the control is not the name),
+                # then a short code ("A1", "37"); nearest the control wins a tie
+                def rank(t):
+                    txt = _text(t[0])
+                    return (0 if _letters(txt) >= 2 else 1 if _letters(txt) >= 1 else 2, abs(t[1][0] - b[2]))
+                label_el, _lb = min(row, key=rank)
+                label = _text(label_el)
+            for t, tb in [(e2, b2) for e2, b2 in texts if _same_row(b, b2) and e2 is not label_el]:
+                txt = _text(t)
+                if tb[0] >= w * 0.5 and txt != label:
+                    detail.append(txt)
+            if not label:
+                continue
+            if label_el is not None:
+                used_text.add(id(label_el))
+            lb = _box(label_el) if label_el is not None else b
+            out.append({"el": e, "box": b, "type": k, "label": label, "detail": ", ".join(detail),
+                        "label_left": min(b[0], lb[0]), "label_el": label_el})
+        elif _chip_candidate(e, b, w, h):
+            out.append({"el": e, "box": b, "type": "chip", "label": _text(e), "detail": ""})
+    out.sort(key=lambda c: (c["box"][1], c["box"][0]))
+    return out
+
+
+def _row_left(c: dict[str, Any], controls: list[dict[str, Any]]) -> int:
+    """Left edge of the control's row: its own box or its label's, whichever is further left."""
+    return min(min(o["box"][0], o.get("label_left", o["box"][0])) for o in controls if _same_row(c["box"], o["box"]))
+
+
+# --------------------------------------------------------------------------- headings
+
+
+def _headings(elements: list[dict[str, Any]], controls: list[dict[str, Any]], h: int) -> list[tuple[dict[str, Any], tuple[int, int, int, int]]]:
+    ctrl_boxes = [c["box"] for c in controls]
+    label_ids = {id(c["el"]) for c in controls} | {id(c["label_el"]) for c in controls if c.get("label_el") is not None}
+    out = []
+    for e in elements:
+        b = _box(e)
+        if not b or _kind(e) != "text" or id(e) in label_ids:
+            continue
+        txt = _text(e)
+        if _letters(txt) < 2 or _letters(txt) < 0.6 * len(txt.replace(" ", "")) or (b[3] - b[1]) > h * 0.09:
+            continue
+        if any(_inside(b, cb) or (_same_row(b, cb) and abs(b[0] - cb[2]) < h * 0.03) for cb in ctrl_boxes):
+            continue  # a control's own label
+        out.append((e, b))
+    return out
+
+
+def _heading_for(ctrl: dict[str, Any], row_left: int, heads, w: int, h: int):
+    """Nearest heading above the control, left-aligned with the control's row (a side navigation
+    column or a label further right is not the heading)."""
+    cb = ctrl["box"]
+    best, best_d = None, None
+    for e, b in heads:
+        if b[3] > cb[1] + h * 0.01:
+            continue
+        # chips: the heading starts at the chips' column (a side navigation column further left is
+        # not it); a radio / checkbox drawn at the right edge carries its label in its own text, so
+        # its heading is anywhere left of it
+        low = row_left - w * 0.08 if ctrl["type"] == "chip" else 0
+        high = row_left + (w * 0.06 if ctrl["type"] == "chip" else w * 0.2)
+        if not (low <= b[0] <= high):
+            continue
+        d = cb[1] - b[3]
+        if best_d is None or d < best_d:
+            best, best_d = (e, b), d
+    return best
+
+
+def _rule_text(head_box: tuple[int, int, int, int], elements: list[dict[str, Any]], h: int) -> str:
+    """Text right of a heading on its row ("Pick 1", "Optional, max 6"): the rule of the group."""
+    parts = []
+    for e in elements:
+        b = _box(e)
+        if not b or b[0] <= head_box[2] or not _same_row(head_box, b):
+            continue
+        txt = _text(e)
+        if txt and (b[3] - b[1]) <= h * 0.08:
+            parts.append((b[0], txt))
+    return " ".join(t for _, t in sorted(parts))
+
+
+def _group(kind, items, head, els, heads, controls, h: int) -> dict[str, Any] | None:
+    opts, seen = [], set()
+    for c in items:
+        if c["label"] in seen:
+            continue
+        seen.add(c["label"])
+        o: dict[str, Any] = {"label": c["label"]}
+        sel = _flag(c["el"], "checked") or _flag(c["el"], "selected")
+        if sel:
+            o["selected"] = True
+        detail = [d for d in (c["detail"], "already selected" if sel else "") if d]
+        if detail:
+            o["detail"] = ", ".join(detail)
+        if _flag(c["el"], "unavailable"):
+            o["unavailable"] = True
+        opts.append(o)
+    if not opts:
+        return None
+    title = _text(head[0]) if head else ""
+    rule = _rule_text(head[1], els, h) if head else ""
+    if head and not rule and _required(head, heads, controls, h):
+        rule = "required"
+    title = _split_mark(title)[0]
+    multi, max_sel = _multi(kind, opts, rule)
+    y = head[1][1] if head else items[0]["box"][1]
+    return {"title": title, "rule": rule, "multi_select": multi, "max_select": max_sel,
+            "options": opts, "y": y, "_n": len(opts), "_kind": kind}
+
+
+def _split_mark(text: str) -> tuple[str, bool]:
+    """Heading text without its trailing required mark, and whether it had one. OCR reads the small "*" after a
+    heading as a lone character ("Lượng đá +", "Kích cỡ x", "Lượng đá 4" on the same page, Chrome form run
+    4b86e24c): a single lowercase letter or sign standing alone after a word is that mark, not part of the
+    name. A digit or a capital is kept (a group number "Chọn Ly 2", "Vitamin C"). Without this
+    the same group got a different title on each screen and the scroll probe listed it twice."""
+    t = text.strip()
+    if t.endswith("*"):
+        return t.rstrip(" *").strip() or t, True
+    parts = t.rsplit(" ", 1)
+    # a lone digit is kept: it may be the group's number ("Chọn Ly 2"); a "*" read as a digit is matched up
+    # when the scroll probe merges groups (form_probe: same stem, same options)
+    if (len(parts) == 2 and len(parts[1]) == 1 and not parts[1].isdigit() and not parts[1].isupper()
+            and sum(ch.isalpha() for ch in parts[0]) >= 2):
+        return parts[0].strip(), True
+    return t, False
+
+
+def _required(head, heads, controls, h: int) -> bool:
+    """A heading marked required ("Size *"), or a sub-heading right under a required parent heading
+    with no option between them ("Delivery instructions *" / "Hand it to me")."""
+    if _split_mark(_text(head[0]))[1]:
+        return True
+    hb = head[1]
+    for e, b in heads:
+        if b[3] > hb[1] or hb[1] - b[3] > h * 0.06 or not _split_mark(_text(e))[1]:
+            continue
+        if not any(b[3] <= c["box"][1] <= hb[1] for c in controls):
+            return True
+    return False
+
+
+def _multi(kind: str, opts: list[dict[str, Any]], rule: str) -> tuple[bool | None, int | None]:
+    nums = [int(n) for n in re.findall(r"\d+", rule or "")]
+    if len(nums) == 1 and nums[0] == 1 and kind != "checkbox":
+        return False, 1
+    if any(n > 1 for n in nums):
+        return True, max(nums)
+    if kind == "checkbox":
+        return True, None
+    if kind == "radio":
+        return False, None
+    if sum(1 for o in opts if o.get("selected")) >= 2:
+        return True, None
+    return None, None  # chips: unknown until a tap shows it (KE_HOACH_DANH_SACH_LUA_CHON_SVG §Bước 2)
+
+
+def svg_form_groups(
+    elements: list[dict[str, Any]] | None,
+    *,
+    width: int | None = None,
+    height: int | None = None,
+    min_items: int = 2,
+) -> list[dict[str, Any]]:
+    """Option groups on screen, top to bottom: ``{"title", "rule", "multi_select", "max_select",
+    "options": [{"label", "detail"?, "selected"?, "unavailable"?}]}`` (same shape as before)."""
+    els = [e for e in (elements or []) if isinstance(e, dict)]
+    if not els:
+        return []
+    boxes = [b for b in (_box(e) for e in els) if b]
+    w = int(width or 0) or max(b[2] for b in boxes)
+    h = int(height or 0) or max(b[3] for b in boxes)
+    controls = _controls(els, w, h)
+    if not controls:
+        return []
+    heads = _headings(els, controls, h)
+    assigned = {}
+    for c in controls:
+        hd = _heading_for(c, c["row_left"] if "row_left" in c else _row_left(c, controls), heads, w, h)
+        if hd:
+            assigned[id(hd[0])] = hd[1]
+
+    def on_heading_row(c: dict[str, Any]) -> bool:
+        cb = c["box"]
+        return any(abs((cb[1] + cb[3]) / 2 - (hb[1] + hb[3]) / 2) <= 0.35 * max(cb[3] - cb[1], hb[3] - hb[1])
+                   and cb[0] > hb[2] for hb in assigned.values())
+
+    # a chip on a group heading's row is the group's rule badge ("Optional, max 6") or a reset
+    # button, not an option
+    controls = [c for c in controls if not (c["type"] == "chip" and on_heading_row(c))]
+    buckets: dict[int, dict[str, Any]] = {}
+    order: list[int] = []
+    for c in controls:
+        hd = _heading_for(c, _row_left(c, controls), heads, w, h)
+        key = id(hd[0]) if hd else -1 - len(order)  # unheaded controls: one bucket per control run
+        if hd is None and order and buckets[order[-1]]["head"] is None and buckets[order[-1]]["type"] == c["type"]:
+            key = order[-1]
+        if key not in buckets:
+            buckets[key] = {"head": hd, "items": [], "type": c["type"]}
+            order.append(key)
+        buckets[key]["items"].append(c)
+
+    groups: list[dict[str, Any]] = []
+    for key in order:
+        g = buckets[key]
+        items = g["items"]
+        types = {c["type"] for c in items}
+        kind = "checkbox" if "checkbox" in types else ("radio" if "radio" in types else "chip")
+        items = [c for c in items if c["type"] == kind] if kind != "chip" else items
+        if kind == "chip":  # one size of chip per group: a taller button under the chips is not one
+            hs = sorted(c["box"][3] - c["box"][1] for c in items)
+            med = hs[len(hs) // 2]
+            items = [c for c in items if abs((c["box"][3] - c["box"][1]) - med) <= 0.25 * med]
+        if g["head"] is None and (kind == "chip" or len(items) < 2):
+            continue  # chips without a heading are tags / tabs, not a form group
+        runs = _contiguous_runs(items, g["head"][1] if g["head"] else None, h, chips=kind == "chip")
+        for n, run in enumerate(runs):
+            if n and kind == "chip":
+                break  # chips further down under no heading of their own: not this group
+            # a later run without its own heading: the tail of a group cut at the fold, or a second
+            # list; kept as a headerless group (the form probe merges tails across screens)
+            head = g["head"] if n == 0 else None
+            grp = _group(kind, run, head, els, heads, controls, h)
+            if grp:
+                groups.append(grp)
+    # a lone option counts only on a form that has a real group as well ("0% TRẢ GÓP" in a filter sheet)
+    if not any(g["_n"] >= min_items for g in groups):
+        return []
+    # a lone option needs a sibling group of its kind: a single checkbox under "Topping" on a form
+    # with radio groups, a single chip in a chip filter sheet; a lone box beside a radio sheet is a
+    # promo of the page behind it
+    full_kinds = {g["_kind"] for g in groups if g["_n"] >= min_items}
+    groups = [g for g in groups if g["_n"] >= min_items or (g["title"] and (g["_kind"] != "chip" or "chip" in full_kinds))]
+    groups.sort(key=lambda g: g["y"])
+    return [{k: v for k, v in g.items() if k not in ("y", "_n", "_kind")} for g in groups]
+
+
+def _contiguous_runs(items: list[dict[str, Any]], head_box, h: int, *, chips: bool) -> list[list[dict[str, Any]]]:
+    """The options of one group sit right under the heading in rows packed together; a box further
+    down (a badge of a list row, a promo) is not part of the group."""
+    items = sorted(items, key=lambda c: (c["box"][1], c["box"][0]))
+    unit = sorted(c["box"][3] - c["box"][1] for c in items)[len(items) // 2]
+    # chips pack tight; a radio / checkbox is small inside a taller row
+    gap_max = max(unit * 0.9, h * 0.02) if chips else max(unit * 2.5, h * 0.06)
+    head_max = max(unit * 1.5, h * 0.06) if chips else h * 0.12
+    if head_box is not None and items[0]["box"][1] - head_box[3] > head_max:
+        return []
+    runs, bottom = [[items[0]]], items[0]["box"][3]
+    for c in items[1:]:
+        if c["box"][1] - bottom > gap_max:
+            runs.append([])
+        runs[-1].append(c)
+        bottom = max(bottom, c["box"][3])
+    return runs
+
+
+# --------------------------------------------------------------------------- comparable items
+
+
+def svg_comparable_items(
+    elements: list[dict[str, Any]] | None,
+    width: int | None = None,
+    height: int | None = None,
+) -> list[str]:
+    """Titles of >= 2 comparable items: thumbnails of about the same size repeated in a column or a
+    grid, each with a text title beside or below it. Empty when there is no such list."""
+    els = [e for e in (elements or []) if isinstance(e, dict)]
+    boxes = [b for b in (_box(e) for e in els) if b]
+    if not boxes:
+        return []
+    w = int(width or 0) or max(b[2] for b in boxes)
+    h = int(height or 0) or max(b[3] for b in boxes)
+    thumbs = []
+    own: dict[tuple[int, int, int, int], str] = {}  # a card read as one box: its name is in its own label
+    for e in els:
+        b = _box(e)
+        if not b:
+            continue
+        bw, bh = b[2] - b[0], b[3] - b[1]
+        if bw < w * 0.18 or bw > w * 0.6:
+            continue  # a banner or a full-width picture is not a thumbnail
+        if _kind(e) == "image" and 0.6 <= bh / max(1, bw) <= 1.6:
+            thumbs.append(b)
+        elif _kind(e) in ("outline", "block") and bh <= h * 0.4 and bh >= bw * 0.6:
+            # a whole product card (picture + name + price) can come out as one framed box whose label is its
+            # text (light picture on a light card): it stands for its thumbnail
+            name = _card_name(_text(e))
+            if name:
+                thumbs.append(b)
+                own[b] = name
+    texts = [(e, b) for e in els if _kind(e) in ("text", "block") and _letters(_text(e)) >= 3
+             for b in [_box(e)] if b]
+    best: list[tuple[tuple[int, int, int, int], str]] = []
+    for t in thumbs:
+        tw = t[2] - t[0]
+        # same column width; heights may differ (a framed card holds its text, a bare picture does not)
+        same = [o for o in thumbs if 0.75 <= (o[2] - o[0]) / tw <= 1.33 and 0.5 <= (o[3] - o[1]) / max(1, t[3] - t[1]) <= 2.0]
+        if len(same) < 2:
+            continue
+        items = []
+        for o in sorted(same, key=lambda b: (b[1], b[0])):
+            title = own.get(o) or _title_for(o, texts, w, h)
+            if title:
+                items.append((o, title))
+        if len({it[1] for it in items}) >= 2 and len(items) > len(best):
+            best = items
+    out, seen = [], set()
+    for _, title in best:
+        if title not in seen:
+            seen.add(title)
+            out.append(title)
+    return out if len(out) >= 2 else []
+
+
+def _card_name(label: str) -> str:
+    """A card's name from its whole label ("Áo thun trắng 129.000đ"): the words before the first token that is
+    mostly digits (a price, a count, a rating). Empty when no worded name is left."""
+    words = []
+    for tok in (label or "").split():
+        if sum(ch.isdigit() for ch in tok) >= max(1, len(tok) * 0.5):
+            break
+        words.append(tok)
+    name = " ".join(words).strip()
+    return name if _letters(name) >= max(3, len(name) * 0.5) and not name.startswith("(") else ""
+
+
+def _title_for(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:
+    """The item's name: the first text line right of the thumbnail (list row) or below it (grid
+    card), the one with most letters among the nearest lines; prices and counts lose."""
+    right = [(b, _text(e)) for e, b in texts
+             if b[0] >= t[2] - w * 0.01 and b[0] <= t[2] + w * 0.08 and b[1] >= t[1] - h * 0.01 and b[1] <= t[3]]
+    below = [(b, _text(e)) for e, b in texts
+             if b[1] >= t[3] - h * 0.005 and b[1] <= t[3] + h * 0.09 and b[0] >= t[0] - w * 0.03 and b[0] <= t[0] + (t[2] - t[0]) * 0.5]
+    th = t[3] - t[1]
+    right = [(b, s) for b, s in right if b[1] <= t[1] + th * 0.5]  # the name is in the row's top half
+    for cands in (right, below):
+        named = [(b, s) for b, s in cands if _letters(s) >= max(3, len(s) * 0.4)]
+        if named:
+            # the name is the tallest (largest type) of the first lines; a tag or a rating line above
+            # or below it is set smaller. Ties: the top one.
+            first = sorted(named, key=lambda bs: bs[0][1])[:3]
+            tallest = max(b[3] - b[1] for b, _ in first)
+            return next(s for b, s in first if (b[3] - b[1]) >= tallest * 0.85)
+    return ""

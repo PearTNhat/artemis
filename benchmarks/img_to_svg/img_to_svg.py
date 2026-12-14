@@ -1375,25 +1375,80 @@ def _ring_profile(img, box, bg, frac: float, n=36) -> float:
 RADII = (0.15, 0.3, 0.45, 0.6, 0.75, 0.86)
 
 
+def _edge_ring(img, box, bg, n=36) -> float:
+    """Share of directions in which some point between 0.84 r and the box edge differs from the background: a thin
+    border near the edge (1-2 px, blurred by JPEG, circle a pixel off-centre) misses any single radius in places."""
+    x1, y1, x2, y2 = box
+    cx, cy, r = (x1 + x2) / 2, (y1 + y2) / 2, min(x2 - x1, y2 - y1) / 2
+    H, W = img.shape[:2]
+    hits = 0
+    for a in np.linspace(0, 2 * np.pi, n, endpoint=False):
+        for f in np.arange(0.84, 1.001, 0.03):
+            px, py = int(round(cx + f * r * np.cos(a))), int(round(cy + f * r * np.sin(a)))
+            if 0 <= px < W and 0 <= py < H and _dist(img[py, px], bg) > 50:
+                hits += 1
+                break
+    return hits / n
+
+
 def _radially_uniform(img, box, bg) -> bool:
     """Radio = các vòng đồng tâm: ở mỗi bán kính, gần như toàn bộ là nền hoặc toàn bộ là màu (đối xứng tròn),
     và có vòng viền ở gần mép. Icon tròn (home, quả địa cầu, mũi tên trong hình tròn) không đối xứng như vậy."""
     prof = [_ring_profile(img, box, bg, f) for f in RADII]
+    w, h = box[2] - box[0], box[3] - box[1]
+    round_box = 0.9 <= w / max(1, h) <= 1.11  # the edge-ring rescues below are for true circles only (not a folder)
+    if round_box and prof[-2] >= 0.8 and 0.2 < prof[-1] < 0.8 and _edge_ring(img, box, bg) >= 0.8:
+        prof[-1] = 1.0  # outer ring blurred / a pixel off-centre (checked Chrome radio with its focus ring)
+    if round_box and max(prof[-2:]) < 0.8:
+        # thin grey border right at the edge of its box (Chrome's radio: 2 px ring at r ~0.92, [0, 0, 0, 0, 0, 0.39]);
+        # anti-aliasing keeps even the best radius near 0.7 of the ring, so >= 0.6 there counts as the full ring
+        edge = _edge_ring(img, box, bg)
+        prof.append(1.0 if edge >= 0.8 else edge)
     uniform = all(p <= 0.2 or p >= 0.8 for p in prof)
-    # radio luôn có một vòng màu nền giữa viền và chấm (hoặc ruột rỗng). Đĩa đặc từ tâm ra mép (nút tròn trắng có
-    # mũi tên/logo ở giữa) không có vòng nền nào: là icon/nút tròn
+    if not uniform:
+        # a ring sampled on an anti-aliased edge reads partly coloured: the inner edge of a thin border
+        # (empty radio [0, 0, 0, 0, 0.44, 1]) or the rim of the dot (checked radio [1, 1, 0.72, 0, 0.44, 1]),
+        # emulator 720x1280 "Screen timeout". A partial ring is accepted only between a full and an empty
+        # ring, and only with clear background around the circle: a letter "o" of a logo has its neighbouring
+        # letters there (launcher n14).
+        def edge_ok(i: int) -> bool:
+            nb = [prof[j] for j in (i - 1, i + 1) if 0 <= j < len(prof)]
+            return any(q <= 0.2 for q in nb) and any(q >= 0.8 for q in nb)
+        uniform = (all(p <= 0.2 or p >= 0.8 or edge_ok(i) for i, p in enumerate(prof))
+                   and _ring_profile(img, box, bg, 1.5) <= 0.1)
     return uniform and max(prof[-2:]) >= 0.8 and min(prof) <= 0.2
 
 
 def _square_border(img, box, bg) -> bool:
     """Checkbox = viền vuông liền ở mép (đã chọn thì cả ô đặc màu cũng được)."""
     x1, y1, x2, y2 = box
-    inset = max(1, (x2 - x1) // 10)
-    edge = np.concatenate([img[y1 + inset, x1 + inset:x2 - inset], img[y2 - 1 - inset, x1 + inset:x2 - inset],
-                           img[y1 + inset:y2 - inset, x1 + inset], img[y1 + inset:y2 - inset, x2 - 1 - inset]]).astype(float)
-    if not len(edge):
+    best = 0.0
+    base = max(1, (x2 - x1) // 10)
+    # a thin border may sit right at the box edge (Chrome's checkbox: 2 px grey, rounded corners): try a few
+    # insets, but only for a plain box (empty, or one fill with a tick): an icon drawn in a rounded square
+    # (Shopee's camera) has its drawing inside
+    insets = [base] + ([i for i in (1, 2, 3) if i != base] if _plain_inside(img, box, bg) else [])
+    for inset in insets:
+        if 2 * inset >= min(x2 - x1, y2 - y1) - 2:
+            continue
+        edge = np.concatenate([img[y1 + inset, x1 + inset:x2 - inset], img[y2 - 1 - inset, x1 + inset:x2 - inset],
+                               img[y1 + inset:y2 - inset, x1 + inset], img[y1 + inset:y2 - inset, x2 - 1 - inset]]).astype(float)
+        if len(edge):
+            best = max(best, float((np.linalg.norm(edge - bg, axis=1) > 50).mean()))
+    return best >= 0.75
+
+
+def _plain_inside(img, box, bg) -> bool:
+    """The middle of a box is background only, or mostly one colour (a checked box: fill + tick)."""
+    x1, y1, x2, y2 = box
+    mx, my = (x2 - x1) // 4, (y2 - y1) // 4
+    core = img[y1 + my:y2 - my, x1 + mx:x2 - mx].reshape(-1, 3).astype(float)
+    if not len(core):
         return False
-    return float((np.linalg.norm(edge - bg, axis=1) > 50).mean()) >= 0.75
+    if float((np.linalg.norm(core - bg, axis=1) <= 50).mean()) >= 0.9:
+        return True
+    med = np.median(core, axis=0)
+    return float((np.linalg.norm(core - med, axis=1) <= 50).mean()) >= 0.6 and _dist(med, bg) > 60
 
 
 def _knob_side_from_row(img, box) -> bool | None:
@@ -2031,7 +2086,10 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
                        for o in texts)
         short = len(t.label) == 1 or (len(t.label) == 2 and (not t.label.isalnum() or lone)) \
             or (len(t.label) <= 3 and not any(ch.isalnum() for ch in t.label))
-        if short and not t.label.isdigit() and not _short_word(t) and t.state != "status-bar" \
+        # the label of a radio/checkbox on the same row is a word ("Ít" = little, run on Chrome form), not an icon
+        by_control = any(o.kind in ("radio", "checkbox") and abs(o.cy - t.cy) < min(o.h, t.h) * 0.6
+                         and (0 <= t.box[0] - o.box[2] < 3 * o.w or 0 <= o.box[0] - t.box[2] < 3 * o.w) for o in outlines)
+        if short and not by_control and not t.label.isdigit() and not _short_word(t) and t.state != "status-bar" \
                 and (lone or not any(_inside(t.box, c.box) for c in blocks + outlines)):
             t.kind, t.label, t.path, t.state = "icon", "", "", ""
             side = max(t.w, t.h) * 1.1  # hộp OCR chỉ ôm phần nét đọc được (vd vạch của "÷"): mở thành ô vuông
@@ -2363,7 +2421,7 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
     els, dividers = grow_photos(img, snap_to_backdrop(els), dividers, unit, bg)
     els, dividers = photo_bands(img, els, dividers, unit, bg,
                                 lambda box: El("image", box, color=_hex(img[box[1]:box[3], box[0]:box[2]].reshape(-1, 3).mean(axis=0)), i=-2))
-    els = drop_cut_by_sheet(els, W, unit)
+    els = drop_cut_by_sheet(els, W, unit, img)
     els = drop_glyph_text_in_icons(els)
     els = drop_cut_by_screen_edge(els, H, unit, W)
     # thanh trượt thật luôn dài (>= ~120 dp); "thanh trượt" ngắn là thanh kéo của sheet, viên thuốc, đáy icon chuông

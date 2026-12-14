@@ -1,0 +1,162 @@
+"""Choice lists from the SVG element list (KE_HOACH_DANH_SACH_LUA_CHON_SVG, L-136).
+
+The fixtures are the runtime SVG element lists of real screenshots, saved by
+``benchmarks/img_to_svg/choice_bench.py --save`` (no OCR at test time, no phone XML).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from artemis.agents.flash.svg_choice import svg_comparable_items, svg_form_groups
+
+FIX = Path(__file__).resolve().parents[2] / "fixtures" / "svg_choice"
+
+
+def _screen(name):
+    d = json.loads((FIX / f"{name}.json").read_text(encoding="utf-8"))
+    return d["elements"], d["width"], d["height"]
+
+
+def _groups(name):
+    els, w, h = _screen(name)
+    return svg_form_groups(els, width=w, height=h)
+
+
+def _summary(name):
+    return [(g["title"], [o["label"] for o in g["options"]]) for g in _groups(name)]
+
+
+def test_filter_sheet_chips_group_by_heading_even_with_nothing_selected():
+    """case_14: every chip the same grey (nothing chosen yet); one group per heading, groups of 1-2
+    chips and groups over two rows included; the side navigation column is not a heading."""
+    got = dict(_summary("case_14"))
+    assert list(got) == ["Loại Shop", "Tình Trạng", "Các lựa chọn thanh toán", "Đánh Giá",
+                         "Dịch Vụ & Khuyến Mãi", "Thời gian giao hàng"]
+    assert got["Tình Trạng"] == ["Đã sử dụng", "Mới"]
+    assert got["Các lựa chọn thanh toán"] == ["0% TRẢ GÓP"]
+    assert len(got["Đánh Giá"]) == 5 and len(got["Thời gian giao hàng"]) == 4
+    groups = _groups("case_14")
+    assert not any(o.get("selected") for g in groups for o in g["options"])
+    assert all(g["multi_select"] is None for g in groups)  # chips: unknown until a tap shows it
+    labels = [o["label"] for g in groups for o in g["options"]]
+    assert "Tìm kiếm" not in labels  # the pinned search button is taller than the chips
+
+
+def test_item_sheet_radio_and_checkbox_groups_with_rules_and_state():
+    """case_02: radio groups (size, ice, sugar) and a checkbox topping; only the ticked ones are
+    selected (L-134); the rule beside a heading is read verbatim."""
+    groups = _groups("case_02")
+    by_title = {g["title"]: g for g in groups}
+    ice = by_title["CHỌN LƯỢNG ĐÁ"]
+    assert [o["label"] for o in ice["options"]] == ["Bình Thường", "Ít Đá", "Không Đá", "Đá Riêng"]
+    assert ice["multi_select"] is False
+    assert [o.get("selected", False) for o in ice["options"]] == [True, False, False, False]
+    sugar = by_title["CHỌN LƯỢNG ĐƯỜNG (0)"]
+    assert sugar["rule"] == "Pick 1" and sugar["max_select"] == 1
+    assert by_title["Topping"]["multi_select"] is True
+
+
+def test_radio_sheet_and_checkbox_panel_take_their_headings():
+    assert _summary("n06") == [
+        ("Lọc theo", ["Được đề xuất", "Đánh giá", "Phí giao hàng", "Thời gian giao hàng"]),
+        ("Tùy chọn quán", ["Dưới 18.000đ", "Dưới 30 phút", "Từ 4.4", "Khuyến mãi", "Bán chạy",
+                           "Gần đây", "Có thể xuất hóa đơn"]),
+    ]
+    # n05: a sort sheet over a results page; boxes of the page behind it are no group
+    assert _summary("n05") == [("Lọc theo", ["Được đề xuất", "Đánh giá", "Phí giao hàng", "Thời gian giao hàng"])]
+
+
+def test_size_chips_keep_selected_and_sold_out_flags():
+    (g,) = _groups("n09")
+    assert g["title"] == "Size/Cỡ" and len(g["options"]) == 7
+    by = {o["label"].split()[0]: o for o in g["options"]}
+    assert by["37"].get("selected") is True
+    assert all(by[s].get("unavailable") for s in ("40", "41", "42"))
+
+
+@pytest.mark.parametrize("name", ["n13", "n15", "n16", "n14", "n20", "contacts"])
+def test_screens_without_choices_give_nothing(name):
+    """Settings lists with switches, the launcher, a calculator keypad, a contact form."""
+    els, w, h = _screen(name)
+    assert svg_form_groups(els, width=w, height=h) == []
+    assert svg_comparable_items(els, w, h) == []
+
+
+def test_product_grid_and_dish_carousel_are_comparable_items():
+    els, w, h = _screen("n12")
+    assert svg_form_groups(els, width=w, height=h) == []
+    assert svg_comparable_items(els, w, h) == ["Áo Khoác Gió Pha", "Áo Khoác Gió Nam Nữ", "Áo thun nam dài tay"]
+    els, w, h = _screen("case_07")
+    assert svg_form_groups(els, width=w, height=h) == []
+    assert svg_comparable_items(els, w, h) == ["PHỞ THẬP", "PHỞ TÁI BÒ", "PHỞ TÁI NẠM"]
+
+
+def test_plain_text_lines_never_form_a_group():
+    els = [{"data_kind": "text", "text": t, "bounds": [40, y, 600, y + 40]}
+           for t, y in (("Delivery", 300), ("Under 30 min", 360), ("Top rated", 420), ("Promo", 480))]
+    assert svg_form_groups(els, width=1080, height=2400) == []
+
+
+def test_same_label_in_two_groups_stays_in_its_own_group():
+    """'Ít' under both 'Đá' and 'Đường': each option belongs to the heading above it."""
+    els = []
+    for head, y in (("Đá", 300), ("Đường", 800)):
+        els.append({"data_kind": "text", "text": head, "bounds": [40, y, 300, y + 60]})
+        for i, lab in enumerate(("Bình thường", "Ít")):
+            ty = y + 100 + 120 * i
+            els.append({"data_kind": "radio", "data_state": "unchecked", "text": "", "bounds": [40, ty, 100, ty + 60]})
+            els.append({"data_kind": "text", "text": lab, "bounds": [140, ty, 500, ty + 60]})
+    groups = svg_form_groups(els, width=1080, height=2400)
+    assert [(g["title"], [o["label"] for o in g["options"]]) for g in groups] == [
+        ("Đá", ["Bình thường", "Ít"]), ("Đường", ["Bình thường", "Ít"])]
+
+
+# --- L-139: Chrome form run 4b86e24c ------------------------------------------------------------------------
+
+
+def test_heading_required_mark_misread_by_ocr_is_stripped_but_group_numbers_kept():
+    from artemis.agents.flash.svg_choice import _split_mark
+
+    assert _split_mark("Lượng đá +") == ("Lượng đá", True)
+    assert _split_mark("Kích cỡ x") == ("Kích cỡ", True)
+    assert _split_mark("Size *") == ("Size", True)
+    assert _split_mark("Chọn Ly 2") == ("Chọn Ly 2", False)  # a group number stays
+    assert _split_mark("Vitamin C") == ("Vitamin C", False)
+    assert _split_mark("Loại sữa") == ("Loại sữa", False)
+
+
+def test_probe_merges_group_whose_mark_was_read_as_a_digit_on_one_screen():
+    from artemis.agents.flash.form_probe import _stem_twin
+
+    opts = [{"label": "Bình thường"}, {"label": "Ít"}, {"label": "Không"}]
+    first = {"title": "Lượng đá 4", "options": list(opts)}
+    twin = _stem_twin({"title": "Lượng đá", "options": list(opts)}, [first])
+    assert twin is first and first["title"] == "Lượng đá"
+    # numbered groups with the same options are different groups
+    ly1 = {"title": "Chọn Ly 1", "options": list(opts)}
+    assert _stem_twin({"title": "Chọn Ly 2", "options": list(opts)}, [ly1]) is None
+    # same stem but other options: not the same group
+    assert _stem_twin({"title": "Lượng đá", "options": [{"label": "Nhiều"}]}, [{"title": "Lượng đá 4", "options": list(opts)}]) is None
+
+
+def test_product_cards_read_as_framed_boxes_count_as_comparable_items():
+    """A light picture on a light card: the converter frames the whole card and puts its text in the label."""
+    from artemis.agents.flash.svg_choice import _card_name, svg_comparable_items
+
+    assert _card_name("Áo thun trắng 129.000đ") == "Áo thun trắng"
+    assert _card_name("129.000đ") == ""
+    assert _card_name("(mail icon)") == ""
+    els = [
+        {"index": 1, "data_kind": "outline", "text": "Áo thun trắng 129.000đ", "bounds": [19, 384, 351, 759]},
+        {"index": 2, "data_kind": "outline", "text": "Quần jean xanh 359.000đ", "bounds": [369, 384, 701, 759]},
+        {"index": 3, "data_kind": "image", "text": "", "bounds": [19, 777, 351, 1039]},
+        {"index": 4, "data_kind": "text", "text": "Giày thể thao", "bounds": [40, 1055, 216, 1087]},
+        {"index": 5, "data_kind": "text", "text": "599.000đ", "bounds": [39, 1097, 180, 1127]},
+    ]
+    assert svg_comparable_items(els, 720, 1280) == ["Áo thun trắng", "Quần jean xanh", "Giày thể thao"]
+    # one framed box alone is not a list
+    assert svg_comparable_items(els[:1], 720, 1280) == []

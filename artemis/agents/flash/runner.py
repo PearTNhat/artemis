@@ -78,7 +78,7 @@ from artemis.agents.flash.history_context import (
     measure_system_and_tools_tokens,
 )
 from artemis.agents.flash.summarizer import VisualStepSummarizer, build_focus_context
-from artemis.agents.flash.loop_guard import LoopGuard
+from artemis.agents.flash.loop_guard import LoopGuard, guard_screen
 from artemis.agents.flash.workflow_hook import FlashWorkflowHook, WORKFLOW_AUTOPILOT_TOOL
 from artemis.agents.flash.workflow_hook import resolve_mode as resolve_workflow_mode
 from artemis.agents.flash.user_choice import (
@@ -1474,7 +1474,7 @@ class FlashRunner(
         loop_guard = getattr(self, "_loop_guard", None)
         if wf_hook is not None and getattr(wf_hook, "_in_autopilot", False):
             loop_guard = None  # the autopilot only moves forward on its own
-        loop_pre = getattr(self.ctx, "last_raw_observation", None) if loop_guard is not None else None
+        loop_pre = guard_screen(self.ctx) if loop_guard is not None else None
         self._last_guard_event: dict[str, Any] | None = None
         pre_raw_obs = getattr(self.ctx, "last_raw_observation", None)
         raw_pre_idx = (
@@ -2522,8 +2522,21 @@ class FlashRunner(
         """
         if str(args.get("status", "")).lower() != "completed":
             return None
-        if getattr(state, "screen_scrollable", None) is not True:
+        scrollable = getattr(state, "screen_scrollable", None)
+        if scrollable is False:
             return None
+        if scrollable is None:
+            # unknown (SVG mode, L-135): probe, unless a big picture area (map, canvas, launcher
+            # wallpaper) would take the swipe and move itself
+            from artemis.vision.svg_scrollable import has_large_canvas
+
+            device = getattr(self.ctx, "device", None)
+            if has_large_canvas(
+                getattr(state, "indexed_elements", None),
+                int(getattr(device, "device_width", 0) or 0),
+                int(getattr(device, "device_height", 0) or 0),
+            ):
+                return None
         probes = getattr(self, "_scroll_probes", 0)
         if probes >= _MAX_SCROLL_PROBES:
             return None
@@ -2785,6 +2798,12 @@ class FlashRunner(
                 scr = scr.replace(sh, "|")
                 tblob = tblob.replace(sh, "|")
                 tnorms = [tn.replace(sh, "|") for tn in tnorms]
+            if quoted and re.search(r"<[^<>]+>", lit):
+                # a template with a placeholder ("Đã mở: <tên sản phẩm>", run 538f1b51): its fixed parts must
+                # be on screen; the placeholder stands for whatever the run filled in
+                parts = [p for p in re.split(r"<[^<>]+>", lit) if normalize_field_value(p)]
+                if parts and all(self._literal_in_blob(p.strip(), scr) for p in parts):
+                    continue
             in_screen = self._literal_in_blob(lit, scr)
             in_typed = any(lit_norm == tn or lit_norm in tn for tn in tnorms) or (
                 bool(tblob) and lit_norm in tblob

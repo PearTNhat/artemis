@@ -446,7 +446,10 @@ async def observe(
             banner_note, elements = _mark_overlay_banner(ctx, screenshot_bytes, elements)
             if banner_note:
                 minimal_list_str = f"{minimal_list_str}\n{banner_note}"
-            scrollable = None
+            # no accessibility flag in SVG mode: True when content is seen cut at the band bottom (L-135)
+            from artemis.vision.svg_scrollable import svg_scrollable
+
+            scrollable = svg_scrollable(elements, int(width or 0), int(height or 0))
             timings["svg"] = svg_obs["timings"].get("svg_total", 0.0)
             try:
                 ctx.last_svg_observation = svg_obs

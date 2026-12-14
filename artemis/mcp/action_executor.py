@@ -3261,6 +3261,8 @@ class McpActionExecutor(CommitmentGateMixin):
         if not svg_mode():
             return None
         elements = self._index_elements(state, index_elements) if state is not None else index_elements
+        raw_probe_ov = getattr(self.ctx, "_form_probe_swipe_override", None)
+        probe_ov = raw_probe_ov if isinstance(raw_probe_ov, dict) else {}
         container = None
         if args.get("target") is not None:
             box = resolve_scrollable_container_bounds(
@@ -3276,6 +3278,7 @@ class McpActionExecutor(CommitmentGateMixin):
             kb_top=getattr(self.ctx, "last_svg_keyboard_top", None),
             container=container,
             avoid_x=avoid_x,
+            max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
         )
 
     def _banner_swipe(

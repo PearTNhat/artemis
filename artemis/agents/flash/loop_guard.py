@@ -47,6 +47,19 @@ _IGNORED = frozenset(
 )
 
 
+def guard_screen(ctx: Any) -> dict[str, Any] | None:
+    """The screen the loop guard keys on: the raw tree of the latest capture, or in SVG mode (no tree is
+    published) the SVG observation's elements. Without this fallback every SVG run fed the guard None, so it
+    never counted an action (swipe down/up 20 times, ask_explorer 30 times: runs f6b2afe6, b2456e20)."""
+    raw = getattr(ctx, "last_raw_observation", None) if ctx is not None else None
+    if raw:
+        return raw
+    svg = getattr(ctx, "last_svg_observation", None) if ctx is not None else None
+    if isinstance(svg, dict) and svg.get("elements"):
+        return {"elements": svg["elements"], "width": svg.get("w"), "height": svg.get("h")}
+    return None
+
+
 def _pt(p: Any) -> str:
     return f"{int(p[0]) // 25},{int(p[1]) // 25}"
 

@@ -72,14 +72,24 @@ def group_cards(svg: str, W: int, H: int) -> tuple[str, list]:
         tol = 0.04 * w
         below = [c[1] for _, c in thumbs if c[1] >= ib[3] - tol and c[0] < ib[2] and c[2] > ib[0]]
         floor = min([ib[3] + 0.6 * h] + below)
-        mem = []
+        mem, under = [], []
         for m, b in boxes.items():
             if m in taken or b[0] < ib[0] - tol or b[2] > ib[2] + tol:
                 continue
-            inside = b[1] >= ib[1] - tol and b[3] <= ib[3] + tol
-            under = ib[3] - tol <= b[1] < floor
-            if inside or under:
+            if b[1] >= ib[1] - tol and b[3] <= ib[3] + tol:
                 mem.append(m)
+            elif ib[3] - tol <= b[1] < floor:
+                under.append(m)
+        # under the picture the card's lines are stacked without a wide gap; a row further down (a tab bar's
+        # labels under the last card row, run ef490a19) is not part of the card
+        # (the first line may sit well below the picture, a dish caption does; the next ones follow it closely)
+        bottom, last_h = ib[3], 0.0
+        for m in sorted(under, key=lambda m: boxes[m][1]):
+            b = boxes[m]
+            if last_h and b[1] - bottom > 1.5 * last_h:
+                break
+            mem.append(m)
+            bottom, last_h = max(bottom, b[3]), max(last_h, b[3] - b[1])
         if not mem:
             continue
         taken.update(mem)
@@ -99,11 +109,15 @@ def group_cards(svg: str, W: int, H: int) -> tuple[str, list]:
         else:
             rows.append([c])
     reading = [c for row in rows for c in sorted(row, key=lambda c: tb[c[0]][0])]
-    slots = sorted(n for n, _ in cards)
+    # a card is written where its last line was, not where its picture was: pictures come first in the SVG, the
+    # page's background blocks after them, so a card written at its picture's place had its name and price
+    # painted over by those blocks in the drawing (run ef490a19). The model reads the text either way.
+    slots = sorted(max([n, *mem]) for n, mem in cards)
     start = {slot: c for slot, c in zip(slots, reading)}
+    card_lines = moved | {n for n, _ in cards}
     out, log = [], []
     for n, ln in enumerate(lines):
-        if n in moved or (n in tb and n not in start and n in dict(cards)):
+        if n in card_lines and n not in start:
             continue
         if n in start:
             img_n, mem = start[n]

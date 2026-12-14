@@ -38,6 +38,33 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def _stem_twin(g: dict[str, Any], accum: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """An earlier group that is this one with the heading's required mark read differently: one title is the
+    other plus a lone digit ("Lượng đá 4" / "Lượng đá": OCR reads the small "*" as "4" on one screen and as "+"
+    on the next, Chrome form run 4b86e24c) and both list the same options. Numbered groups ("Chọn Ly 1",
+    "Chọn Ly 2") always carry their digit, so neither is the bare stem of the other."""
+    def split(title: str) -> tuple[str, str]:
+        parts = title.strip().rsplit(" ", 1)
+        if len(parts) == 2 and len(parts[1]) == 1 and parts[1].isdigit():
+            return normalize_choice_label(parts[0]), parts[1]
+        return normalize_choice_label(title), ""
+
+    def labels(grp: dict[str, Any]) -> set[str]:
+        return {normalize_choice_label(o.get("label", "")) for o in (grp.get("options") or []) if o.get("label")}
+
+    stem, digit = split(str(g.get("title") or ""))
+    mine = labels(g)
+    if not stem or not mine:
+        return None
+    for prev in reversed(accum):
+        p_stem, p_digit = split(str(prev.get("title") or ""))
+        if p_stem == stem and bool(digit) != bool(p_digit) and labels(prev) == mine:
+            if not digit:
+                prev["title"] = g.get("title")  # keep the title without the stray digit
+            return prev
+    return None
+
+
 class FormProbeMixin:
     """Scrolls option sheets to collect off-screen ``form_options`` groups at zero LLM cost."""
 
@@ -63,7 +90,8 @@ class FormProbeMixin:
         dev_h = getattr(device, "device_height", None)
         executor = getattr(self, "executor", None)
         if (
-            getattr(state, "screen_scrollable", None) is not True
+            # None = unknown (SVG mode, L-135): probe anyway, the first swipe that moves nothing stops it
+            getattr(state, "screen_scrollable", None) is False
             or executor is None
             or not hasattr(executor, "execute")
         ):
@@ -98,6 +126,11 @@ class FormProbeMixin:
                 target = seen_by_key.get(key) if (nt or nr) else None
                 if target is not None:
                     decision = "matched_key"
+                if target is None and nt and accum:
+                    stem_twin = _stem_twin(g, accum)
+                    if stem_twin is not None:
+                        target = stem_twin
+                        decision = "merged_mark_read_as_digit"
                 if target is None and nt and accum:
                     # Merge same-titled groups when one side scrolled/clipped its rule text
                     # (e.g. "Đá" with "Optional, max 1" then "Đá" with empty rule).

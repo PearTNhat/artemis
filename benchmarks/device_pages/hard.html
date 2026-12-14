@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate"><title>Trà sữa thử nghiệm</title>
+<style>
+body{font-family:sans-serif;margin:0;padding:64px 16px 150px;background:#fff;color:#222}
+#top{position:fixed;top:0;left:0;right:0;height:56px;background:#0a7d55;color:#fff;display:flex;align-items:center;padding:0 16px;font-size:19px;font-weight:bold;z-index:5}
+#bar{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -2px 8px #0003;padding:12px 16px;z-index:5}
+#bar button{width:100%;padding:14px;font-size:17px;background:#ee4d2d;color:#fff;border:0;border-radius:24px}
+#chat{position:fixed;right:16px;bottom:96px;width:56px;height:56px;border-radius:28px;background:#1a73e8;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0005;z-index:6}
+h2{font-size:17px;margin:22px 0 2px;display:flex;justify-content:space-between}
+h2 small{font-weight:normal;color:#888;font-size:13px}
+label{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee;font-size:16px}
+label span.p{margin-left:auto;color:#666}
+input{width:22px;height:22px;accent-color:#0a7d55}
+#sum{margin-top:24px;padding:12px;background:#f3f6f4;border-radius:8px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:7}
+</style></head><body>
+<div id="top">Trà Sữa Thử Nghiệm (trang thử)</div>
+<div style="color:#666;padding-bottom:64px">Trang thử, không đặt hàng thật</div>
+<h2>Kích cỡ * <small>Chọn 1</small></h2>
+<label><input type="radio" name="size" value="Size S">Size S</label>
+<label><input type="radio" name="size" value="Size M">Size M<span class="p">+5.000</span></label>
+<label><input type="radio" name="size" value="Size L">Size L<span class="p">+10.000</span></label>
+<h2>Lượng đá * <small>Chọn 1</small></h2>
+<label><input type="radio" name="ice" value="Đá: Bình thường">Bình thường</label>
+<label><input type="radio" name="ice" value="Đá: Ít">Ít</label>
+<label><input type="radio" name="ice" value="Đá: Không">Không</label>
+<h2>Lượng đường * <small>Chọn 1</small></h2>
+<label><input type="radio" name="sugar" value="Đường: Bình thường">Bình thường</label>
+<label><input type="radio" name="sugar" value="Đường: Ít">Ít</label>
+<label><input type="radio" name="sugar" value="Đường: Không">Không</label>
+<h2>Loại sữa <small>Chọn 1</small></h2>
+<label><input type="radio" name="milk" value="Sữa tươi">Sữa tươi</label>
+<label><input type="radio" name="milk" value="Sữa yến mạch">Sữa yến mạch<span class="p">+7.000</span></label>
+<label><input type="radio" name="milk" value="Sữa hạnh nhân">Sữa hạnh nhân<span class="p">+9.000</span></label>
+<label><input type="radio" name="milk" value="Không sữa">Không sữa</label>
+<h2>Topping <small>Tối đa 3</small></h2>
+<label><input type="checkbox" name="top" value="Trân châu đen">Trân châu đen<span class="p">+6.000</span></label>
+<label><input type="checkbox" name="top" value="Trân châu trắng">Trân châu trắng<span class="p">+6.000</span></label>
+<label><input type="checkbox" name="top" value="Thạch dừa">Thạch dừa<span class="p">+5.000</span></label>
+<label><input type="checkbox" name="top" value="Pudding trứng">Pudding trứng<span class="p">+8.000</span></label>
+<label><input type="checkbox" name="top" value="Kem cheese">Kem cheese<span class="p">+10.000</span></label>
+<label><input type="checkbox" name="top" value="Thạch cà phê">Thạch cà phê<span class="p">+5.000</span></label>
+<label><input type="checkbox" name="top" value="Hạt sen">Hạt sen<span class="p">+7.000</span></label>
+<h2>Lớp kem phủ <small>Chọn 1</small></h2>
+<label><input type="radio" name="cream" value="Kem: Bình thường">Bình thường</label>
+<label><input type="radio" name="cream" value="Kem: Ít">Ít</label>
+<label><input type="radio" name="cream" value="Kem: Không">Không</label>
+<h2>Ghi chú thêm <small>Tuỳ chọn</small></h2>
+<label><input type="checkbox" name="extra" value="Ống hút giấy">Ống hút giấy</label>
+<label><input type="checkbox" name="extra" value="Không lấy túi">Không lấy túi</label>
+<label><input type="checkbox" name="extra" value="Thêm ly đá riêng">Thêm ly đá riêng</label>
+<div id="sum">Đã chọn: (chưa có)</div>
+<div id="chat">💬</div>
+<div id="toast">Đây là trang thử, không đặt hàng</div>
+<div id="bar"><button id="cta">Thêm vào giỏ - 35.000đ</button></div>
+<script>
+function upd(){var v=[...document.querySelectorAll('input:checked')].map(x=>x.value);
+document.getElementById('sum').textContent='Đã chọn: '+(v.length?v.join(', '):'(chưa có)');}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('change',upd));
+document.querySelectorAll('input[name=top]').forEach(i=>i.addEventListener('change',function(){
+ if(document.querySelectorAll('input[name=top]:checked').length>3){this.checked=false;upd();}}));
+document.getElementById('cta').onclick=function(){var t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',2500);};
+</script></body></html>

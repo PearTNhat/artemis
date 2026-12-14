@@ -990,3 +990,13 @@ async def test_rules_card_off_still_arms_gate_when_rules_forbid(tmp_path):
     await runner._prepare_user_rules(_FakeLLM([json.dumps(_RULES_JSON, ensure_ascii=False)]))
     assert runner.user_rules.confirmed is True
     assert runner.executor.commitment_mode == "ask"
+
+
+def test_check_citing_the_question_asked_is_covered_by_the_recorded_answer():
+    """Run 538f1b51: MUST DO 'hỏi người dùng bằng thẻ lựa chọn' was refused 3x (asking is not screen text)."""
+    from artemis.agents.flash.user_rules import ASKED_EVIDENCE, asked_user_covered
+
+    ev = [f"{ASKED_EVIDENCE} pick_item: custom instruction: \"Khăn choàng len\""]
+    assert asked_user_covered("ask_user_choice with 4 products", ev)
+    assert not asked_user_covered("ask_user_choice with 4 products", ["Khăn choàng len"])  # never asked
+    assert not asked_user_covered("Đã mở: Khăn choàng len", ev)  # a screen claim still needs the screen
