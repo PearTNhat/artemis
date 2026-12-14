@@ -440,13 +440,25 @@ class AndroidAdbDriver(BaseDeviceDriver):
         # without selecting, so the backspaces after it deleted nothing
         # (verified on API 34). `;` keeps the backspace fallback running where
         # `keycombination` is unavailable (Android < 12).
+        # Ctrl+A only while a text field holds the keyboard: with no field focused (the tap hit a label) it
+        # selects the whole page (Chrome form, run d2075d46) and the Delete after it can hit another field.
+        select_all = "input keycombination 113 29; input keyevent 67; " if await self._keyboard_shown() else ""
         clear_cmd = (
             "input keyevent 123; "
-            "input keycombination 113 29; "
-            "input keyevent 67; "
-            "input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67"
+            + select_all
+            + "input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67"
         )
         await asyncio.to_thread(self.device.shell, clear_cmd)
+
+    async def _keyboard_shown(self) -> bool:
+        """The soft keyboard is up (a text field holds focus), from dumpsys; True when it cannot be read
+        (keep the old full clear)."""
+        try:
+            out = await self.execute_shell("dumpsys input_method | grep -m1 mInputShown", timeout_seconds=3.0)
+        except Exception:  # pylint: disable=broad-exception-caught
+            return True
+        out = str(out or "")
+        return "mInputShown=" not in out or "mInputShown=true" in out
 
     async def _clipboard_paste(self, text: str) -> bool | None:
         """Set the clipboard and paste with KEYCODE_PASTE.

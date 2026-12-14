@@ -60,3 +60,22 @@ def test_field_typed_into_stays_focused_when_the_caret_is_off_and_the_page_chang
     assert s.update(els, None, keyboard_open=True) == 9
     assert s.update(els, None, keyboard_open=False) is None  # keyboard closed: forgotten
     assert s.update(els, None, keyboard_open=True) is None
+
+
+def test_a_close_ocr_read_of_the_field_input_text_just_typed_is_that_text():
+    """Run d2075d46: OCR read "test@example.com" as "test dexample.com" and the model retyped it 6 times."""
+    from artemis.vision.caret import StickyFocus
+    from artemis.vision.svg_observation import _relabel_any, typed_read_matches
+
+    assert typed_read_matches("test dexample.com", "test@example.com")
+    assert not typed_read_matches("••••••••", "Abc12345")  # masked password: leave the read alone
+    assert not typed_read_matches("Mật khẩu", "Ha Noi")
+    sf = StickyFocus()
+    sf.note_typed((360, 400), "test@example.com")
+    assert sf.typed_text_in([33, 359, 689, 447]) == "test@example.com"
+    assert sf.typed_text_in([33, 518, 689, 606]) is None
+    svg = ('<rect data-kind="input" data-i="8" data-value="test dexample.com" x="33"/>'
+           '<text x="56" y="414">test dexample.com</text>')
+    svg = svg.replace('data-value', 'data-label')
+    out = _relabel_any(svg, 8, "test dexample.com", "test@example.com")
+    assert "dexample" not in out

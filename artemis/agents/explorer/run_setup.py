@@ -306,7 +306,9 @@ class RunSetupMixin:
         released by ``Explorer.run`` regardless of the engine used.
         """
         fused_xml: Any = []
-        if record and getattr(record, "ui_tree", None):
+        # In SVG mode the record's ui_tree is the SVG observation text, not a node list: fusing it walked the
+        # string char by char and every ask_explorer call failed ("'str' object has no attribute 'get'")
+        if record and isinstance(getattr(record, "ui_tree", None), (list, tuple)) and record.ui_tree:
             ui_tree = record.ui_tree
             ocr_results = getattr(record, "ocr_result", None)
             if ocr_results is None:
@@ -328,7 +330,9 @@ class RunSetupMixin:
             logger.info("Successfully loaded and fused UI hierarchy for previous screenshot.")
         elif screenshot_path == getattr(state, "latest_screenshot", None):
             fused_xml = getattr(state, "latest_ui_hierarchy", None)
-        return list(fused_xml) if isinstance(fused_xml, (list, tuple)) else []
+        if not isinstance(fused_xml, (list, tuple)):
+            return []
+        return [n for n in fused_xml if isinstance(n, dict)]
 
     def _annotate_initial_screenshot(
         self, fused_xml, screenshot_path: str, image_name, minimal_list: str

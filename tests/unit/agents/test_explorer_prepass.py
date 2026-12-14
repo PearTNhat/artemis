@@ -464,3 +464,19 @@ async def test_prepass_never_runs_on_the_fly_ocr_for_flash(screenshot):
 
         await explorer.run("gear icon", "", screenshot, _state(screenshot, []), version="pro")
         perform_ocr.assert_awaited_once()
+
+
+def test_svg_observation_text_stored_as_ui_tree_is_not_fused_char_by_char():
+    """SVG mode stores the SVG observation text as the record's ui_tree; the explorer must not walk it as a
+    node list (every ask_explorer call failed with "'str' object has no attribute 'get'", 2026-12-14)."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from artemis.agents.explorer.run_setup import RunSetupMixin
+
+    mixin = object.__new__(RunSetupMixin)
+    mixin.http_client = None
+    record = SimpleNamespace(ui_tree="The screen is given as an SVG wireframe ...<svg></svg>", ocr_result=[])
+    state = SimpleNamespace(latest_screenshot="/x.png", latest_ui_hierarchy="<svg/>")
+    out = asyncio.run(mixin._build_fused_hierarchy(record, state, "/x.png", allow_ocr=False))
+    assert out == []

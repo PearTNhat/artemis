@@ -1261,7 +1261,7 @@ class McpActionExecutor(CommitmentGateMixin):
                 if res.ok:
                     self._note_interaction(raw_name, target_coordinates, target_sequence=target_sequence)
                     if raw_name == "input_text":
-                        self._note_typed_point(target_coordinates)
+                        self._note_typed_point(target_coordinates, str(args.get("text") or ""))
                         typed_value = str(args.get("text") or "").strip().casefold()
                         if typed_value:
                             if not hasattr(self, "_typed_values"):
@@ -2367,7 +2367,7 @@ class McpActionExecutor(CommitmentGateMixin):
             "entry": entry,
         }
 
-    def _note_typed_point(self, target: Any) -> None:
+    def _note_typed_point(self, target: Any, text: str = "") -> None:
         """Tell the SVG observer where input_text typed, so the next frames mark that field as the one the
         keyboard types into even when the blinking caret is off (L-143)."""
         try:
@@ -2377,7 +2377,7 @@ class McpActionExecutor(CommitmentGateMixin):
             if isinstance(target, (list, tuple)) and len(target) == 2:
                 width, height = self._screen_size()
                 point = (round(float(target[0]) * width / 1000), round(float(target[1]) * height / 1000))
-            caret.sticky.note_typed(point)
+            caret.sticky.note_typed(point, text or None)
         except Exception:  # pylint: disable=broad-exception-caught
             pass
 
@@ -3596,6 +3596,16 @@ class McpActionExecutor(CommitmentGateMixin):
             return f"Video analysis failed: {outcome}", False
         return outcome, True
 
+    def _explorer_llm(self) -> Any:
+        """Text model for the SVG explorer: the configured ``explorer`` role, else the safety judge's model."""
+        try:
+            from artemis.services.llm import get_llm
+
+            return get_llm(self.ctx, name="explorer")
+        except Exception as err:  # pylint: disable=broad-exception-caught
+            logger.warning(f"SVG explorer: no explorer model ({err}); reusing the safety judge model")
+            return getattr(self, "safety_judge_llm", None)
+
     async def _ask_explorer(
         self, query: str, context_feedback: str | None, state: Any
     ) -> tuple[str, bool]:
@@ -3607,6 +3617,15 @@ class McpActionExecutor(CommitmentGateMixin):
         # Imported lazily: the explorer stack is heavy and recursive (it spawns an LLM
         # sub-agent), which is also why it must never live behind the action server.
         from artemis.tools.explorer_tool import locate, register_candidates, render_text
+        from artemis.vision.svg_observation import svg_mode
+
+        svg_obs = getattr(self.ctx, "last_svg_observation", None)
+        if svg_mode() and isinstance(svg_obs, dict):
+            # SVG mode: the model reads the same SVG text the agent sees and answers with its data-i numbers;
+            # no screenshot goes to a model (the flash Explorer sent one to an object detector)
+            from artemis.agents.explorer.svg_locate import locate_in_svg
+
+            return await locate_in_svg(self._explorer_llm(), query, context_feedback or "", svg_obs)
 
         try:
             outcome = await locate(

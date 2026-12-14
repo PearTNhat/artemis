@@ -19,7 +19,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-_TOUCHABLE_RE = re.compile(r"touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)")
+_TOUCHABLE_RE = re.compile(r"touchable region=SkRegion\(((?:\(\d+,\d+,\d+,\d+\))+)\)")
+_RECT_RE = re.compile(r"\((\d+),(\d+),(\d+),(\d+)\)")
 
 # Fractions of the screen height / width.
 TOP_BAR = 0.15  # status bar + app bar: never start a vertical scroll up there
@@ -39,7 +40,11 @@ def parse_keyboard_top(input_method_dump: str, window_dump: str, height: int) ->
     m = _TOUCHABLE_RE.search(window_dump or "")
     if not m:
         return None
-    top = int(m.group(2))
+    rects = [tuple(int(v) for v in r) for r in _RECT_RE.findall(m.group(1))]
+    # The region can list a small floating piece first (a keyboard popup / clipboard bubble at (16,334,128,446)
+    # over a Chrome form, 2026-12-14): its top is not the keyboard's. The keyboard is the widest piece.
+    widest = max(r[2] - r[0] for r in rects)
+    top = min(r[1] for r in rects if r[2] - r[0] >= 0.8 * widest)
     return top if 0 < top < height else None
 
 

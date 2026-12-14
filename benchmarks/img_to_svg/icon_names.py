@@ -48,19 +48,38 @@ def _load():
 
 def name_crops(crops: list) -> list[tuple[str, str]]:
     """[(name, source)] for PIL RGB icon crops; ("", "") when nothing names it."""
+    res = name_crops_detailed(crops)
+    return [(n, s) for n, s, _ in res]
+
+
+def name_crops_detailed(crops: list) -> list[tuple[str, str, float]]:
+    """[(name, source, score)] for PIL RGB icon crops: learned prototypes -> Dekho -> SigLIP."""
     dekho, siglip = _load()
-    out = [("", "")] * len(crops)
+    out: list[tuple[str, str, float]] = [("", "", 0.0)] * len(crops)
+    try:
+        from icon_trainer import library as _lib
+    except Exception:
+        _lib = None
+
     rest = []
     for j, c in enumerate(crops):
-        name = dekho.predict(c)[0] if dekho is not None else None
-        if name:
-            out[j] = (name, "dekho")
-        else:
-            rest.append(j)
+        if _lib is not None:
+            ln, ls = _lib.lookup_fast(c)
+            if ln:
+                out[j] = (ln, "learned", ls)
+                continue
+        if dekho is not None:
+            name, score, _ = dekho.predict(c)
+            if name:
+                out[j] = (name, "dekho", score)
+                continue
+        rest.append(j)
     if rest and siglip is not None:
         for j, (name, score) in zip(rest, siglip.predict_many([crops[j] for j in rest])):
             if score >= SIGLIP_MIN:
-                out[j] = (name, "siglip")
+                out[j] = (name, "siglip", score)
+            else:
+                out[j] = ("", "siglip_low", score)
     return out
 
 
@@ -89,12 +108,32 @@ def name_icons(img_bgr: np.ndarray, els: list) -> int:
         c = clean_crop(img_bgr, e.box)
         if c is not None:
             crops[j] = c
+
+    try:
+        from icon_trainer import library as _lib
+        cap_cfg = _lib.load_config()
+    except Exception:
+        _lib, cap_cfg = None, {}
+
+    auto_cap = bool(cap_cfg.get("auto_capture", False))
+    cap_thr = float(cap_cfg.get("siglip_capture_below", 0.19))
+
     n = 0
-    for e, (name, _) in zip(todo, name_crops(crops)):
+    for e, c, (name, src, score) in zip(todo, crops, name_crops_detailed(crops)):
         if name:
             e.icon = name
             e.fill = ink_fill(img_bgr, e.box)
             n += 1
+        if auto_cap and _lib is not None and src not in ("learned", "dekho") and (not name or score < cap_thr):
+            try:
+                _lib.capture_icon(
+                    c, img_bgr, e.box,
+                    model_guess=name,
+                    model_source=src,
+                    model_score=score,
+                )
+            except Exception as exc:
+                log.debug("Failed to auto-capture icon: %s", exc)
     return n
 
 

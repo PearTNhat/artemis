@@ -192,9 +192,58 @@ class IconCNN(nn.Module):
         return self.head(x)
 
 
+def load_extra_glyphs(extra_dir: str, classes: list[str], glyphs: list[list[np.ndarray]]) -> int:
+    """Merge real-app icon PNGs from ``<extra_dir>/<snake_label>/*.png`` into (classes, glyphs)."""
+    if not extra_dir or not os.path.isdir(extra_dir):
+        return 0
+    name_to_idx: dict[str, int] = {}
+    for idx, cls in enumerate(classes):
+        for alias in cls.split("|"):
+            name_to_idx[alias] = idx
+    added = 0
+    for label_name in sorted(os.listdir(extra_dir)):
+        sub = os.path.join(extra_dir, label_name)
+        if not os.path.isdir(sub):
+            continue
+        ims = []
+        for fn in sorted(os.listdir(sub)):
+            if not fn.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+                continue
+            img = cv2.imread(os.path.join(sub, fn), cv2.IMREAD_GRAYSCALE)
+            if img is None or img.size == 0:
+                continue
+            _, bw = cv2.threshold(img, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            border = np.concatenate([bw[0], bw[-1], bw[:, 0], bw[:, -1]])
+            ink = (255 - bw) if border.mean() >= 127.5 else bw
+            if (ink > 128).sum() < 4:
+                continue
+            # Fit centred into BASE x BASE canvas like Material glyphs
+            ys, xs = np.nonzero(ink > 128)
+            crop = ink[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
+            h, w = crop.shape
+            k = (BASE - 24) / max(h, w)
+            nh, nw = max(1, round(h * k)), max(1, round(w * k))
+            resized = cv2.resize(crop, (nw, nh), interpolation=cv2.INTER_LINEAR)
+            canvas = np.zeros((BASE, BASE), np.uint8)
+            y0, x0 = (BASE - nh) // 2, (BASE - nw) // 2
+            canvas[y0: y0 + nh, x0: x0 + nw] = resized
+            ims.append(canvas)
+        if not ims:
+            continue
+        if label_name in name_to_idx:
+            glyphs[name_to_idx[label_name]].extend(ims)
+        else:
+            name_to_idx[label_name] = len(classes)
+            classes.append(label_name)
+            glyphs.append(ims)
+        added += len(ims)
+    return added
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(HERE, "assets", "icon_cnn"))
+    ap.add_argument("--extra-dir", default="", help="Optional folder <label>/*.png exported by icon_studio")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--per-class", type=int, default=24, help="degraded samples per class per epoch")
     ap.add_argument("--batch", type=int, default=512)
@@ -203,6 +252,9 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     t0 = time.time()
     classes, glyphs = render_glyphs()
+    extra_n = load_extra_glyphs(args.extra_dir, classes, glyphs)
+    if extra_n:
+        print(f"merged {extra_n} real-app icon samples from {args.extra_dir}", flush=True)
     print(f"{len(classes)} classes from {sum(map(len, glyphs))} glyph images ({time.time() - t0:.0f}s)", flush=True)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     model = IconCNN(len(classes)).to(dev)

@@ -296,7 +296,9 @@ async def locate(
             version=tier.name,
         )
     except Exception as e:  # pylint: disable=broad-exception-caught
-        logger.error(f"Explorer run failed [{tier.name}]: {e}")
+        import traceback
+
+        logger.error(f"Explorer run failed [{tier.name}]: {e}\n{traceback.format_exc()}")
         return ExplorerOutcome.failure(f"Explorer failed: {e}")
 
     return ExplorerOutcome.from_raw(raw, default_label=query)

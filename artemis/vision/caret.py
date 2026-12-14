@@ -152,9 +152,18 @@ class StickyFocus:
         # changed the page (a search filtering the list) and the caret is off in the frame (L-143)
         self._typed: tuple[int, int] | None = None
 
-    def note_typed(self, point: tuple[int, int] | None) -> None:
-        """input_text typed at ``point`` (screen px); None forgets it."""
+    def note_typed(self, point: tuple[int, int] | None, text: str | None = None) -> None:
+        """input_text typed ``text`` at ``point`` (screen px); None forgets it."""
         self._typed = point
+        self._typed_text = text if point is not None else None
+
+    def typed_text_in(self, bounds: Any) -> str | None:
+        """The text input_text last typed, when it typed inside ``bounds`` (and the keyboard stayed open)."""
+        text = getattr(self, "_typed_text", None)
+        if not text or self._typed is None or not bounds:
+            return None
+        x, y = self._typed
+        return text if bounds[0] <= x <= bounds[2] and bounds[1] <= y <= bounds[3] else None
 
     def _typed_field(self, elements: list[dict[str, Any]]) -> int | None:
         if self._typed is None:
@@ -196,6 +205,7 @@ class StickyFocus:
             carried = self._typed_field(elements)
         if not keyboard_open:
             self._typed = None
+            self._typed_text = None
         if carried is None:
             self._layout = self._bounds = None
         else:

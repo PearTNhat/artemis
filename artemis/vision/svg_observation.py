@@ -49,10 +49,11 @@ _EXTRA_LEGEND = (
                             ' data-state="under-nav-bar" = element partly hidden under it.'),
     ('data-state="focused"', '- data-state="focused" = the text cursor is in this field: typing goes here. The'
                              ' cursor blinks, so a field without the mark may still be focused.'),
-    ('data-kind="input"', '- data-kind="input" = the text field the keyboard is typing into (a search box, a form field);'
-                          ' its data-value is the text typed so far. It is not a result, an item or a button: what the'
-                          ' typing found is shown elsewhere on the page (often under the keyboard: press_key("back")'
-                          ' hides it).'),
+    ('data-kind="input"', '- data-kind="input" = a text field (a search box, a form field): type into it with input_text'
+                          ' (target = its data-i). data-label is its hint or current text; while the keyboard types'
+                          ' into it, data-value is the text typed so far. It is not a result, an item or a button: what'
+                          ' the typing found is shown elsewhere on the page (often under the keyboard:'
+                          ' press_key("back") hides it).'),
     ('data-kind="keyboard"', '- data-kind="keyboard" = the on-screen keyboard is open over that area; its keys are'
                              " not listed. Type with input_text (the field's data-i, or no target to type into the"
                              ' focused field), delete characters with press_key("delete"), confirm / go to the next'
@@ -178,6 +179,69 @@ def _relabel(svg: str, index: int, old: str, new: str) -> str:
         return m.group(0).replace(f'data-label="{o}"', f'data-label="{n}"').replace(f">{o}<", f">{n}<")
 
     return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>(?:[^<]*<)?', sub, svg, count=1)
+
+
+def typed_read_matches(read: str, typed: str) -> bool:
+    """An OCR read of the field is the typed text, read with a few glyphs wrong ("@" -> " d")."""
+    from difflib import SequenceMatcher
+
+    a, b = (re.sub(r"\s+", "", x).casefold() for x in (read, typed))
+    return bool(a) and len(b) >= 3 and SequenceMatcher(None, a, b).ratio() >= 0.8
+
+
+def _relabel_any(svg: str, index: int, old: str, new: str) -> str:
+    """``_relabel`` plus the first unnumbered text node holding ``old`` (the field's text drawn inside it)."""
+    from html import escape
+
+    svg = _relabel(svg, index, old, new)
+    return svg.replace(f">{escape(old, quote=True)}</text>", f">{escape(new, quote=True)}</text>", 1)
+
+
+def _add_textless_fields(r: dict, els: list[dict], img: Any, width: int, svgs: tuple[str, str]) -> dict:
+    """Empty boxes and underlines under a form label become numbered input fields (L-145): the converter
+    draws them but numbers only boxes with text, so an empty Email / Password box could not be tapped."""
+    from html import escape
+
+    from artemis.vision.input_fields import empty_field_boxes, underline_fields
+
+    trimmed, full = svgs
+    indexes: list[int] = []
+    nxt = max((int(e["index"]) for e in els), default=0) + 1
+    shapes = [tuple(int(v) for v in e["box"]) for e in r.get("elements") or []
+              if e.get("kind") == "shape" and e.get("box")]
+    for box, label, is_rect in empty_field_boxes(trimmed, els, img, width, shapes):
+        x1, y1, x2, y2 = box
+        if is_rect:
+            pat = re.compile(rf'<rect\b(?![^>]*data-i=)([^>]*\bx="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}"[^>]*)>')
+            if not pat.search(trimmed):
+                continue
+            tag = f' data-i="{nxt}" data-label="{escape(label, quote=True)}"'
+            trimmed, full = (pat.sub(lambda m: "<rect" + tag + m.group(1) + ">", t, count=1) for t in (trimmed, full))
+        else:  # drawn only as a stroke path: add a numbered box over it
+            rect = (f'<rect data-kind="block" data-i="{nxt}" data-label="{escape(label, quote=True)}" x="{x1}"'
+                    f' y="{y1}" width="{x2 - x1}" height="{y2 - y1}" fill="none"/>')
+            trimmed, full = (t.replace("</svg>", rect + "</svg>", 1) for t in (trimmed, full))
+        els.append({"index": nxt, "kind": "block", "label": label, "bounds": list(box), "state": ""})
+        indexes.append(nxt)
+        nxt += 1
+    dividers = []
+    for e in r.get("elements") or []:
+        if e.get("kind") == "divider" and e.get("box"):
+            b = [int(v) for v in e["box"]]
+            if b[2] - b[0] > b[3] - b[1]:
+                dividers.append(tuple(b))
+    for box, label, existing in underline_fields(dividers, els, img, width):
+        if existing is not None:
+            indexes.append(existing)
+            continue
+        x1, y1, x2, y2 = box
+        rect = (f'<rect data-kind="block" data-i="{nxt}" data-label="{escape(label, quote=True)}" x="{x1}" y="{y1}"'
+                f' width="{x2 - x1}" height="{y2 - y1}" fill="none"/>')
+        trimmed, full = (t.replace("</svg>", rect + "</svg>", 1) for t in (trimmed, full))
+        els.append({"index": nxt, "kind": "block", "label": label, "bounds": list(box), "state": ""})
+        indexes.append(nxt)
+        nxt += 1
+    return {"svgs": (trimmed, full), "indexes": indexes}
 
 
 def _mark_input(svg: str, index: int) -> str:
@@ -335,6 +399,13 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
                     if new and caret.accept_reread(old, new):  # "|00" read as "loo" -> "00"
                         e["label"] = new
                         trimmed, full_drawing = (_relabel(t, focus, old, new) for t in (trimmed, full_drawing))
+                # OCR misreads typed text ("test@example.com" read "test dexample.com", run d2075d46: the model
+                # retyped it 6 times). The text input_text just typed here is known: a close read is that text.
+                typed = caret.sticky.typed_text_in(e.get("bounds"))
+                old = str(e.get("label") or "")
+                if typed and old and old != typed and typed_read_matches(old, typed):
+                    e["label"] = typed
+                    trimmed, full_drawing = (_relabel_any(t, focus, old, typed) for t in (trimmed, full_drawing))
         trimmed, full_drawing = (_mark_focused(t, focus) for t in (trimmed, full_drawing))
         if kb_top and 0 < kb_top < h:
             # the keyboard types into this field: its text is typed text, not a name (L-143)
@@ -345,13 +416,25 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
                         e["label"] = ""
             trimmed, full_drawing = (_mark_input(t, focus) for t in (trimmed, full_drawing))
     caret_s = round(time.perf_counter() - tc, 3)
+    new_fields = _add_textless_fields(r, els, img, w, (trimmed, full_drawing))
+    trimmed, full_drawing = new_fields.pop("svgs")
     els.sort(key=lambda e: int(e["index"]))
     renum = {str(e["index"]): str(pos) for pos, e in enumerate(els, start=1)}
     for e in els:
         e["index"] = int(renum[str(e["index"])])
     trimmed = _renumber_data_i(trimmed, renum)
     full_drawing = _renumber_data_i(full_drawing, renum)
+    # text input fields not typed into yet (a search bar, a form field with a hint): written as input (L-145)
+    from artemis.vision.input_fields import find_input_fields, mark_input_kind
+
+    fields = set(find_input_fields(els, trimmed, img, w)) | {renum_new for renum_new in
+                                                            (int(renum[str(i)]) for i in new_fields["indexes"])}
+    for i in fields:
+        trimmed, full_drawing = (mark_input_kind(t, i) for t in (trimmed, full_drawing))
     elements = [_element(e) for e in els]
+    for el in elements:
+        if el.get("index") in fields:
+            el["editable"] = True
     timings = dict(r.get("timing_s") or {})
     timings["caret"] = caret_s
     timings["svg_total"] = round(time.perf_counter() - t0, 3)

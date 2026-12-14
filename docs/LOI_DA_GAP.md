@@ -1463,6 +1463,13 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - Cách sửa: hàm `_flat_button`: vật duy nhất trong khung (so với nền dải quanh) là một mảng đặc (bao lồi lấp >= 70% khung bao), một màu chiếm >= 75% và 3 màu lượng tử >= 88% điểm ảnh của vật, phần ngoài vật chỉ là nền/bóng gần xám → không phải ảnh. Chỉ hình học và màu.
 - Kiểm: 79 màn mẫu + ca hồi quy, chỉ 2 khung đổi: nút chat này và ảnh đại diện chữ "T" tô phẳng (emu_s01; phần tử vẫn còn từ nhánh dò khác). `test_loose_cluster.py` thêm 2 test (nút phẳng + bóng → không ảnh; đĩa ảnh nhiều màu → vẫn ảnh); ca hồi quy `chrome_list_fab_plain_bg.jpg`.
 
+### [L-145] Ô nhập chưa gõ không được ghi là ô nhập trong SVG — ĐÃ SỬA (14/12)
+- Triệu chứng: đo trên 62 màn có XML, ô nhập (EditText) chỉ 6/16 thành khung bấm được và không ô nào được ghi là ô nhập; thanh tìm kiếm, ô form có chữ gợi ý hiện như một khối/nút có nhãn. AI chỉ đoán qua chữ gợi ý.
+- Nguyên nhân gốc: bộ chuyển SVG không có loại "ô nhập"; chỉ ô đang gõ được nhận (con trỏ / bàn phím, L-143).
+- Cách sửa: module mới `artemis/vision/input_fields.py` (`find_input_fields`, gọi trong `svg_observation.build_svg_observation`): khối/khung rộng >= 45% màn, cao 30–80 dp, một dòng chữ lệch trái còn chỗ trống bên phải, không tô màu đậm, không chữ căn giữa, không vắt ngang phần tử khác; VÀ có icon tìm kiếm/micro bên trong, HOẶC chữ gợi ý xám trung tính (tương phản < 160, không màu) bắt đầu sát mép trái trên khối sáng. SVG ghi `data-kind="input"` (giữ `data-label` = chữ gợi ý / nội dung), phần tử có `editable=True`; chú giải cho AI cập nhật.
+- Kiểm: 80 màn mẫu + ca hồi quy: 14 ô nhập, xem ảnh đều đúng, 0 nhận nhầm (các ca nhầm của bản thử đã loại: nút CTA, nút xám "Add to Basket", thẻ sự kiện lịch, dòng chữ xanh, toast). Ô tìm của `benchmarks/device_pages/list.html` cũng nhận. `tests/unit/mcp/test_input_fields.py` (5 test).
+- Còn sót (chưa làm): ô trống không chữ (case_10 nền tối, emu_s19), ô chỉ có gạch chân (grab_s04, grab_s05), ô số lượng nhỏ (Shopee), thanh địa chỉ Chrome; ô tối không icon (để tránh nhầm toast).
+
 ### Lỗi SVG còn mở (chưa sửa, dùng để kiểm bộ chuyển mới)
 - Form Chrome (`f350dfdd`): thẻ hỏi còn nhóm giả "Sữa tươi" (tiêu đề nhóm đã cuộn khuất, lựa chọn đầu bị lấy làm tiêu đề), "Lượng đá 4" khi chỉ một màn thấy tiêu đề; AI vẫn tự cuộn 7 lần trước khi hỏi dù lời nhắc nói không cần.
 - Lưới sản phẩm: ảnh thẻ bị nút nổi che (món "Mũ lưỡi trai") thì không thành ảnh; bấm theo tọa độ vào ảnh không nhãn bị người chấm (L-132) trả "chưa chắc" → hỏi thêm 1 lần.
@@ -1475,3 +1482,52 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - Chữ ghép sai dòng: "contact" + "Svg Test" → "contactSvg Test" khi trang cuộn dưới thanh tiêu đề.
 - Thời gian ảnh → SVG: 1–6 s/màn trên laptop (OCR ~1 s, shapes ~2.5 s, icon ~1 s); mục tiêu bản mới ~1 s.
 - Máy ảo: `-gpu host` (NVIDIA PRIME) crash "Failed to find emulated EGL config 6"; chạy được với `-gpu swiftshader_indirect`.
+
+
+### [L-146] Ô nhập không có chữ (ô trống, ô chỉ gạch chân, ô nền tối) không được ghi là ô nhập — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trang thử `benchmarks/device_pages/inputs.html`: ô Email/Mật khẩu trống có viền không có phần tử nào (không bấm được bằng index); ô "Thành phố" chỉ có đường gạch chân cũng vậy; ô nền tối "Không bắt buộc" không được ghi là ô nhập (luật L-145 cấm gợi ý trên nền tối để tránh toast).
+- **Nguyên nhân gốc:** bộ chuyển vẽ khung trống và đường kẻ nhưng chỉ đánh số khung có chữ; luật L-145 chỉ xét khung có chữ/icon.
+- **Cách sửa** (`artemis/vision/input_fields.py`, `svg_observation._add_textless_fields`):
+  - khung trống cỡ ô nhập (rộng ≥45%, cao 30–80 dp, không màu đậm, không chứa phần tử) có **nhãn form ngay phía trên** (dòng chữ sát trên, thẳng mép trái) → đánh số mới, `data-kind="input"`, nhãn = nhãn form. Không có nhãn (khung chờ tải) → bỏ qua;
+  - đường kẻ ngang có lề hai bên, rộng ≥40%, xám trung tính đậm hơn nền phía trên ≥25 → ô gạch chân: chữ ngay trên nó (bắt đầu tại mép trái hoặc sau icon) là ô nhập; trống mà có nhãn form phía trên → thêm phần tử mới;
+  - khung nền tối có chữ gợi ý được nhận khi có nhãn form ngay phía trên (toast không có).
+- **Đo:** 80 màn mẫu + 2 ảnh trang thử: 17 ô nhập, xem ảnh từng cái đều đúng, 0 nhận nhầm (đã loại: dải chuyển màu xám ở sheet Grab, rãnh thanh trượt âm lượng, đường kẻ chạy tới mép màn). Thêm được thanh số điện thoại Grab (grab_s04) và thanh tìm dạng gạch chân (grab_s05).
+- **Còn sót:** ô số lượng `- 1 +`, thanh địa chỉ Chrome, ô trống không có nhãn phía trên.
+- **Test:** `tests/unit/mcp/test_input_fields.py` (2 test mới); ca SVG `chrome_inputs_form.png`, `chrome_inputs_form_dark.png` (kiểu `inputs`). Máy ảo: `f9e83ed3` điền đúng 4 ô trong 8 lượt, không bấm "Tạo tài khoản".
+
+### [L-147] `ask_explorer` luôn lỗi ở chế độ SVG ("'str' object has no attribute 'get'") — ĐÃ SỬA (14/12)
+- **Triệu chứng:** mọi lần gọi `ask_explorer` đều lỗi (trace `5b23ce4a`, và cả các trace cũ `b2456e20`, `64905084`, `f6af3753`, `e2eb8a81`); AI gọi lại liên tục.
+- **Nguyên nhân gốc:** chế độ SVG lưu bản text SVG vào cột `ui_tree` của Data Engine; `_build_fused_hierarchy` coi nó là danh sách node và duyệt từng ký tự.
+- **Cách sửa:** `artemis/agents/explorer/run_setup.py` chỉ dùng `ui_tree` khi là list, và chỉ giữ phần tử dict. `artemis/tools/explorer_tool.py` ghi kèm traceback khi Explorer lỗi.
+- **Test:** `test_svg_observation_text_stored_as_ui_tree_is_not_fused_char_by_char` (`tests/unit/agents/test_explorer_prepass.py`).
+
+### [L-148] Mép bàn phím đọc sai khi vùng chạm của bàn phím có mảnh nổi nhỏ — ĐÃ SỬA (14/12)
+- **Triệu chứng:** form Chrome trên máy ảo: gõ vào ô Mật khẩu/Họ tên báo "Could not confirm ... still reads empty" dù chữ đã vào; AI gõ lại nhiều lần (trace `53484f32`). SVG cũng gộp mọi thứ dưới y≈334 thành "bàn phím".
+- **Nguyên nhân gốc:** `dumpsys window InputMethod` trả `touchable region=SkRegion((16,334,128,446)(0,1184,720,1280))`: một mảnh nổi nhỏ đứng trước bàn phím; `parse_keyboard_top` lấy đỉnh hình chữ nhật đầu tiên (334). Bước kiểm "chữ đã vào" chỉ so vùng trên 334, không chứa ô đang gõ.
+- **Cách sửa:** `artemis/vision/svg_swipe.parse_keyboard_top` lấy đỉnh của các mảnh rộng ≥80% mảnh rộng nhất.
+- **Test:** `test_keyboard_top_ignores_a_small_floating_piece_listed_first` (`tests/unit/mcp/test_svg_swipe.py`).
+
+### [L-149] OCR đọc sai chữ vừa gõ, AI gõ lại mãi — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `d2075d46`: "test@example.com" được OCR đọc thành "test dexample.com"; AI cho là gõ sai và gõ lại 6 lần.
+- **Nguyên nhân gốc:** giá trị của ô đang gõ chỉ lấy từ OCR; OCR hay đọc nhầm ký tự đặc biệt (`@` → ` d`).
+- **Cách sửa:** `input_text` báo cả chữ đã gõ cho `caret.sticky.note_typed(point, text)`; khi ô đang focus chứa điểm gõ và chữ OCR đọc gần giống chữ đã gõ (bỏ khoảng trắng, không phân biệt hoa thường, tỉ lệ giống ≥0.8), SVG ghi chữ đã gõ (`svg_observation.typed_read_matches`, `_relabel_any`). Mật khẩu (dấu chấm) không giống nên giữ nguyên. Quên khi bàn phím đóng.
+- **Test:** `test_a_close_ocr_read_of_the_field_input_text_just_typed_is_that_text` (`tests/unit/mcp/test_svg_element_state.py`).
+
+
+### [L-150] Xoá chữ trước khi gõ bôi đen cả trang khi không có ô nào đang chọn — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `d2075d46` (form Chrome): AI bấm vào nhãn ("Email") thay vì ô nhập; bước xoá chữ gửi Ctrl+A → bôi đen toàn trang; phím Delete sau đó có thể xoá nhầm nội dung khác.
+- **Nguyên nhân gốc:** `AndroidAdbDriver._clear_focused_field` luôn gửi `keycombination 113 29` (Ctrl+A) khi helper không xoá được, kể cả khi không có ô nhập nào giữ bàn phím.
+- **Cách sửa:** chỉ gửi Ctrl+A + Delete khi `dumpsys input_method` báo bàn phím đang mở (`_keyboard_shown`); không đọc được thì giữ cách cũ. Phím xoá lùi vẫn chạy (ô có bàn phím riêng của app vẫn xoá được).
+- **Kiểm trên máy ảo:** bấm nhãn "Email" rồi xoá: lệnh mới không bôi đen gì; lệnh cũ trên cùng màn bôi đen cả trang.
+- **Test:** `tests/unit/mcp/test_clear_field_select_all.py` (3 test).
+
+### [L-151] `ask_explorer` gửi ảnh chụp cho model; ô trống nền tối không có phần tử — ĐÃ SỬA (14/12)
+- **Triệu chứng:** tầng flash của Explorer gửi ảnh chụp cho model dò vật thể (trái quy định chỉ gửi SVG cho AI), và cấp số mới cho kết quả ([22]) có thể trùng số `data-i` của SVG. Trace `198e078e`/`d4a88643`: AI gõ "Ghi chú" vào ô "Mã giới thiệu" vì ô Ghi chú (trống, nền tối) không có phần tử nào.
+- **Nguyên nhân gốc:** (1) `explorer_tool.locate` → `_run_flash` → object detection trên ảnh. (2) Ô trống nền tối được bộ chuyển vẽ thành nét `shape`, không phải khung `block`/`outline`, nên luật L-146 không xét.
+- **Cách sửa:**
+  - module mới `artemis/agents/explorer/svg_locate.py`: ở chế độ SVG, `McpActionExecutor._ask_explorer` gửi câu hỏi + đúng bản SVG chữ mà AI đang thấy cho model (vai trò `explorer`), model trả JSON các `data-i`; chỉ giữ số có thật, tọa độ lấy từ phần tử. Không có ảnh nào.
+  - `input_fields.empty_field_boxes` xét thêm khung `shape` (so trùng bằng IoU để khung nằm trong cả khối nền vẫn được xét); `_add_textless_fields` thêm khung có số cho chúng.
+- **Đo:** 80 màn mẫu không đổi; ảnh trang thử nền tối nhận thêm ô "Ghi chú".
+- **Kiểm trên máy ảo:** `9fa76513`: Explorer trả "không thấy, cần cuộn" → AI cuộn → gõ đúng ô Ghi chú; log không có dữ liệu ảnh. `eff188b1`: điền đúng 4 ô form.
+- **Test:** `tests/unit/agents/test_explorer_svg_locate.py` (5 test); ca SVG `chrome_inputs_form_dark.png` cập nhật.
+- **Trang thử:** toast của `inputs.html` tự tắt sau 3 giây (toast đứng yên mãi không có trên app thật và che ô).

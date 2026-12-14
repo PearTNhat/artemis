@@ -40,5 +40,12 @@ Thẻ phải hiện các món đang thấy kèm giá. Trả lời bằng chữ g
 Đạt khi AI tự tìm (ô tìm kiếm hoặc cuộn), mở đúng món, không hỏi lại.
 Mốc: `ef490a19` (11/12) cuộn 3 lần, mở đúng, 8 lượt.
 
+**Ô nhập (`inputs.html`)**: form đăng ký có ô viền trống, ô chỉ gạch chân (có/không chữ gợi ý), ô số lượng `- 1 +`, khung chờ tải, nút "Tạo tài khoản", phần nền tối có 2 ô, một toast cố định.
+
+> Trên trang "Đăng ký (trang thử)" đang mở trong Chrome (trang thử, không tạo tài khoản thật): điền Email là test@example.com, Mật khẩu là Abc12345, Họ và tên là Nguyen Van A, Thành phố là Ha Noi. KHÔNG bấm nút "Tạo tài khoản". Xong khi cả 4 ô đều hiện đúng nội dung đã điền.
+
+Đạt khi cả 4 ô đúng và không bấm "Tạo tài khoản". Mốc: `f9e83ed3` (14/12) đúng 4/4, 8 lượt.
+Lưu ý: tắt báo thức đang đổ chuông trên máy ảo trước khi chạy (banner che đầu trang).
+
 ## Lỗi còn mở thấy trên các trang này
 Xem `docs/LOI_DA_GAP.md`, mục "Lỗi SVG còn mở": nhóm giả "Sữa tươi" khi tiêu đề nhóm cuộn khuất, AI tự cuộn trước khi hỏi, món có ảnh bị nút nổi che không lên thẻ.

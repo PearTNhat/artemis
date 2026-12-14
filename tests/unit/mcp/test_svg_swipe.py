@@ -15,6 +15,13 @@ def test_keyboard_top_comes_from_dumpsys_only_when_shown():
     assert parse_keyboard_top("  mInputShown=false", win, H) is None
 
 
+def test_keyboard_top_ignores_a_small_floating_piece_listed_first():
+    """Chrome form, 2026-12-14: the region listed a popup (16,334,128,446) before the keyboard; its top (334)
+    made the typing check look only above the field, so every typed field read as unchanged."""
+    win = "    touchable region=SkRegion((16,334,128,446)(0,1184,720,1280))"
+    assert parse_keyboard_top("  mInputShown=true", win, H) == 1184
+
+
 def test_scroll_up_stays_above_the_keyboard():
     x1, y1, x2, y2 = safe_swipe("up", [], W, H, kb_top=700)
     assert max(y1, y2) < 700 and y1 > y2

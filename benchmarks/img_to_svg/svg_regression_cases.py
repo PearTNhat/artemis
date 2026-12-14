@@ -75,6 +75,14 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
          {"want": [("radio", "Không", False), ("checkbox", "Ống hút giấy", True), ("checkbox", "Không lấy túi", False),
                    ("checkbox", "Thêm ly đá riêng", False)]}),
     ],
+    "chrome_inputs_form.png": [
+        ("L-145 empty boxed fields and underline fields under a form label are inputs; skeleton / toast are not",
+         "inputs", {"want": ["Email", "Mật khẩu", "Nhập họ tên", "Thành phố"]}),
+    ],
+    "chrome_inputs_form_dark.png": [
+        ("L-145 a dark boxed field with a hint under a form label is an input", "inputs",
+         {"want": ["Nhập họ tên", "Không bắt buộc", "Ghi chú", "Thành phố"]}),
+    ],
     "chrome_list_fab_plain_bg.jpg": [
         ("L-144 a flat round floating button + its shadow on a plain page is not an image", "no_image_in",
          {"box": (583, 968, 691, 1077)}),
@@ -209,6 +217,9 @@ def _check(kind: str, args: dict, obs: dict) -> tuple[bool, str]:
         got = [(e["data_kind"], e["text"], bool(e.get("checked"))) for e in els if e.get("data_kind") in ("radio", "checkbox")]
         want = [tuple(x) for x in args["want"]]
         return got == want, str(got)
+    if kind == "inputs":  # exactly these input fields (by label), nothing else marked as input
+        got = sorted(str(e.get("text") or "") for e in obs["elements"] if e.get("editable"))
+        return got == sorted(args["want"]), str(got)
     if kind == "max_elements":
         return len(els) <= args["n"], f"{len(els)} numbered elements"
     raise ValueError(kind)
