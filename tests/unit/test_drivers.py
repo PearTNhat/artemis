@@ -15,7 +15,6 @@
 """Unit tests for Unified Base Device Driver and implementations."""
 
 import base64
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -108,72 +107,6 @@ async def test_android_driver_with_mock_adb():
     )
 
 
-@pytest.mark.asyncio
-async def test_android_driver_preserves_elements_from_combined_screen_data():
-    """The combined uiautomator2 response is the authoritative live snapshot."""
-    mock_adb_client = MagicMock()
-    mock_ui_client = MagicMock()
-    expected_elements = [
-        {
-            "text": "",
-            "class": "android.widget.FrameLayout",
-            "bounds": "[0,0][1080,2400]",
-            "clickable": "false",
-            "focusable": "false",
-        },
-        {
-            "text": "Start",
-            "class": "android.widget.Button",
-            "bounds": "[10,20][100,80]",
-        },
-    ]
-    mock_ui_client.get_screen_data.return_value = SimpleNamespace(
-        base64=_ONE_PIXEL_PNG,
-        hierarchy_xml="<hierarchy />",
-        elements=expected_elements,
-        width=1080,
-        height=2400,
-    )
-
-    driver = AndroidAdbDriver(
-        device_id="emulator-5554",
-        adb_client=mock_adb_client,
-        ui_adb_client=mock_ui_client,
-    )
-
-    screen_data = await driver.get_screen_data(skip_settling=True)
-
-    assert screen_data.ui_elements == [expected_elements[1]]
-    assert screen_data.ui_hierarchy_xml == "<hierarchy />"
-    mock_ui_client.get_hierarchy.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_android_driver_parses_xml_hierarchy_fallback():
-    """XML-only clients remain supported without discarding their hierarchy."""
-    mock_adb_client = MagicMock()
-    mock_ui_client = MagicMock()
-    mock_ui_client.get_screen_data.return_value = SimpleNamespace(
-        base64=_ONE_PIXEL_PNG,
-        width=1080,
-        height=2400,
-    )
-    mock_ui_client.get_hierarchy.return_value = (
-        '<hierarchy><node text="Settings" class="android.widget.TextView" '
-        'bounds="[0,0][100,100]" /></hierarchy>'
-    )
-
-    driver = AndroidAdbDriver(
-        device_id="emulator-5554",
-        adb_client=mock_adb_client,
-        ui_adb_client=mock_ui_client,
-    )
-
-    screen_data = await driver.get_screen_data(skip_settling=True)
-
-    assert screen_data.ui_hierarchy_xml is not None
-    assert any(element.get("text") == "Settings" for element in screen_data.ui_elements)
-
 
 @pytest.mark.asyncio
 async def test_find_element_prefers_fresh_bounds_over_stale_center():
@@ -247,7 +180,7 @@ async def test_android_driver_raises_device_offline_on_disconnect(monkeypatch):
     mock_adb_client.device.return_value = mock_device
 
     mock_ui_client = MagicMock()
-    mock_ui_client.get_screen_data.side_effect = DeviceOfflineError("emulator-5554", "offline")
+    mock_ui_client.get_screenshot.side_effect = DeviceOfflineError("emulator-5554", "offline")
 
     driver = AndroidAdbDriver(
         device_id="emulator-5554",
@@ -255,7 +188,7 @@ async def test_android_driver_raises_device_offline_on_disconnect(monkeypatch):
         ui_adb_client=mock_ui_client,
     )
 
-    # Propagates DeviceOfflineError from ui_adb_client instead of falling back to 1x1 PNG
+    # Propagates DeviceOfflineError from the screenshot capture instead of falling back to 1x1 PNG
     with pytest.raises(DeviceOfflineError, match="offline"):
         await driver.get_screen_data(skip_settling=True)
 
@@ -273,52 +206,3 @@ _HIDDEN_TEXT_FIELD = (
 )
 
 
-@pytest.mark.asyncio
-async def test_unconfirmed_paste_is_cleared_before_the_next_typing_tier():
-    """L-079: a field that hides its text from accessibility reads empty after
-    every tier. Each later tier must start from an empty field, otherwise the
-    text lands twice ("abcabc")."""
-    client = MagicMock()
-    client.clear_text.return_value = True
-    client.set_clipboard.return_value = True
-    client.send_text.return_value = True
-    client.get_hierarchy.return_value = _HIDDEN_TEXT_FIELD
-    driver = AndroidAdbDriver(
-        device_id="emulator-5554", adb_client=MagicMock(), ui_adb_client=client
-    )
-    device = MagicMock()
-    device.shell.return_value = ""
-    driver._device = device
-
-    order: list[str] = []
-    client.clear_text.side_effect = lambda: order.append("clear") or True
-    client.send_text.side_effect = lambda _t: order.append("send_text") or True
-    device.shell.side_effect = lambda cmd: order.append(cmd) or ""
-
-    assert await driver.input_text("abc", clear_existing=True) is False
-
-    paste = order.index("input keyevent 279")
-    send = order.index("send_text")
-    native = order.index("input text abc")
-    assert "clear" in order[paste:send]
-    assert "clear" in order[send:native]
-
-
-@pytest.mark.asyncio
-async def test_unconfirmed_paste_in_append_mode_does_not_type_again():
-    """L-079: in append mode the first copy cannot be undone, so no second tier runs."""
-    client = MagicMock()
-    client.set_clipboard.return_value = True
-    client.get_hierarchy.return_value = _HIDDEN_TEXT_FIELD
-    driver = AndroidAdbDriver(
-        device_id="emulator-5554", adb_client=MagicMock(), ui_adb_client=client
-    )
-    device = MagicMock()
-    device.shell.return_value = ""
-    driver._device = device
-
-    assert await driver.input_text("abc", clear_existing=False) is False
-    client.send_text.assert_not_called()
-    client.clear_text.assert_not_called()
-    shell_cmds = [c.args[0] for c in device.shell.call_args_list]
-    assert not any(cmd.startswith("input text") for cmd in shell_cmds)

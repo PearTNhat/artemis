@@ -86,13 +86,8 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _xml_observation_in_unit_tests(monkeypatch):
-    """config/artemis.jsonc may select flash.element_list="svg" (screenshot -> SVG, no XML tree); unit tests
-    exercise the XML observation path unless a test turns SVG mode on itself (svg_observation._svg_mode)."""
-    import artemis.vision.svg_observation as svg_obs
-
-    monkeypatch.setattr(svg_obs, "_svg_mode", False)
-    monkeypatch.setattr(svg_obs, "set_svg_mode", lambda on: None)
+def _fresh_focus_memory(monkeypatch):
+    """Observations are screenshot -> SVG only (no XML tree); no focus is carried between tests."""
     from artemis.vision import caret
 
     monkeypatch.setattr(caret, "sticky", caret.StickyFocus())  # no focus carried between tests

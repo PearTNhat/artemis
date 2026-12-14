@@ -65,3 +65,17 @@ def test_control_labels_are_not_items_to_pick():
              "class": "android.widget.SeekBar", "data_kind": "slider", "is_svg": True}
             for i, name in enumerate(["Media volume", "Notification volume", "Alarm volume"])]
     assert find_comparable_items(rows, 720, 1280) == []
+
+
+def test_swipe_does_not_start_on_an_app_bar_drawn_right_above_the_keyboard():
+    """Run eff188b1: Chrome's autofill bar (e-mail chip, key / card icons) sits on top of the keyboard
+    (dumpsys top 682); the swipe started at y=602 on it and scrolled the bar, not the page."""
+    els = [_el(15, 569, 451, 667, "outline"), _el(590, 602, 629, 633, "icon"), _el(30, 300, 600, 400, "block")]
+    x1, y1, x2, y2 = safe_swipe("down", els, W, H, kb_top=682)
+    assert max(y1, y2) < 569
+    assert abs(y1 - y2) > 150  # still a real scroll
+
+
+def test_a_field_far_above_the_keyboard_is_not_taken_for_its_accessory():
+    _, bottom = scroll_band([_el(30, 300, 600, 400, "block")], W, H, kb_top=682)
+    assert bottom > 600

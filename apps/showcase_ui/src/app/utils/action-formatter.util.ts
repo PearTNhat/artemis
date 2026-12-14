@@ -935,21 +935,28 @@ export function getStepPostImageUrl(stepData: any, actionData?: any): string | n
 }
 
 /**
- * SVG wireframe the model read for this step's pre-action screen (SVG observation mode).
- * Screenshots are stored by content hash; the SVG sits next to them as `<hash>.svg`.
- * Returns null when the pre image has no hash name; the <img> hides itself on 404 (XML mode).
+ * Resolve the `<hash>.svg` wireframe URL sitting next to a content-hashed screenshot.
+ * Returns null when the image URL does not carry a 64-hex content hash.
  */
-export function getStepSvgUrl(stepData: any, actionData?: any): string | null {
-  const pre = getStepPreImageUrl(stepData, actionData);
-  if (!pre) return null;
-  let decoded = pre;
+export function getImageSvgUrl(imageUrl: string | null | undefined): string | null {
+  if (!imageUrl) return null;
+  let decoded = imageUrl;
   try {
-    decoded = decodeURIComponent(pre);
+    decoded = decodeURIComponent(imageUrl);
   } catch {
     /* keep raw */
   }
   const m = decoded.match(/([0-9a-f]{64})(?:\.jpg)?(?:$|[?&#])/i);
   return m ? `/api/images/${m[1]}.svg` : null;
+}
+
+/**
+ * SVG wireframe the model read for this step's pre-action screen (SVG observation mode).
+ * Screenshots are stored by content hash; the SVG sits next to them as `<hash>.svg`.
+ * Returns null when the pre image has no hash name; the <img> hides itself on 404 (XML mode).
+ */
+export function getStepSvgUrl(stepData: any, actionData?: any): string | null {
+  return getImageSvgUrl(getStepPreImageUrl(stepData, actionData));
 }
 
 /**
@@ -1100,6 +1107,9 @@ export function extractStepReplayFrames(logsOrSteps: any[]): StepReplayFrame[] {
       ? Number(stepData.step_number)
       : stepNum;
 
+    const preSvgUrl = getImageSvgUrl(preUrl);
+    const postSvgUrl = getImageSvgUrl(postUrl);
+
     frames.push({
       index: i,
       stepNumber: stepNum,
@@ -1114,6 +1124,9 @@ export function extractStepReplayFrames(logsOrSteps: any[]): StepReplayFrame[] {
       imageUrl: primaryImg,
       preImageUrl: preUrl,
       postImageUrl: postUrl,
+      svgUrl: preSvgUrl || postSvgUrl,
+      preSvgUrl,
+      postSvgUrl,
       isPost: false,
       timestamp: stepData.timestamp,
       summary: stepData.summary || '',

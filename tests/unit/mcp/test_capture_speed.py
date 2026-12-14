@@ -39,21 +39,6 @@ class _Controller:
         return "data"
 
 
-@pytest.mark.asyncio
-async def test_focus_wait_returns_as_soon_as_a_field_is_focused():
-    ctrl = _Controller(focused_after=1)
-    started = time.monotonic()
-    assert await adb_actuator._wait_for_focused_input(ctrl, timeout_s=1.0, poll_s=0.05) is True
-    assert time.monotonic() - started < 0.5
-
-
-@pytest.mark.asyncio
-async def test_focus_wait_keeps_the_old_upper_bound_when_nothing_is_focused():
-    ctrl = _Controller(focused_after=None)
-    started = time.monotonic()
-    assert await adb_actuator._wait_for_focused_input(ctrl, timeout_s=0.4, poll_s=0.05) is False
-    assert 0.35 <= time.monotonic() - started < 0.8
-
 
 @pytest.mark.asyncio
 async def test_observation_capture_skips_the_driver_settle():

@@ -232,6 +232,9 @@ export interface StepReplayFrame {
   imageUrl: string;
   preImageUrl?: string | null;
   postImageUrl?: string | null;
+  svgUrl?: string | null;
+  preSvgUrl?: string | null;
+  postSvgUrl?: string | null;
   action?: any;
   actionType?: string;
   actionText?: string;

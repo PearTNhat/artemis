@@ -13,7 +13,6 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 
 from artemis.mcp.action_executor import AGENT_TOOL_NAMES, McpActionExecutor
-from artemis.tools.explorer_tool import ExplorerCandidate, ExplorerOutcome
 
 
 def _make_executor(**kwargs):
@@ -57,119 +56,6 @@ def test_executor_agent_name_defaults_to_validator_and_is_configurable():
     assert _make_executor().agent_name == "validator"
     assert _make_executor(agent_name="flash").agent_name == "flash"
 
-
-@pytest.mark.asyncio
-async def test_ask_explorer_runs_the_pipeline_for_the_executor_agent():
-    """The tier is resolved from the executor's agent name, never from the call."""
-    executor = _make_executor(agent_name="flash")
-    state = _state()
-    outcome = ExplorerOutcome(
-        candidates=[ExplorerCandidate(label="S1", coords=(500, 500), description="Send")]
-    )
-    with patch("artemis.tools.explorer_tool.locate", new=AsyncMock(return_value=outcome)) as locate:
-        result = await executor.execute(
-            "ask_explorer", {"query": "blue Send button", "context_feedback": "n/a"}, "tc", state
-        )
-
-    locate.assert_awaited_once_with(
-        executor.ctx, state, "blue Send button", "n/a", agent_name="flash"
-    )
-    assert result.status == "success"
-    assert "Explorer located 1 candidate(s) for 'blue Send button'" in result.text_summary
-    assert "[1] 'Send' at normalized [500, 500]" in result.text_summary
-    # This executor's click resolves an index against the element list the
-    # candidates just joined, so the guidance teaches the index syntax (Pro
-    # parity) next to the coordinates.
-    assert "target=3, a bare integer" in result.text_summary
-    assert "normalized coordinate" in result.text_summary
-    # Candidates were registered on the state for index-based actions.
-    assert state.indexed_points == [[540, 1200]]
-    assert state.indexed_elements[0]["index"] == 1
-    assert result.screenshot_bytes is None
-    assert result.ui_elements_text is None
-
-
-@pytest.mark.asyncio
-async def test_ask_explorer_clean_not_found_is_a_successful_answer():
-    executor = _make_executor()
-    outcome = ExplorerOutcome(message="Nothing like that is visible; the keyboard covers it.")
-    with patch("artemis.tools.explorer_tool.locate", new=AsyncMock(return_value=outcome)):
-        result = await executor.execute("ask_explorer", {"query": "gear icon"}, "tc", _state())
-    assert result.status == "success"
-    assert "Explorer could not locate 'gear icon'" in result.text_summary
-    assert "keyboard covers it" in result.text_summary
-
-
-@pytest.mark.asyncio
-async def test_ask_explorer_run_failure_is_an_error_result():
-    executor = _make_executor()
-    outcome = ExplorerOutcome.failure("Explorer failed: model quota exhausted")
-    with patch("artemis.tools.explorer_tool.locate", new=AsyncMock(return_value=outcome)):
-        result = await executor.execute("ask_explorer", {"query": "gear icon"}, "tc", _state())
-    assert result.status == "error"
-    assert "Explorer could not run for 'gear icon'" in result.text_summary
-    assert "model quota exhausted" in result.text_summary
-
-
-@pytest.mark.asyncio
-async def test_ask_explorer_accepts_the_legacy_task_description_alias():
-    executor = _make_executor()
-    outcome = ExplorerOutcome(message="not here")
-    with patch("artemis.tools.explorer_tool.locate", new=AsyncMock(return_value=outcome)) as locate:
-        result = await executor.execute(
-            "ask_explorer", {"task_description": "gear icon top-right"}, "tc", _state()
-        )
-    assert locate.await_args.args[2] == "gear icon top-right"
-    assert locate.await_args.args[3] == ""
-    assert result.status == "success"
-
-
-@pytest.mark.asyncio
-async def test_ask_explorer_exception_is_contained():
-    executor = _make_executor()
-    with patch(
-        "artemis.tools.explorer_tool.locate", new=AsyncMock(side_effect=RuntimeError("boom"))
-    ):
-        result = await executor.execute("ask_explorer", {"query": "x"}, "tc", _state())
-    assert result.status == "error"
-    assert result.text_summary == "Error executing ask_explorer: boom"
-
-
-@pytest.mark.asyncio
-async def test_default_agent_name_reaches_the_tier_resolver_and_status_follows_the_outcome():
-    """Without an explicit agent name the executor asks the Explorer as ``validator``;
-    a clean not-found is an answer, an Explorer run failure is an error."""
-    executor = _make_executor()
-    assert executor.agent_name == "validator"
-
-    not_found = ExplorerOutcome(message="Not visible.")
-    with patch(
-        "artemis.tools.explorer_tool.locate", new=AsyncMock(return_value=not_found)
-    ) as locate:
-        result = await executor.execute(
-            "ask_explorer", {"task_description": "gear icon"}, "tc", _state()
-        )
-    assert locate.await_args.args[2] == "gear icon"
-    assert locate.await_args.kwargs["agent_name"] == "validator"
-    assert result.status == "success"
-
-    failed = ExplorerOutcome.failure("Explorer failed: boom")
-    with patch("artemis.tools.explorer_tool.locate", new=AsyncMock(return_value=failed)):
-        result = await executor.execute("ask_explorer", {"query": "gear icon"}, "tc", _state())
-    assert result.status == "error"
-
-
-@pytest.mark.asyncio
-async def test_flash_agent_name_reaches_the_tier_resolver():
-    """The Flash profile resolves the Explorer tier from ``agent_name="flash"``."""
-    executor = _make_executor(agent_name="flash")
-    with patch(
-        "artemis.tools.explorer_tool.locate",
-        new=AsyncMock(return_value=ExplorerOutcome(message="no")),
-    ) as locate:
-        await executor.execute("ask_explorer", {"query": "x"}, "tc", _state())
-    assert locate.await_args.kwargs["agent_name"] == "flash"
-    assert locate.await_args.args[0] is executor.ctx
 
 
 # ---------------------------------------------------------------------------

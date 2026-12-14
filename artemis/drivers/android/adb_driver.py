@@ -16,7 +16,6 @@
 
 import asyncio
 import base64
-import re
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Literal
@@ -30,16 +29,8 @@ from artemis.utils.video import build_scrcpy_record_command
 from artemis.utils.ui_filter import filter_ui_hierarchy
 from third_party.mobile_use.clients.ui_automator_client import (
     UIAutomatorClient,
-    parse_hierarchy_xml_to_elements,
 )
 from third_party.mobile_use.utils.logger import get_logger
-
-
-def _svg_mode() -> bool:
-    """Screenshot-only observation (always on at runtime): never read the accessibility XML tree."""
-    from artemis.vision.svg_observation import svg_mode
-
-    return svg_mode()
 
 
 logger = get_logger(__name__)
@@ -167,10 +158,8 @@ class AndroidAdbDriver(BaseDeviceDriver):
         ui_hierarchy_xml: str | None = None
         ui_elements: list[dict[str, Any]] = []
 
-        from artemis.vision.svg_observation import svg_mode
-
-        image_only = svg_mode()  # always on at runtime: screenshot only, no accessibility tree
-        if image_only and self._ui_adb_client and hasattr(self._ui_adb_client, "get_screenshot"):
+        # Screenshot only: the accessibility tree is never read at runtime.
+        if self._ui_adb_client and hasattr(self._ui_adb_client, "get_screenshot"):
             try:
                 pil_img = await asyncio.to_thread(self._ui_adb_client.get_screenshot)
                 if hasattr(pil_img, "save"):
@@ -183,36 +172,6 @@ class AndroidAdbDriver(BaseDeviceDriver):
                 raise
             except Exception as e:
                 logger.debug(f"Screenshot-only capture failed, falling back: {e}")
-
-        # Check if ui_adb_client has direct screen data support
-        if not image_only and self._ui_adb_client and hasattr(self._ui_adb_client, "get_screen_data"):
-            try:
-                raw_ui_data = self._ui_adb_client.get_screen_data()
-                if (
-                    hasattr(raw_ui_data, "base64")
-                    and isinstance(raw_ui_data.base64, str)
-                    and raw_ui_data.base64
-                ):
-                    screenshot_base64 = raw_ui_data.base64
-                    screenshot_bytes = base64.b64decode(screenshot_base64)
-                if hasattr(raw_ui_data, "width") and isinstance(raw_ui_data.width, int):
-                    self._width = raw_ui_data.width
-                if hasattr(raw_ui_data, "height") and isinstance(raw_ui_data.height, int):
-                    self._height = raw_ui_data.height
-                if hasattr(raw_ui_data, "hierarchy_xml") and isinstance(
-                    raw_ui_data.hierarchy_xml, str
-                ):
-                    ui_hierarchy_xml = raw_ui_data.hierarchy_xml
-                if hasattr(raw_ui_data, "elements"):
-                    raw_elements = raw_ui_data.elements
-                    if isinstance(raw_elements, dict):
-                        ui_elements = [raw_elements]
-                    elif isinstance(raw_elements, list):
-                        ui_elements = raw_elements
-            except DeviceOfflineError:
-                raise
-            except Exception as e:
-                logger.debug(f"Direct ui_adb_client.get_screen_data error: {e}")
 
         if not screenshot_base64 or not isinstance(screenshot_base64, str):
             try:
@@ -233,25 +192,6 @@ class AndroidAdbDriver(BaseDeviceDriver):
             # Fallback for headless testing environments
             screenshot_base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
             screenshot_bytes = base64.b64decode(screenshot_base64)
-
-        # 2. Capture UI Hierarchy via UIAutomator (skipped in screenshot-only / SVG mode)
-        if self._ui_adb_client and not ui_elements and not image_only:
-            try:
-                if hasattr(self._ui_adb_client, "get_hierarchy"):
-                    res = self._ui_adb_client.get_hierarchy()
-                    hierarchy = await res if asyncio.iscoroutine(res) else res
-                    if isinstance(hierarchy, str):
-                        ui_hierarchy_xml = hierarchy
-                        ui_elements = parse_hierarchy_xml_to_elements(hierarchy)
-                    else:
-                        ui_elements = hierarchy
-                elif hasattr(self._ui_adb_client, "get_ui_elements"):
-                    res = self._ui_adb_client.get_ui_elements()
-                    ui_elements = await res if asyncio.iscoroutine(res) else res
-            except DeviceOfflineError:
-                raise
-            except Exception as e:
-                logger.debug(f"UI hierarchy extraction failed: {e}")
 
         if isinstance(ui_elements, dict):
             clean_ui_elements = [ui_elements]
@@ -298,24 +238,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
         For checks that only read element state (is a field focused?); about
         0.2 s instead of a full screen capture.
         """
-        if _svg_mode():
-            return []  # no accessibility tree at runtime
-        client = self._ui_adb_client
-        if client is not None and hasattr(client, "get_hierarchy"):
-            try:
-                xml = await asyncio.to_thread(client.get_hierarchy)
-                if isinstance(xml, str) and xml:
-                    from artemis.utils.screen_diff import flatten_hierarchy
-
-                    return filter_ui_hierarchy(
-                        flatten_hierarchy(parse_hierarchy_xml_to_elements(xml)),
-                        screen_width=self._width,
-                        screen_height=self._height,
-                    )
-            except Exception as e:
-                logger.debug(f"Hierarchy-only read failed, using a full capture: {e}")
-        data = await self.get_screen_data(skip_settling=True)
-        return data.ui_elements or []
+        return []  # no accessibility tree at runtime
 
     async def tap(
         self,
@@ -495,35 +418,17 @@ class AndroidAdbDriver(BaseDeviceDriver):
                 set_ok = False
             if set_ok:
                 break
-            if attempt == 0 and not _svg_mode():
-                # Nudge the backend to resolve/attach before retrying (XML read: never in SVG mode).
-                try:
-                    if hasattr(client, "get_hierarchy"):
-                        res = client.get_hierarchy()
-                        if asyncio.iscoroutine(res):
-                            await res
-                except Exception:
-                    pass
-                await asyncio.sleep(1.0)
 
         if not set_ok:
             return None
 
-        before = await self._svg_frame() if _svg_mode() else None
+        before = await self._svg_frame()
         try:
             await asyncio.to_thread(self.device.shell, "input keyevent 279")
         except Exception as e:
             logger.debug(f"KEYCODE_PASTE failed: {e}")
             return None
-        if _svg_mode():
-            return await self._svg_landed(before)
-        # The paste usually lands at once; check right away and give the IME
-        # up to the old 0.35 s to drain it before judging.
-        await asyncio.sleep(0.05)
-        if await self._verify_focused_text(text, strict=True):
-            return True
-        await asyncio.sleep(0.3)
-        return await self._verify_focused_text(text)
+        return await self._svg_landed(before)
 
     async def _svg_frame(self) -> Any:
         """Screen signature above the keyboard (screenshot + dumpsys only); None when not capturable."""
@@ -561,72 +466,6 @@ class AndroidAdbDriver(BaseDeviceDriver):
             if verdict is None or verdict:
                 return True
         return False
-
-    async def _verify_focused_text(self, expected: str, strict: bool = False) -> bool:
-        """Best-effort check that ``expected`` is present in the focused field.
-
-        Returns True when the text is confirmed, and also when the field cannot
-        be inspected (masked password fields, custom WebViews, no editable node
-        in the dump) - we only fail when we can positively see that nothing
-        landed. That keeps masked fields working while still stopping the
-        silent-failure loop that made the agent retry the same entry forever.
-        ``strict`` answers True only when the text is actually seen (the
-        early check; an undecidable field then gets the later lenient check).
-        """
-        if _svg_mode():
-            # No accessibility tree at runtime: the field cannot be inspected; treat it as landed
-            # (answering False to the strict check would only add the 0.3 s lenient wait).
-            return True
-        try:
-            client = await self._get_input_client()
-            if client is None or not hasattr(client, "get_hierarchy"):
-                return not strict
-            xml = client.get_hierarchy()
-            if asyncio.iscoroutine(xml):
-                xml = await xml
-            if not isinstance(xml, str) or not xml:
-                return not strict
-
-            # Collect every focused editable node; React Native and Compose
-            # routinely emit several, and only one of them is the real field.
-            editable: list[str] = []
-            for match in re.finditer(r"<node\b[^>]*>", xml):
-                node = match.group(0)
-                if 'focused="true"' not in node:
-                    continue
-                is_editable = (
-                    "EditText" in node
-                    or 'class="android.widget.EditText"' in node
-                    or 'editable="true"' in node
-                )
-                if not is_editable:
-                    continue
-                text_attr = re.search(r'\stext="([^"]*)"', node)
-                editable.append(text_attr.group(1) if text_attr else "")
-
-            if not editable:
-                # No focused editable node found -> cannot judge; assume success.
-                return not strict
-
-            probe = expected.replace("\n", "").strip()
-            if not probe:
-                return True
-
-            for current in editable:
-                if not current:
-                    # An empty focused field proves nothing either way; keep
-                    # looking rather than matching "" as a substring.
-                    continue
-                # password variants render dots; a mismatch there is not evidence.
-                if set(current) <= {"•", "*", "●", "."}:
-                    return True
-                if probe in current or current in probe:
-                    return True
-            # Every focused editable field was empty while we expected content.
-            return False
-        except Exception as e:
-            logger.debug(f"Focused-text verification skipped: {e}")
-            return not strict
 
     async def input_text(self, text: str, clear_existing: bool = True) -> bool:
         try:
@@ -680,17 +519,12 @@ class AndroidAdbDriver(BaseDeviceDriver):
             #     below cannot type non-ASCII text at all.
             if client is not None and hasattr(client, "send_text"):
                 try:
-                    before = await self._svg_frame() if _svg_mode() else None
+                    before = await self._svg_frame()
                     res = client.send_text(norm_text)
                     if asyncio.iscoroutine(res):
                         res = await res
                     if res is not False:
-                        if _svg_mode():
-                            if await self._svg_landed(before):
-                                return True
-                        else:
-                            await asyncio.sleep(0.2)
-                        if not _svg_mode() and await self._verify_focused_text(norm_text, strict=True):
+                        if await self._svg_landed(before):
                             return True
                         if not await _before_next_tier():
                             return False
@@ -712,7 +546,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
                 logger.debug(f"ADBKeyboard IME path failed, falling back to ADB input: {e}")
 
             # 3. Tier 3: Universal Native ADB input text fallback
-            before = await self._svg_frame() if _svg_mode() else None
+            before = await self._svg_frame()
             lines = norm_text.split("\n")
             for i, line in enumerate(lines):
                 if i > 0:
@@ -721,10 +555,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
                 if line:
                     escaped = _escape_for_adb_text(line)
                     await asyncio.to_thread(self.device.shell, f"input text {escaped}")
-            if _svg_mode():
-                return await self._svg_landed(before)
-            await asyncio.sleep(0.35)
-            return await self._verify_focused_text(norm_text)
+            return await self._svg_landed(before)
         except DeviceOfflineError:
             raise
         except Exception as e:

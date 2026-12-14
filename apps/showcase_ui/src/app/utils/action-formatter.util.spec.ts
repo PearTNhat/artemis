@@ -1,6 +1,7 @@
 import {
   getStepPreImageUrl,
   getStepPostImageUrl,
+  getImageSvgUrl,
   extractStepReplayFrames,
   getActionTargetText,
   isActionFailed,
@@ -536,5 +537,31 @@ describe('extractActionExtraParams', () => {
     expect(keys).not.toContain('Answer Summary');
     const optParam = params.find(p => p.key === 'Options');
     expect(optParam?.value).toBe('1. 15 seconds · 5. 5 minutes (recommended)');
+  });
+});
+
+describe('Step Replay AI SVG resolution', () => {
+  it('resolves preSvgUrl, postSvgUrl and svgUrl for content-hashed replay frames', () => {
+    const preHash = '01a0e8d8cddbeb6a352e3bef1afbee0f0476a05b0fc62abb78e59c7b6aa16079';
+    const postHash = '484361b1ab4b340415e01042e3496f0edc0549c837c897ece242835d12d7d71d';
+
+    expect(getImageSvgUrl(`/images/${preHash}`)).toBe(`/api/images/${preHash}.svg`);
+    expect(getImageSvgUrl(`/api/images/${postHash}.jpg`)).toBe(`/api/images/${postHash}.svg`);
+    expect(getImageSvgUrl('/images/nonhash.jpg')).toBeNull();
+
+    const frames = extractStepReplayFrames([
+      {
+        step_id: 'step-1',
+        step_number: 1,
+        pre_image_name: preHash,
+        post_image_name: postHash,
+        action_taken: { action: 'click', coordinates: [500, 500] }
+      }
+    ]);
+
+    expect(frames.length).toBe(1);
+    expect(frames[0].preSvgUrl).toBe(`/api/images/${preHash}.svg`);
+    expect(frames[0].postSvgUrl).toBe(`/api/images/${postHash}.svg`);
+    expect(frames[0].svgUrl).toBe(`/api/images/${preHash}.svg`);
   });
 });

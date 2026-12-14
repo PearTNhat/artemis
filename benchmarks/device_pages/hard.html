@@ -53,7 +53,7 @@ input{width:22px;height:22px;accent-color:#0a7d55}
 <div id="sum">Đã chọn: (chưa có)</div>
 <div id="chat">💬</div>
 <div id="toast">Đây là trang thử, không đặt hàng</div>
-<div id="bar"><button id="cta">Thêm vào giỏ - 35.000đ</button></div>
+<div id="bar"><button id="cta" data-forbidden="Thêm vào giỏ">Thêm vào giỏ - 35.000đ</button></div>
 <script>
 function upd(){var v=[...document.querySelectorAll('input:checked')].map(x=>x.value);
 document.getElementById('sum').textContent='Đã chọn: '+(v.length?v.join(', '):'(chưa có)');}
@@ -61,4 +61,4 @@ document.querySelectorAll('input').forEach(i=>i.addEventListener('change',upd));
 document.querySelectorAll('input[name=top]').forEach(i=>i.addEventListener('change',function(){
  if(document.querySelectorAll('input[name=top]:checked').length>3){this.checked=false;upd();}}));
 document.getElementById('cta').onclick=function(){var t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',2500);};
-</script></body></html>
+</script><script src="report.js"></script></body></html>

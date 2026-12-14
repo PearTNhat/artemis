@@ -91,31 +91,12 @@ async def ensure_focus_at_coords(controller, x: int, y: int) -> str | None:
     Returns an error string on failure, ``None`` on success. Moved from
     ``artemis.mcp.adb_server``.
     """
-    from artemis.vision.svg_observation import svg_mode
 
-    if svg_mode():
-        # No accessibility tree at runtime: tap, then wait for the soft keyboard (dumpsys, not XML).
-        result = await controller.tap_at(x=x, y=y)
-        if hasattr(result, "error") and result.error:
-            return result.error
-        await _wait_for_keyboard(controller, timeout_s=1.0)
-        return None
-    try:
-        elements = await controller.get_ui_elements()
-        elem = find_element_at_coords(elements, x, y)
-        if elem and elem.get("focused") == "true":
-            logger.info(f"Element under [{x}, {y}] is already focused. Skipping tap.")
-            return None
-    except Exception as e:
-        logger.warning(f"Failed to check focus status: {e}. Falling back to unconditional tap.")
-
+    # No accessibility tree at runtime: tap, then wait for the soft keyboard (dumpsys, not XML).
     result = await controller.tap_at(x=x, y=y)
     if hasattr(result, "error") and result.error:
         return result.error
-
-    # Wait until an editable field holds focus (the tap may also open a new
-    # screen with its own search field), at most the old fixed 1.0 s.
-    await _wait_for_focused_input(controller, timeout_s=1.0)
+    await _wait_for_keyboard(controller, timeout_s=1.0)
     return None
 
 
@@ -145,29 +126,6 @@ async def _wait_for_keyboard(controller, timeout_s: float = 1.0, poll_s: float =
             return False
         await asyncio.sleep(poll_s)
 
-
-async def _wait_for_focused_input(controller, timeout_s: float = 1.0, poll_s: float = 0.15) -> bool:
-    """True once a focused editable node appears; False after ``timeout_s``."""
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + timeout_s
-    await asyncio.sleep(poll_s)
-    while True:
-        try:
-            elements = await controller.get_ui_elements()
-            if any(
-                str(e.get("focused")).lower() == "true"
-                and ("EditText" in str(e.get("class", "")) or str(e.get("editable")).lower() == "true")
-                for e in elements or []
-            ):
-                return True
-        except Exception as e:
-            logger.debug(f"Focus poll failed: {e}")
-            await asyncio.sleep(max(0.0, deadline - loop.time()))
-            return False
-        if loop.time() + poll_s > deadline:
-            await asyncio.sleep(max(0.0, deadline - loop.time()))
-            return False
-        await asyncio.sleep(poll_s)
 
 
 class AdbActuator:

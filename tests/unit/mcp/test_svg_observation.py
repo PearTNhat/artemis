@@ -24,7 +24,6 @@ def test_legend_explains_only_attributes_present():
 
 
 def test_observe_in_svg_mode_uses_the_svg_and_never_the_tree(monkeypatch):
-    monkeypatch.setattr(svg_obs, "_svg_mode", True)
     fake = dict(svg='<text data-i="0">OK</text>', svg_full="", text="LEGEND\n<text data-i=\"0\">OK</text>",
                 elements=[svg_obs._element(dict(index=0, kind="text", label="OK", bounds=[1, 2, 3, 4]))],
                 w=1080, h=2400, timings={"svg_total": 0.5})
@@ -95,7 +94,6 @@ def test_input_focus_in_svg_mode_taps_and_checks_the_keyboard_never_the_tree(mon
 
     from artemis.mcp.actuators import adb as adb_act
 
-    monkeypatch.setattr(svg_obs, "_svg_mode", True)
     controller = MagicMock()
     controller.get_ui_elements = AsyncMock(side_effect=AssertionError("XML tree read"))
     controller.tap_at = AsyncMock(return_value=SimpleNamespace(error=None))
@@ -106,7 +104,6 @@ def test_input_focus_in_svg_mode_taps_and_checks_the_keyboard_never_the_tree(mon
 
 
 def test_input_text_on_an_svg_outline_is_not_refused_as_non_input(monkeypatch):
-    monkeypatch.setattr(svg_obs, "_svg_mode", True)
     from artemis.mcp.action_executor import McpActionExecutor as ActionExecutor
 
     ex = object.__new__(ActionExecutor)
@@ -118,7 +115,6 @@ def test_input_text_on_an_svg_outline_is_not_refused_as_non_input(monkeypatch):
 def test_input_text_on_an_explorer_element_is_not_refused_in_svg_mode(monkeypatch):
     from artemis.mcp.action_executor import McpActionExecutor
 
-    monkeypatch.setattr(svg_obs, "_svg_mode", True)
     ex = object.__new__(McpActionExecutor)
     el = {"index": 1, "text": "phone field", "bounds": [100, 700, 600, 800], "center": [350, 750],
           "class": "android.view.View"}

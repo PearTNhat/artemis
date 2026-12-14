@@ -508,7 +508,6 @@ def test_l026_commitment_workflow_needs_two_runs_for_nav_steps():
 
 
 def test_workflow_ui_telemetry_publishes_session_and_step_markers(tmp_path):
-    from unittest.mock import MagicMock
     from artemis.agents.flash.runner import FlashRunner
     from artemis.utils.timing_report import build_timing_report
     import sqlite3
@@ -583,7 +582,7 @@ def test_l027_tap_on_a_quantity_is_never_replayed():
     when seen in two runs, and an old workflow holding it is refused live."""
     from artemis.workflow.fingerprint import normalize
     from artemis.workflow.recorder import RawScreen, RecordedStep, record_run
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for, resolve
+    from artemis.workflow.targets import TargetDescriptor, resolve
 
     pkg = "com.example.food"
 
@@ -734,7 +733,7 @@ def test_l029_autopilot_never_types_over_a_value_it_typed_for_another_field():
     from artemis.workflow.autopilot import Autopilot
     from artemis.workflow.recorder import RawScreen
     from artemis.workflow.store import Edge
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.store import Node, Workflow
@@ -1034,7 +1033,7 @@ def test_l031_99cd3b7b_scrolled_and_initial_form_share_node_and_verify():
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.matcher import DEFAULT_TAU, match_screen
     from artemis.workflow.recorder import RecordedStep, record_run
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     R, list_pre, form_initial, form_after_first, form_scrolled_pre, form_scrolled_post, detail_post = (
         _make_99cd3b7b_screens()
@@ -1165,7 +1164,7 @@ def test_l032_scrolls_above_keyboard_or_hides_it_to_fill_three_field_form():
     from artemis.workflow.autopilot import Autopilot
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     R = lambda els: RawScreen(els, 1000, 1000)  # noqa: E731
     pkg = "com.example.form"
@@ -1428,7 +1427,7 @@ def test_l035_autopilot_commands_pass_real_executor_translation_contract():
     from artemis.workflow.autopilot import Autopilot
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     R = lambda els: RawScreen(els, 1000, 1000)  # noqa: E731
     pkg = "com.example.contract"
@@ -1551,7 +1550,7 @@ def test_l036_save_refuses_when_phone_value_sits_in_last_name_field():
     from artemis.workflow.autopilot import Autopilot
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     R = lambda els: RawScreen(els, 1000, 1000)  # noqa: E731
     pkg = "com.example.contacts"
@@ -1683,7 +1682,7 @@ def test_l039_autopilot_verifies_end_screen_by_scrolling_and_executor_blocks_ent
     from artemis.workflow.autopilot import Autopilot
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     R = lambda els: RawScreen(els, 1000, 1000)  # noqa: E731
     pkg = "com.example.clock"
@@ -1844,7 +1843,7 @@ def test_l041_autopilot_scrolls_beyond_three_until_end_or_found():
     from artemis.workflow.autopilot import MAX_SCROLL_SEARCH, Autopilot
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     assert MAX_SCROLL_SEARCH >= 10
     prompt_path = Path(__file__).resolve().parents[3] / "artemis" / "agents" / "flash" / "flash_runner.md"
@@ -1909,13 +1908,13 @@ def test_l041_autopilot_scrolls_beyond_three_until_end_or_found():
 
 def test_l042_verifies_on_revisit_when_slots_done_even_if_end_node_is_search_screen():
     from types import SimpleNamespace
-    from unittest.mock import AsyncMock, MagicMock
+    from unittest.mock import MagicMock
 
     from artemis.agents.flash.workflow_hook import FlashWorkflowHook
     from artemis.workflow.autopilot import Autopilot
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     R = lambda els: RawScreen(els, 1000, 1000)  # noqa: E731
     pkg = "com.google.android.deskclock"
@@ -2029,7 +2028,7 @@ def test_l044_unsaved_form_with_typed_fields_does_not_confirm_completion():
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
     from artemis.workflow.store import Edge, Node, Workflow
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     pkg = "com.example.contacts"
     n = lambda b, text="", hint="", cls="android.widget.TextView", rid="", desc="": {
@@ -2405,7 +2404,7 @@ def test_l045_prefix_remainder_rejected_by_autopilot_and_warned_by_executor():
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.recorder import RawScreen
     from artemis.workflow.store import Edge, Node, Workflow
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     pkg = "com.example.contacts"
     phone_target = TargetDescriptor(hint="Phone", resource_id=f"{pkg}:id/phone")
@@ -2644,14 +2643,13 @@ def test_l047_composite_slot_recorded_and_replayed_in_goal_order():
     in goal order is recorded as composite slot 'slot1+slot2', does not guess wrong orders or
     non-space separators, and replays cleanly with new slot values."""
     import asyncio
-    from types import SimpleNamespace
 
     from artemis.workflow.autopilot import Autopilot
     from artemis.workflow.fingerprint import app_fingerprint, normalize
     from artemis.workflow.playbook import format_step
     from artemis.workflow.recorder import RawScreen, RecordedStep, record_run
     from artemis.workflow.store import Edge, Node, Workflow
-    from artemis.workflow.targets import TargetDescriptor, descriptor_for
+    from artemis.workflow.targets import TargetDescriptor
 
     pkg = "com.example.contacts"
     form_new = lambda name_val="", phone_val="": [
@@ -3111,85 +3109,6 @@ def test_l049_password_field_masks_and_accent_preservation():
     assert "field holds 'Ha Noi', requested 'Hà Nội'" in res_city.text_summary
 
 
-def test_l050_executor_refuses_input_text_on_non_field_and_labels_unlabeled_inputs():
-    """L-050: (1) compact list keeps unlabeled EditText even when a static TextView label
-    sits inside it (Company) and labels unlabeled input fields as '(input field: \"...\")'
-    from nearby XML/OCR text; (2) executor refuses input_text(target=i) aimed at a button
-    instead of an input field, while still allowing OCR/hint targets."""
-    import asyncio
-    from types import SimpleNamespace
-
-    from artemis.mcp.action_executor import McpActionExecutor
-    from artemis.mcp.action_types import ActionResult
-    from artemis.utils.visualization import format_minimal_list_with_elements, merge_ocr_into_list
-
-    pkg = "com.example.contacts"
-    # Mirrors 325ba852 Create contact screen:
-    # - Button [100,150][350,250] (avatar button) -> (button)
-    # - Unlabeled EditText [100,600][620,680] with static TextView "Company" inside its bounds
-    # - Unlabeled EditText [100,800][620,880] below an OCR text "Email" at [120,760][220,795]
-    nodes = [
-        {"bounds": "[100,150][350,250]", "text": "", "class": "android.widget.Button", "package": pkg, "visible": True, "clickable": True},
-        {"bounds": "[100,600][620,680]", "text": "", "class": "android.widget.EditText", "package": pkg, "visible": True, "clickable": True, "editable": True},
-        {"bounds": "[128,630][267,670]", "text": "Company", "class": "android.widget.TextView", "package": pkg, "visible": True, "clickable": False},
-        {"bounds": "[100,800][620,880]", "text": "", "class": "android.widget.EditText", "package": pkg, "visible": True, "clickable": True, "editable": True},
-    ]
-    txt, els, _ = format_minimal_list_with_elements(nodes, 720, 1280, compact=True)
-    ocr_items = [{
-        "text": "Email",
-        "score": 0.99,
-        "position": [{"x": 120, "y": 760}, {"x": 220, "y": 760}, {"x": 220, "y": 795}, {"x": 120, "y": 795}],
-    }]
-    merged_txt, _ = merge_ocr_into_list(txt, els, ocr_items, 720, 1280)
-
-    assert '(button)' in merged_txt
-    assert '(input field: "Company")' in merged_txt
-    assert '(input field: "Email")' in merged_txt
-
-    btn_idx = next(el["index"] for el in els if el.get("class") == "android.widget.Button")
-    input_idx = next(el["index"] for el in els if el.get("nearby_label") == "Company")
-    ocr_idx = next(el["index"] for el in els if el.get("is_ocr"))
-
-    ctx = SimpleNamespace(
-        last_raw_observation={"elements": nodes, "width": 720, "height": 1280, "seq": 1},
-        data_engine=None,
-        device=SimpleNamespace(device_width=720, device_height=1280),
-    )
-
-    class FakeSession:
-        started = True
-
-        def __init__(self):
-            self.calls = []
-
-        async def call(self, name, args):
-            self.calls.append((name, dict(args)))
-            return ActionResult.success(name, "ok")
-
-        async def observe(self, settle_ms=0, include_image=False, persist=True):
-            return SimpleNamespace(
-                ok=True, hierarchy_ok=True, elements=els, elements_text=merged_txt,
-                width=720, height=1280, screenshot_path=None, scrollable=False, message="ok", timed_out=False,
-            )
-
-    ex = McpActionExecutor(ctx, actuator=SimpleNamespace(extensions=lambda: (), controller=None), agent_name="flash")
-    ex._session = FakeSession()
-    state = SimpleNamespace(indexed_elements=els, indexed_points=[e["center"] for e in els], latest_screenshot=None, screen_scrollable=False)
-
-    # Targeting the avatar button with input_text is refused without dispatching tap/type:
-    res_btn = asyncio.run(ex.execute("input_text", {"target": btn_idx, "text": "Dung Mac"}, "tc-btn", state, index_elements=els))
-    assert res_btn.status == "error"
-    assert "not an input field" in res_btn.text_summary
-    assert "without target" in res_btn.text_summary
-    assert ex._session.calls == []
-
-    # Targeting real unlabeled input field or OCR label works:
-    res_inp = asyncio.run(ex.execute("input_text", {"target": input_idx, "text": "Acme"}, "tc-inp", state, index_elements=els))
-    assert res_inp.status == "success"
-    res_ocr = asyncio.run(ex.execute("input_text", {"target": ocr_idx, "text": "a@b.com"}, "tc-ocr", state, index_elements=els))
-    assert res_ocr.status == "success"
-    assert [c[0] for c in ex._session.calls] == ["input_text", "input_text"]
-
 
 def test_l051_typed_mismatch_fails_and_reminds_once_on_report_completion():
     """L-051: when post-typing field text diverges from expected (e.g. '+10913400134'
@@ -3199,7 +3118,6 @@ def test_l051_typed_mismatch_fails_and_reminds_once_on_report_completion():
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, MagicMock
 
-    from langchain_core.messages import ToolMessage
 
     from artemis.agents.flash.runner import FlashRunner, _TurnRecord
     from artemis.mcp.action_executor import McpActionExecutor
@@ -3473,91 +3391,6 @@ def test_l053_compact_list_folds_keyboard_keys_keeps_action_keys_and_orders_app_
     assert "English" not in merged
 
 
-def test_l054_selective_som_draws_only_unlabeled_inputs_and_ocr_within_budget():
-    """L-054: draw_som_marks renders Set-of-Mark v2 boxes ONLY on unlabeled controls,
-    input fields, and OCR gap-fill elements (never XML-labeled non-inputs or keyboard keys),
-    wires cleanly through FlashRunner._build_tail with model_image.marks, and runs < 50ms."""
-    from io import BytesIO
-    import time
-    from types import SimpleNamespace
-    from unittest.mock import MagicMock
-
-    from PIL import Image, ImageChops
-
-    from artemis.config.agent import FlashModelImageConfig
-    from artemis.agents.flash.runner import FlashRunner
-    from artemis.utils.visualization import (
-        draw_som_marks,
-        format_minimal_list_with_elements,
-        merge_ocr_into_list,
-        select_som_elements,
-    )
-
-    ime = "com.google.android.inputmethod.latin"
-    app = "com.example.contacts"
-    nodes = [
-        {"bounds": "[0,0][1080,2400]", "text": "", "class": "android.widget.FrameLayout", "package": app, "visible": True},
-        {"bounds": "[40,100][400,180]", "text": "Contacts", "class": "android.widget.TextView", "package": app, "visible": True},
-        {"bounds": "[450,240][630,420]", "text": "", "class": "android.widget.ImageButton", "package": app, "visible": True, "clickable": True},
-        {"bounds": "[100,520][980,640]", "text": "", "class": "android.widget.EditText", "package": app, "visible": True, "clickable": True, "editable": True},
-        {"bounds": "[0,1500][1080,2400]", "text": "", "class": "android.widget.FrameLayout", "package": ime, "visible": True},
-        {"bounds": "[20,1600][120,1720]", "text": "a", "class": "android.view.View", "package": ime, "visible": True, "clickable": True},
-        {"bounds": "[880,2100][1050,2260]", "content-desc": "Done", "class": "android.widget.ImageButton", "resource-id": f"{ime}:id/key_pos_ime_action", "package": ime, "visible": True, "clickable": True},
-    ]
-    txt, els, _ = format_minimal_list_with_elements(nodes, 1080, 2400, compact=True)
-    ocr_reads = [{"text": "Email", "score": 0.99, "position": [{"x": 120, "y": 820}, {"x": 260, "y": 820}, {"x": 260, "y": 870}, {"x": 120, "y": 870}]}]
-    merge_ocr_into_list(txt, els, ocr_reads, 1080, 2400)
-
-    selected = select_som_elements(els)
-    selected_indices = {e["index"] for e in selected}
-    contacts_el = next(e for e in els if e.get("text") == "Contacts")
-    avatar_el = next(e for e in els if e.get("is_icon") and "Image" in str(e.get("class") or ""))
-    input_el = next(e for e in els if "EditText" in str(e.get("class") or ""))
-    ocr_el = next(e for e in els if e.get("is_ocr"))
-    done_el = next(e for e in els if e.get("text") == "Done")
-
-    assert contacts_el["index"] not in selected_indices
-    assert done_el["index"] not in selected_indices
-    assert {avatar_el["index"], input_el["index"], ocr_el["index"]}.issubset(selected_indices)
-
-    raw_img = Image.new("RGB", (1080, 2400), (245, 245, 245))
-    buf = BytesIO()
-    raw_img.save(buf, format="JPEG", quality=85)
-    raw_bytes = buf.getvalue()
-
-    marked_full = draw_som_marks(raw_bytes, els, max_side=0, jpeg_quality=85)
-    marked_im = Image.open(BytesIO(marked_full))
-    diff = ImageChops.difference(Image.open(BytesIO(raw_bytes)), marked_im)
-    # Labeled "Contacts" & keyboard "Done" crops have zero annotation pixels; avatar/input have red marks:
-    assert diff.crop((40, 100, 400, 180)).getbbox() is None
-    assert diff.crop((880, 2100, 1050, 2260)).getbbox() is None
-    assert diff.crop((445, 210, 635, 425)).getbbox() is not None
-    assert diff.crop((95, 490, 985, 645)).getbbox() is not None
-
-    # Timing check: warm draw + resize to max_side=768 under 50ms:
-    _ = draw_som_marks(raw_bytes, els, max_side=768, jpeg_quality=75)
-    t0 = time.monotonic()
-    for _ in range(5):
-        out_shrunk = draw_som_marks(raw_bytes, els, max_side=768, jpeg_quality=75)
-    avg_ms = ((time.monotonic() - t0) / 5.0) * 1000.0
-    assert avg_ms < 50.0, f"SoM drawing too slow: {avg_ms:.1f}ms/screen"
-    assert Image.open(BytesIO(out_shrunk)).size == (346, 768)
-
-    # FlashRunner._build_tail wiring for marks='unlabeled' vs 'off':
-    runner = FlashRunner.__new__(FlashRunner)
-    runner.image_on_demand = False
-    ledger = MagicMock()
-    ledger.elapsed_label.return_value = "T+00:05"
-
-    runner.model_image_cfg = FlashModelImageConfig(max_side=768, jpeg_quality=75, marks="unlabeled")
-    tail_on = runner._build_tail(ledger, 1, raw_bytes, txt, elements=els)
-    img_block_on = next(b for b in tail_on.content if isinstance(b, dict) and b.get("type") == "image_url")
-
-    runner.model_image_cfg = FlashModelImageConfig(max_side=768, jpeg_quality=75, marks="off")
-    tail_off = runner._build_tail(ledger, 1, raw_bytes, txt, elements=els)
-    img_block_off = next(b for b in tail_off.content if isinstance(b, dict) and b.get("type") == "image_url")
-    assert img_block_on["image_url"]["url"] != img_block_off["image_url"]["url"]
-
 
 def test_l057_recorder_skips_incomplete_or_wrong_field_runs_and_handles_passwords():
     """L-057: recorder refuses to save/merge workflows when a requested numeric/quoted/slot
@@ -3630,7 +3463,6 @@ def test_l058_and_l059_completion_check_and_typed_progress_tracker():
 
     from artemis.agents.flash.runner import FlashRunner, _TurnRecord
     from artemis.mcp.action_executor import McpActionExecutor
-    from artemis.mcp.action_types import ActionResult
     from artemis.utils.visualization import format_minimal_list_with_elements
 
     pkg = "com.example.contacts"

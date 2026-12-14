@@ -38,7 +38,6 @@ active window until its turn is chunked, whose user lines then carry it on.
 """
 
 import asyncio
-import base64
 import time
 from dataclasses import dataclass, field
 import json
@@ -56,7 +55,6 @@ from langchain_core.messages import (
 )
 
 from artemis.core.tool_declaration import ToolDeclaration
-from artemis.vision.svg_observation import svg_mode
 from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
 from artemis.agents.flash.form_memory import FormMemoryMixin
@@ -70,7 +68,6 @@ from artemis.agents.flash.history_context import (
     compute_pixel_change_bbox,
     crop_changed_region_bytes,
     detect_situational_tail_hints,
-    draw_missed_tap_ring,
     enrich_tool_outcome,
     estimate_message_tokens,
     extract_coordinate_tap_point,
@@ -159,8 +156,6 @@ from artemis.services.llm import (
 from artemis.tools.history import history_tool_declarations
 from artemis.tools.tool_wrapper import tool_result_messages
 from artemis.agents.flash.commitment_gate import CommitmentGateRunnerMixin
-from artemis.utils.model_image import shrink_for_model
-from artemis.utils.visualization import draw_som_marks
 
 
 def _has_stale_screen_target(name: str, args: dict) -> bool:
@@ -325,12 +320,6 @@ def _gemini_image_resolution(ctx: ArtemisContext) -> str | None:
 
 
 
-TEXT_ONLY_NOTE = (
-    "--- No screenshot this turn (text mode): act from the element list. If the list is not "
-    "enough (an unlabeled icon you cannot place, colors or a highlighted error, picture "
-    "content, a control missing from the list), call look_at_screen to get the screenshot "
-    "next turn. ---"
-)
 
 LOOK_AT_SCREEN_TOOL = ToolDeclaration(
     name="look_at_screen",
@@ -828,40 +817,11 @@ class FlashRunner(
         blocks: list[dict] = [
             {"type": "text", "text": obs_header}
         ]
-        if img_bytes and svg_mode():
-            # SVG mode: the model reads only the SVG wireframe, never the screenshot.
-            img_bytes = None
-        elif img_bytes and not self._send_image(turns, img_bytes, xml_list, bool(notices)):
-            img_bytes = None
-            blocks.append({"type": "text", "text": TEXT_ONLY_NOTE})
+        # The model reads only the SVG wireframe, never the screenshot.
         missed_tap_pt = getattr(self, "_pending_missed_tap", None)
-        diff_crop = None if svg_mode() else getattr(self, "_pending_diff_crop", None)
-        if img_bytes:
-            # Only the model's copy gets SoM marks and shrinks; OCR, guards and traces keep the original.
-            image_cfg = getattr(self, "model_image_cfg", None)
-            max_side = getattr(image_cfg, "max_side", 0) if image_cfg is not None else 0
-            jpeg_q = getattr(image_cfg, "jpeg_quality", 75) if image_cfg is not None else 75
-            marks_mode = getattr(image_cfg, "marks", "unlabeled") if image_cfg is not None else "unlabeled"
-            if marks_mode == "unlabeled" and elements:
-                img_bytes = draw_som_marks(img_bytes, elements, max_side=max_side, jpeg_quality=jpeg_q)
-            elif max_side:
-                img_bytes = shrink_for_model(img_bytes, max_side, jpeg_q)
-            if missed_tap_pt:
-                img_bytes = draw_missed_tap_ring(img_bytes, missed_tap_pt)
-            img_b64 = base64.b64encode(img_bytes).decode("utf-8")
-            blocks.append({"type": "text", "text": "--- Current Screenshot ---"})
-            blocks.append(self._image_block(img_b64))
         if xml_list:
             blocks.append({"type": "text", "text": f"{PRO_UI_LIST_MARKER}\n{xml_list}"})
         ephemeral: list[int] = []
-        if diff_crop and isinstance(diff_crop, tuple) and len(diff_crop) == 2:
-            crop_bbox, crop_bytes = diff_crop
-            ephemeral.append(len(blocks))
-            blocks.append(
-                {"type": "text", "text": f"--- Previous Screenshot Crop {crop_bbox} (before action) ---"}
-            )
-            ephemeral.append(len(blocks))
-            blocks.append(self._image_block(base64.b64encode(crop_bytes).decode("utf-8")))
         # (text, ephemeral) in tail order.
         per_turn: list[tuple[str, bool]] = [(text, True) for text in (notices or [])]
         if missed_tap_pt:
@@ -935,47 +895,6 @@ class FlashRunner(
             self._pending_history_obs = None
         return tail
 
-    def _send_image(self, turn: int, img_bytes: bytes, xml_list: str | None, has_notices: bool) -> bool:
-        """'on_demand' mode: whether this turn's tail carries the screenshot.
-
-        Always for 'always'. Otherwise the screenshot goes on the first turn, when
-        asked for (look_at_screen, a deferred completion), after a notice (failed or
-        no-effect action, timeout handover), when the pixels changed although the
-        element list did not (an error highlight, toast or spinner only the image
-        shows), and after ``text_max_consecutive`` text-only turns. A re-asked turn
-        keeps its first decision.
-        """
-        if not getattr(self, "image_on_demand", False):
-            self._text_only_turn = False
-            return True
-        decided = getattr(self, "_image_decision", None)
-        if decided and decided[0] == turn:
-            return decided[1]
-        cfg = getattr(self, "model_image_cfg", None)
-        sig = _list_signature(xml_list)
-        prev_sig = getattr(self, "_prev_list_sig", None)
-        prev_bytes = getattr(self, "_prev_obs_bytes", None)
-        text_turns = getattr(self, "_text_turns", 0)
-        reason = ""
-        if prev_bytes is None:
-            reason = "first"
-        elif getattr(self, "_force_image", False):
-            reason = "requested"
-        elif has_notices:
-            reason = "notice"
-        elif text_turns >= getattr(cfg, "text_max_consecutive", 4):
-            reason = "cap"
-        elif prev_sig is not None and _jaccard(sig, prev_sig) >= 0.9 and _pixels_changed(prev_bytes, img_bytes):
-            reason = "pixel-only change"
-        send = bool(reason)
-        self._force_image = False
-        self._text_turns = 0 if send else text_turns + 1
-        self._prev_list_sig = sig
-        self._prev_obs_bytes = img_bytes
-        self._text_only_turn = not send
-        self._image_decision = (turn, send)
-        logger.info(f"Flash on_demand: turn {turn} {'image (' + reason + ')' if send else 'text only'}")
-        return send
 
     def _extract_response_text(self, response) -> str:
         """Extracts the natural-language thought text from the model response."""
@@ -1044,24 +963,6 @@ class FlashRunner(
                     }
         return step_token_usage
 
-    def _image_block(self, img_b64: str) -> dict:
-        """The screenshot content block for the model.
-
-        With a Gemini ``media_resolution`` configured on the operator node, the
-        image goes out as a standard ``image`` block carrying a per-part
-        resolution (langchain-google-genai ignores the model-level setting on
-        Gemini 3; per part, 'low' cuts ~1080 image tokens to ~270). Otherwise the
-        historical ``image_url`` data URL, which every provider understands.
-        """
-        level = getattr(self, "media_resolution", None)
-        if level:
-            return {
-                "type": "image",
-                "base64": img_b64,
-                "mime_type": "image/jpeg",
-                "media_resolution": f"MEDIA_RESOLUTION_{level.upper()}",
-            }
-        return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"}}
 
     def _estimate_token_usage(self, messages: list[BaseMessage], raw_text: str) -> dict:
         """Approximates token usage from message sizes when metadata is absent."""

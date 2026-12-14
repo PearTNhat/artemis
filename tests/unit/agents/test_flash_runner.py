@@ -90,50 +90,6 @@ def _failed_click(tc_id="tc1"):
     )
 
 
-@pytest.mark.asyncio
-async def test_fallback_observation_renders_the_indexed_ui_list(mock_context, tmp_path):
-    """After an action that produced no observation, the fallback capture must
-    hand the next tail the same indexed minimal list the success path builds
-    (never the raw element dict repr) and refresh the state like it."""
-    with patch("artemis.controllers.unified_controller.get_driver"):
-        runner = FlashRunner(mock_context, goal="g")
-    # Pin the historical list format; the compact form has its own tests.
-    mock_context.flash_compact_list = False
-    runner.controller = Mock()
-    runner.controller.get_screen_data = AsyncMock(
-        return_value=_screen(
-            [
-                {
-                    "text": "Settings",
-                    "content-desc": "",
-                    "bounds": "[40,120][1040,270]",
-                    "class": "android.widget.TextView",
-                    "resource-id": "android:id/title",
-                }
-            ]
-        )
-    )
-    state = Mock()
-    state.latest_screenshot = "old.jpg"
-    exec_result = _failed_click()
-
-    with patch("artemis.mcp.observation.get_temp_dir", return_value=tmp_path):
-        post = await runner._capture_post_screenshot(
-            exec_result, "click", frozenset({"click"}), state
-        )
-
-    assert post == b"POST-IMG"
-    assert isinstance(exec_result.ui_elements_text, str)
-    assert exec_result.ui_elements_text == "[1] Text: 'Settings' | Bounds: [37,50][962,112]"
-    assert "{'text'" not in exec_result.ui_elements_text
-    # State refreshed exactly as the executor's success path does.
-    assert state.indexed_elements[0]["index"] == 1
-    assert state.indexed_elements[0]["text"] == "Settings"
-    assert state.indexed_points == [state.indexed_elements[0]["center"]]
-    assert state.latest_screenshot != "old.jpg"
-    assert state.latest_screenshot.startswith(str(tmp_path))
-    assert exec_result.screenshot_path == state.latest_screenshot
-
 
 @pytest.mark.asyncio
 async def test_fallback_observation_is_skipped_for_non_action_tools(mock_context):

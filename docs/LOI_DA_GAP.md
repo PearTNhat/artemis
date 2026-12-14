@@ -1531,3 +1531,26 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Kiểm trên máy ảo:** `9fa76513`: Explorer trả "không thấy, cần cuộn" → AI cuộn → gõ đúng ô Ghi chú; log không có dữ liệu ảnh. `eff188b1`: điền đúng 4 ô form.
 - **Test:** `tests/unit/agents/test_explorer_svg_locate.py` (5 test); ca SVG `chrome_inputs_form_dark.png` cập nhật.
 - **Trang thử:** toast của `inputs.html` tự tắt sau 3 giây (toast đứng yên mãi không có trên app thật và che ô).
+
+
+### [L-152] Vuốt trúng thanh gợi ý tự điền của app nằm sát trên bàn phím — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `eff188b1` lượt 11: cú vuốt bắt đầu ở y=602 trúng thanh tự điền của Chrome (chip email đã lưu, icon chìa khoá/thẻ/vị trí, y 553–682), cuộn thanh đó thay vì trang.
+- **Nguyên nhân gốc:** `dumpsys` chỉ cho mép trên của bàn phím (682); thanh tự điền do app vẽ ngay trên bàn phím, không thuộc cửa sổ bàn phím. `scroll_band` chỉ cắt thanh ghim đáy nằm dưới 70% màn.
+- **Cách sửa:** `artemis/vision/svg_swipe.scroll_band`: các phần tử bám sát mép trên bàn phím (đáy cách mép ≤3% màn, đỉnh trong dải 12% màn phía trên) được coi là đi cùng bàn phím; vùng vuốt dừng trên đỉnh của chúng.
+- **Kiểm trên máy ảo:** cú vuốt tính ra (360,502→291) cuộn trang, thanh tự điền không đổi.
+- **Test:** `test_swipe_does_not_start_on_an_app_bar_drawn_right_above_the_keyboard`, `test_a_field_far_above_the_keyboard_is_not_taken_for_its_accessory` (`tests/unit/mcp/test_svg_swipe.py`).
+
+
+### [L-153] Dọn code thời XML (không còn chạy được ở chế độ chỉ SVG) — XONG (14/12)
+- **Bối cảnh:** lúc chạy, `svg_mode()` luôn đúng; mọi nhánh đọc cây XML chỉ còn được unit test bật lại (`tests/conftest.py` ép `_svg_mode=False` cho toàn bộ unit test). Nghĩa là test đang kiểm một đường không bao giờ chạy thật.
+- **Đã xoá:**
+  - `observation.py`: nhánh dựng danh sách từ XML + OCR (`_flash_ocr_list`, `_xml_lags_pixels`, `_local_ocr`, `_gap_ocr`, `_publish_raw_observation`, `has_large_scrollable`).
+  - `adb_driver.py`: đọc cây UI khi chụp màn, `_verify_focused_text`, nhánh XML khi dán/gõ; `get_ui_elements()` luôn trả `[]`.
+  - `actuators/adb.py`: kiểm ô đang focus qua XML (`_wait_for_focused_input`).
+  - `flash/runner.py`: gửi ảnh chụp cho model (`_send_image`, `_image_block`, đánh dấu SoM, thu nhỏ ảnh, ảnh cắt "trước thao tác").
+  - `action_executor.py`: `ask_explorer` dự phòng gửi ảnh (giờ chưa có SVG thì báo "observe first").
+  - `read_hierarchy.py`: công cụ `get_ui_hierarchy` luôn báo đã tắt.
+  - `svg_observation.py`: `set_svg_mode` / `_svg_mode` (không còn cách bật lại XML).
+- **Test:** `tests/conftest.py` thôi ép XML; xoá các test chỉ kiểm đường XML/gửi ảnh (xml_lag, scroll_container, OCR trộn XML, gửi ảnh cho model, entry-tap XML, Explorer gửi ảnh, đọc cây UI); sửa test tail của runner cho đúng "chỉ SVG, không ảnh".
+- **Còn giữ (chưa xoá, cần xem riêng):** các hàm tiện ích không còn ai gọi ở runtime nhưng còn test riêng (`draw_som_marks`, `draw_missed_tap_ring`, `filter_ui_hierarchy`, `fuse_ocr_with_xml`, nhánh Pro/Explorer `pro`/`ultra`).
+- **Kiểm:** hồi quy AGENTS 1271 passed; toàn bộ `tests/unit` chỉ còn đúng 8 lỗi có sẵn ở bản đã commit (launch_app, replay_state, autopilot, eval_labeling, l1_l4) — không lỗi mới.

@@ -27,6 +27,7 @@ TOP_BAR = 0.15  # status bar + app bar: never start a vertical scroll up there
 NAV_BAR = 0.94  # gesture/nav bar below this
 MIN_BAND = 0.35  # a pinned-bar cut may not leave less than this to scroll in
 MIN_KB_BAND = 0.08  # above the keyboard, at least this much is needed
+KB_STRIP = 0.12  # a row of elements touching the keyboard top within this height is the app's keyboard accessory
 PINNED_ZONE = 0.70  # a pinned bar starts below this
 PINNED_MIN_W = 0.5
 SMALL_W, SMALL_H = 0.3, 0.12
@@ -91,6 +92,14 @@ def scroll_band(
         bottom = min(bottom, container[3])
     if kb_top:
         kb_bottom = kb_top - int(height * 0.02)
+        # an app's keyboard accessory (Chrome's autofill bar: saved e-mail chip, key / card icons) is drawn by
+        # the app right on top of the keyboard and moves with it; dumpsys gives only the keyboard's own top.
+        # A swipe started there scrolled that bar instead of the page (run eff188b1, turn 11).
+        strip = [b for b in (_bounds(el) for el in elements or []) if b
+                 and b[1] >= kb_top - int(height * KB_STRIP) and b[3] >= kb_top - int(height * 0.03)
+                 and b[3] <= kb_top + 4]
+        if strip:
+            kb_bottom = min(kb_bottom, min(b[1] for b in strip) - int(height * 0.02))
         if kb_bottom - top >= int(height * MIN_KB_BAND):
             bottom = min(bottom, kb_bottom)
     for el in elements or []:

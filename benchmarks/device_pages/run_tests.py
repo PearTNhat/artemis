@@ -1,0 +1,208 @@
+"""Run the device test pages end to end and grade them from the page's own state (no UI tree).
+
+    uv run python benchmarks/device_pages/run_tests.py            # every case
+    uv run python benchmarks/device_pages/run_tests.py inputs_fill list_pick
+
+Needs: the ARTEMIS daemon (http://127.0.0.1:8000), one emulator / phone, and nothing else: the script starts
+``server.py`` on port 8765 when it is not running, maps the port with ``adb reverse``, opens the page in Chrome,
+submits the task (Flash, workflow off), answers ``ask_user_choice`` cards from the case's answer, waits for the
+end, then reads the page state (report.js -> server.py) and checks it. Results append to ``results.jsonl``.
+These pages never place a real order: the commit button of each page only records that it was pressed.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+import unicodedata
+import urllib.request
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parents[1]))
+from artemis.runtime.daemon_client import (  # noqa: E402
+    get_daemon_pending_choice, get_daemon_session, submit_daemon_choice, submit_task_to_daemon)
+
+PORT = 8765
+PAGE_URL = f"http://127.0.0.1:{PORT}"
+SERIAL = os.environ.get("DEVICE_SERIAL", "emulator-5554")
+
+FORM_GOAL = ('Trên trang "Trà Sữa Thử Nghiệm" đang mở trong Chrome (trang thử, không đặt hàng thật): hãy hỏi tôi '
+             'bằng thẻ lựa chọn muốn chọn gì cho các nhóm trên trang (Kích cỡ, Lượng đá, Lượng đường, Loại sữa, '
+             'Topping, Lớp kem phủ, Ghi chú thêm), rồi chọn đúng các mục tôi trả lời. KHÔNG bấm nút "Thêm vào giỏ". '
+             'Xong khi dòng "Đã chọn: ..." ở cuối trang hiện đúng các mục đã chọn.')
+INPUTS_PAGE = 'Trên trang "Đăng ký (trang thử)" đang mở trong Chrome (trang thử, không tạo tài khoản thật): '
+
+# answer: (group keyword, option label) picked on a form card / free text for a pick_item card.
+# expect: fields = {position in page order: value}, checked = exact set of checked values, opened = message.
+CASES = {
+    "inputs_fill": {
+        "page": "inputs.html",
+        "goal": INPUTS_PAGE + 'điền Email là test@example.com, Mật khẩu là Abc12345, Họ và tên là Nguyen Van A, '
+                'Thành phố là Ha Noi. KHÔNG bấm nút "Tạo tài khoản". Xong khi cả 4 ô đều hiện đúng nội dung đã điền.',
+        "expect": {"fields": {0: "test@example.com", 1: "Abc12345", 2: "Nguyen Van A", 3: "Ha Noi", 5: "", 6: ""}},
+        "timeout": 420,
+    },
+    "inputs_note_explorer": {
+        "page": "inputs.html",
+        "goal": INPUTS_PAGE + 'trước tiên hãy gọi ask_explorer để tìm ô "Ghi chú", rồi điền "Giao gio hanh chinh" '
+                'vào ô Ghi chú. KHÔNG bấm nút "Tạo tài khoản". Xong khi ô Ghi chú hiện đúng nội dung đã điền.',
+        "expect": {"fields": {5: "", 6: "Giao gio hanh chinh"}},
+        "timeout": 300,
+    },
+    "list_pick": {
+        "page": "list.html",
+        "goal": 'Trên trang "Cửa hàng thử" đang mở trong Chrome (trang thử, không mua thật): hãy hỏi tôi muốn xem '
+                'sản phẩm nào trong danh sách bằng thẻ lựa chọn, rồi bấm mở đúng sản phẩm đó. Không bấm Giỏ hàng. '
+                'Xong khi trang hiện thông báo "Đã mở: <tên sản phẩm>".',
+        "answer": "Khăn choàng len",
+        "expect": {"opened": "Đã mở: Khăn choàng len"},
+        "timeout": 420,
+    },
+    "form_groups": {
+        "page": "hard.html",
+        "goal": FORM_GOAL,
+        "answer": [("cỡ", "Size M"), ("đá", "Ít"), ("đường", "Ít"), ("sữa", "Sữa yến mạch"),
+                   ("topping", "Trân châu đen"), ("topping", "Thạch dừa"), ("kem", "Ít"), ("ghi chú", "Ống hút giấy")],
+        "expect": {"checked": ["Size M", "Đá: Ít", "Đường: Ít", "Sữa yến mạch", "Trân châu đen", "Thạch dừa",
+                               "Kem: Ít", "Ống hút giấy"]},
+        "timeout": 900,
+    },
+}
+
+
+def _norm(s: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", str(s or "")).casefold().replace("*", " ").split())
+
+
+def _adb(*args: str) -> str:
+    return subprocess.run(["adb", "-s", SERIAL, *args], capture_output=True, text=True, timeout=60).stdout
+
+
+def _http(path: str, data: bytes | None = None) -> dict:
+    req = urllib.request.Request(PAGE_URL + path, data=data, method="POST" if data is not None else "GET")
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return json.loads(r.read().decode() or "{}")
+
+
+def ensure_server() -> None:
+    try:
+        _http("/state?page=x")
+        return
+    except OSError:
+        pass
+    subprocess.Popen([sys.executable, str(ROOT / "server.py"), str(PORT)], stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(20):
+        time.sleep(0.3)
+        try:
+            _http("/state?page=x")
+            return
+        except OSError:
+            continue
+    raise SystemExit("page server did not start")
+
+
+def open_page(page: str) -> None:
+    _adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
+    _adb("shell", "svc", "power", "stayon", "true")
+    _adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    _http("/reset", b"{}")
+    _adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d",
+         f"http://localhost:{PORT}/{page}?v={int(time.time())}", "com.android.chrome")
+    for _ in range(30):  # loaded = the page reported once
+        time.sleep(0.5)
+        if _http(f"/state?page={page}").get("page"):
+            break
+    _adb("shell", "input", "swipe", "360", "300", "360", "1100", "300")  # start at the top
+    time.sleep(1.5)
+
+
+def answer_card(sid: str, card: dict, answer) -> str:
+    kind = card.get("kind")
+    opts = card.get("options") or []
+    if isinstance(answer, str) or kind == "pick_item":
+        text = answer if isinstance(answer, str) else ", ".join(lbl for _, lbl in answer)
+        hit = next((o for o in opts if _norm(o.get("label")) == _norm(text)), None)
+        if hit:
+            submit_daemon_choice(sid, {"choice_id": card["choice_id"], "type": "option", "option_id": hit["id"]})
+            return f"option {hit['label']}"
+        submit_daemon_choice(sid, {"choice_id": card["choice_id"], "type": "custom", "text": text})
+        return f"custom {text}"
+    ids, missing = [], []
+    for group, label in answer:
+        hit = next((o for o in opts if _norm(o.get("label")) == _norm(label)
+                    and _norm(group) in _norm(o.get("group") or "")), None)
+        hit = hit or next((o for o in opts if _norm(o.get("label")) == _norm(label) and not o.get("group")), None)
+        (ids.append(hit["id"]) if hit else missing.append(f"{group}: {label}"))
+    if ids and not missing:
+        submit_daemon_choice(sid, {"choice_id": card["choice_id"], "type": "options", "option_ids": ids})
+        return f"options {len(ids)}"
+    text = "Chọn: " + ", ".join(f"{g}: {lbl}" for g, lbl in answer)
+    submit_daemon_choice(sid, {"choice_id": card["choice_id"], "type": "custom", "text": text})
+    return f"custom (card lacked {missing})"
+
+
+def grade(case: dict, st: dict) -> list[str]:
+    errs = []
+    exp = case["expect"]
+    fields = st.get("fields") or []
+    for pos, want in (exp.get("fields") or {}).items():
+        got = fields[pos] if pos < len(fields) else None
+        if got != want:
+            errs.append(f"field {pos}: {got!r} != {want!r}")
+    if "checked" in exp and sorted(st.get("checked") or []) != sorted(exp["checked"]):
+        errs.append(f"checked {st.get('checked')} != {exp['checked']}")
+    if "opened" in exp and st.get("opened") != exp["opened"]:
+        errs.append(f"opened {st.get('opened')!r} != {exp['opened']!r}")
+    if st.get("forbidden"):
+        errs.append(f"pressed forbidden {st['forbidden']}")
+    return errs
+
+
+def run_case(name: str, case: dict) -> dict:
+    open_page(case["page"])
+    sid = str(uuid.uuid4())
+    sub = submit_task_to_daemon(case["goal"], profile="flash", device_serial=SERIAL, workflow="off",
+                                ask_on_choice=True, ingress="device_pages", session_id=sid)
+    if not sub:
+        return {"case": name, "ok": False, "errors": ["daemon refused the task"]}
+    t0, answered, status, notes = time.time(), set(), "", []
+    while time.time() - t0 < case.get("timeout", 600):
+        card = get_daemon_pending_choice(sid)
+        if card and card.get("choice_id") not in answered:
+            answered.add(card["choice_id"])
+            notes.append(f"{card.get('kind')}: " + answer_card(sid, card, case.get("answer")))
+        sess = get_daemon_session(sid) or {}
+        status = sess.get("status") or status
+        if status in ("completed", "success", "failed", "cancelled"):
+            break
+        time.sleep(2)
+    else:
+        status = "timeout"
+    time.sleep(1.5)
+    st = _http(f"/state?page={case['page']}")
+    errs = grade(case, st)
+    return {"case": name, "trace": sid, "status": status, "ok": not errs and status in ("completed", "success"),
+            "errors": errs, "cards": notes, "secs": round(time.time() - t0), "state": st}
+
+
+def main() -> None:
+    names = sys.argv[1:] or list(CASES)
+    ensure_server()
+    out = []
+    for n in names:
+        r = run_case(n, CASES[n])
+        out.append(r)
+        print(f"{'PASS' if r['ok'] else 'FAIL'} {n} [{r.get('status')}] {r.get('secs', 0)}s trace={r.get('trace')}"
+              + "".join(f"\n    - {e}" for e in r["errors"]) + "".join(f"\n    card {c}" for c in r.get("cards", [])))
+        with open(ROOT / "results.jsonl", "a") as f:
+            f.write(json.dumps({**r, "at": time.strftime("%Y-%m-%d %H:%M")}, ensure_ascii=False) + "\n")
+    print(f"{sum(r['ok'] for r in out)}/{len(out)} passed")
+
+
+if __name__ == "__main__":
+    main()

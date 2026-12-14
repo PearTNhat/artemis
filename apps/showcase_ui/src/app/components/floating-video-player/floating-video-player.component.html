@@ -27,7 +27,8 @@ limitations under the License.
     class="floating-video-wrapper"
     [class.minimized]="agentService.isVideoMinimized()"
     [class.theater]="isTheaterMode()"
-    [style.left.px]="!isTheaterMode() ? posX() : null"
+    [class.dual-step-view]="isDualStepView()"
+    [style.left.px]="!isTheaterMode() ? effectivePosX() : null"
     [style.top.px]="!isTheaterMode() ? posY() : null"
     >
     <!-- Window Header (Draggable Handle) -->
@@ -171,27 +172,50 @@ limitations under the License.
                       <span>Screenshot preview unavailable for this step</span>
                     </div>
                   }
-                  <!-- Device Screen Frame & Action Coordinates Overlay -->
+                  <!-- Device Screen Frame & AI SVG Side-by-Side -->
                   @if (!stepImageError()) {
-                    <div class="step-image-frame-wrap">
-                      <img
-                        #stepImgRef
-                        class="step-frame-img"
-                        [src]="currentStepImageUrl()"
-                        [alt]="$safeNavigationMigration(currentStepFrame()?.title)"
-                        (load)="onStepImageLoad()"
-                        (error)="onStepImageError()"
-                        (click)="openImageInNewTab()"
-                        title="Click to view image in new tab"
-                        />
-                        <!-- Action Visual Coordinates Overlay (Touch point, swipe arrow, sequence path) -->
-                        <div
-                          #stepOverlayRef
-                          class="overlay-layer"
-                          [style.display]="viewMode() === 'post' ? 'none' : 'block'"
-                        ></div>
-                      </div>
-                    }
+                    <div class="step-media-pair" [class.has-svg]="showStepSvg()">
+                      <div class="step-media-pane real-pane">
+                        @if (showStepSvg()) {
+                          <span class="step-pane-label">{{ stepRealPaneLabel() }}</span>
+                        }
+                        <div class="step-image-frame-wrap">
+                          <img
+                            #stepImgRef
+                            class="step-frame-img"
+                            [src]="currentStepImageUrl()"
+                            [alt]="$safeNavigationMigration(currentStepFrame()?.title)"
+                            (load)="onStepImageLoad()"
+                            (error)="onStepImageError()"
+                            (click)="openImageInNewTab()"
+                            title="Click to view screenshot in new tab"
+                            />
+                            <!-- Action Visual Coordinates Overlay (Touch point, swipe arrow, sequence path) -->
+                            <div
+                              #stepOverlayRef
+                              class="overlay-layer"
+                              [style.display]="viewMode() === 'post' ? 'none' : 'block'"
+                            ></div>
+                          </div>
+                        </div>
+                        @if (showStepSvg()) {
+                          <div class="step-media-pane svg-pane">
+                            <span class="step-pane-label svg-label">{{ stepSvgPaneLabel() }}</span>
+                            <div class="step-image-frame-wrap">
+                              <img
+                                class="step-frame-img step-svg-img"
+                                [src]="currentStepSvgUrl()"
+                                alt="SVG sent to AI"
+                                (load)="onStepSvgLoad()"
+                                (error)="onStepSvgError()"
+                                (click)="openSvgInNewTab()"
+                                title="Click to view AI SVG in new tab"
+                                />
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
                     <!-- Hideable Floating Detail Card (Appears on hover or when pinned) -->
                     @if (currentStepFrame(); as frame) {
                       <div

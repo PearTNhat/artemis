@@ -473,6 +473,8 @@ def submit_daemon_choice(
         payload["option_id"] = str(answer["option_id"])
     if answer.get("text") is not None:
         payload["text"] = str(answer["text"])
+    if answer.get("option_ids") is not None:  # type="options": a checkbox group / a whole form card
+        payload["option_ids"] = [str(x) for x in answer["option_ids"]]
     try:
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(

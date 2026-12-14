@@ -54,3 +54,17 @@ def test_unreadable_reply_is_not_found_and_no_model_is_a_failure():
 def test_prompt_carries_query_context_and_svg():
     msgs = build_messages("Email field", "form page", OBS["text"])
     assert "Email field" in msgs[1].content and "form page" in msgs[1].content and "<svg>" in msgs[1].content
+
+
+def test_executor_ask_explorer_without_an_observation_sends_nothing():
+    """No SVG observed yet: no model call and no screenshot fallback (L-151)."""
+    import asyncio
+    from unittest.mock import Mock
+
+    from artemis.mcp.action_executor import McpActionExecutor
+
+    ctx = Mock(spec=[])
+    ex = McpActionExecutor.__new__(McpActionExecutor)
+    ex.ctx = ctx
+    text, ok = asyncio.run(ex._ask_explorer("Save button", None, Mock()))
+    assert ok is False and "observe the screen first" in text

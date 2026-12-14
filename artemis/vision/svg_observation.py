@@ -1,7 +1,6 @@
 """Screen observation from the screenshot only: image -> SVG wireframe (no accessibility XML tree).
 
-Always on: the accessibility XML tree is not read at runtime (only unit tests turn it off with
-:func:`set_svg_mode`, to exercise the legacy XML path). The driver captures only the screenshot, and :func:`build_svg_observation` turns it into
+Always on: the accessibility XML tree is not read at runtime. The driver captures only the screenshot, and :func:`build_svg_observation` turns it into
 
 * the SVG sent to the model (version 12 of ``benchmarks/img_to_svg``: icon names from the real crop,
   icon folded into its text, nav bar / sheet backdrop, ``data-pos``, number boxes, cards), and
@@ -75,18 +74,9 @@ _cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
 _CACHE_SIZE = 16
 
 
-_svg_mode: bool | None = None
-
-
-def set_svg_mode(on: bool | None) -> None:
-    """Tests only: ``False`` exercises the legacy XML observation path. Runtime never calls this."""
-    global _svg_mode
-    _svg_mode = on
-
-
 def svg_mode() -> bool:
-    """True when observations are built from the screenshot only (no XML tree)."""
-    return _svg_mode is not False
+    """Always True: observations are built from the screenshot only (no XML tree is read at runtime)."""
+    return True
 
 
 def _converter():

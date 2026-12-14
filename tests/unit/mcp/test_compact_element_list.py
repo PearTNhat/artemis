@@ -137,35 +137,6 @@ def test_compact_quotes_ocr_and_errors():
     assert '[2] "Email" 10,250,600,280 error:"Required"' in text
 
 
-def test_observe_uses_compact_only_when_the_flash_flag_is_set(monkeypatch):
-    import asyncio
-
-    from artemis.mcp import observation
-
-    seen = []
-    real = observation.format_minimal_list_with_elements
-
-    def spy(*a, **kw):
-        seen.append(kw.get("compact"))
-        return real(*a, **kw)
-
-    monkeypatch.setattr(observation, "format_minimal_list_with_elements", spy)
-    monkeypatch.setattr(observation, "_local_ocr", MagicMock(side_effect=lambda *a: asyncio.sleep(0, [])))
-
-    import base64
-
-    data = MagicMock(base64=base64.b64encode(b"img").decode(), elements=[dict(n) for n in SCREEN],
-                     width=W, height=H)
-    controller = MagicMock()
-    controller.get_screen_data = MagicMock(side_effect=lambda: asyncio.sleep(0, data))
-    for flag in (None, True):
-        ctx = MagicMock(spec=["device", "data_engine"])
-        ctx.data_engine = None
-        if flag:
-            ctx.flash_compact_list = True
-        asyncio.run(observation.observe(ctx, controller, settle_ms=0, persist=False))
-    assert seen == [False, True]
-
 
 def test_media_resolution_maps_to_the_sdk_enum():
     assert _gemini_media_resolution("low").name == "MEDIA_RESOLUTION_LOW"

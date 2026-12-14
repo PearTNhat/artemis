@@ -97,7 +97,8 @@ async def test_input_text_append_moves_cursor_and_preserves_text(actuator, monke
     res = await actuator.input_text("hello", (500, 300), clear_exist=False)
     assert res.ok
     assert res.message == "Typed 'hello' at [500, 300] (normalized)."
-    actions = [h["action"] for h in actuator.action_history]
+    # execute_shell = the keyboard-up wait after the focus tap (dumpsys; no UI tree)
+    actions = [h["action"] for h in actuator.action_history if h["action"] != "execute_shell"]
     # Append semantics: focus tap, then the driver types without clearing (the
     # real ADB driver moves the caret to the end itself, KEYCODE_MOVE_END).
     assert actions == ["tap", "input_text"]
@@ -109,7 +110,7 @@ async def test_input_text_clear_is_left_to_the_driver(actuator, monkeypatch):
     monkeypatch.setattr("asyncio.sleep", _instant_sleep)
     res = await actuator.input_text("hello", (500, 300), clear_exist=True)
     assert res.ok
-    actions = [h["action"] for h in actuator.action_history]
+    actions = [h["action"] for h in actuator.action_history if h["action"] != "execute_shell"]
     # One clear, done by the driver (a helper RPC on device, key events only as
     # its fallback); no second key-event batch from the actuator.
     assert actions == ["tap", "input_text"]

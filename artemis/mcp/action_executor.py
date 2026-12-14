@@ -2057,9 +2057,7 @@ class McpActionExecutor(CommitmentGateMixin):
         el = elements[idx - 1]
         if el.get("is_ocr") or el.get("is_hint") or el.get("hint"):
             return None
-        from artemis.vision.svg_observation import svg_mode
-
-        if svg_mode() and el.get("data_kind") not in ("switch", "checkbox", "radio", "slider"):
+        if el.get("data_kind") not in ("switch", "checkbox", "radio", "slider"):
             # SVG observation (no accessibility tree): no element (SVG box, explorer hit) carries a real
             # Android class, so "not an EditText" says nothing; tap it and type (runs 3e923557, 8429154b:
             # form fields were refused and the L-093 retry looked for focus in an XML tree).
@@ -3270,11 +3268,8 @@ class McpActionExecutor(CommitmentGateMixin):
         avoid_x: int | None,
     ) -> tuple[int, int, int, int] | None:
         """SVG mode: a directional scroll kept off the keyboard, pinned bars and small controls."""
-        from artemis.vision.svg_observation import svg_mode
         from artemis.vision.svg_swipe import safe_swipe
 
-        if not svg_mode():
-            return None
         elements = self._index_elements(state, index_elements) if state is not None else index_elements
         raw_probe_ov = getattr(self.ctx, "_form_probe_swipe_override", None)
         probe_ov = raw_probe_ov if isinstance(raw_probe_ov, dict) else {}
@@ -3290,7 +3285,7 @@ class McpActionExecutor(CommitmentGateMixin):
             elements,
             width,
             height,
-            kb_top=getattr(self.ctx, "last_svg_keyboard_top", None),
+            kb_top=kb if isinstance(kb := getattr(self.ctx, "last_svg_keyboard_top", None), int) else None,
             container=container,
             avoid_x=avoid_x,
             max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
@@ -3616,25 +3611,11 @@ class McpActionExecutor(CommitmentGateMixin):
         """
         # Imported lazily: the explorer stack is heavy and recursive (it spawns an LLM
         # sub-agent), which is also why it must never live behind the action server.
-        from artemis.tools.explorer_tool import locate, register_candidates, render_text
-        from artemis.vision.svg_observation import svg_mode
+        from artemis.agents.explorer.svg_locate import locate_in_svg
 
         svg_obs = getattr(self.ctx, "last_svg_observation", None)
-        if svg_mode() and isinstance(svg_obs, dict):
-            # SVG mode: the model reads the same SVG text the agent sees and answers with its data-i numbers;
-            # no screenshot goes to a model (the flash Explorer sent one to an object detector)
-            from artemis.agents.explorer.svg_locate import locate_in_svg
-
-            return await locate_in_svg(self._explorer_llm(), query, context_feedback or "", svg_obs)
-
-        try:
-            outcome = await locate(
-                self.ctx, state, query, context_feedback or "", agent_name=self.agent_name
-            )
-            registered = register_candidates(self.ctx, state, outcome)
-            # Candidates join ``state.indexed_elements``, and this executor's
-            # ``click`` resolves an index against that list (Pro parity), so the
-            # answer teaches the index syntax next to the coordinates.
-            return render_text(query, outcome, registered, index_targets=True), not outcome.error
-        except Exception as e:
-            return f"Error executing ask_explorer: {e}", False
+        if not isinstance(svg_obs, dict):
+            return "ask_explorer: no screen observed yet; observe the screen first.", False
+        # The model reads the same SVG text the agent sees and answers with its data-i numbers; no screenshot
+        # goes to a model (L-151: the old flash Explorer sent one to an object detector).
+        return await locate_in_svg(self._explorer_llm(), query, context_feedback or "", svg_obs)

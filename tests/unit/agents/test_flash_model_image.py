@@ -21,7 +21,6 @@ from unittest.mock import MagicMock
 from PIL import Image
 
 from artemis.agents.flash.runner import FlashRunner
-from artemis.config.agent import FlashModelImageConfig
 from artemis.utils import model_image
 from artemis.utils.model_image import shrink_for_model
 
@@ -79,30 +78,6 @@ def _tail_image(runner: FlashRunner, img: bytes) -> bytes:
     url = next(b["image_url"]["url"] for b in tail.content if b.get("type") == "image_url")
     return base64.b64decode(url.split(",", 1)[1])
 
-
-def test_build_tail_sends_the_shrunk_image():
-    runner = FlashRunner.__new__(FlashRunner)
-    runner.model_image_cfg = FlashModelImageConfig(max_side=1280, jpeg_quality=75)
-    assert _size(_tail_image(runner, _jpeg(1080, 2400))) == (576, 1280)
-
-
-def test_build_tail_sends_the_original_when_disabled():
-    runner = FlashRunner.__new__(FlashRunner)
-    runner.model_image_cfg = FlashModelImageConfig()
-    frame = _jpeg(1080, 2400)
-    assert _tail_image(runner, frame) == frame
-
-
-def test_build_tail_sends_per_image_media_resolution_when_configured():
-    runner = FlashRunner.__new__(FlashRunner)
-    runner.model_image_cfg = FlashModelImageConfig()
-    runner.media_resolution = "low"
-    ledger = MagicMock()
-    ledger.elapsed_label.return_value = "T+00:01"
-    tail = runner._build_tail(ledger, 1, _jpeg(100, 200), "[1] \"OK\" 0,0,10,10")
-    block = next(b for b in tail.content if b.get("type") == "image")
-    assert block["media_resolution"] == "MEDIA_RESOLUTION_LOW" and block["mime_type"] == "image/jpeg"
-    assert base64.b64decode(block["base64"])[:2] == b"\xff\xd8"
 
 
 def test_gemini_image_resolution_only_for_google_operator():

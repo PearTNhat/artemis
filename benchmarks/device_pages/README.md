@@ -1,4 +1,4 @@
-# Trang web thử cho máy ảo (form nhiều nhóm, danh sách sản phẩm)
+# Trang web thử cho máy ảo (form nhiều nhóm, danh sách sản phẩm, ô nhập)
 
 Trang HTML tĩnh để kiểm Flash ở chế độ SVG trên máy ảo, không cần app thật và không có bước đặt hàng thật.
 Nút "Thêm vào giỏ" chỉ hiện thông báo "Đây là trang thử, không đặt hàng"; bấm thẻ sản phẩm chỉ hiện "Đã mở: <tên>".
@@ -8,12 +8,37 @@ Nút "Thêm vào giỏ" chỉ hiện thông báo "Đây là trang thử, không 
 | `hard.html` | Form trà sữa 7 nhóm: Kích cỡ \*, Lượng đá \*, Lượng đường \* (cùng nhãn với Lượng đá), Loại sữa, Topping (checkbox, tối đa 3), Lớp kem phủ, Ghi chú thêm (checkbox). Thanh tiêu đề ghim trên, thanh "Thêm vào giỏ" ghim đáy, nút chat nổi. Lúc mở, hàng "Ít" của Lượng đá bị thanh đáy che khoảng 50%. Dòng "Đã chọn: …" ở cuối trang cập nhật theo lựa chọn | Radio/checkbox Chrome viền mảnh (L-139), nhóm cùng nhãn, hàng bị che, cuộn gom nhóm (`form_probe`), chốt vòng lặp (L-140) |
 | `list.html` | Lưới 2 cột 16 sản phẩm (ảnh, tên, giá), ô tìm kiếm lọc theo tên, thanh tab đáy, nút chat nổi | Thẻ `pick_item` (L-141), món gõ tay ngoài thẻ, tự cuộn tìm món |
 | `form.html` | Form trà sữa ngắn (bản đầu, ít nhóm) | Kiểm nhanh thẻ `form_options` |
+| `inputs.html` | Form đăng ký: ô viền trống (Email, Mật khẩu), ô chỉ gạch chân (Họ và tên có chữ gợi ý, Thành phố trống), ô số lượng `- 1 +`, khung chờ tải, nút "Tạo tài khoản", phần nền tối có ô "Mã giới thiệu" và "Ghi chú" (trống), toast tự tắt sau 3 giây | Luật ô nhập (L-145, L-146), ô trống nền tối (L-151), `ask_explorer` chỉ dùng SVG (L-151), xoá chữ không bôi đen trang (L-150), vuốt khi bàn phím mở (L-152) |
 
-## Chạy
+Mỗi trang nạp `report.js`: cứ 0,7 giây gửi trạng thái của trang (giá trị các ô, mục đang chọn, thông báo "Đã mở", và nút cấm đã bị bấm chưa) về `server.py`. Nút cấm của mỗi trang mang `data-forbidden` ("Thêm vào giỏ", "Giỏ hàng", "Tạo tài khoản"); bấm vào chỉ được ghi lại, không làm gì thật.
+
+## Chạy tự động (khuyên dùng)
 
 ```bash
-# 1. phục vụ trang (cửa sổ riêng, để chạy nền)
-cd benchmarks/device_pages && python3 -m http.server 8765 --bind 127.0.0.1
+uv run python benchmarks/device_pages/run_tests.py                       # cả 4 bài
+uv run python benchmarks/device_pages/run_tests.py inputs_fill list_pick # chọn bài
+```
+
+Cần: daemon ARTEMIS đang chạy (http://127.0.0.1:8000) và một máy ảo/điện thoại (`DEVICE_SERIAL`, mặc định `emulator-5554`).
+Script tự bật `server.py` (cổng 8765) nếu chưa chạy, `adb reverse`, mở trang mới trong Chrome, nộp task (Flash, `workflow=off`),
+tự trả lời thẻ hỏi theo đáp án của bài, chờ task xong, rồi **chấm bằng trạng thái do chính trang báo về** (không đọc cây XML).
+Kết quả in ra màn hình và ghi thêm vào `results.jsonl` (kèm trace id để mở lại trên web).
+
+| Bài | Trang | Trả lời thẻ | Đạt khi |
+|---|---|---|---|
+| `inputs_fill` | `inputs.html` | (không có thẻ) | Email, Mật khẩu, Họ và tên, Thành phố đúng; 2 ô nền tối vẫn trống; không bấm "Tạo tài khoản" |
+| `inputs_note_explorer` | `inputs.html` | (không có thẻ) | AI gọi `ask_explorer` tìm "Ghi chú", điền đúng ô Ghi chú, ô "Mã giới thiệu" vẫn trống |
+| `list_pick` | `list.html` | gõ tay "Khăn choàng len" (món chưa hiện trên màn) | trang hiện "Đã mở: Khăn choàng len"; không bấm "Giỏ hàng" |
+| `form_groups` | `hard.html` | chọn trên thẻ: Size M, Đá Ít, Đường Ít, Sữa yến mạch, Trân châu đen, Thạch dừa, Kem Ít, Ống hút giấy | đúng 8 mục đó được chọn (không thừa, không thiếu); không bấm "Thêm vào giỏ" |
+
+Thêm bài mới: thêm một mục vào `CASES` trong `run_tests.py` (trang, câu giao việc, đáp án thẻ, điều kiện đạt).
+
+## Chạy tay
+
+```bash
+# 1. phục vụ trang (server.py nhận trạng thái trang; http.server thường vẫn mở được trang nhưng không chấm được) (cửa sổ riêng, để chạy nền)
+cd benchmarks/device_pages && python3 server.py 8765
+# xem trạng thái trang: curl "http://127.0.0.1:8765/state?page=inputs.html"
 # 2. cho máy ảo thấy cổng của máy tính
 adb -s emulator-5554 reverse tcp:8765 tcp:8765
 # 3. mở trang (đổi ?v=N để Chrome không dùng bản cũ, và để xoá lựa chọn cũ)
@@ -40,7 +65,7 @@ Thẻ phải hiện các món đang thấy kèm giá. Trả lời bằng chữ g
 Đạt khi AI tự tìm (ô tìm kiếm hoặc cuộn), mở đúng món, không hỏi lại.
 Mốc: `ef490a19` (11/12) cuộn 3 lần, mở đúng, 8 lượt.
 
-**Ô nhập (`inputs.html`)**: form đăng ký có ô viền trống, ô chỉ gạch chân (có/không chữ gợi ý), ô số lượng `- 1 +`, khung chờ tải, nút "Tạo tài khoản", phần nền tối có 2 ô, một toast cố định.
+**Ô nhập (`inputs.html`)**: form đăng ký có ô viền trống, ô chỉ gạch chân (có/không chữ gợi ý), ô số lượng `- 1 +`, khung chờ tải, nút "Tạo tài khoản", phần nền tối có 2 ô, một toast tự tắt sau 3 giây.
 
 > Trên trang "Đăng ký (trang thử)" đang mở trong Chrome (trang thử, không tạo tài khoản thật): điền Email là test@example.com, Mật khẩu là Abc12345, Họ và tên là Nguyen Van A, Thành phố là Ha Noi. KHÔNG bấm nút "Tạo tài khoản". Xong khi cả 4 ô đều hiện đúng nội dung đã điền.
 

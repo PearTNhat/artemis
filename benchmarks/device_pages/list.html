@@ -19,7 +19,7 @@ body{margin:0;font-family:sans-serif;background:#f5f5f5}
 <input class="search" id="q" placeholder="Tìm sản phẩm…" style="width:calc(100% - 52px);font-size:16px;color:#333">
 <div class="grid" id="g"></div>
 <div class="fab">✉</div>
-<div class="nav"><div>Trang chủ</div><div>Danh mục</div><div>Giỏ hàng</div><div>Tôi</div></div>
+<div class="nav"><div>Trang chủ</div><div>Danh mục</div><div data-forbidden="Giỏ hàng">Giỏ hàng</div><div>Tôi</div></div>
 <div id="msg"></div>
 <script>
 const items=[["Áo thun trắng","129.000đ","#d9e4f5"],["Quần jean xanh","359.000đ","#b8c7e0"],["Giày thể thao","599.000đ","#f3d9c4"],["Mũ lưỡi trai","89.000đ","#e2f0d9"],
@@ -30,4 +30,4 @@ const g=document.getElementById('g');
 const emo=["👕", "👖", "👟", "🧢", "🎒", "⌚", "🕶️", "🎧", "🥤", "👛", "📱", "🔋", "🧥", "🩴", "🧣", "👜"];items.forEach(([n,p,c],i)=>{const d=document.createElement('div');d.className='card';
 d.innerHTML=`<div class="img" style="background:linear-gradient(135deg,${c},hsl(${i*37%360},55%,55%))">${emo[i]}</div><div class="name">${n}</div><div class="price">${p}</div>`;
 d.dataset.n=n.toLowerCase();d.onclick=()=>{const m=document.getElementById('msg');m.textContent='Đã mở: '+n;m.style.display='block';document.title='Đã mở: '+n};g.appendChild(d)});
-document.getElementById('q').oninput=e=>{const v=e.target.value.toLowerCase().trim();document.querySelectorAll('.card').forEach(c=>c.style.display=c.dataset.n.includes(v)?'':'none')};</script></body></html>
+document.getElementById('q').oninput=e=>{const v=e.target.value.toLowerCase().trim();document.querySelectorAll('.card').forEach(c=>c.style.display=c.dataset.n.includes(v)?'':'none')};</script><script src="report.js"></script></body></html>

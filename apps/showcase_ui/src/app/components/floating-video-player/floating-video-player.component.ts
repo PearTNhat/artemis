@@ -80,6 +80,7 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
   public isCardVisible = computed(() => this.isCardHovered() || this.isCardPinned());
   public isStepImageLoading = signal<boolean>(false);
   public stepImageError = signal<boolean>(false);
+  public stepSvgError = signal<boolean>(false);
   private stepTimer: any = null;
 
   public stepFrames = computed(() => this.agentService.currentSessionStepFrames());
@@ -97,6 +98,37 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
     }
     return frame.preImageUrl || frame.imageUrl || '';
   });
+  public currentStepSvgUrl = computed<string>(() => {
+    const frame = this.currentStepFrame();
+    if (!frame) return '';
+    if (this.viewMode() === 'post' && frame.postImageUrl) {
+      return frame.postSvgUrl || frame.preSvgUrl || frame.svgUrl || '';
+    }
+    return frame.preSvgUrl || frame.svgUrl || '';
+  });
+  public showStepSvg = computed<boolean>(() => {
+    return !!this.currentStepSvgUrl() && !this.stepSvgError();
+  });
+  public isDualStepView = computed<boolean>(() => {
+    return (
+      this.agentService.playerMode() === 'steps' &&
+      this.totalStepFrames() > 0 &&
+      !this.agentService.isVideoMinimized() &&
+      this.showStepSvg()
+    );
+  });
+  public stepSvgPaneLabel = computed<string>(() => {
+    const frame = this.currentStepFrame();
+    if (this.viewMode() === 'post' && frame?.postSvgUrl) {
+      return 'SVG (Post)';
+    }
+    return 'SVG gửi AI';
+  });
+  public stepRealPaneLabel = computed<string>(() => {
+    return this.viewMode() === 'post' && this.currentStepFrame()?.postImageUrl
+      ? 'Ảnh thật (Post)'
+      : 'Ảnh thật';
+  });
   public stepProgressPercent = computed(() => {
     const total = this.totalStepFrames();
     if (total <= 1) return 0;
@@ -113,6 +145,13 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
   public posY = signal<number>(
     typeof window !== 'undefined' ? Math.max(60, window.innerHeight - 700) : 100
   );
+  public effectivePosX = computed<number>(() => {
+    const x = this.posX();
+    if (typeof window === 'undefined') return x;
+    const width = this.isDualStepView() ? 660 : 400;
+    const maxLeft = Math.max(10, window.innerWidth - width - 16);
+    return Math.max(10, Math.min(x, maxLeft));
+  });
 
   private isDragging = false;
   private dragStartX = 0;
@@ -164,10 +203,18 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
       }
     }, { allowSignalWrites: true });
 
-    // Re-draw overlay whenever activeStepIndex or viewMode changes
+    // Track step SVG URL changes and reset 404 flag for the new step
+    effect(() => {
+      const svgUrl = this.currentStepSvgUrl();
+      this.stepSvgError.set(!svgUrl);
+    }, { allowSignalWrites: true });
+
+    // Re-draw overlay whenever activeStepIndex, viewMode, dual-view, or theater mode changes
     effect(() => {
       this.activeStepIndex();
       this.viewMode();
+      this.isDualStepView();
+      this.isTheaterMode();
       setTimeout(() => this.drawStepOverlay(), 40);
     });
 
@@ -231,7 +278,7 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
     this.isDragging = true;
     this.dragStartX = event.clientX;
     this.dragStartY = event.clientY;
-    this.initialPosX = this.posX();
+    this.initialPosX = this.effectivePosX();
     this.initialPosY = this.posY();
     event.preventDefault();
 
@@ -582,6 +629,23 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
   public onStepImageError(): void {
     this.isStepImageLoading.set(false);
     this.stepImageError.set(true);
+  }
+
+  public onStepSvgLoad(): void {
+    this.stepSvgError.set(false);
+    setTimeout(() => this.drawStepOverlay(), 30);
+  }
+
+  public onStepSvgError(): void {
+    this.stepSvgError.set(true);
+    setTimeout(() => this.drawStepOverlay(), 30);
+  }
+
+  public openSvgInNewTab(): void {
+    const url = this.currentStepSvgUrl();
+    if (url) {
+      window.open(url, '_blank');
+    }
   }
 
   public drawStepOverlay(): void {
