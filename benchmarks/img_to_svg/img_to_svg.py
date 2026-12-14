@@ -1703,6 +1703,56 @@ def _loose_cluster(img, box, texts: list[El], unit: float) -> bool:
     return bool(counts[:3].sum() / counts.sum() >= 0.83)
 
 
+def _flat_button(img, box, unit: float) -> bool:
+    """Vùng "ảnh" thật ra là MỘT nút tô phẳng (nút nổi tròn) cùng bóng đổ mờ quanh nó: mép khử răng cưa + bóng
+    làm các ô lưới quanh nút "bận" (run 79d5fb64: nút chat nổi trên nền trơn thành IMG phủ lên nút).
+    Vật duy nhất trong khung (so với màu nền dải quanh khung) là một mảng đặc (lấp >= 70% khung bao của nó,
+    đĩa tròn ~79%), một màu nền nút chiếm >= 75% điểm ảnh của vật và 3 màu lượng tử >= 88% (nền nút + nét icon
+    + mép khử răng cưa), và phần
+    khung ngoài vật là nền/bóng gần xám. Ảnh chụp, ảnh sản phẩm, logo nhiều chi tiết có nhiều màu hơn.
+    Chỉ hình học và màu, không theo app."""
+    H, W = img.shape[:2]
+    x1, y1, x2, y2 = (int(v) for v in box)
+    p = max(2, int(2 * unit))
+    X1, Y1, X2, Y2 = max(0, x1 - p), max(0, y1 - p), min(W, x2 + p), min(H, y2 + p)
+    if x2 - x1 < 4 or y2 - y1 < 4:
+        return False
+    outer = img[Y1:Y2, X1:X2].astype(np.int16)
+    ring_mask = np.ones(outer.shape[:2], bool)
+    ring_mask[y1 - Y1:y2 - Y1, x1 - X1:x2 - X1] = False
+    ring = outer[ring_mask]
+    if len(ring) < 20:
+        return False
+    bg = np.median(ring, axis=0)
+    reg = img[y1:y2, x1:x2]
+    fg = (np.abs(reg.astype(np.int16) - bg).max(axis=2) > 40).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)
+    if n < 2:
+        return False
+    k = 1 + int(np.argmax(st[1:, 4]))
+    bx, by, bw, bh, area = st[k]
+    if area < (16 * unit) ** 2:
+        return False
+    obj = (lab == k).astype(np.uint8)
+    hull = cv2.convexHull(cv2.findNonZero(obj))
+    filled = np.zeros_like(obj)
+    cv2.fillConvexPoly(filled, hull, 1)  # vật + nét icon bên trong nó (lỗ trong mảng), không lấy góc nền
+    filled = filled.astype(bool)
+    if filled.sum() / float(bw * bh) < 0.7:
+        return False  # không phải một mảng đặc (đĩa / khối bo góc)
+    if (fg.astype(bool) & ~filled).sum() > 0.1 * fg.sum():
+        return False  # còn vật khác ngoài mảng: không phải MỘT nút
+    px = reg[filled]
+    q = (px // 32).astype(np.int32)
+    counts = np.sort(np.unique(q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2], return_counts=True)[1])[::-1]
+    if counts[0] / counts.sum() < 0.75 or counts[:3].sum() / counts.sum() < 0.88:
+        return False  # vật nhiều màu: ảnh / logo chi tiết
+    rest = reg[~filled].astype(np.int16)
+    if len(rest) and np.percentile(rest.max(axis=1) - rest.min(axis=1), 90) > 24:
+        return False  # ngoài vật còn màu khác (ảnh thật quanh vật), không chỉ nền/bóng xám
+    return True
+
+
 def detect_images(img, texts: list[El], unit: float) -> list[El]:
     """Ảnh/minh hoạ = vùng nhiều màu và nhiều chi tiết liên tục (ô lưới 8 dp 'bận'), không phải chữ."""
     H, W = img.shape[:2]
@@ -1763,7 +1813,7 @@ def detect_images(img, texts: list[El], unit: float) -> list[El]:
                 continue
         if w * cell >= 40 * unit and h * cell >= 40 * unit and area / (w * h) > 0.45:
             box = (x * cell, y * cell, min(W, (x + w) * cell), min(H, (y + h) * cell))
-            if not _loose_cluster(img, box, texts, unit):
+            if not _loose_cluster(img, box, texts, unit) and not _flat_button(img, box, unit):
                 out.append(El("image", box))
     return out
 

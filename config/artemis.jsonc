@@ -7,11 +7,11 @@
   // 1. Global Default Model (Applied to all sub-agents unless overridden below)
   // ------------------------------------------------------------------------------
   "default": {
-    "provider": "openai",
-    "model": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+    "provider": "google",
+    "model": "gemini-3.1-flash-lite",
     "fallback": {
-      "provider": "openai",
-      "model": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf"
+      "provider": "google",
+      "model": "gemini-3.1-flash-lite"
     }
   },
 
@@ -73,11 +73,11 @@
     // To achieve accurate [x, y] point and bounding box localization, this node MUST use specialized Gemini ER (Embodied Reasoning / Robotics) models:
     // e.g., "gemini-robotics-er-2-preview". Non-ER models will fail spatial coordinate detection.
     "object_detector": {
-      "provider": "openai",
-      "model": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+      "provider": "google",
+      "model": "gemini-3.1-flash-lite",
       "fallback": {
-        "provider": "openai",
-        "model": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf"
+        "provider": "google",
+        "model": "gemini-3.1-flash-lite"
       }
     },
 
@@ -94,11 +94,11 @@
 
     // 🔽 Hopper: Fast lightweight package name locator
     "hopper": {
-      "provider": "openai",
-      "model": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+      "provider": "google",
+      "model": "gemini-3.1-flash-lite",
       "fallback": {
-        "provider": "openai",
-        "model": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf"
+        "provider": "google",
+        "model": "gemini-3.1-flash-lite"
       }
     },
 

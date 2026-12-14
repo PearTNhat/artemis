@@ -75,6 +75,10 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
          {"want": [("radio", "Không", False), ("checkbox", "Ống hút giấy", True), ("checkbox", "Không lấy túi", False),
                    ("checkbox", "Thêm ly đá riêng", False)]}),
     ],
+    "chrome_list_fab_plain_bg.jpg": [
+        ("L-144 a flat round floating button + its shadow on a plain page is not an image", "no_image_in",
+         {"box": (583, 968, 691, 1077)}),
+    ],
     "play_update_sheet_close_x.jpg": [
         ("L-138 the sheet's close X is kept (dim backdrop box reaching it through the sheet's rounded corner)",
          "icon_at", {"box": (650, 328, 677, 353), "icon": "close"}),

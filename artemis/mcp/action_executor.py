@@ -1261,6 +1261,7 @@ class McpActionExecutor(CommitmentGateMixin):
                 if res.ok:
                     self._note_interaction(raw_name, target_coordinates, target_sequence=target_sequence)
                     if raw_name == "input_text":
+                        self._note_typed_point(target_coordinates)
                         typed_value = str(args.get("text") or "").strip().casefold()
                         if typed_value:
                             if not hasattr(self, "_typed_values"):
@@ -2365,6 +2366,20 @@ class McpActionExecutor(CommitmentGateMixin):
             "obs_bytes": obs_bytes,
             "entry": entry,
         }
+
+    def _note_typed_point(self, target: Any) -> None:
+        """Tell the SVG observer where input_text typed, so the next frames mark that field as the one the
+        keyboard types into even when the blinking caret is off (L-143)."""
+        try:
+            from artemis.vision import caret
+
+            point = None
+            if isinstance(target, (list, tuple)) and len(target) == 2:
+                width, height = self._screen_size()
+                point = (round(float(target[0]) * width / 1000), round(float(target[1]) * height / 1000))
+            caret.sticky.note_typed(point)
+        except Exception:  # pylint: disable=broad-exception-caught
+            pass
 
     async def _recover_keyboard_hidden_field(
         self,

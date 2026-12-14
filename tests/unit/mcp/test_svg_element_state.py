@@ -19,3 +19,44 @@ def test_checked_selected_on_focused_are_flagged():
     assert _el("block", "selected")["selected"] is True
     assert _el("outline", "focused")["focused"] is True
     assert _el("text", "low-contrast")["unavailable"] is True
+
+
+# --- L-143: the field the keyboard types into is an input, its text is typed text ---------------------------
+
+def test_field_being_typed_into_is_written_as_input_with_its_text_as_value():
+    from artemis.vision.svg_observation import _mark_input
+
+    svg = '<rect class="w0" data-kind="block" data-i="8" data-state="focused" data-label="Khăn choàng len" x="37"/>'
+    out = _mark_input(svg, 8)
+    assert 'data-kind="input"' in out and 'data-value="Khăn choàng len"' in out
+    assert "data-label" not in out
+
+
+def test_page_block_that_took_the_typed_text_as_its_name_loses_it():
+    from artemis.vision.svg_observation import _drop_label, _typed_field_owners
+
+    els = [
+        {"index": 9, "label": "Khăn choàng len", "bounds": [0, 264, 720, 544]},  # page block around the box
+        {"index": 8, "label": "Khăn choàng len", "bounds": [37, 288, 689, 362]},  # the search box
+        {"index": 12, "label": "Khăn choàng len", "bounds": [20, 600, 350, 700]},  # a result: not around the box
+    ]
+    assert _typed_field_owners(els, 8) == [9]
+    svg = '<rect data-kind="block" data-i="9" data-label="Khăn choàng len" x="0"/>'
+    assert "data-label" not in _drop_label(svg, 9)
+
+
+def test_field_typed_into_stays_focused_when_the_caret_is_off_and_the_page_changed():
+    """Run 79d5fb64: after typing, the search filtered the list (layout changed) and the caret was off,
+    so nothing was marked; the field input_text typed into is still the keyboard's field."""
+    from artemis.vision.caret import StickyFocus
+
+    s = StickyFocus()
+    s.note_typed((360, 325))
+    els = [
+        {"index": 10, "kind": "block", "bounds": [0, 266, 720, 544]},  # page block around the box
+        {"index": 9, "kind": "block", "bounds": [37, 288, 689, 362]},  # the search box
+        {"index": 11, "kind": "block", "bounds": [21, 647, 351, 759]},
+    ]
+    assert s.update(els, None, keyboard_open=True) == 9
+    assert s.update(els, None, keyboard_open=False) is None  # keyboard closed: forgotten
+    assert s.update(els, None, keyboard_open=True) is None

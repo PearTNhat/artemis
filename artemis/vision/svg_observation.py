@@ -49,6 +49,10 @@ _EXTRA_LEGEND = (
                             ' data-state="under-nav-bar" = element partly hidden under it.'),
     ('data-state="focused"', '- data-state="focused" = the text cursor is in this field: typing goes here. The'
                              ' cursor blinks, so a field without the mark may still be focused.'),
+    ('data-kind="input"', '- data-kind="input" = the text field the keyboard is typing into (a search box, a form field);'
+                          ' its data-value is the text typed so far. It is not a result, an item or a button: what the'
+                          ' typing found is shown elsewhere on the page (often under the keyboard: press_key("back")'
+                          ' hides it).'),
     ('data-kind="keyboard"', '- data-kind="keyboard" = the on-screen keyboard is open over that area; its keys are'
                              " not listed. Type with input_text (the field's data-i, or no target to type into the"
                              ' focused field), delete characters with press_key("delete"), confirm / go to the next'
@@ -176,6 +180,48 @@ def _relabel(svg: str, index: int, old: str, new: str) -> str:
     return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>(?:[^<]*<)?', sub, svg, count=1)
 
 
+def _mark_input(svg: str, index: int) -> str:
+    """The keyboard types into element ``data-i=index``: write it as ``data-kind="input"`` with its text as
+    ``data-value``, so the typed text does not read as the name of a button or of a found item (run 3fead57a:
+    the search box holding "Khăn choàng len" was tapped as the product)."""
+
+    def sub(m: re.Match) -> str:
+        tag = m.group(0).replace(' data-label="', ' data-value="', 1)
+        if 'data-kind="' in tag:
+            return re.sub(r'data-kind="[^"]*"', 'data-kind="input"', tag, count=1)
+        return tag.replace(f'data-i="{index}"', f'data-kind="input" data-i="{index}"', 1)
+
+    return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>', sub, svg, count=1)
+
+
+def _drop_label(svg: str, index: int) -> str:
+    """Remove ``data-label`` from element ``data-i=index``."""
+    return re.sub(
+        rf'<[^>]*\bdata-i="{index}"[^>]*>',
+        lambda m: re.sub(r' data-label="[^"]*"', "", m.group(0), count=1),
+        svg,
+        count=1,
+    )
+
+
+def _typed_field_owners(els: list[dict], focus: int) -> list[int]:
+    """Elements around the field being typed into that took the field's text as their own name (a page block
+    holding the search box): the name is the typed text, not theirs."""
+    f = next((e for e in els if e["index"] == focus), None)
+    if f is None or not f.get("bounds") or not str(f.get("label") or "").strip():
+        return []
+    fx1, fy1, fx2, fy2 = f["bounds"]
+    want = str(f["label"]).strip()
+    out = []
+    for e in els:
+        b = e.get("bounds")
+        if e["index"] == focus or not b or str(e.get("label") or "").strip() != want:
+            continue
+        if b[0] <= fx1 + 2 and b[1] <= fy1 + 2 and b[2] >= fx2 - 2 and b[3] >= fy2 - 2:
+            out.append(e["index"])
+    return out
+
+
 def _mark_focused(svg: str, index: int) -> str:
     """Add data-state="focused" (or append it to an existing data-state) on the element ``data-i=index``."""
 
@@ -290,6 +336,14 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
                         e["label"] = new
                         trimmed, full_drawing = (_relabel(t, focus, old, new) for t in (trimmed, full_drawing))
         trimmed, full_drawing = (_mark_focused(t, focus) for t in (trimmed, full_drawing))
+        if kb_top and 0 < kb_top < h:
+            # the keyboard types into this field: its text is typed text, not a name (L-143)
+            for owner in _typed_field_owners(els, focus):
+                trimmed, full_drawing = (_drop_label(t, owner) for t in (trimmed, full_drawing))
+                for e in els:
+                    if e["index"] == owner:
+                        e["label"] = ""
+            trimmed, full_drawing = (_mark_input(t, focus) for t in (trimmed, full_drawing))
     caret_s = round(time.perf_counter() - tc, 3)
     els.sort(key=lambda e: int(e["index"]))
     renum = {str(e["index"]): str(pos) for pos, e in enumerate(els, start=1)}

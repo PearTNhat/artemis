@@ -1451,6 +1451,18 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - Cách sửa: nhóm thẻ ghi tại vị trí dòng cuối cùng của nó (thứ tự đọc các thẻ giữ nguyên); dưới ảnh, dòng đầu được cách xa như cũ (chú thích món), các dòng sau phải liền nhau (khoảng trống ≤ 1.5× chiều cao dòng).
 - Kiểm: 62 màn mẫu chỉ case_13 đổi (bỏ thanh khuyến mãi ra khỏi thẻ, đúng); `test_card_group.py` thêm 2 test; vẽ lại 6 màn của `ef490a19` bằng Chrome: đủ tên, giá.
 
+### [L-143] Ô tìm kiếm đang gõ bị AI hiểu là sản phẩm tìm thấy — ĐÃ SỬA (14/12)
+- Triệu chứng (`3fead57a`, Gemini 3.1 flash-lite, `benchmarks/device_pages/list.html`): AI gõ "Khăn choàng len" vào ô tìm kiếm, trang lọc ra đúng chiếc khăn nhưng bàn phím và thanh tự điền che gần hết; AI bấm vào chính ô tìm kiếm (tưởng là thẻ sản phẩm) rồi báo thất bại.
+- Nguyên nhân gốc (`artemis/vision/svg_observation.py`, `artemis/vision/caret.py`): (1) ô đang gõ được ghi là `block` với `data-label` = chữ vừa gõ, giống hệt một nút/món tên "Khăn choàng len"; khối nền trang bao quanh ô còn lấy luôn chữ đó làm tên. (2) Khung hình đó con trỏ nhấp nháy đang tắt và trang vừa đổi bố cục (lọc danh sách), nên bộ nhớ ô đang gõ (`StickyFocus`) quên ô, không có `focused`.
+- Cách sửa: khi bàn phím mở, ô đang gõ được ghi `data-kind="input"`, chữ đã gõ ở `data-value` (chú giải: không phải kết quả/món/nút, kết quả thường nằm dưới bàn phím, `press_key("back")` để xem); khối bao quanh ô mang đúng chữ đó bị bỏ tên. `input_text` báo điểm vừa gõ cho `caret.sticky.note_typed`, nên khi không thấy con trỏ, ô nhỏ nhất chứa điểm đó vẫn được coi là ô đang gõ (quên khi bàn phím đóng).
+- Test: `tests/unit/mcp/test_svg_element_state.py` (3 test mới). Máy ảo `ff7ffdd1`: lượt 3 SVG có `data-kind="input" data-value="Khăn choàng len"`, AI bấm BACK, bấm đúng thẻ khăn, trang hiện "Đã mở: Khăn choàng len", 5 lượt.
+
+### [L-144] Nút nổi tròn (nút chat) trên nền trơn bị thêm một khối IMG đè lên — ĐÃ SỬA (14/12)
+- Triệu chứng (`79d5fb64` bước 4–5, `benchmarks/device_pages/list.html` sau khi lọc còn 1 món): ngoài phần tử nút `(mail dot icon)` vẫn đúng, SVG có thêm `<g data-kind="image">` 144×128 phủ đúng chỗ nút; giao diện vẽ ô IMG lên trên, trông như mất icon. Bước 2 không bị vì sau nút là ảnh sản phẩm.
+- Nguyên nhân gốc (`benchmarks/img_to_svg/img_to_svg.py`, `detect_images`): mép khử răng cưa của đĩa tròn và bóng đổ mờ quanh nút làm các ô lưới 8 dp "bận" nhiều màu; MORPH_CLOSE nối thành một khối đủ lớn nên thành ảnh. `_loose_cluster` (L-133) không bắt vì đây là MỘT vật, không phải nhiều vật rời.
+- Cách sửa: hàm `_flat_button`: vật duy nhất trong khung (so với nền dải quanh) là một mảng đặc (bao lồi lấp >= 70% khung bao), một màu chiếm >= 75% và 3 màu lượng tử >= 88% điểm ảnh của vật, phần ngoài vật chỉ là nền/bóng gần xám → không phải ảnh. Chỉ hình học và màu.
+- Kiểm: 79 màn mẫu + ca hồi quy, chỉ 2 khung đổi: nút chat này và ảnh đại diện chữ "T" tô phẳng (emu_s01; phần tử vẫn còn từ nhánh dò khác). `test_loose_cluster.py` thêm 2 test (nút phẳng + bóng → không ảnh; đĩa ảnh nhiều màu → vẫn ảnh); ca hồi quy `chrome_list_fab_plain_bg.jpg`.
+
 ### Lỗi SVG còn mở (chưa sửa, dùng để kiểm bộ chuyển mới)
 - Form Chrome (`f350dfdd`): thẻ hỏi còn nhóm giả "Sữa tươi" (tiêu đề nhóm đã cuộn khuất, lựa chọn đầu bị lấy làm tiêu đề), "Lượng đá 4" khi chỉ một màn thấy tiêu đề; AI vẫn tự cuộn 7 lần trước khi hỏi dù lời nhắc nói không cần.
 - Lưới sản phẩm: ảnh thẻ bị nút nổi che (món "Mũ lưỡi trai") thì không thành ảnh; bấm theo tọa độ vào ảnh không nhãn bị người chấm (L-132) trả "chưa chắc" → hỏi thêm 1 lần.

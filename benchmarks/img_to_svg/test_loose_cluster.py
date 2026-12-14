@@ -52,3 +52,32 @@ def test_flat_app_icon_is_one_object():
     cv2.rectangle(img, (104, 104), (208, 192), (60, 76, 231), -1)  # red tile
     cv2.circle(img, (156, 146), 22, (255, 255, 255), -1)  # white glyph inside it
     assert _loose_cluster(img, BOX, [], UNIT) is False
+
+
+# --- nút nổi tròn tô phẳng + bóng đổ không phải ảnh (run 79d5fb64) ---------------------------------------------
+
+def _fab(shadow=True, photo=False):
+    img = np.full((300, 300, 3), 245, np.uint8)
+    if shadow:
+        for r in range(70, 56, -1):  # bóng mờ quanh nút
+            cv2.circle(img, (150, 154), r, (245 - (70 - r) * 2,) * 3, -1)
+    cv2.circle(img, (150, 150), 54, (230, 115, 26), -1)  # nút xanh
+    if photo:  # ảnh thật: nhiều màu trong vật
+        rng = np.random.default_rng(0)
+        noise = rng.integers(0, 255, (300, 300, 3), dtype=np.uint8)
+        mask = np.zeros((300, 300), np.uint8)
+        cv2.circle(mask, (150, 150), 54, 1, -1)
+        img[mask > 0] = noise[mask > 0]
+    else:
+        cv2.rectangle(img, (128, 136), (172, 164), (255, 255, 255), 2)  # nét icon trắng
+    return img
+
+
+def test_flat_round_button_with_shadow_is_not_an_image():
+    from img_to_svg import _flat_button
+    assert _flat_button(_fab(), (80, 80, 224, 228), 2.0)
+
+
+def test_round_photo_is_still_an_image():
+    from img_to_svg import _flat_button
+    assert not _flat_button(_fab(photo=True), (80, 80, 224, 228), 2.0)

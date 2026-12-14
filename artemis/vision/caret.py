@@ -148,6 +148,25 @@ class StickyFocus:
     def __init__(self) -> None:
         self._layout: list[tuple[int, int, int, int]] | None = None
         self._bounds: tuple[int, int, int, int] | None = None
+        # where input_text last typed (screen px): the field keeps the keyboard's focus even when typing
+        # changed the page (a search filtering the list) and the caret is off in the frame (L-143)
+        self._typed: tuple[int, int] | None = None
+
+    def note_typed(self, point: tuple[int, int] | None) -> None:
+        """input_text typed at ``point`` (screen px); None forgets it."""
+        self._typed = point
+
+    def _typed_field(self, elements: list[dict[str, Any]]) -> int | None:
+        if self._typed is None:
+            return None
+        x, y = self._typed
+        hits = [e for e in elements if e.get("kind") in ("outline", "block") and e.get("bounds")
+                and e["bounds"][0] <= x <= e["bounds"][2] and e["bounds"][1] <= y <= e["bounds"][3]]
+        if not hits:
+            return None
+        # the field is the smallest box under the point (a page block around it is larger)
+        best = min(hits, key=lambda e: (e["bounds"][2] - e["bounds"][0]) * (e["bounds"][3] - e["bounds"][1]))
+        return best["index"]
 
     @staticmethod
     def _boxes(elements: list[dict[str, Any]]) -> list[tuple[int, int, int, int]]:
@@ -173,6 +192,10 @@ class StickyFocus:
                         abs(int(x) - y) for x, y in zip(b, self._bounds)) <= self.TOL:
                     carried = e["index"]
                     break
+        if carried is None and keyboard_open:
+            carried = self._typed_field(elements)
+        if not keyboard_open:
+            self._typed = None
         if carried is None:
             self._layout = self._bounds = None
         else:
