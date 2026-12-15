@@ -52,11 +52,34 @@ def measure_label_ink(img, outlines: list, texts: list) -> None:
         t.ink_contrast = contrast_ratio(tuple(int(v) for v in ink), tuple(int(v) for v in bg))
 
 
+def _line_parts(texts: list) -> list:
+    """OCR may merge the labels of two stacked options into one paragraph ("Size M" + "Size L", Spectre, 15/12):
+    the upper option then took both lines and the lower one, left with no label, was turned back into an icon.
+    Labels are matched line by line; the per-line pieces are cached on the paragraph so every caller (ink
+    measure, labelling, disabled marks) sees the same objects. A two-line label of one control is rebuilt by the
+    continuation rule of ``label_lines``."""
+    from img_to_svg import El  # late import: this module is loaded by img_to_svg itself
+    out = []
+    for t in texts:
+        lines = getattr(t, "lines", None) or []
+        if len(lines) < 2:
+            out.append(t)
+            continue
+        parts = getattr(t, "_line_parts", None)
+        if parts is None:
+            parts = [El("text", tuple(int(v) for v in bx), color=col, label=lab, state=st, bg=t.bg, bold=t.bold)
+                     for bx, lab, col, st in lines]
+            t._line_parts = parts
+        out.extend(parts)
+    return out
+
+
 def label_lines(o, texts: list, ctrls: list | None = None) -> list:
     """The text lines making the label of control ``o``: the nearest line beside it whose box overlaps the box's
     rows, plus the lines continuing it right below (same left edge, small gap). A line nearer (in height) to
     another control of the same column belongs to that control: in tight rows a two-line label ("name" +
     a small "sold out" line) reaches into the neighbouring rows' band."""
+    texts = _line_parts(texts)
     lo, hi = o.box[1] - 0.6 * o.h, o.box[3] + 0.6 * o.h
     peers = [c for c in (ctrls or []) if c is not o and abs(c.cx - o.cx) <= o.w]
     row = [t for t in texts if t.box[1] < hi and t.box[3] > lo
@@ -259,3 +282,128 @@ def switch_label_lines(o, texts: list, switches: list) -> list:
         else:
             break
     return block[:1]  # the title leads the block (OCR often merges a wrapped description into one tall box)
+
+
+# --------------------------------------------------------------------------- classifier (L-166)
+_CNN_KIND = {"radio": "radio", "check": "checkbox", "switch": "switch"}
+CNN_OVERRULE = 0.9   # the model changes a control the rules found only when this sure
+CNN_RESCUE = 0.6     # an icon becomes a control when the model says so this sure (and its label is beside it)
+
+
+def _label_beside(o, texts, unit) -> bool:
+    """A choice control has its label on its own row, right beside it (an app icon has its name under it).
+    The label is a word (>= 2 letters): a lone glyph beside is a keyboard key / a digit, not an option name."""
+    cy, h = (o.box[1] + o.box[3]) / 2, o.box[3] - o.box[1]
+    for t in texts:
+        if sum(ch.isalpha() for ch in str(getattr(t, "label", "") or "")) < 2:
+            continue
+        tb = t.box
+        if not (tb[1] - 0.3 * h <= cy <= tb[3] + 0.3 * h):
+            continue
+        gap = tb[0] - o.box[2] if tb[0] >= o.box[2] - 2 else o.box[0] - tb[2]
+        if -2 <= gap <= 40 * unit:
+            return True
+    return False
+
+
+def classify_controls(img, outlines, icons, texts):
+    """Second opinion of the small classifier (choice_cnn/, trained on drawn controls only) after the rules:
+    a control the rules found keeps the rules' reading unless the model is sure of another one (CNN_OVERRULE);
+    an icon of control size with a label beside it becomes a control when the model says so (CNN_RESCUE).
+    Returns (icons that became controls, controls that became icons). No model file -> nothing changes."""
+    import os
+    import sys
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choice_cnn")
+    if os.environ.get("ARTEMIS_CHOICE_CNN") == "0" or not os.path.exists(os.path.join(d, "model", "choice_cnn.onnx")):
+        return [], []
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    from choice_cnn import predict
+    unit = img.shape[1] / 360
+    ctrls = [o for o in outlines if o.kind in _CONTROLS]
+    cands = [e for e in list(icons) + [o for o in outlines if o.kind in ("icon", "tile")] if e.kind in ("icon", "tile")
+             and 5 * unit <= max(e.box[2] - e.box[0], e.box[3] - e.box[1]) <= 34 * unit
+             and _label_beside(e, texts, unit)]
+    preds = predict(img, [o.box for o in ctrls + cands])
+    # mode B (A/B test, L-166 step 5): the model reads every control the rules found once it is fairly sure;
+    # mode A (default): the rules' reading stands unless the model is very sure
+    overrule = 0.7 if os.environ.get("ARTEMIS_CHOICE_MODE") == "B" else CNN_OVERRULE
+    moved, demoted, rescues = [], [], []
+    for o, (c, p) in zip(ctrls + cands, preds):
+        if c == "other":
+            if o in ctrls and p >= CNN_OVERRULE:
+                o.kind, o.state = "icon", ""
+                demoted.append(o)
+            continue
+        kind, on = _CNN_KIND[c.split("_")[0]], c.endswith("_on")
+        state = ("on" if on else "off") if kind == "switch" else ("checked" if on else "unchecked")
+        if o in ctrls:
+            if p >= overrule and (kind, state) != (o.kind, o.state.split()[0] if o.state else ""):
+                rest = [w for w in o.state.split()[1:]]
+                o.kind, o.state = kind, " ".join([state] + rest)
+        elif p >= CNN_RESCUE and _control_shape(o, kind):
+            rescues.append((o, kind, state))
+    # options come in a column: keep a rescue only with another control of its family under/over it, same size
+    # (15/12: a tick before "1 applied", a keyboard key, an unread dot after "new" were single, model-made controls)
+    sure = [(o, o.kind) for o in ctrls if o.kind in _CONTROLS + ("switch",)] + [(o, k) for o, k, _ in rescues]
+    for o, kind, state in rescues:
+        if not any(x is not o and _same_column_peer(o, x, kind, k2) for x, k2 in sure):
+            continue
+        o.kind, o.label, o.path, o.paths, o.icon = kind, "", "", [], ""
+        o.state = state
+        moved.append(o)
+    return moved, demoted
+
+
+def _control_shape(o, kind) -> bool:
+    w, h = o.box[2] - o.box[0], o.box[3] - o.box[1]
+    a = w / max(1, h)
+    return 1.4 <= a <= 3.5 if kind == "switch" else 0.75 <= a <= 1.33
+
+
+def _same_column_peer(o, x, kind, kind2) -> bool:
+    if (kind == "switch") != (kind2 == "switch"):
+        return False
+    ow, xw = o.box[2] - o.box[0], x.box[2] - x.box[0]
+    if not 0.75 <= ow / max(1, xw) <= 1.33:
+        return False
+    return abs((o.box[0] + o.box[2]) / 2 - (x.box[0] + x.box[2]) / 2) <= 0.5 * ow
+
+
+def unify_column_kinds(outlines: list) -> int:
+    """One column of options is one kind. An empty circle and an empty square say little (an iOS round checkbox
+    looks like a radio; some kits draw radios as rounded squares), but a selected one does: a tick = checkbox, a dot
+    = radio. When every selected option of a column has one kind, the unselected ones of that column take it.
+    Returns how many controls changed kind (L-166 step 3)."""
+    ctrls = [o for o in outlines if o.kind in _CONTROLS]
+    changed = 0
+    for group in (g for col in _columns(ctrls) for g in _runs(col)):
+        if len(group) < 2:
+            continue
+        sel = {o.kind for o in group if "checked" in o.state.split()}
+        if len(sel) != 1:
+            continue
+        kind = sel.pop()
+        for o in group:
+            if o.kind != kind:
+                o.kind = kind
+                changed += 1
+    return changed
+
+
+def _runs(col: list) -> list[list]:
+    """Split a column of options where the spacing opens up (a group title sits between two groups: the radios of
+    one question and the checkboxes of the next are aligned in one column but are different groups)."""
+    col = sorted(col, key=lambda o: o.box[1])
+    if len(col) < 3:
+        return [col]
+    gaps = [b.box[1] - a.box[1] for a, b in zip(col, col[1:])]
+    step = min(gaps)
+    runs, cur = [], [col[0]]
+    for g, o in zip(gaps, col[1:]):
+        if g > 1.5 * step:
+            runs.append(cur)
+            cur = []
+        cur.append(o)
+    runs.append(cur)
+    return runs

@@ -87,9 +87,9 @@ async def get_admin_index():
 
 @router.get("/images/{image_name}")
 @router.get("/api/images/{image_name}")
-async def get_image(image_name: str):
+async def get_image(image_name: str, raw: bool = False):
     if image_name.endswith(".svg"):
-        return _get_observation_svg(image_name)
+        return _get_observation_svg(image_name, annotate=not raw)
     if not image_name.endswith(".jpg"):
         image_name += ".jpg"
     try:
@@ -103,10 +103,11 @@ async def get_image(image_name: str):
     return FileResponse(image_path, media_type="image/jpeg")
 
 
-def _get_observation_svg(image_name: str) -> Response:
+def _get_observation_svg(image_name: str, *, annotate: bool = True) -> Response:
     """SVG wireframe the model read for a screenshot (``<hash>.svg``) or the full drawing (``<hash>.full.svg``),
     saved next to the screenshot in SVG observation mode. The stored SVG has no xmlns (it is model text);
-    add it so a browser renders it as an image."""
+    add it so a browser renders it as an image, and by default overlay recognised ``data-icon`` labels for
+    human inspection (pass ``?raw=1`` to inspect the exact unannotated SVG sent to the model)."""
     try:
         images_root = IMAGES_DIR.resolve()
         svg_path = (images_root / image_name).resolve(strict=True)
@@ -117,7 +118,11 @@ def _get_observation_svg(image_name: str) -> Response:
     svg = svg_path.read_text(encoding="utf-8", errors="replace")
     if "xmlns=" not in svg[:300]:
         svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
-    return Response(content=svg, media_type="image/svg+xml")
+    if annotate:
+        from apps.admin_console.services.svg_annotate import annotate_svg_icons
+
+        svg = annotate_svg_icons(svg)
+    return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/videos/{video_path:path}")

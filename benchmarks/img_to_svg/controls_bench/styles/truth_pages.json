@@ -1,0 +1,610 @@
+{
+ "bootstrap": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Thông báo đơn hàng"
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Chế độ tiết kiệm"
+  }
+ ],
+ "pico": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Thông báo đơn hàng"
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Chế độ tiết kiệm"
+  }
+ ],
+ "materialize": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Thông báo đơn hàng"
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Chế độ tiết kiệm"
+  }
+ ],
+ "spectre": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Thông báo đơn hàng"
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Chế độ tiết kiệm"
+  }
+ ],
+ "bulma_native": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  }
+ ],
+ "border_only": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  }
+ ],
+ "filled": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  }
+ ],
+ "ios_round_right": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  }
+ ],
+ "dark": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  }
+ ],
+ "rounded_green": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S"
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L"
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Size XL"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trân châu đen"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch dừa"
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Pudding trứng"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese"
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Hạt sen"
+  }
+ ]
+}

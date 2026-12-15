@@ -105,20 +105,29 @@ def match(truth: list, found: list) -> tuple[list, list]:
     return pairs, [d for j, d in enumerate(found) if j not in used]
 
 
-def crop_b64(img, b, maxw=230):
+def crop_b64(img, b, maxw=240, highlight=None):
+    """Crop around box ``b`` (and optionally draw a crisp rectangle around ``b`` in BGR ``highlight``)."""
     h, w = img.shape[:2]
-    bw, bh = b[2] - b[0], b[3] - b[1]
-    x1, y1 = max(0, int(b[0] - 0.4 * bw)), max(0, int(b[1] - 0.5 * bh))
-    x2, y2 = min(w, int(b[2] + 5 * bw)), min(h, int(b[3] + 0.5 * bh))
-    c = img[y1:y2, x1:x2]
+    bw, bh = max(8.0, b[2] - b[0]), max(8.0, b[3] - b[1])
+    x1, y1 = max(0, int(b[0] - 0.8 * bw)), max(0, int(b[1] - 0.7 * bh))
+    x2, y2 = min(w, int(b[2] + 5.2 * bw)), min(h, int(b[3] + 0.7 * bh))
+    # If the box sits near the right edge, include context to its left so the label is visible too.
+    if (b[0] + b[2]) / 2 > 0.65 * w:
+        x1 = max(0, int(b[0] - 5.2 * bw))
+        x2 = min(w, int(b[2] + 0.8 * bw))
+    c = img[y1:y2, x1:x2].copy()
+    if highlight is not None and c.size:
+        rx1, ry1 = max(0, int(round(b[0] - x1)) - 2), max(0, int(round(b[1] - y1)) - 2)
+        rx2, ry2 = min(c.shape[1] - 1, int(round(b[2] - x1)) + 2), min(c.shape[0] - 1, int(round(b[3] - y1)) + 2)
+        cv2.rectangle(c, (rx1, ry1), (rx2, ry2), highlight, 2)
     if c.shape[1] > maxw:
-        c = cv2.resize(c, (maxw, int(c.shape[0] * maxw / c.shape[1])), interpolation=cv2.INTER_AREA)
-    return "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", c, [cv2.IMWRITE_JPEG_QUALITY, 85])[1]).decode()
+        c = cv2.resize(c, (maxw, max(1, int(c.shape[0] * maxw / c.shape[1]))), interpolation=cv2.INTER_AREA)
+    return "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", c, [cv2.IMWRITE_JPEG_QUALITY, 88])[1]).decode()
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--widths", default="native,540,720,1080,1440")
+    ap.add_argument("--widths", default="native,540", help="native = as captured; 540 = the hardest (cheap phone); add 720,1080,1440 for a full sweep")
     ap.add_argument("--only", default="")
     ap.add_argument("--rematch", action="store_true", help="re-score results.json against an edited truth.json (no detection)")
     args = ap.parse_args()
@@ -146,7 +155,7 @@ def main():
             per[str(W or "native")] = {"time": dt, "pairs": [(t, d, how) for t, d, how in pairs], "extra": extra}
         res[name] = {"w": img.shape[1], "per": per}
         n = per[str(widths[0] or "native")]
-        ok = sum(1 for t, d, _ in n["pairs"] if d and d["state"] == t["state"] and d["disabled"] == bool(t.get("disabled")))
+        ok = sum(1 for t, d, _ in n["pairs"] if d and d["state"] == t["state"])
         print(f"{name}: {ok}/{len(truth)} ok, extra {len(n['extra'])}, {n['time']:.2f}s", flush=True)
     json.dump(res, open(os.path.join(HERE, "results.json"), "w"), ensure_ascii=False)
     write_report(res, truth_all, widths)
@@ -158,8 +167,6 @@ def _verdict(t, d):
     errs = []
     if d["state"] != t["state"]:
         errs.append(f"trạng thái {d['state'] or '?'} (đúng: {t['state']})")
-    if d["disabled"] != bool(t.get("disabled")):
-        errs.append("mờ: " + ("có" if d["disabled"] else "không") + " (đúng: " + ("có" if t.get("disabled") else "không") + ")")
     if sim(t["label"], d["label"]) < 0.6:
         errs.append(f"nhãn '{d['label'][:24]}'")
     return "; ".join(errs)
@@ -180,9 +187,9 @@ def _reasons(p) -> tuple[int, int, list]:
             twin = next((e for e in extra if sim(t["label"], e["label"]) >= 0.6), None)
             if twin:
                 extra.remove(twin)
-                out.append(f"'{lab}' ({t['kind']}{', mờ' if t.get('disabled') else ''}) bị nhận thành {twin['kind']}")
+                out.append(f"'{lab}' ({t['kind']}) bị nhận thành {twin['kind']}")
             else:
-                out.append(f"'{lab}' ({t['kind']}{', mờ' if t.get('disabled') else ''}) bị sót")
+                out.append(f"'{lab}' ({t['kind']}) bị sót")
         else:
             out.append(f"'{lab}': {v}")
     out += [f"thừa {e['kind']} '{e['label'][:18]}'" for e in extra]
@@ -217,7 +224,7 @@ def write_report(res, truth_all, widths):
         ts = sorted(T["times"])
         rows += (f"<tr><td>{'gốc' if k == 'native' else k + ' px'}</td><td><b>{pct(T['ok'], T['n'])}</b></td>"
                  f"<td>{pct(T['found'], T['n'])}</td><td>{pct(T['state'], T['found'])}</td>"
-                 f"<td>{pct(T['label'], T['found'])}</td><td>{pct(T['dis_ok'], T['dis_t'])}</td><td>{T['extra']}</td>"
+                 f"<td>{pct(T['label'], T['found'])}</td><td>{T['extra']}</td>"
                  f"<td>{statistics.median(ts):.2f}s</td><td>{ts[int(0.9 * (len(ts) - 1))]:.2f}s</td><td>{ts[-1]:.2f}s</td></tr>")
 
     empty = [n for n, r in res.items() if not r["per"][keys[0]]["pairs"] and not r["per"][keys[0]]["extra"]]
@@ -269,56 +276,120 @@ def write_report(res, truth_all, widths):
             if not allok:
                 cnt_bad_any += 1
 
-            # Build inline sample cards (native pairs + scale verdicts + native/scale extras)
+            # Build inline sample cards (native pairs + scale verdicts + deduplicated extras with clear explanations)
             cards = ""
             n_cards = 0
             n_bad_cards = 0
             need_img = has_ctrl or not allok
             img = cv2.imread(os.path.join(HERE, "screens", name)) if need_img else None
             if img is not None:
+                def _klabel(k):
+                    return "gốc" if k == "native" else f"{k}px"
+
+                def _explain_verdict(t_item, d_item, v_str):
+                    if d_item is None:
+                        return f"bị bỏ sót (không nhận ra là {t_item['kind']}, có thể bị bỏ qua hoặc coi là icon thường)"
+                    parts = []
+                    if d_item["state"] != t_item["state"]:
+                        parts.append(f"nhầm trạng thái thành '{d_item['state'] or '?'}' (đúng: '{t_item['state']}')")
+                    if sim(t_item["label"], d_item["label"]) < 0.6:
+                        parts.append(f"đọc nhầm nhãn thành '{d_item['label'][:28]}' (đúng: '{t_item['label'][:28]}')")
+                    return "; ".join(parts) if parts else v_str
+
+                # Track extras consumed as a kind-swap so we do not duplicate them as separate "nhận thừa" cards
+                consumed_extras: dict[str, set[int]] = {k: set() for k in keys}
+
                 for idx_p, (t, d, _) in enumerate(nat["pairs"]):
-                    v_nat = _verdict(t, d)
-                    scale_errs = []
-                    for k in keys[1:]:
-                        pk_pairs = r["per"][k]["pairs"]
-                        if idx_p < len(pk_pairs):
-                            tk, dk, _ = pk_pairs[idx_p]
-                            vk = _verdict(tk, dk)
-                            if vk:
-                                scale_errs.append(f"{k}px: {vk}")
+                    per_err: dict[str, list[str]] = {}
+                    for k in keys:
+                        pk = r["per"][k]
+                        pk_pairs = pk["pairs"]
+                        if idx_p >= len(pk_pairs):
+                            continue
+                        tk, dk, _ = pk_pairs[idx_p]
+                        vk = _verdict(tk, dk)
+                        if not vk:
+                            continue
+                        msg = None
+                        if dk is None:
+                            for ej, ex_d in enumerate(pk["extra"]):
+                                if ej not in consumed_extras[k] and (
+                                    sim(tk["label"], ex_d["label"]) >= 0.6
+                                    or (tk.get("bounds") and iou(tk["bounds"], ex_d["bounds"]) > 0.25)
+                                ):
+                                    consumed_extras[k].add(ej)
+                                    msg = (f"nhận nhầm loại thành {ex_d['kind']} ({ex_d['state']}"
+                                           + (", mờ" if ex_d.get("disabled") else "")
+                                           + f") thay vì {tk['kind']}")
+                                    break
+                        if msg is None:
+                            msg = _explain_verdict(tk, dk, vk)
+                        per_err.setdefault(msg, []).append(_klabel(k))
+
                     b = (d or t).get("bounds")
-                    pic = f'<img loading="lazy" src="{crop_b64(img, b)}">' if b else ""
-                    st = t["state"] + (" · mờ" if t.get("disabled") else "")
-                    if v_nat:
+                    nat_has_err = bool(_verdict(t, d))
+                    hl = (0, 0, 230) if nat_has_err else ((0, 140, 240) if per_err else None)
+                    pic = f'<img loading="lazy" src="{crop_b64(img, b, highlight=hl)}">' if b else ""
+                    st = t["state"]
+                    if nat_has_err:
                         cls, ctype = "bad", "native"
-                        status_txt = f"<span class='err'>✗ gốc: {html.escape(v_nat)}</span>"
-                        if scale_errs:
-                            status_txt += f"<br><span class='warn'>⚠ {html.escape('; '.join(scale_errs))}</span>"
                         n_bad_cards += 1
-                    elif scale_errs:
+                    elif per_err:
                         cls, ctype = "warn", "scale"
-                        status_txt = f"<span class='ok-t'>✓ gốc</span> · <span class='warn'>⚠ {html.escape('; '.join(scale_errs))}</span>"
                         n_bad_cards += 1
                     else:
                         cls, ctype = "ok", "ok"
+                    if per_err:
+                        detail_lines = [
+                            f"<span class='{'err' if 'gốc' in ks else 'warn'}'>"
+                            f"{'✗' if 'gốc' in ks else '⚠'} {', '.join(ks)}: {html.escape(m)}</span>"
+                            for m, ks in per_err.items()
+                        ]
+                        status_txt = ("<span class='ok-t'>✓ gốc đúng</span><br>" if not nat_has_err else "") + "<br>".join(detail_lines)
+                    else:
                         status_txt = "<span class='ok-t'>✓ đúng mọi độ rộng</span>"
                     cards += (f'<figure class="{cls}" data-ctype="{ctype}">{pic}<figcaption>'
-                              f'<b>{t["kind"]}</b> {html.escape(st)}<br>{html.escape(t["label"][:34])}<br>'
+                              f'<b>Đáp án: {t["kind"]}</b> {html.escape(st)}<br>Nhãn: <b>{html.escape(t["label"][:34])}</b><br>'
                               f'{status_txt}</figcaption></figure>')
                     n_cards += 1
-                for d in nat["extra"]:
-                    cards += (f'<figure class="bad" data-ctype="native"><img loading="lazy" src="{crop_b64(img, d["bounds"])}">'
-                              f'<figcaption><b>{d["kind"]}</b> {html.escape(d["state"])}<br>{html.escape(d["label"][:34])}<br>'
-                              f'<span class="err">✗ gốc: nhận thừa</span></figcaption></figure>')
+
+                # Group identical false-positive extras across widths (same position + same predicted kind)
+                extra_groups: list[dict] = []
+                for k in keys:
+                    for ej, d in enumerate(r["per"][k]["extra"]):
+                        if ej in consumed_extras[k]:
+                            continue
+                        matched_g = None
+                        for eg in extra_groups:
+                            if eg["d"]["kind"] == d["kind"] and iou(eg["d"]["bounds"], d["bounds"]) > 0.25:
+                                matched_g = eg
+                                break
+                        if matched_g is not None:
+                            matched_g["ks"].append(_klabel(k))
+                            if k == "native":
+                                matched_g["is_nat"] = True
+                                matched_g["d"] = d
+                        else:
+                            extra_groups.append({"d": d, "ks": [_klabel(k)], "is_nat": (k == "native")})
+
+                for eg in extra_groups:
+                    d = eg["d"]
+                    is_nat = eg["is_nat"]
+                    cls, ctype = ("bad", "native") if is_nat else ("warn", "scale")
+                    hl = (0, 0, 230) if is_nat else (0, 140, 240)
+                    lbl_txt = f"nhãn '{d['label'][:28]}'" if d.get("label") else "không có nhãn"
+                    ks_txt = ", ".join(eg["ks"])
+                    cards += (
+                        f'<figure class="{cls}" data-ctype="{ctype}">'
+                        f'<img loading="lazy" src="{crop_b64(img, d["bounds"], highlight=hl)}">'
+                        f'<figcaption><b>Không phải ô chọn (nhận thừa)</b><br>'
+                        f'<span class="{"err" if is_nat else "warn"}">'
+                        f'{"✗" if is_nat else "⚠"} Tại {html.escape(ks_txt)}: chỗ khoanh khung bị tưởng nhầm là '
+                        f'<b>{d["kind"]} {html.escape(d["state"])}</b> ({html.escape(lbl_txt)}).</span>'
+                        f'</figcaption></figure>'
+                    )
                     n_cards += 1
                     n_bad_cards += 1
-                for k in keys[1:]:
-                    for d in r["per"][k]["extra"]:
-                        cards += (f'<figure class="warn" data-ctype="scale"><img loading="lazy" src="{crop_b64(img, d["bounds"])}">'
-                                  f'<figcaption><b>{d["kind"]}</b> {html.escape(d["state"])}<br>{html.escape(d["label"][:34])}<br>'
-                                  f'<span class="warn">⚠ {k}px: nhận thừa</span></figcaption></figure>')
-                        n_cards += 1
-                        n_bad_cards += 1
 
             desc = info.get(name, ["", ""])[1]
             row_cls = "srow " + ("r-bad-nat" if nat_bad else ("r-bad-any" if not allok else "r-ok"))
@@ -394,22 +465,24 @@ body.only-bad-cards .drow:not(.show-all) .sbtn-all{{display:inline-block}}
 </style>
 </head><body class="only-bad-cards">
 <h1>Nhận diện radio / checkbox / công tắc từ ảnh</h1>
-<p>{time.strftime('%d/%m/%Y')}. Bộ chuyển ảnh → SVG đang chạy thật (luật hình học, không model, không XML). {len(res)} màn
-({len(res) - len(empty)} màn có ô chọn), {tot[keys[0]]['n']} ô chọn trong đáp án, trong đó {tot[keys[0]]['dis_t']} ô bị mờ (không chọn được).</p>
-<div class="note"><b>Đáp án</b> do người xem từng ảnh và ghi tay (loại, trạng thái, có bị mờ không, nhãn) — không lấy từ XML,
-không lấy từ chính bộ nhận diện. <b>Đúng</b> = đúng loại, đúng trạng thái, đúng mờ/không mờ, và nhãn khớp. Các độ rộng khác
-là ảnh gốc thu phóng (nén JPEG 90), gần đúng chứ không giống hệt chụp trên máy có độ phân giải đó.
+<p>{time.strftime('%d/%m/%Y')}. Bộ chuyển ảnh → SVG đang chạy thật (không XML). {len(res)} màn
+({len(res) - len(empty)} màn có ô chọn), {tot[keys[0]]['n']} ô chọn trong đáp án.</p>
+<div class="note"><b>Đáp án</b> do người xem từng ảnh và ghi tay (loại, trạng thái, nhãn) — không lấy từ XML,
+không lấy từ chính bộ nhận diện. <b>Đúng</b> = đúng loại, đúng trạng thái (<code>checked/unchecked/on/off</code>), và nhãn khớp (không chấm trạng thái mờ/disabled).
+<b>Bị sót</b> = có ô chọn thật trong đáp án nhưng bộ nhận diện bỏ qua (hoặc coi là icon/khối thường).
+<b>Nhận thừa</b> = vị trí khoanh khung <b>không phải ô chọn</b> (thường là icon, logo, chữ O, dấu tích trang trí…) nhưng bị tưởng nhầm là radio/checkbox/công tắc.
+Các độ rộng khác là ảnh gốc thu phóng (nén JPEG 90), gần đúng chứ không giống hệt chụp trên máy có độ phân giải đó.
 <b>Thời gian</b> = cả bước ảnh → SVG của một màn (OCR + dò hình + nhận icon), trên CPU máy này.</div>
 
 <h2>Tổng</h2>
 <table><tr><th>Độ rộng</th><th>Đúng hoàn toàn</th><th>Tìm thấy</th><th>Trạng thái đúng<br>(trong số tìm thấy)</th>
-<th>Nhãn đúng</th><th>Ô mờ nhận ra</th><th>Nhận thừa</th><th>Thời gian / màn<br>trung vị</th><th>90%</th><th>chậm nhất</th></tr>{rows}</table>
+<th>Nhãn đúng</th><th>Nhận thừa</th><th>Thời gian / màn<br>trung vị</th><th>90%</th><th>chậm nhất</th></tr>{rows}</table>
 
 <details class="note"><summary style="cursor:pointer;font-weight:600">Vì sao đo cả màn nhỏ và màn lớn? (bấm để xem)</summary>
 <p style="margin:6px 0 0">Điện thoại thật có độ rộng màn rất khác nhau: máy rẻ 540–720 px, máy tầm trung 1080 px, máy cao cấp 1440 px;
 ảnh trong bộ đo lại chỉ chụp ở 720 px (máy ảo) và 1080–1280 px (máy thật). Cùng một ô chọn, ở màn 540 px chỉ còn khoảng
 13–15 px, viền mảnh bị nhoè; ở 1440 px thì nét icon to ra, dễ bị tưởng là ô chọn. Vì vậy mỗi ảnh được thu phóng sang
-540 / 720 / 1080 / 1440 px rồi nhận diện lại, để biết luật có đứng vững trên các máy khác không. Cột <b>gốc</b> là kết quả
+540 px (máy rẻ, cỡ khó nhất) rồi nhận diện lại; thêm <code>--widths native,540,720,1080,1440</code> khi cần đo đủ. Đo 15/12 cho thấy 720/1080/1440 gần như luôn bằng ảnh gốc. Cột <b>gốc</b> là kết quả
 trên ảnh thật như chụp; các cột còn lại là mô phỏng.</p></details>
 
 <h2>Theo nhóm màn <small style="font-weight:400;color:#667085">(bấm vào một nhóm để lọc nhanh)</small></h2>

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import os
 import re
 import base64
 import difflib
@@ -2717,6 +2718,16 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     icons = [ic for ic in icons if ic not in moved]
     outlines = outlines + [m for m in moved if m not in outlines]
     check_lone(img, outlines)
+    from choice_controls import classify_controls
+    if os.environ.get("ARTEMIS_CHOICE_CNN") != "0":
+        # faint option boxes beside a column of labels (hairline grey frames the global rules take for background)
+        from choice_candidates import label_anchored_candidates
+        icons = icons + [El("icon", b) for b in label_anchored_candidates(img, texts, [e.box for e in outlines + icons], unit)]
+    moved, demoted = classify_controls(img, outlines, icons, texts)  # small classifier after the rules (L-166)
+    icons = [ic for ic in icons if ic not in moved] + demoted
+    outlines = [o for o in outlines if o not in demoted] + [m for m in moved if m not in outlines]
+    from choice_controls import unify_column_kinds
+    unify_column_kinds(outlines)  # an empty circle in a column of ticked circles is a checkbox (L-166)
     measure_label_ink(img, outlines, texts)
     overlay = [o for o in detect_overlay_buttons(img, imgs)  # đĩa nằm gọn trong một khối (ô tìm kiếm) không phải nút nổi
                if not any(_inside(o.box, b.box, 0.8) for b in blocks)

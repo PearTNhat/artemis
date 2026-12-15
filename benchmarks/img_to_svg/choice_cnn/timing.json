@@ -1,0 +1,10 @@
+{"screens": 121, "rows": [
+ ["Luật: tìm khung / radio / checkbox (detect_outlines — cũng tìm khung nút, thẻ)", 36.8, 100.6, 261.6],
+ ["Luật: công tắc / thanh trượt (detect_lines_sliders — cũng tìm đường kẻ)", 31.8, 139.2, 360.4],
+ ["Luật: cứu theo cột", 0.0, 0.4, 1.5],
+ ["Luật: kiểm ô lẻ", 0.0, 0.0, 1.8],
+ ["Model CNN (cắt ảnh + chạy model)", 4.5, 25.0, 37.0],
+ ["Luật: nhận ô mờ", 0.0, 10.9, 22.9],
+ ["TỔNG phần ô chọn", 91.5, 238.3, 440.9],
+ ["Cả lượt ảnh → SVG (OCR, icon, …)", 2005, 3878, 9362]],
+ "cands": "trung vị 4, lớn nhất 18 ứng viên mỗi màn"}

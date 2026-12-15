@@ -701,20 +701,7 @@
    ]
   }
  ],
- "emu_s03.jpg": [
-  {
-   "kind": "switch",
-   "state": "off",
-   "disabled": false,
-   "label": "Dark theme",
-   "bounds": [
-    576,
-    1230,
-    686,
-    1280
-   ]
-  }
- ],
+ "emu_s03.jpg": [],
  "emu_s04.jpg": [],
  "emu_s05.jpg": [],
  "emu_s06.jpg": [

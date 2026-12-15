@@ -48,6 +48,8 @@ _EXTRA_LEGEND = (
     ('data-pos="', '- data-pos="k/n" = k-th of n items on a navigation bar / tab row, counted left to right.'),
     ('data-state="covered', '- data-state="covered" = behind an open sheet or dialog (dimmed backdrop,'
                             ' data-kind="scrim"); it cannot be tapped and has no data-i.'),
+    ('data-state="cut-off"', '- data-state="cut-off" = partly hidden under a pinned bar (sticky header / bottom'
+                             ' action bar); it has no data-i: scroll it fully into view first, then tap it.'),
     ('data-kind="nav-bar"', '- data-kind="nav-bar" = the system gesture bar, not part of the app;'
                             ' data-state="under-nav-bar" = element partly hidden under it.'),
     ('data-state="focused"', '- data-state="focused" = the text cursor is in this field: typing goes here. The'
@@ -511,6 +513,20 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
             name = _label_above(tuple(e["bounds"]), els, max(1.0, w / 360.0))
             trimmed, full_drawing = (_set_value(t, int(e["index"]), "•" * n, name) for t in (trimmed, full_drawing))
             e["label"] = name or ""
+    # half hidden under a pinned bar: a tap there hits the bar, so no number; the AI scrolls it into view (L-165)
+    from artemis.vision.cut_off import cut_off_elements, hide
+
+    cut = set(cut_off_elements(img, els, w))
+    for i in cut:
+        trimmed, full_drawing = (hide(t, i) for t in (trimmed, full_drawing))
+    els = [e for e in els if int(e["index"]) not in cut]
+    if cut:  # keep data-i dense 1..n (elements[N - 1] is data-i N, L-114)
+        renum = {str(e["index"]): str(pos) for pos, e in enumerate(els, start=1)}
+        for e in els:
+            e["index"] = int(renum[str(e["index"])])
+        trimmed, full_drawing = (_renumber_data_i(t, renum) for t in (trimmed, full_drawing))
+        fields = {int(renum[str(i)]) for i in fields if str(i) in renum}
+        masked = {int(renum[str(i)]): n for i, n in masked.items() if str(i) in renum}
     elements = [_element(e) for e in els]
     for el in elements:
         if el.get("index") in fields:

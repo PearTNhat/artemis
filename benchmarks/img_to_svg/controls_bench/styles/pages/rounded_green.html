@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:17px system-ui,sans-serif;margin:0;padding:12px 18px;background:#fff;color:#1c1c1c}
+h3{font-size:18px;margin:22px 0 6px}.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #f0f0f0}
+.row.dis{color:#b0b0b0}input{appearance:none;-webkit-appearance:none;margin:0;flex:none}
+.right{justify-content:space-between}
+   input{width:26px;height:26px;border:2px solid #cfcfcf;border-radius:8px;display:grid;place-content:center}
+   input:checked{background:#00b14f;border-color:#00b14f}
+   input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
+   input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
+   input:disabled{background:#f2f2f2;border-color:#e3e3e3}</style></head><body><h3>Kích cỡ *</h3>
+<label class="row"><input type="radio" name="r"><span>Size S</span></label>
+<label class="row"><input type="radio" name="r" checked><span>Size M</span></label>
+<label class="row"><input type="radio" name="r"><span>Size L</span></label>
+<label class="row dis"><input type="radio" name="r" disabled><span>Size XL</span></label>
+<h3>Topping</h3>
+<label class="row"><input type="checkbox" checked><span>Trân châu đen</span></label>
+<label class="row"><input type="checkbox"><span>Thạch dừa</span></label>
+<label class="row"><input type="checkbox" checked><span>Pudding trứng</span></label>
+<label class="row"><input type="checkbox"><span>Kem cheese</span></label>
+<label class="row dis"><input type="checkbox" disabled><span>Hạt sen</span></label></body></html>

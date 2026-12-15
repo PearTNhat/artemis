@@ -1,0 +1,17 @@
+{
+ "emu_s03.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Dark theme",
+   "bounds": [
+    576,
+    1230,
+    686,
+    1280
+   ],
+   "why": "cut by the bottom screen edge (about half hidden): not tappable as seen, the AI scrolls first (L-165); removed from the answer key 15/12"
+  }
+ ]
+}
