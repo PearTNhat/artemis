@@ -95,9 +95,10 @@ def scroll_band(
         # an app's keyboard accessory (Chrome's autofill bar: saved e-mail chip, key / card icons) is drawn by
         # the app right on top of the keyboard and moves with it; dumpsys gives only the keyboard's own top.
         # A swipe started there scrolled that bar instead of the page (run eff188b1, turn 11).
-        strip = [b for b in (_bounds(el) for el in elements or []) if b
-                 and b[1] >= kb_top - int(height * KB_STRIP) and b[3] >= kb_top - int(height * 0.03)
-                 and b[3] <= kb_top + 4]
+        strip = [b for b in (_bounds(el) for el in elements or []) if b and b[3] <= kb_top + int(height * 0.02)
+                 and ((b[1] >= kb_top - int(height * KB_STRIP) and b[3] >= kb_top - int(height * 0.03))  # touches it
+                      or (b[0] <= 0.02 * width and b[2] >= 0.98 * width  # or an edge-to-edge bar (<= 15% tall) near it
+                          and b[3] >= kb_top - int(height * 0.15) and b[3] - b[1] <= int(height * 0.15)))]
         if strip:
             kb_bottom = min(kb_bottom, min(b[1] for b in strip) - int(height * 0.02))
         if kb_bottom - top >= int(height * MIN_KB_BAND):

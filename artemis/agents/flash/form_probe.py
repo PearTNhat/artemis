@@ -108,6 +108,7 @@ class FormProbeMixin:
                 apply_unavailable_to_options(norm_args.get("options") or [], dimmed)
             return
 
+        await self._undo_own_scroll(state, tc_id)
         accum: list[dict[str, Any]] = []
         seen_by_key: dict[tuple[str, str], dict[str, Any]] = {}
 
@@ -623,6 +624,31 @@ class FormProbeMixin:
             session_dir=sdir,
             session_id=sid,
         )
+
+    async def _undo_own_scroll(self, state: State, tc_id: str) -> int:
+        """Swipe back up as many times as the model itself scrolled this page down before asking (net count
+        kept by the runner), so the probe collects from the top groups (run 665aac6d: the model scrolled first,
+        the card lacked "Kích cỡ" and "Lượng đá"). Never more swipes than the model made: an extra pull at the
+        top of a page would refresh it. Returns the swipes made."""
+        n = int(getattr(self, "_own_scroll_down", 0) or 0)
+        executor = getattr(self, "executor", None)
+        done = 0
+        for k in range(1, min(n, 8) + 1):
+            try:
+                res = await executor.execute("swipe", {"direction": "up"}, f"{tc_id}_form_probe_top_{k}", state)
+            except DeviceOfflineError:
+                raise
+            except Exception as exc:
+                logger.debug(f"Form probe undo-scroll {k} skipped: {exc}")
+                break
+            self._raise_if_device_offline(exec_result=res)
+            summary = str(getattr(res, "text_summary", "") or "")
+            if getattr(res, "status", "") != "success" or "no visible change" in summary \
+                    or "did not move when swiped" in summary:
+                break
+            done += 1
+        self._own_scroll_down = 0
+        return done
 
     async def _scroll_form_probe_back(
         self,

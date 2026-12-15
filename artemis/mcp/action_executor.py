@@ -1013,6 +1013,9 @@ class McpActionExecutor(CommitmentGateMixin):
                         non_field_err = self._non_input_target_error(
                             args, target_coordinates, state, index_elements
                         )
+                        if non_field_err is not None and "hidden under the keyboard" in non_field_err:
+                            # tapping the label would leave the focus in the previous field: never type there
+                            raise _ArgError(non_field_err)
                         if non_field_err is not None:
                             # L-093: a search "bar" drawn as text/button opens the real
                             # field when tapped. Tap it once, then type into the field
@@ -1249,6 +1252,10 @@ class McpActionExecutor(CommitmentGateMixin):
                             f" to the center of '{target_semantics.get('snapped_to_text')}'."
                         )
                         res = res.model_copy(update={"message": res.message + res_note})
+                    if res.ok and target_semantics.get("label_retarget"):
+                        res = res.model_copy(update={"message": "You aimed at a label line; typed into its"
+                                                     f" input field {target_semantics['label_retarget']}. "
+                                                     + res.message})
                     if res.ok and target_semantics.get("opened_by_tap"):
                         res = res.model_copy(
                             update={
@@ -2035,6 +2042,29 @@ class McpActionExecutor(CommitmentGateMixin):
         mismatches.clear()
         return items
 
+    def _label_field_under_keyboard(self, el: dict[str, Any], elements: list[dict[str, Any]]) -> str | None:
+        """input_text aimed at a form label line whose field is hidden under the open keyboard (only the label
+        shows, right above the keyboard / its accessory bar): typing there reaches no field (run 76afea56: the
+        password stayed empty and the model never noticed). Refused with what to do instead."""
+        ctx = getattr(self, "ctx", None)
+        kb_top = getattr(ctx, "last_svg_keyboard_top", None)
+        b = el.get("bounds")
+        if not isinstance(kb_top, int) or not b or el.get("editable") or el.get("data_kind") not in (None, "text"):
+            return None
+        label = str(el.get("text") or "").strip()
+        if not label:
+            return None
+        from artemis.vision.input_fields import field_under_label
+
+        h = int(getattr(getattr(ctx, "device", None), "device_height", 0) or 0) or max(
+            (int(e["bounds"][3]) for e in elements if e.get("bounds")), default=1280)
+        w = int(getattr(getattr(ctx, "device", None), "device_width", 0) or 0) or 720
+        if b[3] < kb_top - 0.25 * h or b[1] >= kb_top or field_under_label(el, elements, w) is not None:
+            return None
+        return (f"input_text refused: [{el.get('index')}] is the label '{label}', and its input field is hidden "
+                "under the keyboard (nothing would be typed). Press BACK to close the keyboard or swipe the page "
+                "up, then type into the field itself.")
+
     def _non_input_target_error(
         self,
         args: dict[str, Any],
@@ -2057,6 +2087,9 @@ class McpActionExecutor(CommitmentGateMixin):
         el = elements[idx - 1]
         if el.get("is_ocr") or el.get("is_hint") or el.get("hint"):
             return None
+        hidden = self._label_field_under_keyboard(el, elements)
+        if hidden:
+            return hidden
         if el.get("data_kind") not in ("switch", "checkbox", "radio", "slider"):
             # SVG observation (no accessibility tree): no element (SVG box, explorer hit) carries a real
             # Android class, so "not an EditText" says nothing; tap it and type (runs 3e923557, 8429154b:
@@ -2793,6 +2826,10 @@ class McpActionExecutor(CommitmentGateMixin):
             raw_target = args.get("target") or args.get("coordinates") or args.get("target_text")
             target = None
             recorded = {}
+            moved_from = self._label_to_field(raw_target, state, index_elements)
+            if moved_from is not None:
+                raw_target, label_text = moved_from
+                recorded["label_retarget"] = f"[{raw_target}] (the field of the label '{label_text}')"
             if raw_target:
                 target, recorded = self._resolve_target(
                     raw_target, "input text", args, state, index_elements=index_elements
@@ -3247,6 +3284,28 @@ class McpActionExecutor(CommitmentGateMixin):
                 if best is None or area < best[0]:
                     best = (area, label)
         return best[1] if best else ""
+
+    def _label_to_field(
+        self, raw_target: Any, state: Any, index_elements: list[dict[str, Any]] | None
+    ) -> tuple[int, str] | None:
+        """input_text aimed at a form label (plain text) with its input field right below: (field index, label)."""
+        try:
+            idx = int(raw_target)
+        except (TypeError, ValueError):
+            return None
+        elements = self._index_elements(state, index_elements)
+        label = next((e for e in elements if e.get("index") == idx), None)
+        if label is None:
+            return None
+        from artemis.vision.input_fields import field_under_label
+
+        width = int(getattr(getattr(self.ctx, "device", None), "device_width", 0) or 0)
+        if width <= 0:
+            width = max((int(e["bounds"][2]) for e in elements if e.get("bounds")), default=720)
+        field = field_under_label(label, elements, width)
+        if field is None or field.get("index") is None:
+            return None
+        return int(field["index"]), str(label.get("text") or label.get("label") or "").strip()
 
     @staticmethod
     def _index_elements(

@@ -1000,3 +1000,13 @@ def test_check_citing_the_question_asked_is_covered_by_the_recorded_answer():
     assert asked_user_covered("ask_user_choice with 4 products", ev)
     assert not asked_user_covered("ask_user_choice with 4 products", ["Khăn choàng len"])  # never asked
     assert not asked_user_covered("Đã mở: Khăn choàng len", ev)  # a screen claim still needs the screen
+
+
+def test_on_screen_with_the_index_written_inside_is_split_into_text_and_index():
+    """Run c7881d3f: on_screen='test@example.com (in element 8)' was refused 3 times, the task ended failed."""
+    from artemis.agents.flash.user_rules import parse_completion_checks
+
+    for tail in (" (in element 8)", " (element 8)", " (index 8)", " (data-i=8)", " [8]"):
+        out = parse_completion_checks([{"wanted": "test@example.com", "on_screen": "test@example.com" + tail,
+                                        "match": "yes"}])
+        assert out == [{"wanted": "test@example.com", "on_screen": "test@example.com", "match": "yes", "index": 8}]

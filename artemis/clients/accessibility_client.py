@@ -35,8 +35,11 @@ only adds an adb screencap; the hierarchy is never dumped twice.
 
 from __future__ import annotations
 
+import base64
 from io import BytesIO
 import json
+import socket
+import struct
 import subprocess
 from typing import Any
 import urllib.error
@@ -44,7 +47,7 @@ import urllib.request
 
 from PIL import Image
 
-from artemis.runtime.adb_endpoint import adb_command
+from artemis.runtime.adb_endpoint import adb_command, current_adb_endpoint
 from artemis.runtime.awake_service import ensure_device_awake
 from artemis.runtime.helper_manager import (
     DEVICE_PORT,
@@ -135,6 +138,99 @@ def normalize_helper_elements(elements: Any) -> list[dict[str, Any]]:
         element.pop("children", None)
         normalized.append(element)
     return normalized
+
+
+def parse_raw_screencap(raw: bytes) -> tuple[Any, int, int] | None:
+    """Decode Android raw ``screencap`` output (without ``-p``) into a BGR uint8 array.
+
+    Supports both the 16-byte header (Android 8+: width, height, format, colorspace)
+    and the 12-byte header (older Android: width, height, format) for RGBA_8888 (1),
+    RGBX_8888 (2), and BGRA_8888 (5). Returns ``(bgr, width, height)`` or ``None``
+    when the payload does not match a known raw framebuffer layout.
+    """
+    if not raw or len(raw) < 16:
+        return None
+    w, h, fmt = struct.unpack_from("<III", raw, 0)
+    if not (1 <= w <= 8192 and 1 <= h <= 8192):
+        return None
+    pixel_bytes = w * h * 4
+    if len(raw) == 16 + pixel_bytes:
+        hdr = 16
+    elif len(raw) == 12 + pixel_bytes:
+        hdr = 12
+    else:
+        return None
+    if fmt not in (1, 2, 5):
+        return None
+    try:
+        import numpy as np
+
+        arr = np.frombuffer(raw, dtype=np.uint8, offset=hdr, count=pixel_bytes).reshape((h, w, 4))
+        if fmt == 5:
+            bgr = arr[:, :, :3].copy()
+        else:
+            try:
+                import cv2
+
+                bgr = cv2.cvtColor(arr, cv2.COLOR_RGBA2BGR)
+            except Exception:  # pylint: disable=broad-exception-caught
+                bgr = arr[:, :, [2, 1, 0]].copy()
+        return bgr, w, h
+    except Exception:  # pylint: disable=broad-exception-caught
+        return None
+
+
+def capture_raw_screencap_socket(device_id: str, timeout: float = 5.0) -> bytes | None:
+    """Pull raw framebuffer directly from the ADB server TCP socket (no subprocess, no PNG)."""
+    if not device_id:
+        return None
+    try:
+        ep = current_adb_endpoint()
+        with socket.create_connection((ep.host, ep.port), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+
+            def _send(cmd: str) -> bool:
+                data = cmd.encode("utf-8")
+                sock.sendall(f"{len(data):04x}".encode("ascii") + data)
+                status = b""
+                while len(status) < 4:
+                    chunk = sock.recv(4 - len(status))
+                    if not chunk:
+                        return False
+                    status += chunk
+                return status == b"OKAY"
+
+            if not _send(f"host:transport:{device_id}"):
+                return None
+            if not _send("exec:screencap"):
+                return None
+
+            chunks: list[bytes] = []
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            return b"".join(chunks)
+    except Exception:  # pylint: disable=broad-exception-caught
+        return None
+
+
+def _encode_bgr_jpeg(bgr: Any, quality: int = 92) -> bytes | None:
+    try:
+        import cv2
+
+        ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
+        if ok:
+            return buf.tobytes()
+    except Exception:  # pylint: disable=broad-exception-caught
+        pass
+    try:
+        out = BytesIO()
+        Image.fromarray(bgr[:, :, ::-1]).save(out, format="JPEG", quality=int(quality))
+        return out.getvalue()
+    except Exception:  # pylint: disable=broad-exception-caught
+        return None
 
 
 class AccessibilityClient:
@@ -318,7 +414,7 @@ class AccessibilityClient:
             return data
         return None
 
-    def get_screenshot(self) -> Image.Image | None:
+    def _get_screenshot_png_fallback(self) -> Image.Image | None:
         try:
             result = subprocess.run(
                 adb_command(["-s", self._device_id, "exec-out", "screencap", "-p"]),
@@ -332,7 +428,38 @@ class AccessibilityClient:
             logger.error(f"Failed to capture screenshot via adb: {exc}")
             return None
 
+    def _capture_raw_bgr(self) -> tuple[Any, int, int] | None:
+        raw = capture_raw_screencap_socket(self._device_id, timeout=5.0)
+        if not raw:
+            return None
+        return parse_raw_screencap(raw)
+
+    def get_screenshot_jpeg(self, quality: int = 92) -> tuple[bytes, int, int] | None:
+        """Fast path: raw screencap over ADB socket -> OpenCV JPEG (no PNG, no PIL)."""
+        parsed = self._capture_raw_bgr()
+        if parsed is not None:
+            bgr, w, h = parsed
+            jpg = _encode_bgr_jpeg(bgr, quality=quality)
+            if jpg:
+                return jpg, w, h
+        pil_img = self._get_screenshot_png_fallback()
+        if pil_img is None:
+            return None
+        buf = BytesIO()
+        pil_img.convert("RGB").save(buf, format="JPEG", quality=int(quality))
+        return buf.getvalue(), pil_img.size[0], pil_img.size[1]
+
+    def get_screenshot(self) -> Image.Image | None:
+        parsed = self._capture_raw_bgr()
+        if parsed is not None:
+            bgr, _, _ = parsed
+            return Image.fromarray(bgr[:, :, ::-1].copy())
+        return self._get_screenshot_png_fallback()
+
     def get_screenshot_base64(self) -> str | None:
+        fast = self.get_screenshot_jpeg(quality=85)
+        if fast is not None:
+            return base64.b64encode(fast[0]).decode("ascii")
         screenshot = self.get_screenshot()
         return None if screenshot is None else pil_to_base64(screenshot, format="JPEG")
 

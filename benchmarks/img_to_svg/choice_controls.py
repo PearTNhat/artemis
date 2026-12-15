@@ -1,0 +1,261 @@
+"""Radio / checkbox: their label line(s) and the disabled (greyed out) state, from the screenshot only.
+
+A radio or checkbox always comes with a text label beside it. The label is the text right of the box (or left of
+it, "label ....... o") whose lines overlap the box vertically; a long name wraps to two lines whose middle is not
+the box's middle (Grab "Trà Sữa Trân Châu Hoàng Kim / L": the first line sits above the radio's centre, the price
+"+1.000" on the box's row was taken as its label, run 62a3f568).
+
+A disabled option (sold out, "Unavailable") is drawn greyed: its label ink is much fainter than the labels of the
+other options in the same column, or of low contrast on its own (all options greyed). Nothing is read or matched
+from the text (AGENTS 2.7): only the ink contrast measured by ``text_colors``.
+"""
+
+from __future__ import annotations
+
+import statistics
+
+_CONTROLS = ("radio", "checkbox")
+DISABLED_ABS = 3.0    # WCAG contrast of the label ink: below this the label is greyed out on its own
+DISABLED_REL = 0.55   # ... or below this share of the median of the other labels in the same column
+
+
+def _rel_contrast(t) -> float:
+    from img_to_svg import _bgr, contrast_ratio  # late import: this module is loaded by img_to_svg itself
+    ink = getattr(t, "ink_contrast", None)  # measured on the image by measure_label_ink (preferred)
+    if ink is not None:
+        return ink
+    if not t.color or not t.bg:
+        return 21.0
+    return contrast_ratio(_bgr(t.color), _bgr(t.bg))
+
+
+def measure_label_ink(img, outlines: list, texts: list) -> None:
+    """Sets ``t.ink_contrast`` on every line beside a radio/checkbox: the contrast of its DARKEST strokes (5th
+    percentile of the distance to the background) against the background. The OCR line colour is an average
+    that anti-aliasing pulls toward the background on short words ("Tắc ép" read #4e4e4e on white while the
+    greyed-out rows read #5a5a5a), so it cannot separate black from grey; the stroke cores can."""
+    import numpy as np
+    from img_to_svg import _bgr, contrast_ratio
+    ctrls = [o for o in outlines if o.kind in _CONTROLS]
+    H, W = img.shape[:2]
+    for t in texts:
+        if not t.bg or not any(lo <= t.cy <= hi and t.box[0] >= o.box[0] for o in ctrls
+                               for lo, hi in [(o.box[1] - 1.5 * o.h, o.box[3] + 1.5 * o.h)]):
+            continue
+        x1, y1, x2, y2 = (max(0, int(t.box[0])), max(0, int(t.box[1])), min(W, int(t.box[2])), min(H, int(t.box[3])))
+        if x2 - x1 < 3 or y2 - y1 < 3:
+            continue
+        px = img[y1:y2, x1:x2].reshape(-1, 3).astype(np.float32)
+        bg = np.array(_bgr(t.bg), np.float32)
+        dist = np.abs(px - bg).sum(1)
+        ink = px[dist >= np.percentile(dist, 95)].mean(0)
+        t.ink_contrast = contrast_ratio(tuple(int(v) for v in ink), tuple(int(v) for v in bg))
+
+
+def label_lines(o, texts: list, ctrls: list | None = None) -> list:
+    """The text lines making the label of control ``o``: the nearest line beside it whose box overlaps the box's
+    rows, plus the lines continuing it right below (same left edge, small gap). A line nearer (in height) to
+    another control of the same column belongs to that control: in tight rows a two-line label ("name" +
+    a small "sold out" line) reaches into the neighbouring rows' band."""
+    lo, hi = o.box[1] - 0.6 * o.h, o.box[3] + 0.6 * o.h
+    peers = [c for c in (ctrls or []) if c is not o and abs(c.cx - o.cx) <= o.w]
+    row = [t for t in texts if t.box[1] < hi and t.box[3] > lo
+           and not any(abs(t.cy - c.cy) < abs(t.cy - o.cy) for c in peers)]
+    right = [t for t in row if t.box[0] >= o.box[2] - 2]
+    left = [t for t in row if t.box[2] <= o.box[0] + 2]
+    if right:
+        near = min(right, key=lambda t: (t.box[0] - o.box[2]) + 0.5 * abs(t.cy - o.cy))
+        lines = [t for t in right if abs(t.box[0] - near.box[0]) <= 0.5 * o.w]
+    elif left:
+        near = max(left, key=lambda t: t.box[2] - 0.5 * abs(t.cy - o.cy))
+        lines = [near]
+    else:
+        return []
+    lines = sorted(lines, key=lambda t: t.box[1])
+    first = lines.index(near) if near in lines else 0
+    out = [near]
+    for t in lines[first + 1:]:  # continuation lines right below, same left edge
+        if t.box[1] - out[-1].box[3] <= 0.8 * out[-1].h and abs(t.box[0] - near.box[0]) <= 0.5 * o.w:
+            out.append(t)
+        else:
+            break
+    for t in reversed(lines[:first]):  # a first line above the box's row (box centred on the 2nd line)
+        if out[0].box[1] - t.box[3] <= 0.8 * t.h and abs(t.box[0] - near.box[0]) <= 0.5 * o.w \
+                and t.box[3] > o.box[1] - 0.6 * o.h:
+            out.insert(0, t)
+        else:
+            break
+    return out
+
+
+def label_controls(outlines: list, texts: list) -> dict[int, list]:
+    """Sets ``o.label`` of every radio/checkbox; returns {id(control): its label lines}."""
+    used: dict[int, list] = {}
+    ctrls = [o for o in outlines if o.kind in _CONTROLS]
+    for o in ctrls:
+        lines = label_lines(o, texts, ctrls)
+        if lines:
+            o.label = " ".join(t.label for t in lines)
+            used[id(o)] = lines
+    return used
+
+
+def _columns(ctrls: list) -> list[list]:
+    """Controls stacked in one column: same size (+-25%) and same x centre (+- half a box)."""
+    groups: list[list] = []
+    for o in sorted(ctrls, key=lambda o: o.box[1]):
+        for g in groups:
+            r = g[0]
+            if abs(o.cx - r.cx) <= 0.5 * r.w and 0.75 <= o.w / max(1, r.w) <= 1.33:
+                g.append(o)
+                break
+        else:
+            groups.append([o])
+    return groups
+
+
+def mark_disabled(outlines: list, label_map: dict[int, list]) -> None:
+    """Adds " disabled" to the state of radios/checkboxes whose label is greyed out."""
+    ctrls = [o for o in outlines if o.kind in _CONTROLS and id(o) in label_map]
+    for group in _columns(ctrls):
+        con = {id(o): max(_rel_contrast(t) for t in label_map[id(o)]) for o in group}
+        for o in group:
+            others = [con[id(x)] for x in group if x is not o]
+            ref = statistics.median(others) if others else None
+            c = con[id(o)]
+            if c < DISABLED_ABS or (ref is not None and ref >= 7 and c < DISABLED_REL * ref):
+                if "disabled" not in o.state.split():
+                    o.state = (o.state + " disabled").strip()
+
+
+def _same_column(o, ref) -> bool:
+    return abs(o.cx - ref.cx) <= 0.5 * ref.w and 0.75 <= o.w / max(1, ref.w) <= 1.33 \
+        and 0.75 <= o.h / max(1, ref.h) <= 1.33
+
+
+def _has_label(o, texts: list) -> bool:
+    lo, hi = o.box[1] - 0.6 * o.h, o.box[3] + 0.6 * o.h
+    return any(t.box[1] < hi and t.box[3] > lo and (0 <= t.box[0] - o.box[2] < 4 * o.w or 0 <= o.box[0] - t.box[2])
+               for t in texts)
+
+
+def rescue_in_columns(img, outlines: list, icons: list, texts: list) -> list:
+    """A box drawn like the options above/below it (same size, same column, a label beside it) is an option too:
+    a filled checked box whose tick blurs on a small screen was taken for a coloured icon tile (Grab filter at
+    540 px). Needs at least two sure options of one kind in the column. Returns the icons that became options
+    (the caller drops them from its icon list)."""
+    from img_to_svg import _empty_inside, _local_bg, _plain_inside, _radio_state, _with_state  # late import
+    moved = []
+    groups = [g for k in _CONTROLS for g in _columns([o for o in outlines if o.kind == k])]
+    for group in groups:
+        if len(group) < 2:
+            continue
+        kind, ref = group[0].kind, group[0]
+        pitch = statistics.median([b.cy - a.cy for a, b in zip(group, group[1:])]) if len(group) > 2 else 3 * ref.h
+        top, bottom = group[0].box[1] - 1.5 * pitch, group[-1].box[3] + 1.5 * pitch
+        for e in [x for x in outlines + icons if x.kind in ("tile", "icon", "image") and x not in moved]:
+            if not (_same_column(e, ref) and top <= e.cy <= bottom and _has_label(e, texts)) or _enclosed(img, e):
+                continue
+            if any(abs(e.cy - o.cy) < 0.5 * ref.h for o in group):
+                continue  # a second box on a row that already has its option: a badge / icon of that row
+            lbg = _local_bg(img, e.box)
+            if not (_empty_inside(img, e.box, lbg) or _plain_inside(img, e.box, lbg)):
+                continue  # a drawing inside (close cross, clock hands): an icon that happens to share the column
+            e.kind, e.label, e.path, e.paths, e.icon = kind, "", "", [], ""
+            (_radio_state if kind == "radio" else _with_state)(img, e, lbg)
+            moved.append(e)
+    return moved
+
+
+def _alone(o, ctrls: list) -> bool:
+    return not any(x is not o and (_same_column(x, o) or (abs(x.cy - o.cy) < 0.5 * o.h and 0.75 <= x.w / o.w <= 1.33))
+                   for x in ctrls)
+
+
+def check_lone(img, outlines: list) -> None:
+    """A radio/checkbox with no option of its size in its column or row is held to a stricter shape: a checked
+    radio needs a round dot with a clear gap to the ring (a clock face, a close button or a letter "o" has strokes
+    there), an unchecked box an empty inside, a checked box one fill (+ tick). Otherwise it is an icon."""
+    from img_to_svg import RADII, _empty_inside, _local_bg, _plain_inside, _ring_profile  # late import
+    ctrls = [o for o in outlines if o.kind in _CONTROLS]
+    for o in ctrls:
+        if not _alone(o, ctrls):
+            continue
+        lbg = _local_bg(img, o.box)
+        checked = "checked" in o.state.split()
+        if o.kind == "radio" and checked:
+            prof = [_ring_profile(img, o.box, lbg, f) for f in RADII]
+            dot = prof[0] >= 0.9 and prof[1] >= 0.9
+            gap = any(p <= 0.1 for p in prof[2:-1])
+            ok = dot and gap
+        elif checked:
+            ok = _plain_inside(img, o.box, lbg)
+        else:
+            ok = _empty_inside(img, o.box, lbg)
+        if not ok:
+            o.kind, o.state = "icon", ""
+
+
+def _enclosed(img, o) -> bool:
+    """True when box ``o`` sits inside a small filled shape (an app icon's disc or tile) instead of on the page or
+    on a row: the ring right around it is one colour, and that colour is gone again a short way out on BOTH
+    sides. A highlighted row keeps its colour far to the left and right; a checkbox on the page has the page
+    colour around it, the same as far away."""
+    import numpy as np
+    H, W = img.shape[:2]
+    x1, y1, x2, y2 = (int(v) for v in o.box)
+    w, h = x2 - x1, y2 - y1
+    m = max(2, int(0.2 * max(w, h)))
+    if x1 - m < 0 or y1 - m < 0 or x2 + m > W or y2 + m > H:
+        return False
+    band = np.concatenate([img[y1 - m:y1, x1 - m:x2 + m].reshape(-1, 3), img[y2:y2 + m, x1 - m:x2 + m].reshape(-1, 3),
+                           img[y1:y2, x1 - m:x1].reshape(-1, 3), img[y1:y2, x2:x2 + m].reshape(-1, 3)]).astype(np.float32)
+    c = np.median(band, 0)
+    if np.median(np.abs(band - c).sum(1)) > 18:  # not one colour around it
+        return False
+    cy = (y1 + y2) // 2
+    far = []
+    for x in (x1 - int(1.6 * w), x2 + int(1.6 * w)):
+        if 0 <= x < W:
+            far.append(img[max(0, cy - 2):cy + 3, x].reshape(-1, 3).astype(np.float32).mean(0))
+    if len(far) < 2:
+        return False
+    return all(np.abs(f - c).sum() > 40 for f in far)
+
+
+def drop_enclosed(img, outlines: list) -> list:
+    """Radios/checkboxes that are really the glyph of an app icon (a folder inside its disc): returned as icons."""
+    out = []
+    for o in outlines:
+        if o.kind in _CONTROLS and _enclosed(img, o):
+            o.kind, o.state = "icon", ""
+            out.append(o)
+    return out
+
+
+def switch_label_lines(o, texts: list, switches: list) -> list:
+    """The title of a switch's row: the left-side line nearest the switch, grown into the block of lines sharing its
+    left edge (title above, description below, either may wrap), then its first line. Settings rows centre the switch on the whole block, so the nearest line is often the description
+    ("Change text color to black or white..." instead of "High contrast text"). A line nearer to another switch of
+    the same column belongs to that switch's row."""
+    peers = [s for s in switches if s is not o and abs(s.cx - o.cx) <= o.w]
+    left = [t for t in texts if t.box[2] <= o.box[0] + 2
+            and not any(abs(t.cy - s.cy) < abs(t.cy - o.cy) for s in peers)]
+    band = [t for t in left if t.box[1] < o.box[3] + o.h and t.box[3] > o.box[1] - o.h]
+    if not band:
+        return []
+    near = min(band, key=lambda t: abs(t.cy - o.cy))
+    col = sorted([t for t in left if abs(t.box[0] - near.box[0]) <= 0.5 * near.h], key=lambda t: t.box[1])
+    i = col.index(near)
+    block = [near]
+    for t in col[i + 1:]:  # lines below, touching
+        if t.box[1] - block[-1].box[3] <= 0.8 * min(t.h, block[-1].h):
+            block.append(t)
+        else:
+            break
+    for t in reversed(col[:i]):  # lines above, touching
+        if block[0].box[1] - t.box[3] <= 0.8 * min(t.h, block[0].h):
+            block.insert(0, t)
+        else:
+            break
+    return block[:1]  # the title leads the block (OCR often merges a wrapped description into one tall box)

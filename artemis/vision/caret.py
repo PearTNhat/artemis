@@ -136,6 +136,16 @@ def accept_reread(old: str, new: str) -> bool:
     return False
 
 
+def _keyboard_accessory(bounds: Any, kb_top: int | None, width: int | None, height: int | None) -> bool:
+    """An edge-to-edge bar sitting right on the keyboard (an app's autofill / suggestion bar, L-154): it is
+    drawn by the app over the page where the field was before the page scrolled the field into view, so
+    the remembered typing point can land on it; it is never the field typed into."""
+    if not (kb_top and width and height):
+        return False
+    x1, _y1, x2, y2 = (int(v) for v in bounds)
+    return x1 <= 0.02 * width and x2 >= 0.98 * width and kb_top - 0.15 * height <= y2 <= kb_top + 0.02 * height
+
+
 class StickyFocus:
     """Keeps the focused field across a frame where the blinking caret is off.
 
@@ -151,11 +161,18 @@ class StickyFocus:
         # where input_text last typed (screen px): the field keeps the keyboard's focus even when typing
         # changed the page (a search filtering the list) and the caret is off in the frame (L-143)
         self._typed: tuple[int, int] | None = None
+        # every text typed in this task (newest last): a field typed earlier keeps its text after focus moved
+        # on, and OCR still misreads it (run 4ffb4be2: "test@example.com" read "test dexample.com" two fields
+        # later, the model retyped the email 5 times)
+        self.typed_history: list[str] = []
 
     def note_typed(self, point: tuple[int, int] | None, text: str | None = None) -> None:
         """input_text typed ``text`` at ``point`` (screen px); None forgets it."""
         self._typed = point
         self._typed_text = text if point is not None else None
+        if point is not None and text:
+            hist = getattr(self, "typed_history", [])
+            self.typed_history = [t for t in hist if t != text][-7:] + [text]
 
     def typed_text_in(self, bounds: Any) -> str | None:
         """The text input_text last typed, when it typed inside ``bounds`` (and the keyboard stayed open)."""
@@ -165,12 +182,14 @@ class StickyFocus:
         x, y = self._typed
         return text if bounds[0] <= x <= bounds[2] and bounds[1] <= y <= bounds[3] else None
 
-    def _typed_field(self, elements: list[dict[str, Any]]) -> int | None:
+    def _typed_field(self, elements: list[dict[str, Any]], kb_top: int | None = None,
+                     width: int | None = None, height: int | None = None) -> int | None:
         if self._typed is None:
             return None
         x, y = self._typed
         hits = [e for e in elements if e.get("kind") in ("outline", "block") and e.get("bounds")
-                and e["bounds"][0] <= x <= e["bounds"][2] and e["bounds"][1] <= y <= e["bounds"][3]]
+                and e["bounds"][0] <= x <= e["bounds"][2] and e["bounds"][1] <= y <= e["bounds"][3]
+                and not _keyboard_accessory(e["bounds"], kb_top, width, height)]
         if not hits:
             return None
         # the field is the smallest box under the point (a page block around it is larger)
@@ -186,7 +205,8 @@ class StickyFocus:
         return self._layout is not None and len(layout) == len(self._layout) and all(
             max(abs(a - b) for a, b in zip(p, q)) <= self.TOL for p, q in zip(layout, self._layout))
 
-    def update(self, elements: list[dict[str, Any]], seen: int | None, keyboard_open: bool) -> int | None:
+    def update(self, elements: list[dict[str, Any]], seen: int | None, keyboard_open: bool,
+               kb_top: int | None = None, width: int | None = None, height: int | None = None) -> int | None:
         """``seen``: index found by the caret in this frame (or None). Returns the index to mark."""
         layout = self._boxes(elements)
         if seen is not None:
@@ -202,7 +222,7 @@ class StickyFocus:
                     carried = e["index"]
                     break
         if carried is None and keyboard_open:
-            carried = self._typed_field(elements)
+            carried = self._typed_field(elements, kb_top, width, height)
         if not keyboard_open:
             self._typed = None
             self._typed_text = None

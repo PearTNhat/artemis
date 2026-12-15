@@ -79,3 +79,11 @@ def test_swipe_does_not_start_on_an_app_bar_drawn_right_above_the_keyboard():
 def test_a_field_far_above_the_keyboard_is_not_taken_for_its_accessory():
     _, bottom = scroll_band([_el(30, 300, 600, 400, "block")], W, H, kb_top=682)
     assert bottom > 600
+
+
+def test_swipe_skips_an_edge_to_edge_bar_a_little_above_the_keyboard():
+    """Run 0bc85657: Chrome's autofill bar (0,497)-(720,622) with the keyboard top at 682; the swipe started at
+    y=602 on the bar."""
+    els = [_el(0, 497, 720, 622, "block"), _el(556, 544, 595, 575, "icon"), _el(30, 200, 600, 300, "block")]
+    x1, y1, x2, y2 = safe_swipe("down", els, W, H, kb_top=682)
+    assert max(y1, y2) < 497

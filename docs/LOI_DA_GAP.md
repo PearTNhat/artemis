@@ -1554,3 +1554,101 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Test:** `tests/conftest.py` thôi ép XML; xoá các test chỉ kiểm đường XML/gửi ảnh (xml_lag, scroll_container, OCR trộn XML, gửi ảnh cho model, entry-tap XML, Explorer gửi ảnh, đọc cây UI); sửa test tail của runner cho đúng "chỉ SVG, không ảnh".
 - **Còn giữ (chưa xoá, cần xem riêng):** các hàm tiện ích không còn ai gọi ở runtime nhưng còn test riêng (`draw_som_marks`, `draw_missed_tap_ring`, `filter_ui_hierarchy`, `fuse_ocr_with_xml`, nhánh Pro/Explorer `pro`/`ultra`).
 - **Kiểm:** hồi quy AGENTS 1271 passed; toàn bộ `tests/unit` chỉ còn đúng 8 lỗi có sẵn ở bản đã commit (launch_app, replay_state, autopilot, eval_labeling, l1_l4) — không lỗi mới.
+
+
+### [L-154] Thanh tự điền của Chrome bị coi là ô đang gõ; vuốt vẫn trúng thanh đó — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `0bc85657` (`inputs_fill`): sau khi gõ mật khẩu, AI hỏi `ask_explorer` ô "Họ và tên"; Explorer chỉ [11] = thanh tự điền của Chrome (khung (0,497)-(720,622), giá trị "On" = OCR biểu tượng chìa khoá) được ghi `data-kind="input" data-state="focused"`; AI gõ "Nguyen Van A" vào đó → chữ rơi vào ô Mật khẩu (đang focus). Bước 9 vẫn vuốt từ y=602, trúng thanh này.
+- **Nguyên nhân gốc:** (1) `caret.StickyFocus` nhớ điểm đã gõ (L-143); Chrome cuộn ô Mật khẩu lên khi gõ, thanh tự điền nằm đúng chỗ ô cũ, nên "khung nhỏ nhất dưới điểm đã gõ" là thanh đó. (2) L-152 chỉ cắt phần tử bám sát mép bàn phím (≤3% màn); thanh này cách mép 60 px (kb_top 682 theo dumpsys, đáy thanh 622).
+- **Cách sửa:** `caret._keyboard_accessory`: khung chạy hết bề ngang và có đáy trong 15% màn phía trên mép bàn phím không bao giờ là ô đã gõ (`StickyFocus.update/_typed_field` nhận thêm `kb_top, width, height`). `svg_swipe.scroll_band`: thanh hết bề ngang (cao ≤15% màn) có đáy trong 15% trên mép bàn phím cũng chặn vùng vuốt.
+- **Kiểm trên ảnh thật của trace:** ô Mật khẩu là ô nhập, thanh không còn "focused"; cú vuốt tính ra bắt đầu ở y=439 (< 497).
+- **Test:** `test_remembered_typing_point_never_lands_on_the_keyboard_accessory_bar`, `test_swipe_skips_an_edge_to_edge_bar_a_little_above_the_keyboard`.
+- **Còn mở:** ô số lượng `- 1 +` đọc sai: nút "−" thành checkbox "Số lượng", nút "+" thành huy hiệu "t", số "1" mất (OCR không đọc 1 ký tự trong khung).
+
+
+
+### [L-155] `input_text` nhắm vào dòng nhãn ("Mật khẩu") thay vì ô nhập bên dưới — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `1677de7e` lượt 9: `input_text(target=10)` với [10] là dòng chữ nhãn "Mật khẩu". Chrome giữ focus cũ nên chữ vẫn vào đúng ô; app khác sẽ gõ vào chỗ không có ô.
+- **Nguyên nhân gốc:** SVG có cả nhãn (text) lẫn ô (input) cùng tên; AI chọn nhầm dòng nhãn.
+- **Cách sửa:** `input_fields.field_under_label` (hàm thuần, cùng hình học với `_label_above` của L-146 nhưng đọc ngược): dòng chữ thường mà ngay dưới nó, thẳng mép trái, là một ô nhập → `ActionExecutor._label_to_field` chuyển cú gõ sang ô đó và báo AI "You aimed at a label line; typed into its input field [N]".
+- **Test:** `test_input_text_on_a_form_label_goes_to_the_field_right_under_it`. Trên ảnh trang thử: 4/4 nhãn → đúng 4 ô.
+
+### [L-156] Ô mật khẩu: dấu chấm che chữ bị OCR đọc thành rác — ĐÃ SỬA (14/12)
+- **Triệu chứng:** ô mật khẩu đã gõ 12 ký tự ra mấy phần tử vụn ("keyboard icon" 81×6 px), AI không biết ô đã có chữ.
+- **Cách sửa:** `input_fields.masked_dots`: hàng ≥ 3 chấm tròn đặc cùng cỡ, thẳng hàng, cách đều trong một ô nhập → ghi `data-value="••••"` (số chấm = số ký tự), tên ô lấy từ nhãn phía trên (`svg_observation._set_value`). Chỉ hình học, không OCR.
+- **Đo:** ảnh trace ô mật khẩu: 12 chấm; 82 màn mẫu: 0 ô bị nhận nhầm.
+- **Test:** `test_password_mask_dots_are_counted_and_other_rows_are_not`.
+
+- **Bổ sung sau lần chạy `4ffb4be2` (14/12):** (1) hàng chấm mật khẩu bị bộ chuyển ra thành một "icon keyboard" mỏng 81×6 px, ô không có phần tử nào → phần tử mỏng chính là hàng chấm, có nhãn form ngay trên, được nhận là ô mật khẩu (nới khung đo 14 px/đơn vị; hàng chấm phải phủ ≥ 80% bề ngang phần tử, loại hàng sao đánh giá / chấm chuyển trang: bản thử đầu bắt nhầm 13 chỗ trên 82 màn, bản cuối 0). (2) Ô Email gõ từ trước bị OCR đọc "test dexample.com" sau khi focus sang ô khác, AI gõ lại email 5 lần → `caret.StickyFocus.typed_history` nhớ mọi chữ đã gõ trong task (tối đa 8); dòng nào OCR đọc gần giống (`typed_read_matches`) được ghi lại đúng chữ đã gõ, cả `data-value`. Lần chạy `72fa4211` lộ lỗi của chính bản sửa này: toast "Đã mở: Khăn choàng len" giống chữ đã gõ "Khăn choàng len" (0.84) nên bị ghi đè, AI không thấy thông báo → `typed_read_matches` thêm điều kiện độ dài (chênh ≤ max(2, 15%)). Test: `test_a_longer_line_holding_the_typed_text_is_not_rewritten`, `test_password_dot_row_read_as_an_icon_becomes_the_password_field`, `test_text_typed_earlier_is_written_back_over_an_ocr_misread` (ảnh `chrome_password_dots.png`, `chrome_email_misread.jpg`).
+
+### [L-157] Ô số lượng "− 1 +": nút − thành checkbox, nút + thành huy hiệu "t", số 1 mất — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trang thử `inputs.html`: [12] checkbox "Số lượng" (là nút −), [14] badge "t" (là nút +), số "1" không có phần tử, thêm một icon không tên trùm cả 3 ô.
+- **Cách sửa:** module mới `artemis/vision/stepper.py`: nút nhỏ gần vuông (4–14% bề ngang) có đúng một nét: gạch ngang ở giữa = "−", gạch ngang + gạch dọc cắt nhau ở giữa = "+"; một "−" và một "+" cùng hàng, cách nhau ≤ 4 bề ngang nút = ô số lượng; số ở giữa đọc bằng OCR (chỉ nhận chữ số) và thêm thành phần tử text; icon không tên trùm cả bộ bị bỏ. Nút "+" đứng một mình không bị đổi.
+- **Đo:** 82 màn: chỉ 2 màn trang thử có ô số lượng bị đổi, không màn nào khác.
+- **Test:** `tests/unit/mcp/test_svg_stepper_mark.py` (3 test stepper).
+
+### [L-158] Dấu `*` bắt buộc sau tiêu đề bị OCR đọc thành "+", "4", "x" — ĐÃ SỬA (14/12)
+- **Triệu chứng:** SVG gửi AI ghi "Kích cỡ +", "Lượng đá 4" (L-139 mới sửa ở bước nhóm lựa chọn, AI vẫn đọc chữ sai).
+- **Cách sửa:** module mới `artemis/vision/required_mark.py`: dòng chữ có từ cuối là 1 ký tự đứng riêng → nhìn ảnh (nới sang phải để thấy trọn ký tự): nét cuối tách khỏi từ trước, không có lỗ (không phải dấu độ), đủ lớn (≥ 35% chữ thường, loại dấu chấm câu), và nằm cao khỏi đường chân chữ hoặc khác màu chữ → ghi "*".
+- **Đo:** 82 màn: đúng 3 tiêu đề thật được đổi; 2 ca bắt nhầm trong lúc làm đã loại (icon "mở link ngoài" bị khung OCR cắt nửa; dấu chấm đen sau link xanh ở Agoda).
+- **Test:** `tests/unit/mcp/test_svg_stepper_mark.py` (2 test dấu `*`).
+
+
+### [L-159] Radio / checkbox chưa chọn của Chrome có lúc ra "(circle icon)" / "(square icon)" — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `665aac6d` (`form_groups`): 5 ô chọn trên 4/11 khung hình ra icon, chữ bên cạnh thành text thường → thẻ hỏi có nhóm rác ("Bình thường", "Lớp kem phú"), AI gõ "Ống hút giấy" vào ô Ghi chú thay vì tick.
+- **Nguyên nhân gốc (bộ chuyển `benchmarks/img_to_svg/img_to_svg.py`, `detect_outlines`):** (1) radio nằm sát dưới thanh tiêu đề ghim (cách 3 px): đường viền ngoài dính vào mép thanh, chỉ còn đường viền trong (nhỏ hơn vòng tròn 3 px) → các vòng đo trượt viền; vòng kiểm "xung quanh trống" 1.5r và kiểm "nét chìa ra" chạm thanh. (2) checkbox: đường viền ngoài có độ tròn 0.69, ngưỡng là 0.7; đường viền trong bị kiểm viền vuông loại.
+- **Cách sửa (chỉ hình học):** ô rỗng ruột (`_empty_inside`, lõi ≥ 97% màu nền) mà kiểm radio/checkbox trượt → thử lại trên khung nới 1.5 đơn vị; khi đó cung rộng phía trên/dưới kéo dài qua cả hai bên nút là mép thanh, không phải nét chìa ra (`_protrudes(allow_bar=True)`); vòng 1.5r chỉ xét hai bên trái/phải (`_side_ring`: chữ cạnh chữ "o" của logo nằm ngang); hình vuông rỗng ruột nhận độ tròn từ 0.65.
+- **Bản thử bắt nhầm (đã loại):** bản đầu áp các nới lỏng cho mọi hình → huy hiệu "16" của chuông Shopee thành "1", icon túi "Mall" thành checkbox "2", mũi tên trong vòng tròn và icon trợ năng thành radio đã chọn. Giới hạn vào ô rỗng ruột + chỉ ở lần thử lại → hết.
+- **Đo:** 96 ảnh (82 mẫu + 14 khung của trace): chỉ 5 ảnh đổi, đều là ô chọn được nhận lại đúng; 11 khung của trace không còn "circle/square icon".
+- **Test:** `tests/unit/mcp/test_svg_controls_detect.py` (2), ca SVG `chrome_radio_under_header.jpg`, `chrome_checkbox_circ069.jpg`; ca L-139 thêm radio "Không sữa" (trước bị sót ở mép màn).
+
+### [L-160] AI tự cuộn xuống trước khi hỏi → thẻ thiếu các nhóm đầu trang — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `665aac6d` lượt 1: AI vuốt xuống rồi mới `ask_user_choice`; bước thăm dò chỉ cuộn xuống từ chỗ đó → thẻ thiếu "Kích cỡ", "Lượng đá".
+- **Cách sửa:** runner đếm ròng số lần chính AI cuộn xuống trên trang (`_own_scroll_down`, về 0 khi AI làm thao tác đổi trang); `FormProbeMixin._undo_own_scroll` cuộn lên đúng số lần đó (dừng sớm nếu màn không đổi) trước khi gom nhóm. Không cuộn lên nhiều hơn AI đã cuộn xuống: một cú kéo thừa ở đầu trang sẽ làm trang tải lại.
+- **Test:** `tests/unit/agents/test_flash_form_probe_top.py` (3).
+
+
+### [L-161] `input_text` vào nhãn mà ô của nhãn bị bàn phím che → không gõ vào đâu cả — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `76afea56` lượt 2: sau khi gõ email, ô "Mật khẩu" nằm dưới bàn phím + thanh tự điền (chỉ còn mép trên); AI gõ `Abc12345` vào dòng nhãn [10]. L-155 không chuyển được (không thấy ô dưới nhãn); mật khẩu trống, AI không biết, báo hoàn thành.
+- **Cách sửa:** `McpActionExecutor._label_field_under_keyboard`: bàn phím đang mở, đích là dòng chữ thường nằm trong 25% màn phía trên mép bàn phím và không có ô nhập ngay dưới → từ chối thẳng ("its input field is hidden under the keyboard ... press BACK or swipe up"), không qua bước "bấm thử rồi gõ vào ô đang focus" (L-093) vì ô đang focus là ô trước (sẽ gõ đè email).
+- **Test:** `test_input_text_on_a_label_whose_field_is_under_the_keyboard_is_refused`.
+
+
+### [L-162] Kiểm hoàn thành từ chối vì AI ghi số ô vào trong chữ ("test@example.com (in element 8)") — ĐÃ SỬA (14/12)
+- **Triệu chứng:** trace `c7881d3f`: trang đã đủ 4 ô đúng nhưng bước kiểm PHẢI LÀM từ chối 3 lần, task kết thúc `failed`.
+- **Nguyên nhân gốc:** `parse_completion_checks` chỉ tách đuôi `[8]`; model (Gemini 3.1 flash-lite) ghi "(in element 8)" dù lời nhắc dặn điền trường `index`.
+- **Cách sửa:** `_TRAILING_INDEX_TAG_RE` nhận cả `(in element N)`, `(element N)`, `(index N)`, `(data-i=N)`, `[data-i=N]`, `[N]` → tách thành chữ + `index`.
+- **Test:** `test_on_screen_with_the_index_written_inside_is_split_into_text_and_index`.
+- **Kết quả 4 bài trang thử sau L-154..L-162:** 4/4 đạt (`00314190`, `708d472d`, `465d48b4`, `7defc81b`).
+
+### [L-164] Ô nhập đã có chữ không được nhận là ô nhập; chữ gợi ý bị báo "tương phản thấp"; ô bị khoá không được báo — ĐÃ SỬA (15/12)
+- **Triệu chứng** (bộ trang thử `benchmarks/img_to_svg/controls_bench/styles/`, 10 kiểu giao diện × 720/1080 px, đáp án từ HTML): chỉ 43/80 ô nhập được ghi `data-kind="input"`; ô đã điền ("an@example.com") ra khung thường ở cả 10 kiểu; chữ gợi ý xám của ô bấm được mang `low-contrast` (AI có thể tưởng ô bị khoá và bỏ qua); ô bị khoá chỉ được báo 24/40.
+- **Nguyên nhân gốc**: `find_input_fields` chỉ nhận ô có chữ gợi ý xám (ngưỡng tuyệt đối 160) hoặc icon tìm kiếm — chữ đen của ô đã điền và chữ gợi ý hơi đậm (Bootstrap 164) bị loại. Trạng thái `low-contrast` của bộ chuyển tính cho mọi chữ nhạt, kể cả chữ gợi ý cố ý nhạt. Không có so sánh giữa các ô của cùng form; ô khoá của nhiều bộ giao diện vẽ khung trùng màu trang nên chỉ còn dòng chữ.
+- **Cách sửa** (`artemis/vision/form_fields.py`, mới; gọi trong `svg_observation.py`): đọc form theo **cột**:
+  - `column_fields`: khung đúng hình ô nhập (đã lọc như cũ: rộng ≥45%, cao vừa, chữ căn trái, nền trung tính, không đè phần tử khác) có nhãn form phía trên và ở gần một ô có nhãn khác cùng cột → là ô nhập dù chữ bên trong đen; khung không đọc được nhãn vẫn nhận khi cột có ≥2 ô có nhãn. Không có ô chắc chắn cùng cột thì loại khối bo tròn (chip sự kiện emu_s13). Ô tìm kiếm + hàng danh sách không có nhãn form thì không tính (n18).
+  - `column_text_fields`: dòng chữ nằm đúng chỗ của một ô trong cột (dưới nhãn form, cùng lề chữ, gần ô trước) là ô không vẽ khung; quét từ trên xuống, ô vừa nhận làm mốc cho ô sau.
+  - Trong ô nhập, `low-contrast` bị bỏ (chữ gợi ý nhạt là bình thường).
+  - **Không đánh dấu ô nhập bị khoá** (đã thử: so "dáng" các ô cùng cột, đạt 38/40 trên trang thử, rồi bỏ theo quyết định 15/12): báo nhầm "khoá" làm AI bỏ qua ô phải điền mà không có gì báo lại; bỏ sót một ô khoá chỉ tốn một cú gõ không có tác dụng (`no visible change`).
+  - Legend `(low-contrast)` thành gợi ý: "trông mờ, có thể bị khoá; nút chính mờ thường do còn thiếu ô bắt buộc — kiểm form trước; bấm mà không đổi thì đúng là khoá".
+  - `underline_fields`: dải phía trên gạch chân chứa cả nhãn lẫn giá trị (Materialize) → lấy dòng thấp nhất.
+- **Kết quả**: bộ trang thử — ô nhập nhận được 43/80 → 71/80 (ô bấm được 40/40), ô bấm được bị gắn "tương phản thấp" 8/40 → 0/40 (ô khoá không còn được đánh dấu); nút không đổi (37/40). Còn sót: ô gạch chân bị khoá (nét chấm). Trên 125 màn app thật: bản đầu nhận nhầm 2 màn (chip sự kiện emu_s13, hàng dưới ô tìm kiếm n18) → siết luật; bản cuối không đổi màn nào (bộ ảnh thật có ít form nhiều ô).
+- **Test**: `tests/unit/mcp/test_svg_form_fields.py` (10 test, gồm 2 ảnh `form_fields_bootstrap.png`, `form_fields_pill_undrawn_disabled.png`).
+- **Bài học**: trạng thái "nhạt" chỉ có nghĩa khi so với phần tử cùng loại trên cùng màn; ngưỡng tuyệt đối (160, WCAG) gắn với một kiểu thiết kế. Luật mới thêm vào nhận diện phải chạy so trước/sau trên toàn bộ ảnh app thật, vì bộ trang thử dùng để chỉnh luật nên điểm trên đó luôn đẹp.
+
+### [L-163] Radio/checkbox: nhãn lấy nhầm dòng, ô mờ (hết hàng) không được báo, ô đã tick bị sót, icon bị nhận là ô chọn — ĐÃ SỬA (15/12)
+- **Triệu chứng:** trace `62a3f568` step 16: topping "Trân Châu Matcha Phô Mai / Unavailable" hiện như mọi checkbox, AI bấm hoài không được. Nhãn radio có lúc là giá "+10.000" thay vì tên món xuống 2 dòng. Ở màn 540 px, checkbox xanh đã tick của Grab thành "icon". Nút X đóng ở thanh tiêu đề dính, icon thư mục Files trong đĩa tròn ở màn chính bị nhận là "checkbox checked".
+- **Nguyên nhân gốc:** nhãn = dòng chữ gần tâm nhất (lấy cả giá bên phải hoặc dòng của hàng kế bên); không có khái niệm "ô bị mờ"; luật dò hình xét từng ô riêng lẻ, không dùng việc các lựa chọn luôn xếp thành cột cùng cỡ.
+- **Cách sửa** (module mới `benchmarks/img_to_svg/choice_controls.py`, nối vào `_shapes`/`assemble` của `img_to_svg.py`):
+  - `label_controls`: nhãn = dòng ngay bên phải ô + các dòng nối tiếp cùng lề trái (tên xuống 2 dòng); dòng nào gần ô khác cùng cột hơn thì thuộc ô đó.
+  - `measure_label_ink` + `mark_disabled`: đo tương phản của **lõi nét chữ** (5% điểm ảnh khác nền nhất) chứ không dùng màu trung bình OCR (từ ngắn bị khử răng cưa làm nhạt: "Tắc ép" ra #4e4e4e như hàng mờ). Nhãn có tương phản < 3, hoặc < 55% trung vị các nhãn cùng cột → `data-state="... disabled"`, phần tử có `unavailable`; legend SVG giải thích "không chọn được, báo người dùng".
+  - `rescue_in_columns`: ô cùng cỡ, cùng cột với ≥2 lựa chọn chắc chắn, có nhãn, ruột trống hoặc tô phẳng → là lựa chọn (ô tick bị nhoè ở màn nhỏ).
+  - `check_lone`: ô đứng một mình phải đúng hình mẫu chặt (radio chấm đặc + vòng hở; checkbox tô phẳng hoặc ruột trống).
+  - `drop_enclosed`: ô nằm gọn trong một khối màu nhỏ (đĩa/tile icon app) mà màu đó mất đi ở hai bên → là icon. Hàng được tô màu (Bike của Grab) giữ màu xa hai bên nên không bị loại.
+- **Đo** (`benchmarks/img_to_svg/controls_bench/`, 121 màn, đáp án kiểm bằng mắt `truth.json`, báo cáo `benchmarks/img_to_svg/report/bao_cao_nhan_dien_o_chon.html`): 343 ô (radio/checkbox/công tắc) trên 58 màn có ô, 63 màn không có ô. Kích thước gốc 342/343 đúng cả loại+trạng thái+nhãn, ô mờ 18/18, nhận thừa 0; 720 px 341, 1080 px 342 (+2 thừa), 1440 px 340 (+3 thừa); **540 px còn yếu: 323/343, ô mờ 7/18** (ô mờ thu nhỏ thành icon/radio, ô tick xanh thành tile khi cột chỉ có 1 ô chắc chắn) — còn mở. Ô bị thanh đáy che quá nửa không tính (bấm vào sẽ trúng thanh đáy). Thời gian trung vị ~2.3 s/màn ở kích thước gốc.
+- **Test:** `tests/unit/mcp/test_svg_choice_controls.py` (6 test, ảnh `grab_topping_unavailable.jpg`, `grab_short_dark_label_beside_greyed.jpg`, `launcher_icon_glyph_in_disc.jpg`, `grab_greyed_two_line_label.jpg`).
+- **Bài học:** trạng thái "không chọn được" phải đọc từ chính nét chữ trên ảnh, không từ màu trung bình; quyết định loại phần tử nên dùng ngữ cảnh cột/hàng chứ không xét từng ô một.
+
+### [L-155] Chốt chặn pixel trước khi bấm (`region_pixels_changed`) lọt lưới khi nút chỉ đổi chữ/icon cùng màu nền hoặc trượt nhẹ — ĐÃ SỬA (14/12)
+- **Triệu chứng:** đo benchmark 22 ca (`benchmarks/click_verify/bench_region_pixels.py`) trên bản cũ (PIL resize vuông `32×32`, chỉ so `changed_ratio >= 22%`) đạt 17/22, lọt 5 ca: nút giữ nền xanh/trắng chỉ đổi chữ (`Continue`→`Place Order Now` 10.6%, `Cancel`→`Delete Account` 12.2%, `OK`→`No`), nút icon nhỏ đổi `+`→`×`, và ảnh thật Settings trượt xuống 48px (21.5%).
+- **Nguyên nhân gốc:** (1) Ép nút dẹt thành vuông `32×32` làm nhòe chữ. (2) Chỉ đo tỷ lệ đổi trên toàn bộ diện tích hộp trong khi nền đồng màu chiếm 80–90%, nên toàn bộ chữ bên trong đổi vẫn dưới ngưỡng 22%.
+- **Cách sửa:** `artemis/mcp/commitment_gate.py` (`analyze_region_pixel_change`, `region_pixels_changed`): chuyển sang OpenCV/NumPy với 2 tín hiệu song song (0 AI, 0 SVG, 0 XML): giữ tỷ lệ cạnh dài ≤96px, khử rung 1px subpixel bằng cặp `erode`/`dilate` 3×3 có viền đệm 1px, tín hiệu 1 `box_ratio >= 22%` và tín hiệu 2 `fg_ratio >= 35%` tính trên vùng mực/chữ/icon tách bằng trung vị phần ruột nút, kèm bộ lọc `thin_caret` (bỏ qua vệt dọc ≤3% bề rộng hộp) để không chặn nhầm con trỏ nhấp nháy trong ô nhập liệu (kể cả ô rỗng).
+- **Đo & Test:** benchmark 22 ca đạt **22/22** (0 lọt lưới, 0 chặn nhầm, báo cáo trực quan `benchmarks/click_verify/report_region_pixels.html`); unit test `test_region_pixels_changed_catches_same_bg_text_and_icon_swaps_without_false_positives` (`tests/unit/mcp/test_commitment_gate.py`).

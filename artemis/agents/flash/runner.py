@@ -1480,8 +1480,16 @@ class FlashRunner(
                 )
             if name == "swipe":
                 self._scroll_streak = int(getattr(self, "_scroll_streak", 0) or 0) + 1
+                # net scrolls down the model made itself on this page: the form probe first undoes them, so
+                # a card asked after the model scrolled still starts at the top groups (run 665aac6d)
+                moved = getattr(exec_result, "status", "") == "success" and "no visible change" not in str(
+                    getattr(exec_result, "text_summary", "") or "")
+                step = {"down": 1, "up": -1}.get(str((args or {}).get("direction") or ""), 0) if moved else 0
+                self._own_scroll_down = max(0, int(getattr(self, "_own_scroll_down", 0) or 0) + step)
             elif name in action_names:
                 self._scroll_streak = 0
+                if name not in ("click", "tap", "input_text", "wait_for_screen_change", "wait_for_delay"):
+                    self._own_scroll_down = 0  # a new page (back, open app): its scroll is not ours
             turn.last_recovered_screen_changed = bool(
                 (getattr(exec_result, "metadata", None) or {}).get("recovered_screen_changed")
             )

@@ -1,0 +1,542 @@
+{
+ "bootstrap": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "pico": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "materialize": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "spectre": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "bulma": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "underline": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "filled_grey": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "dark": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "pill_grey_cta_green": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ],
+ "outlined": [
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "Nhập họ tên",
+   "filled": false,
+   "field": "Họ và tên"
+  },
+  {
+   "kind": "input",
+   "disabled": false,
+   "label": "an@example.com",
+   "filled": true,
+   "field": "Email"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Nhập mã giới thiệu",
+   "filled": false,
+   "field": "Mã giới thiệu"
+  },
+  {
+   "kind": "input",
+   "disabled": true,
+   "label": "Hà Nội",
+   "filled": true,
+   "field": "Tỉnh/Thành"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Tiếp tục",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Thanh toán",
+   "variant": "primary"
+  },
+  {
+   "kind": "button",
+   "disabled": false,
+   "label": "Huỷ",
+   "variant": "secondary"
+  },
+  {
+   "kind": "button",
+   "disabled": true,
+   "label": "Gửi lại mã",
+   "variant": "secondary"
+  }
+ ]
+}

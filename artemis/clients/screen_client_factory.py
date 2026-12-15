@@ -312,6 +312,21 @@ class FallbackScreenClient:
     def get_screenshot(self) -> Image.Image | None:
         return self._call("get_screenshot")
 
+    def get_screenshot_jpeg(self, quality: int = 92) -> tuple[bytes, int, int] | None:
+        if self._mode != HierarchyBackend.UIAUTOMATOR:
+            try:
+                return self._helper().get_screenshot_jpeg(quality=quality)
+            except Exception:  # pylint: disable=broad-exception-caught
+                pass
+        img = self.get_screenshot()
+        if img is None:
+            return None
+        from io import BytesIO
+
+        buf = BytesIO()
+        img.convert("RGB").save(buf, format="JPEG", quality=int(quality))
+        return buf.getvalue(), img.size[0], img.size[1]
+
     def get_screenshot_base64(self) -> str | None:
         return self._call("get_screenshot_base64")
 

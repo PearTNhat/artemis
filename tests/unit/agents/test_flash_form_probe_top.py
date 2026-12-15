@@ -1,0 +1,43 @@
+"""Form probe first undoes the model's own scrolls down (run 665aac6d), never more than it made."""
+
+import asyncio
+from types import SimpleNamespace
+
+from artemis.agents.flash.form_probe import FormProbeMixin
+
+
+class _Exec:
+    def __init__(self, moves):
+        self.calls, self.moves = [], list(moves)
+
+    async def execute(self, name, args, tc_id, state):
+        self.calls.append(args["direction"])
+        moved = self.moves.pop(0) if self.moves else True
+        return SimpleNamespace(status="success", text_summary="Scrolled up" if moved else "(no visible change)")
+
+
+class _R(FormProbeMixin):
+    def _raise_if_device_offline(self, **_):
+        return None
+
+
+def test_probe_scrolls_back_up_as_often_as_the_model_scrolled_down():
+    r = _R()
+    r.executor = _Exec([True, True, True])
+    r._own_scroll_down = 2
+    assert asyncio.run(r._undo_own_scroll(SimpleNamespace(), "t")) == 2
+    assert r.executor.calls == ["up", "up"] and r._own_scroll_down == 0
+
+
+def test_probe_makes_no_swipe_when_the_model_did_not_scroll():
+    r = _R()
+    r.executor = _Exec([])
+    r._own_scroll_down = 0
+    assert asyncio.run(r._undo_own_scroll(SimpleNamespace(), "t")) == 0 and r.executor.calls == []
+
+
+def test_probe_stops_at_the_top_when_a_swipe_moves_nothing():
+    r = _R()
+    r.executor = _Exec([True, False, True])
+    r._own_scroll_down = 3
+    assert asyncio.run(r._undo_own_scroll(SimpleNamespace(), "t")) == 1 and r.executor.calls == ["up", "up"]

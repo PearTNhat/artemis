@@ -68,12 +68,24 @@ CASES: dict[str, list[tuple[str, str, dict]]] = {
     "chrome_form_checked_radio_focus.png": [
         ("L-139 Chrome radios (thin ring at the box edge) incl. the checked one with a focus ring", "controls",
          {"want": [("radio", "Bình thường", False), ("radio", "ít", False), ("radio", "Không", False),
-                   ("radio", "Sữa tươi", False), ("radio", "Sữa yến mạch", True), ("radio", "Sữa hạnh nhân", False)]}),
+                   ("radio", "Sữa tươi", False), ("radio", "Sữa yến mạch", True), ("radio", "Sữa hạnh nhân", False),
+                   ("radio", "Không sữa", False)]}),  # cut by the screen edge; found since L-159
     ],
     "chrome_form_checkboxes.png": [
         ("L-139 Chrome checkboxes (thin rounded border), one checked", "controls",
          {"want": [("radio", "Không", False), ("checkbox", "Ống hút giấy", True), ("checkbox", "Không lấy túi", False),
                    ("checkbox", "Thêm ly đá riêng", False)]}),
+    ],
+    "chrome_radio_under_header.jpg": [
+        ("L-159 radio right under a pinned header bar, checkbox with a rounder contour", "controls",
+         {"want": [("radio", "Không", False), ("radio", "Sữa tươi", False), ("radio", "Sữa yến mạch", False),
+                   ("radio", "Sữa hạnh nhân", False), ("radio", "Không sữa", False),
+                   ("checkbox", "Trân châu đen", False)]}),
+    ],
+    "chrome_checkbox_circ069.jpg": [
+        ("L-159 Chrome checkbox whose outer contour reads circularity 0.69", "controls",
+         {"want": [("radio", "Không", False), ("checkbox", "Ống hút giấy", False),
+                   ("checkbox", "Không lấy túi", False), ("checkbox", "Thêm ly đá riêng", False)]}),
     ],
     "chrome_inputs_form.png": [
         ("L-145 empty boxed fields and underline fields under a form label are inputs; skeleton / toast are not",

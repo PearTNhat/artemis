@@ -67,6 +67,255 @@ class CommitmentBlockError(ValueError):
     """Action refusal from the commitment / prohibition gate."""
 
 
+def _decode_image_array(raw: bytes) -> Any:
+    """Fast JPEG/PNG decode to HxWx3 uint8 array (OpenCV first, PIL fallback)."""
+    try:
+        import cv2
+        import numpy as np
+
+        buf = np.frombuffer(raw, dtype=np.uint8)
+        arr = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+        if arr is not None and arr.ndim == 3 and arr.shape[2] >= 3:
+            return arr[:, :, :3]
+    except Exception:  # pylint: disable=broad-exception-caught
+        pass
+
+    import numpy as np
+    from PIL import Image
+
+    img = Image.open(BytesIO(raw)).convert("RGB")
+    return np.asarray(img, dtype=np.uint8)
+
+
+def _resize_crop_array(arr: Any, dst_w: int, dst_h: int) -> Any:
+    try:
+        import cv2
+
+        interp = cv2.INTER_AREA if (dst_w < arr.shape[1] or dst_h < arr.shape[0]) else cv2.INTER_LINEAR
+        return cv2.resize(arr, (dst_w, dst_h), interpolation=interp)
+    except Exception:  # pylint: disable=broad-exception-caught
+        import numpy as np
+        from PIL import Image
+
+        return np.asarray(Image.fromarray(arr).resize((dst_w, dst_h), Image.Resampling.BILINEAR), dtype=np.uint8)
+
+
+def _interior_background_color(arr: Any) -> Any:
+    """Estimates the control's background colour from its interior pixels.
+
+    Using the interior median instead of the outer border avoids mistaking a
+    button's outline/stroke colour for its background (which would misclassify
+    the entire button fill as foreground).
+    """
+    import numpy as np
+
+    h, w = arr.shape[:2]
+    my = min(4, max(0, h // 8))
+    mx = min(4, max(0, w // 8))
+    interior = arr[my : h - my if my else h, mx : w - mx if mx else w]
+    if interior.size == 0:
+        interior = arr
+    return np.median(interior.reshape(-1, 3), axis=0)
+
+
+def _subpixel_tolerant_diff(
+    pre_full: Any,
+    live_full: Any,
+    l: int,
+    t: int,
+    r: int,
+    b: int,
+) -> Any:
+    """Symmetric per-pixel channel diff on [t:b, l:r] tolerant to 1px subpixel/AA jitter.
+
+    Includes a 1px halo from the surrounding image during the 3x3 morphological
+    envelope so 1px shifts right along the control's border do not create false
+    edge diffs.
+    """
+    import numpy as np
+
+    ph, pw = pre_full.shape[:2]
+    pre_crop = pre_full[t:b, l:r]
+    live_crop = live_full[t:b, l:r]
+    h, w = pre_crop.shape[:2]
+    if min(h, w) < 12:
+        return np.max(np.abs(pre_crop.astype(np.int16) - live_crop.astype(np.int16)), axis=2).astype(np.uint8)
+    try:
+        import cv2
+
+        hl, ht = max(0, l - 1), max(0, t - 1)
+        hr, hb = min(pw, r + 1), min(ph, b + 1)
+        oy, ox = t - ht, l - hl
+
+        pre_pad = pre_full[ht:hb, hl:hr]
+        live_pad = live_full[ht:hb, hl:hr]
+        k = np.ones((3, 3), dtype=np.uint8)
+
+        pre_i = pre_crop.astype(np.int16)
+        live_i = live_crop.astype(np.int16)
+
+        live_lo = cv2.erode(live_pad, k)[oy : oy + h, ox : ox + w].astype(np.int16)
+        live_hi = cv2.dilate(live_pad, k)[oy : oy + h, ox : ox + w].astype(np.int16)
+        d1 = np.maximum(0, np.maximum(pre_i - live_hi, live_lo - pre_i))
+
+        pre_lo = cv2.erode(pre_pad, k)[oy : oy + h, ox : ox + w].astype(np.int16)
+        pre_hi = cv2.dilate(pre_pad, k)[oy : oy + h, ox : ox + w].astype(np.int16)
+        d2 = np.maximum(0, np.maximum(live_i - pre_hi, pre_lo - live_i))
+
+        return np.max(np.maximum(d1, d2), axis=2).astype(np.uint8)
+    except Exception:  # pylint: disable=broad-exception-caught
+        return np.max(np.abs(pre_crop.astype(np.int16) - live_crop.astype(np.int16)), axis=2).astype(np.uint8)
+
+
+def analyze_region_pixel_change(
+    pre_bytes: bytes | None,
+    live_bytes: bytes | None,
+    bounds: tuple[int, int, int, int] | list[int] | None,
+    width: int = 0,
+    height: int = 0,
+    *,
+    tolerance: float = 22.0,
+    changed_ratio: float = 0.22,
+    fg_changed_ratio: float = 0.35,
+    fg_contrast: float = 28.0,
+) -> dict[str, Any]:
+    """Dual-signal pixel change analysis strictly inside ``bounds`` (0 AI, 0 SVG, 0 XML).
+
+    Signal 1 (box_ratio): fraction of pixels in the aspect-preserving resized crop
+    that shifted more than ``tolerance`` (with 1px subpixel/AA jitter tolerance) —
+    catches colour/state changes, popups, scrims, shifts, and screen switches.
+
+    Signal 2 (fg_ratio): fraction of foreground/ink pixels (text, icons, internal
+    details that contrast with the control's interior background) that shifted —
+    catches same-background text/icon swaps ("Continue" -> "Place Order", "+" -> "×")
+    and moderate shifts on wide rows while filtering out thin blinking input carets.
+    """
+    empty: dict[str, Any] = {
+        "changed": False,
+        "reason": "unchanged",
+        "box_ratio": 0.0,
+        "fg_ratio": 0.0,
+        "max_diff": 0,
+        "diff_pixels": 0,
+        "total_pixels": 0,
+        "fg_pixels": 0,
+        "grid_w": 0,
+        "grid_h": 0,
+        "is_thin_caret": False,
+    }
+    if not pre_bytes or not live_bytes or pre_bytes == live_bytes:
+        return empty
+    try:
+        import numpy as np
+
+        pre_arr = _decode_image_array(pre_bytes)
+        live_arr = _decode_image_array(live_bytes)
+    except Exception:  # pylint: disable=broad-exception-caught
+        # Synthetic non-image bytes in unit tests: byte inequality means changed.
+        return {**empty, "changed": True, "reason": "non_image_bytes", "box_ratio": 1.0}
+
+    ph, pw = pre_arr.shape[:2]
+    lh, lw = live_arr.shape[:2]
+    if pw <= 0 or ph <= 0 or lw <= 0 or lh <= 0:
+        return empty
+    if (pw, ph) != (lw, lh):
+        live_arr = _resize_crop_array(live_arr, pw, ph)
+
+    if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
+        sx = pw / float(width) if width and width > 0 else 1.0
+        sy = ph / float(height) if height and height > 0 else 1.0
+        l = max(0, min(pw - 1, int(round(float(bounds[0]) * sx))))
+        t = max(0, min(ph - 1, int(round(float(bounds[1]) * sy))))
+        r = max(l + 1, min(pw, int(round(float(bounds[2]) * sx))))
+        b = max(t + 1, min(ph, int(round(float(bounds[3]) * sy))))
+    else:
+        l, t, r, b = 0, 0, pw, ph
+
+    pre_crop = pre_arr[t:b, l:r]
+    live_crop = live_arr[t:b, l:r]
+    ch, cw = pre_crop.shape[:2]
+    if cw <= 0 or ch <= 0:
+        return empty
+
+    # Compute 1px-subpixel-tolerant diff at native crop resolution, then preserve aspect ratio.
+    raw_diff = _subpixel_tolerant_diff(pre_arr, live_arr, l, t, r, b)
+
+    max_side = 96.0
+    scale = min(1.0, max_side / float(max(cw, ch)))
+    sw = max(1, int(round(cw * scale)))
+    sh = max(1, int(round(ch * scale)))
+    if (sw, sh) != (cw, ch):
+        pre_small = _resize_crop_array(pre_crop, sw, sh)
+        live_small = _resize_crop_array(live_crop, sw, sh)
+        diff = _resize_crop_array(raw_diff, sw, sh)
+    else:
+        pre_small = pre_crop
+        live_small = live_crop
+        diff = raw_diff
+
+    diff_mask = diff > tolerance
+    total_pixels = int(diff.size)
+    diff_pixels = int(diff_mask.sum())
+    max_diff = int(diff.max()) if total_pixels else 0
+    box_ratio = (diff_pixels / total_pixels) if total_pixels else 0.0
+
+    # Signal 1: whole-box change ratio
+    if box_ratio >= changed_ratio:
+        return {
+            "changed": True,
+            "reason": "box_ratio",
+            "box_ratio": box_ratio,
+            "fg_ratio": 0.0,
+            "max_diff": max_diff,
+            "diff_pixels": diff_pixels,
+            "total_pixels": total_pixels,
+            "fg_pixels": 0,
+            "grid_w": sw,
+            "grid_h": sh,
+            "is_thin_caret": False,
+        }
+
+    # Caret guard: a blinking text cursor is a very narrow vertical stripe (<~3% of box width).
+    is_thin_caret = False
+    if diff_pixels > 0 and box_ratio < 0.035:
+        xs = np.flatnonzero(diff_mask.any(axis=0))
+        if xs.size > 0:
+            span_x = int(xs[-1] - xs[0] + 1)
+            if span_x <= max(2, int(round(0.03 * sw))):
+                is_thin_caret = True
+
+    # Signal 2: foreground/ink pixel change ratio (catches same-background text/icon swaps & subtle shifts)
+    bg_pre = _interior_background_color(pre_small)
+    bg_live = _interior_background_color(live_small)
+    fg_pre = np.max(np.abs(pre_small.astype(np.int16) - bg_pre.astype(np.int16)), axis=2) > fg_contrast
+    fg_live = np.max(np.abs(live_small.astype(np.int16) - bg_live.astype(np.int16)), axis=2) > fg_contrast
+    fg_union = fg_pre | fg_live
+    fg_pixels = int(fg_union.sum())
+    fg_diff_pixels = int((diff_mask & fg_union).sum()) if fg_pixels > 0 else 0
+    fg_ratio = (fg_diff_pixels / fg_pixels) if fg_pixels > 0 else 0.0
+
+    min_meaningful_diff = max(8, int(round(0.015 * total_pixels)))
+    fg_triggered = (
+        not is_thin_caret
+        and fg_pixels >= 6
+        and diff_pixels >= min_meaningful_diff
+        and fg_ratio >= fg_changed_ratio
+    )
+    return {
+        "changed": fg_triggered,
+        "reason": "fg_ratio" if fg_triggered else ("thin_caret" if is_thin_caret else "unchanged"),
+        "box_ratio": box_ratio,
+        "fg_ratio": fg_ratio,
+        "max_diff": max_diff,
+        "diff_pixels": diff_pixels,
+        "total_pixels": total_pixels,
+        "fg_pixels": fg_pixels,
+        "grid_w": sw,
+        "grid_h": sh,
+        "is_thin_caret": is_thin_caret,
+    }
+
+
 def region_pixels_changed(
     pre_bytes: bytes | None,
     live_bytes: bytes | None,
@@ -82,55 +331,17 @@ def region_pixels_changed(
     Comparing strictly inside the target control's bounding box avoids false
     positives from status-bar clocks, carousels, or banners elsewhere on screen.
     """
-    if not pre_bytes or not live_bytes:
-        return False
-    if pre_bytes == live_bytes:
-        return False
-    try:
-        from PIL import Image
-
-        pre_img = Image.open(BytesIO(pre_bytes)).convert("RGB")
-        live_img = Image.open(BytesIO(live_bytes)).convert("RGB")
-    except Exception:  # pylint: disable=broad-exception-caught
-        # Synthetic non-image bytes in unit tests: byte inequality means changed.
-        return True
-
-    pw, ph = pre_img.size
-    lw, lh = live_img.size
-    if pw <= 0 or ph <= 0 or lw <= 0 or lh <= 0:
-        return False
-    if (pw, ph) != (lw, lh):
-        live_img = live_img.resize((pw, ph))
-
-    if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
-        sx = pw / float(width) if width and width > 0 else 1.0
-        sy = ph / float(height) if height and height > 0 else 1.0
-        l = max(0, min(pw - 1, int(round(float(bounds[0]) * sx))))
-        t = max(0, min(ph - 1, int(round(float(bounds[1]) * sy))))
-        r = max(l + 1, min(pw, int(round(float(bounds[2]) * sx))))
-        b = max(t + 1, min(ph, int(round(float(bounds[3]) * sy))))
-        pre_crop = pre_img.crop((l, t, r, b))
-        live_crop = live_img.crop((l, t, r, b))
-    else:
-        pre_crop = pre_img
-        live_crop = live_img
-
-    cw, ch = pre_crop.size
-    sw = max(1, min(32, cw))
-    sh = max(1, min(32, ch))
-    pre_small = pre_crop.resize((sw, sh))
-    live_small = live_crop.resize((sw, sh))
-
-    b1 = pre_small.tobytes()
-    b2 = live_small.tobytes()
-    n_pixels = len(b1) // 3
-    if n_pixels <= 0:
-        return False
-    diff_count = 0
-    for i in range(0, n_pixels * 3, 3):
-        if max(abs(b1[i] - b2[i]), abs(b1[i + 1] - b2[i + 1]), abs(b1[i + 2] - b2[i + 2])) > tolerance:
-            diff_count += 1
-    return (diff_count / n_pixels) >= changed_ratio
+    return bool(
+        analyze_region_pixel_change(
+            pre_bytes,
+            live_bytes,
+            bounds,
+            width,
+            height,
+            tolerance=tolerance,
+            changed_ratio=changed_ratio,
+        )["changed"]
+    )
 
 
 def _point_fallback_bounds(point: Any, width: int, height: int) -> tuple[int, int, int, int] | None:

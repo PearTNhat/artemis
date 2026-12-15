@@ -79,3 +79,17 @@ def test_a_close_ocr_read_of_the_field_input_text_just_typed_is_that_text():
     svg = svg.replace('data-value', 'data-label')
     out = _relabel_any(svg, 8, "test dexample.com", "test@example.com")
     assert "dexample" not in out
+
+
+def test_remembered_typing_point_never_lands_on_the_keyboard_accessory_bar():
+    """Run 0bc85657: after typing the password, Chrome scrolled the field up and its autofill bar now covered
+    the typing point; the bar was marked as the focused field (value "On", OCR of a key icon) and the
+    explorer sent the next text there."""
+    from artemis.vision.caret import StickyFocus
+
+    sf = StickyFocus()
+    sf.note_typed((360, 560), "Abc12345")
+    els = [{"index": 10, "kind": "block", "bounds": [0, 497, 720, 622]},
+           {"index": 17, "kind": "block", "bounds": [37, 289, 685, 369]}]
+    assert sf.update(els, None, True, 682, 720, 1280) is None
+    assert sf.update([{"index": 3, "kind": "block", "bounds": [40, 500, 680, 600]}], None, True, 682, 720, 1280) == 3

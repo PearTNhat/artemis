@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import cv2
 import numpy as np
 
 _TEXT = re.compile(r'<text\b([^>]*)>([^<]*)</text>')
@@ -94,8 +95,10 @@ def _crosses(ob: Any, box: tuple[int, int, int, int]) -> bool:
     return not inside and not holds and iw * ih > 0.05 * (x2 - x1) * (y2 - y1)
 
 
-def find_input_fields(elements: list[dict[str, Any]], svg: str, img: np.ndarray | None, width: int) -> list[int]:
-    """Indexes of block/outline elements that are text input fields (not typed into yet)."""
+def find_input_fields(elements: list[dict[str, Any]], svg: str, img: np.ndarray | None, width: int,
+                      shaped: list[int] | None = None) -> list[int]:
+    """Indexes of block/outline elements that are text input fields (not typed into yet). ``shaped`` collects the
+    boxes that have a field's shape but no hint or field icon (a field holding a value: see form_fields, L-164)."""
     unit = max(1.0, width / 360.0)
     texts = svg_texts(svg)
     icons = [e for e in elements if e.get("kind") == "icon" and e.get("bounds")]
@@ -151,6 +154,8 @@ def find_input_fields(elements: list[dict[str, Any]], svg: str, img: np.ndarray 
             hint = reg.size > 0 and (float(np.median(reg)) >= 128 or _label_above((x1, y1, x2, y2), elements, unit) is not None)
         if field_icon or (hint and near_left):
             out.append(int(e["index"]))
+        elif shaped is not None and near_left:
+            shaped.append(int(e["index"]))
     return out
 
 
@@ -262,6 +267,13 @@ def underline_fields(dividers: list[tuple[int, int, int, int]], elements: list[d
                   and band[0] - 4 <= (e["bounds"][0] + e["bounds"][2]) / 2 <= band[2]
                   and band[1] <= (e["bounds"][1] + e["bounds"][3]) / 2 <= band[3]]
         texts = [e for e in inside if e.get("kind") == "text"]
+        if len(texts) > 1:
+            # the field's own label can sit in the band too (a compact underline field, Materialize): keep the
+            # lowest line when every other line ends above it
+            low = max(texts, key=lambda e: e["bounds"][3])
+            if all(t is low or t["bounds"][3] <= low["bounds"][1] + 2 for t in texts):
+                inside = [e for e in inside if e is low or e.get("kind") != "text"]
+                texts = [low]
         if len(texts) > 1 or any(e.get("kind") not in ("text", "icon") for e in inside):
             continue
         if texts:
@@ -279,3 +291,65 @@ def underline_fields(dividers: list[tuple[int, int, int, int]], elements: list[d
             if label:
                 out.append(((x1, band[1], x2, y2), label, None))
     return out
+
+
+def field_under_label(label: dict[str, Any], elements: list[dict[str, Any]], width: int) -> dict[str, Any] | None:
+    """The input field a form label names: an editable element starting right under the label, left-aligned with
+    it (the same geometry as ``_label_above``, read the other way). None when ``label`` is itself an input, has
+    no text, or no field sits right under it. Run 1677de7e: input_text was aimed at the "Mật khẩu" label line
+    instead of its box; Chrome kept the old focus, a native app would have typed into nothing."""
+    b = label.get("bounds")
+    if not b or label.get("editable") or label.get("data_kind") not in (None, "text"):
+        return None
+    if not str(label.get("text") or label.get("label") or "").strip():
+        return None
+    unit = max(1.0, width / 360.0)
+    th = b[3] - b[1]
+    gap = max(30 * unit, 1.2 * th)
+    best = None
+    for e in elements:
+        f = e.get("bounds")
+        if e is label or not f or not (e.get("editable") or e.get("data_kind") == "input"):
+            continue
+        if b[3] <= f[1] + 2 and f[1] - b[3] <= gap and abs(f[0] - b[0]) <= 24 * unit:
+            if best is None or f[1] < best["bounds"][1]:
+                best = e
+    return best
+
+
+def masked_dots(img: np.ndarray | None, box: Any) -> int:
+    """Number of password mask dots (a row of >= 3 filled round dots of one size, evenly spaced) inside a field
+    box, 0 when there is none. OCR reads such a row as garbage ("On", "0000", a "keyboard icon" fragment); the
+    dot count is the length typed. Shape only: the dots of any app or language."""
+    if img is None or not box:
+        return 0
+    h_img, w_img = img.shape[:2]
+    x1, y1, x2, y2 = (int(v) for v in box)
+    x1, y1, x2, y2 = max(0, x1 + 4), max(0, y1 + 4), min(w_img, x2 - 4), min(h_img, y2 - 4)
+    if x2 - x1 < 20 or y2 - y1 < 10:
+        return 0
+    crop = img[y1:y2, x1:x2]
+    gray = crop if crop.ndim == 2 else cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    bg = float(np.median(gray))
+    ink = (np.abs(gray.astype(np.int16) - bg) > 60).astype(np.uint8)  # dots on a light or a dark field
+    n, _lab, stats, cents = cv2.connectedComponentsWithStats(ink, 8)
+    dots = []
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        if w < 3 or h < 3 or w > 40 or h > 40 or not 0.7 <= w / h <= 1.4:
+            continue
+        if area / float(w * h) < 0.55:
+            continue
+        dots.append((float(cents[i][0]), float(cents[i][1]), float(max(w, h))))
+    if len(dots) < 3:
+        return 0
+    size = float(np.median([d[2] for d in dots]))
+    yc = float(np.median([d[1] for d in dots]))
+    row = sorted(d for d in dots if abs(d[2] - size) <= 0.35 * size + 1 and abs(d[1] - yc) <= 0.5 * size + 1)
+    if len(row) < 3:
+        return 0
+    steps = np.diff([d[0] for d in row])
+    if steps.min() < size or steps.max() > 3.5 * size or steps.std() > 0.25 * steps.mean() + 1:
+        return 0
+    return len(row)
+

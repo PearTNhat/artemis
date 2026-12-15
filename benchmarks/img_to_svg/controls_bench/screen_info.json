@@ -1,0 +1,486 @@
+{
+ "t014.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Phở: chọn không ăn gì (checkbox)"
+ ],
+ "t015.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Phở: topping thêm (checkbox)"
+ ],
+ "t032.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Phở: món thêm, tráng miệng (checkbox)"
+ ],
+ "t037.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Phở: kích cỡ hết hàng (3 ô mờ)"
+ ],
+ "t055.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà sữa: size, đá, đường (radio) + topping"
+ ],
+ "t096.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Combo: chọn phở (radio)"
+ ],
+ "t099.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Phở: tráng miệng hết hàng (4 ô mờ) + đồ uống"
+ ],
+ "t100.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Phở: tráng miệng hết hàng (3 ô mờ) + đồ uống"
+ ],
+ "t113.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Combo tặng phở (radio)"
+ ],
+ "t133.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Combo 3 ly: chọn 3 (checkbox xanh đã tick)"
+ ],
+ "t179.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Mua 1 tặng 1 (radio)"
+ ],
+ "t188.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà sữa: 14 topping (checkbox)"
+ ],
+ "t209.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà sữa: 14 topping (checkbox)"
+ ],
+ "t214.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà sữa: topping (2 ô mờ) + lượng đường (radio)"
+ ],
+ "t216.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà sữa: topping (2 ô mờ)"
+ ],
+ "t266.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà lựu: đường, đá, topping (checkbox)"
+ ],
+ "t268.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà lựu: topping (3 ô mờ, nhãn 2 dòng)"
+ ],
+ "t280.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Mua 1 tặng 1: topping (1 ô mờ) + ly tặng (radio)"
+ ],
+ "t286.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Topping ly 1 (checkbox)"
+ ],
+ "t296.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Combo 3 ly: chọn ly 1, ly 2 (radio)"
+ ],
+ "case_02.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà sữa: size, đá (radio) + topping"
+ ],
+ "case_09.jpg": [
+  "GrabFood – form tuỳ chọn món",
+  "Trà sữa: size, đá (radio)"
+ ],
+ "n05_grab_sort_sheet.jpg": [
+  "Grab – lọc, sắp xếp, đặt xe, giỏ",
+  "Sắp xếp (radio) trên nền mờ"
+ ],
+ "n06_grab_filter_panel.jpg": [
+  "Grab – lọc, sắp xếp, đặt xe, giỏ",
+  "Lọc: sắp xếp (radio) + tuỳ chọn quán (checkbox)"
+ ],
+ "t082.jpg": [
+  "Grab – lọc, sắp xếp, đặt xe, giỏ",
+  "Sort By (radio)"
+ ],
+ "t173.jpg": [
+  "Grab – lọc, sắp xếp, đặt xe, giỏ",
+  "Chọn xe: Bike/Plus (hàng được tô màu)"
+ ],
+ "case_03.jpg": [
+  "Grab – lọc, sắp xếp, đặt xe, giỏ",
+  "Ghi chú điểm đón (radio + công tắc)"
+ ],
+ "t200.jpg": [
+  "Grab – lọc, sắp xếp, đặt xe, giỏ",
+  "Giỏ hàng: chọn quán (checkbox)"
+ ],
+ "emu_s02.jpg": [
+  "Cài đặt Android",
+  "Mạng: Airplane mode"
+ ],
+ "emu_s03.jpg": [
+  "Cài đặt Android",
+  "Display: Dark theme bị mép màn cắt"
+ ],
+ "emu_s06.jpg": [
+  "Cài đặt Android",
+  "Battery percentage"
+ ],
+ "emu_s10.jpg": [
+  "Cài đặt Android",
+  "Date & time (3 công tắc)"
+ ],
+ "n15_settings_sound_dark.jpg": [
+  "Cài đặt Android",
+  "Âm thanh (nền tối)"
+ ],
+ "n16_settings_display.jpg": [
+  "Cài đặt Android",
+  "Hiển thị (nền tối, có mô tả dài)"
+ ],
+ "n17_settings_date_disabled.jpg": [
+  "Cài đặt Android",
+  "Ngày giờ (nền tối, có mô tả)"
+ ],
+ "t012.jpg": [
+  "Cài đặt Android",
+  "Developer options (nền tối)"
+ ],
+ "t157.jpg": [
+  "Cài đặt Android",
+  "Date & time"
+ ],
+ "t160.jpg": [
+  "Cài đặt Android",
+  "Display size and text"
+ ],
+ "t201.jpg": [
+  "Cài đặt Android",
+  "Developer options (nền tối)"
+ ],
+ "t239.jpg": [
+  "Cài đặt Android",
+  "Lock screen (nền tối)"
+ ],
+ "settings_screen_timeout_checked.jpg": [
+  "Cài đặt Android",
+  "Screen timeout: 2 minutes đã chọn"
+ ],
+ "settings_screen_timeout_radios.png": [
+  "Cài đặt Android",
+  "Screen timeout: chưa chọn"
+ ],
+ "case_00.jpg": [
+  "Đồng hồ báo thức",
+  "Báo thức (2 công tắc)"
+ ],
+ "case_05.jpg": [
+  "Đồng hồ báo thức",
+  "Báo thức (3 công tắc)"
+ ],
+ "clock_alarm_switch_on_dark_4f5f3bff.jpg": [
+  "Đồng hồ báo thức",
+  "Báo thức nền tối"
+ ],
+ "clock_alarm_toast_over_card.jpg": [
+  "Đồng hồ báo thức",
+  "Báo thức có thông báo nổi che"
+ ],
+ "emu_s18.jpg": [
+  "Đồng hồ báo thức",
+  "Báo thức (máy ảo)"
+ ],
+ "n08_clock_alarms_off.jpg": [
+  "Đồng hồ báo thức",
+  "Báo thức (máy thật, nền tối)"
+ ],
+ "t306.jpg": [
+  "Đồng hồ báo thức",
+  "Báo thức (máy ảo)"
+ ],
+ "chrome_checkbox_circ069.jpg": [
+  "Trang web thử (Chrome)",
+  "Checkbox của Chrome (viền mảnh)"
+ ],
+ "chrome_form_checkboxes.png": [
+  "Trang web thử (Chrome)",
+  "Ghi chú thêm (checkbox, 1 ô đã tick)"
+ ],
+ "chrome_form_checked_radio_focus.png": [
+  "Trang web thử (Chrome)",
+  "Radio đã chọn có viền focus"
+ ],
+ "chrome_form_short_label_it.png": [
+  "Trang web thử (Chrome)",
+  "Nhãn ngắn 'Ít'"
+ ],
+ "chrome_radio_under_header.jpg": [
+  "Trang web thử (Chrome)",
+  "Radio sát thanh tiêu đề"
+ ],
+ "t307.jpg": [
+  "Trang web thử (Chrome)",
+  "Form trà sữa: kích cỡ (radio)"
+ ],
+ "t318.jpg": [
+  "Trang web thử (Chrome)",
+  "Ghi chú thêm: 'Ống hút giấy' đã tick"
+ ],
+ "t325.jpg": [
+  "Trang web thử (Chrome)",
+  "Topping: 'Thạch dừa' đã tick"
+ ],
+ "t327.jpg": [
+  "Trang web thử (Chrome)",
+  "Lớp kem phủ 'Ít' đã chọn + ghi chú"
+ ],
+ "case_01.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_04.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_06.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_07.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_08.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_10.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_11.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_12.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_13.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_14.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_15.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_16.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "case_17.jpg": [
+  "Không có ô chọn – bộ payload_grounding",
+  ""
+ ],
+ "chrome_email_misread.jpg": [
+  "Không có ô chọn – trang web thử",
+  ""
+ ],
+ "chrome_inputs_form.png": [
+  "Không có ô chọn – trang web thử",
+  ""
+ ],
+ "chrome_inputs_form_dark.png": [
+  "Không có ô chọn – trang web thử",
+  ""
+ ],
+ "chrome_list_fab_plain_bg.jpg": [
+  "Không có ô chọn – trang web thử",
+  ""
+ ],
+ "chrome_password_dots.png": [
+  "Không có ô chọn – trang web thử",
+  ""
+ ],
+ "chrome_toast_contains_typed.jpg": [
+  "Không có ô chọn – trang web thử",
+  ""
+ ],
+ "clock_minute_caret_f3e43cfc.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "clock_time_picker_keyboard_091abac1.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "contacts_create_form_8f8cbf02.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "contacts_detail_edit_icon_f6af3753.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "contacts_detail_edit_icon_gia_0b9ef75b.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "contacts_phone_caret_handle_e2eb8a81.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "contacts_phone_notch_8429154b.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "contacts_phone_notch_keyboard_a9510ec9.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s01.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s04.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s05.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s07.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s08.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s09.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s11.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s12.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s13.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s14.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s15.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s16.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s17.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "emu_s19.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "grab_s01.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "grab_s02.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "grab_s03.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "grab_s04.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "grab_s05.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "n01_grab_unlimited.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "n02_grab_home.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "n03_grab_search_keyboard.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "n04_grab_results.jpg": [
+  "Không có ô chọn – Grab",
+  ""
+ ],
+ "n07_shopee_size_guide.jpg": [
+  "Không có ô chọn – Shopee",
+  ""
+ ],
+ "n09_shopee_variant_sheet.jpg": [
+  "Không có ô chọn – Shopee",
+  ""
+ ],
+ "n10_shopee_popup_ad.jpg": [
+  "Không có ô chọn – Shopee",
+  ""
+ ],
+ "n11_shopee_home.jpg": [
+  "Không có ô chọn – Shopee",
+  ""
+ ],
+ "n12_shopee_search_grid.jpg": [
+  "Không có ô chọn – Shopee",
+  ""
+ ],
+ "n13_settings_main.jpg": [
+  "Không có ô chọn – khác",
+  ""
+ ],
+ "n14_launcher_home.jpg": [
+  "Không có ô chọn – khác",
+  ""
+ ],
+ "n18_settings_apps.jpg": [
+  "Không có ô chọn – khác",
+  ""
+ ],
+ "n19_agoda_signin_form.jpg": [
+  "Không có ô chọn – khác",
+  ""
+ ],
+ "n20_calculator_dark.jpg": [
+  "Không có ô chọn – khác",
+  ""
+ ],
+ "play_update_sheet_close_x.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "settings_headsup_timer_banner.jpg": [
+  "Không có ô chọn – máy ảo",
+  ""
+ ],
+ "t135.jpg": [
+  "Không có ô chọn – máy ảo",
+  "Màn hình chính đang kéo icon (icon thư mục từng bị nhận là checkbox)"
+ ]
+}

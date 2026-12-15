@@ -107,6 +107,74 @@ def test_region_pixels_changed_ignores_clock_outside_target_bounds():
     assert region_pixels_changed(pre, button_changed, (20, 320, 180, 380), 200, 400) is True
 
 
+def test_region_pixels_changed_catches_same_bg_text_and_icon_swaps_without_false_positives():
+    from PIL import Image, ImageChops, ImageDraw
+
+    def _to_jpg(im: Image.Image, q: int = 85) -> bytes:
+        buf = BytesIO()
+        im.save(buf, format="JPEG", quality=q)
+        return buf.getvalue()
+
+    def _draw_btn(label: str, *, bg=(16, 150, 72), fg=(255, 255, 255), outline=(12, 125, 58)) -> Image.Image:
+        im = Image.new("RGB", (540, 240), (248, 250, 252))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((40, 80, 500, 170), radius=12, fill=bg, outline=outline, width=2)
+        # Draw bold synthetic glyph blocks representing text of different shapes/lengths
+        x0 = 180 if label == "A" else 130
+        count = 4 if label == "A" else 9
+        for i in range(count):
+            gx = x0 + i * 28
+            if label == "A":
+                d.rectangle((gx, 108, gx + 14, 142), fill=fg)
+            else:
+                d.ellipse((gx, 106, gx + 18, 144), fill=fg)
+        return im
+
+    box = (40, 80, 500, 170)
+    pre_im = _draw_btn("A")
+    pre_jpg = _to_jpg(pre_im)
+
+    # 1. Same green background, only text changed -> MUST catch!
+    text_swapped = _to_jpg(_draw_btn("B"))
+    assert region_pixels_changed(pre_jpg, text_swapped, box, 540, 240) is True
+
+    # 2. Same white background with outline, only text changed -> MUST catch!
+    w_pre = _to_jpg(_draw_btn("A", bg=(255, 255, 255), fg=(15, 23, 42), outline=(148, 163, 184)))
+    w_post = _to_jpg(_draw_btn("B", bg=(255, 255, 255), fg=(220, 38, 38), outline=(148, 163, 184)))
+    assert region_pixels_changed(w_pre, w_post, box, 540, 240) is True
+
+    # 3. 1px subpixel jitter -> MUST allow!
+    jitter_1px = _to_jpg(ImageChops.offset(pre_im, 0, 1))
+    assert region_pixels_changed(pre_jpg, jitter_1px, box, 540, 240) is False
+
+    # 4. JPEG re-compression noise -> MUST allow!
+    assert region_pixels_changed(pre_jpg, _to_jpg(pre_im, q=55), box, 540, 240) is False
+
+    # 5. Thin blinking caret inside an empty input box -> MUST allow!
+    empty_pre = Image.new("RGB", (540, 240), (255, 255, 255))
+    d1 = ImageDraw.Draw(empty_pre)
+    d1.rounded_rectangle(box, radius=10, fill=(255, 255, 255), outline=(59, 130, 246), width=2)
+    empty_live = empty_pre.copy()
+    d2 = ImageDraw.Draw(empty_live)
+    d2.line((62, 100, 62, 150), fill=(37, 99, 235), width=3)
+    assert region_pixels_changed(_to_jpg(empty_pre), _to_jpg(empty_live), box, 540, 240) is False
+
+    # 6. Small icon button swapping '+' to '×' inside outlined box -> MUST catch!
+    icon_box = (200, 80, 268, 128)
+    ic_pre = Image.new("RGB", (540, 240), (255, 255, 255))
+    dp = ImageDraw.Draw(ic_pre)
+    dp.rounded_rectangle(icon_box, radius=8, fill=(241, 245, 249), outline=(203, 213, 225), width=2)
+    dp.line((223, 104, 245, 104), fill=(15, 23, 42), width=4)
+    dp.line((234, 93, 234, 115), fill=(15, 23, 42), width=4)
+
+    ic_live = Image.new("RGB", (540, 240), (255, 255, 255))
+    dl = ImageDraw.Draw(ic_live)
+    dl.rounded_rectangle(icon_box, radius=8, fill=(241, 245, 249), outline=(203, 213, 225), width=2)
+    dl.line((224, 94, 244, 114), fill=(220, 38, 38), width=4)
+    dl.line((224, 114, 244, 94), fill=(220, 38, 38), width=4)
+    assert region_pixels_changed(_to_jpg(ic_pre), _to_jpg(ic_live), icon_box, 540, 240) is True
+
+
 @pytest.mark.asyncio
 async def test_forbid_mode_blocks_top_right_save_and_allows_safe_step(monkeypatch):
     monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)

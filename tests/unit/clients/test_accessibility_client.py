@@ -362,3 +362,52 @@ def test_normalize_helper_elements_tolerates_bad_input():
     assert normalize_helper_elements(None) == []
     assert normalize_helper_elements("x") == []
     assert normalize_helper_elements({"clickable": True}) == [{"clickable": "true"}]
+
+
+def test_parse_raw_screencap_supports_16_and_12_byte_headers_and_rejects_bad_data():
+    import struct
+    from artemis.clients.accessibility_client import parse_raw_screencap
+
+    # 2x2 RGBA_8888 pixel: red (255, 0, 0, 255)
+    pixels = bytes([255, 0, 0, 255] * 4)
+    raw16 = struct.pack("<IIII", 2, 2, 1, 0) + pixels
+    parsed = parse_raw_screencap(raw16)
+    assert parsed is not None
+    bgr, w, h = parsed
+    assert (w, h) == (2, 2)
+    assert tuple(bgr[0, 0]) == (0, 0, 255)  # RGBA red -> BGR (0, 0, 255)
+
+    # 12-byte legacy header
+    raw12 = struct.pack("<III", 2, 2, 1) + pixels
+    parsed12 = parse_raw_screencap(raw12)
+    assert parsed12 is not None and parsed12[1:] == (2, 2)
+
+    # Unsupported format / truncated payload -> None (triggers PNG fallback)
+    assert parse_raw_screencap(struct.pack("<IIII", 2, 2, 4, 0) + pixels) is None
+    assert parse_raw_screencap(b"short") is None
+
+
+def test_get_screenshot_jpeg_uses_fast_raw_socket_and_falls_back_to_png(client):
+    import struct
+
+    c, _ = client
+    pixels = bytes([20, 140, 60, 255] * (4 * 3))
+    raw16 = struct.pack("<IIII", 4, 3, 1, 0) + pixels
+
+    with patch("artemis.clients.accessibility_client.capture_raw_screencap_socket", return_value=raw16):
+        res = c.get_screenshot_jpeg(quality=90)
+    assert res is not None
+    jpg, w, h = res
+    assert (w, h) == (4, 3) and jpg.startswith(b"\xff\xd8")
+
+    # Fallback to PNG path when raw socket fails
+    png_buf = BytesIO()
+    Image.new("RGB", (5, 4), (10, 20, 30)).save(png_buf, format="PNG")
+    fake_proc = MagicMock(stdout=png_buf.getvalue())
+    with (
+        patch("artemis.clients.accessibility_client.capture_raw_screencap_socket", return_value=None),
+        patch("artemis.clients.accessibility_client.subprocess.run", return_value=fake_proc) as run_mock,
+    ):
+        res_fb = c.get_screenshot_jpeg(quality=90)
+    assert res_fb is not None and res_fb[1:] == (5, 4) and res_fb[0].startswith(b"\xff\xd8")
+    assert run_mock.called

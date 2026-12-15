@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parents[1]))
 from artemis.runtime.daemon_client import (  # noqa: E402
-    get_daemon_pending_choice, get_daemon_session, submit_daemon_choice, submit_task_to_daemon)
+    get_daemon_pending_choice, get_daemon_session, stop_task_on_daemon, submit_daemon_choice, submit_task_to_daemon)
 
 PORT = 8765
 PAGE_URL = f"http://127.0.0.1:{PORT}"
@@ -175,6 +175,12 @@ def run_case(name: str, case: dict) -> dict:
         card = get_daemon_pending_choice(sid)
         if card and card.get("choice_id") not in answered:
             answered.add(card["choice_id"])
+            if case.get("answer") is None or card.get("kind") == "stuck":
+                # a card the case does not expect (the AI got stuck): a failure, stop the task
+                notes.append(f"unexpected {card.get('kind')} card: {card.get('question')}")
+                stop_task_on_daemon(sid)
+                status = "stuck"
+                break
             notes.append(f"{card.get('kind')}: " + answer_card(sid, card, case.get("answer")))
         sess = get_daemon_session(sid) or {}
         status = sess.get("status") or status
@@ -185,7 +191,7 @@ def run_case(name: str, case: dict) -> dict:
         status = "timeout"
     time.sleep(1.5)
     st = _http(f"/state?page={case['page']}")
-    errs = grade(case, st)
+    errs = grade(case, st) + [n for n in notes if n.startswith("unexpected")]
     return {"case": name, "trace": sid, "status": status, "ok": not errs and status in ("completed", "success"),
             "errors": errs, "cards": notes, "secs": round(time.time() - t0), "state": st}
 

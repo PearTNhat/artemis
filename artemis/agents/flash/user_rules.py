@@ -317,7 +317,12 @@ _SIG_NUMBER_RE = re.compile(r"\d+(?:[.,:/-]\d+)+|\d{3,}")
 _RAW_NUMBER_RE = re.compile(r"\d+(?:[.,:/-]\d+)+|\d+")
 _XML_LIST_LINE_RE = re.compile(r"^\s*\[(\d+)\]\s*(.*)$")
 _XML_OCR_QUOTED_RE = re.compile(r'(?:^|\s)ocr\s+"([^"]*)"')
-_TRAILING_INDEX_TAG_RE = re.compile(r"\s*\[(\d+)\]\s*$")
+# "text [8]", and the forms the model writes despite the prompt: "text (in element 8)", "(element 8)",
+# "(index 8)", "(data-i=8)" (run c7881d3f: completion refused 3 times, the task ended failed)
+_TRAILING_INDEX_TAG_RE = re.compile(
+    r"\s*(?:\[(?:data-i\s*=\s*)?(\d+)\]|\(\s*(?:in\s+)?(?:element|index|data-i)\s*(?:=|#|:)?\s*(\d+)\s*\))\s*$",
+    re.IGNORECASE,
+)
 
 
 def _fold_text(text: str) -> str:
@@ -373,7 +378,7 @@ def parse_completion_checks(value: Any) -> list[dict[str, Any]] | None:
             if stripped_on:
                 on_screen = stripped_on
                 if idx is None:
-                    idx = _parse_optional_index(trail_m.group(1))
+                    idx = _parse_optional_index(trail_m.group(1) or trail_m.group(2))
         norm: dict[str, Any] = {"wanted": wanted[:240], "on_screen": on_screen[:240], "match": match}
         if idx is not None:
             norm["index"] = idx

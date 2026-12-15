@@ -32,13 +32,17 @@ SVG_LEGEND = (
     " numbered button/card, use that parent's data-i.\n"
     "- Black stroke = interactive control; faint gray stroke = passive container/card.\n"
     '- Fill #e6e6e6 or data-state="selected" = currently selected option/chip; dashed stroke or #9e9e9e'
-    " (low-contrast) = disabled/muted; strikethrough = crossed-out text.\n"
+    " (low-contrast) = looks dimmed, maybe disabled (a hint, not a rule): a dimmed main button often means a"
+    " required field is still empty, so check the form first; if a tap changes nothing, it is disabled."
+    " Strikethrough = crossed-out text.\n"
     '- Controls: data-kind="switch" (on/off), "radio", "checkbox", "slider", "image".\n'
     '- data-icon="name" = what the icon looks like, recognised from the screenshot; a named icon may be given'
     ' only as its box (<rect data-kind="icon" ...>), or on the text it labels.'
 )
 
 _EXTRA_LEGEND = (
+    ('disabled"', '- data-state="... disabled" on a radio/checkbox = greyed out (sold out, unavailable): it cannot be'
+                  ' chosen; tapping it does nothing. Tell the user instead of tapping it.'),
     ('data-kind="card"', '- <g data-kind="card"> = one item of a grid/list: its picture, the buttons on the picture'
                          " and the price/name under it; a button inside a card acts on that card's item."),
     ('data-pos="', '- data-pos="k/n" = k-th of n items on a navigation bar / tab row, counted left to right.'),
@@ -133,7 +137,7 @@ def _element(e: dict[str, Any]) -> dict[str, Any]:
         el["selected"] = True
     if "focused" in tokens:
         el["focused"] = True
-    if "low-contrast" in tokens:
+    if "low-contrast" in tokens or "disabled" in tokens:
         el["unavailable"] = True
     if kind in ("radio", "checkbox", "switch"):
         el["checkable"] = "true"
@@ -166,7 +170,8 @@ def _relabel(svg: str, index: int, old: str, new: str) -> str:
     o, n = escape(old, quote=True), escape(new, quote=True)
 
     def sub(m: re.Match) -> str:
-        return m.group(0).replace(f'data-label="{o}"', f'data-label="{n}"').replace(f">{o}<", f">{n}<")
+        return (m.group(0).replace(f'data-label="{o}"', f'data-label="{n}"')
+                .replace(f'data-value="{o}"', f'data-value="{n}"').replace(f">{o}<", f">{n}<"))
 
     return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>(?:[^<]*<)?', sub, svg, count=1)
 
@@ -176,7 +181,11 @@ def typed_read_matches(read: str, typed: str) -> bool:
     from difflib import SequenceMatcher
 
     a, b = (re.sub(r"\s+", "", x).casefold() for x in (read, typed))
-    return bool(a) and len(b) >= 3 and SequenceMatcher(None, a, b).ratio() >= 0.8
+    # a misread keeps about the typed length; a longer line only containing it ("Đã mở: Khăn choàng len"
+    # after typing "Khăn choàng len", run 72fa4211) is other text, not a misread
+    if not a or len(b) < 3 or abs(len(a) - len(b)) > max(2, 0.15 * len(b)):
+        return False
+    return SequenceMatcher(None, a, b).ratio() >= 0.8
 
 
 def _relabel_any(svg: str, index: int, old: str, new: str) -> str:
@@ -244,6 +253,20 @@ def _mark_input(svg: str, index: int) -> str:
         if 'data-kind="' in tag:
             return re.sub(r'data-kind="[^"]*"', 'data-kind="input"', tag, count=1)
         return tag.replace(f'data-i="{index}"', f'data-kind="input" data-i="{index}"', 1)
+
+    return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>', sub, svg, count=1)
+
+
+def _set_value(svg: str, index: int, value: str, name: str | None = None) -> str:
+    """Element ``data-i=index`` holds ``value``; its data-label becomes ``name`` (the form label above it) or
+    goes (an OCR reading of the value)."""
+    from html import escape
+
+    def sub(m: re.Match) -> str:
+        tag = re.sub(r' data-(?:value|label|icon)="[^"]*"', "", m.group(0))
+        extra = f' data-label="{escape(name, quote=True)}"' if name else ""
+        return tag.replace(f'data-i="{index}"',
+                           f'data-i="{index}"{extra} data-value="{escape(value, quote=True)}"', 1)
 
     return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>', sub, svg, count=1)
 
@@ -377,7 +400,7 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
 
     tc = time.perf_counter()
     hit = caret.focused_caret(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), els)
-    focus = caret.sticky.update(els, hit[0] if hit else None, bool(kb_top and 0 < kb_top < h))
+    focus = caret.sticky.update(els, hit[0] if hit else None, bool(kb_top and 0 < kb_top < h), kb_top, w, h)
     if focus is not None:
         for e in els:
             if e["index"] == focus:
@@ -408,6 +431,12 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     caret_s = round(time.perf_counter() - tc, 3)
     new_fields = _add_textless_fields(r, els, img, w, (trimmed, full_drawing))
     trimmed, full_drawing = new_fields.pop("svgs")
+    from artemis.vision.stepper import apply_steppers
+
+    trimmed, full_drawing = apply_steppers((trimmed, full_drawing), els, img, w)  # "− 1 +" (L-157)
+    from artemis.vision.required_mark import fix_required_marks
+
+    trimmed, full_drawing = fix_required_marks((trimmed, full_drawing), els, img, _relabel_any)  # "Size *" (L-158)
     els.sort(key=lambda e: int(e["index"]))
     renum = {str(e["index"]): str(pos) for pos, e in enumerate(els, start=1)}
     for e in els:
@@ -417,14 +446,78 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     # text input fields not typed into yet (a search bar, a form field with a hint): written as input (L-145)
     from artemis.vision.input_fields import find_input_fields, mark_input_kind
 
-    fields = set(find_input_fields(els, trimmed, img, w)) | {renum_new for renum_new in
-                                                            (int(renum[str(i)]) for i in new_fields["indexes"])}
+    shaped: list[int] = []
+    fields = set(find_input_fields(els, trimmed, img, w, shaped)) | {renum_new for renum_new in
+                                                                    (int(renum[str(i)]) for i in new_fields["indexes"])}
+    # a form read as a column: fields holding a value, fields drawn without a box (L-164)
+    from artemis.vision.form_fields import column_fields, column_text_fields, set_state
+
+    fields |= set(column_fields(els, fields, shaped, w, trimmed))
+    for i, box in column_text_fields(els, fields, w):
+        e = next(x for x in els if int(x["index"]) == i)
+        e["bounds"] = box
+        fields.add(i)
     for i in fields:
         trimmed, full_drawing = (mark_input_kind(t, i) for t in (trimmed, full_drawing))
+    # a locked field is not marked (L-164): a wrong "locked" would make the AI skip a field it must fill, a
+    # missed one costs one tap that changes nothing
+    for e in els:
+        i = int(e["index"])
+        if i not in fields:
+            continue
+        # a hint is pale on purpose: inside a field "low-contrast" is not a disabled mark; the column decides
+        tokens = [t for t in str(e.get("state") or "").split() if t not in ("low-contrast", "disabled")]
+        state = " ".join(tokens)
+        if state != str(e.get("state") or ""):
+            e["state"] = state
+            trimmed, full_drawing = (set_state(t, i, state) for t in (trimmed, full_drawing))
+    # text typed earlier in the task, misread by OCR in a field the focus has left: write what was typed
+    history = list(getattr(caret.sticky, "typed_history", []) or [])
+    if history:
+        for e in els:
+            old = str(e.get("label") or "")
+            if not old or old in history:
+                continue
+            typed = next((t for t in reversed(history) if typed_read_matches(old, t)), None)
+            if typed:
+                e["label"] = typed
+                trimmed, full_drawing = (_relabel_any(t, int(e["index"]), old, typed) for t in (trimmed, full_drawing))
+    # a password field shows mask dots that OCR reads as garbage: write the dots instead (count = length typed).
+    # An element that is not an input yet (the dot row read as a "keyboard" icon, run 4ffb4be2) counts when a
+    # form label sits right above it (that keeps a banner's page dots out).
+    from artemis.vision.input_fields import _label_above, masked_dots
+
+    masked: dict[int, int] = {}
+    unit = max(1.0, w / 360.0)
+    for e in els:
+        is_input = int(e["index"]) in fields or "focused" in str(e.get("state") or "")
+        if not is_input and e.get("kind") in ("icon", "block", "outline", "text") and e.get("bounds") \
+                and _label_above(tuple(e["bounds"]), els, unit, max_gap=60 * unit):
+            b = [int(v) for v in e["bounds"]]
+            if b[3] - b[1] >= 8 * unit or b[2] - b[0] < 3 * (b[3] - b[1]):
+                continue  # only an element that is the dot row itself (81x6 px), not a card holding dots
+            pad = int(14 * unit)
+            b = [max(0, b[0] - pad), max(0, b[1] - pad), min(w, b[2] + pad), min(h, b[3] + pad)]
+            if masked_dots(img, b) * 2 * 3 * unit < (e["bounds"][2] - e["bounds"][0]) * 0.8:
+                continue  # the dots found must fill the row (each dot + gap ~ 6 px per unit at most)
+            e["bounds"] = b
+            e["kind"] = "input"
+            e.pop("icon", None)
+            is_input = True
+            fields.add(int(e["index"]))
+            trimmed, full_drawing = (mark_input_kind(t, int(e["index"])) for t in (trimmed, full_drawing))
+        if is_input and e.get("bounds") and (n := masked_dots(img, e["bounds"])):
+            masked[int(e["index"])] = n
+            name = _label_above(tuple(e["bounds"]), els, max(1.0, w / 360.0))
+            trimmed, full_drawing = (_set_value(t, int(e["index"]), "•" * n, name) for t in (trimmed, full_drawing))
+            e["label"] = name or ""
     elements = [_element(e) for e in els]
     for el in elements:
         if el.get("index") in fields:
             el["editable"] = True
+        if el.get("index") in masked:
+            el["editable"] = True
+            el["value"] = "•" * masked[el["index"]]
     timings = dict(r.get("timing_s") or {})
     timings["caret"] = caret_s
     timings["svg_total"] = round(time.perf_counter() - t0, 3)

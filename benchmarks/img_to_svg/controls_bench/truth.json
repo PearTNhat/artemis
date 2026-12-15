@@ -1,0 +1,4297 @@
+{
+ "case_00.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Mon, Tue, Wed, Thu, Fri",
+   "bounds": [
+    544,
+    382,
+    657,
+    440
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Sun, Sat",
+   "bounds": [
+    543,
+    665,
+    657,
+    723
+   ]
+  }
+ ],
+ "case_01.jpg": [],
+ "case_02.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M",
+   "bounds": [
+    86,
+    354,
+    150,
+    418
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L",
+   "bounds": [
+    86,
+    498,
+    150,
+    562
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Bình Thường",
+   "bounds": [
+    87,
+    869,
+    149,
+    931
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Ít Đá",
+   "bounds": [
+    87,
+    1012,
+    149,
+    1074
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không Đá",
+   "bounds": [
+    86,
+    1154,
+    150,
+    1218
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đá Riêng",
+   "bounds": [
+    87,
+    1298,
+    149,
+    1360
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình Thường",
+   "bounds": [
+    87,
+    1668,
+    149,
+    1730
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Ít Đường",
+   "bounds": [
+    86,
+    1810,
+    150,
+    1874
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Ôlong",
+   "bounds": [
+    84,
+    2281,
+    152,
+    2349
+   ]
+  }
+ ],
+ "case_03.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Not applicable to this address",
+   "bounds": [
+    1104,
+    1326,
+    1224,
+    1394
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Meet at lobby",
+   "bounds": [
+    1080,
+    2010,
+    1144,
+    2074
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Other",
+   "bounds": [
+    1081,
+    2166,
+    1143,
+    2228
+   ]
+  }
+ ],
+ "case_04.jpg": [],
+ "case_05.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Tomorrow",
+   "bounds": [
+    544,
+    382,
+    657,
+    440
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Mon, Tue, Wed, Thu, Fri",
+   "bounds": [
+    543,
+    665,
+    657,
+    723
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Sun, Sat",
+   "bounds": [
+    544,
+    948,
+    657,
+    1007
+   ]
+  }
+ ],
+ "case_06.jpg": [],
+ "case_07.jpg": [],
+ "case_08.jpg": [],
+ "case_09.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size M",
+   "bounds": [
+    87,
+    1389,
+    149,
+    1451
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L",
+   "bounds": [
+    87,
+    1532,
+    149,
+    1594
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình Thường",
+   "bounds": [
+    87,
+    1902,
+    149,
+    1964
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Ít Đá",
+   "bounds": [
+    87,
+    2045,
+    149,
+    2107
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không Đá",
+   "bounds": [
+    87,
+    2188,
+    149,
+    2250
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đá Riêng",
+   "bounds": [
+    86,
+    2330,
+    150,
+    2394
+   ]
+  }
+ ],
+ "case_10.jpg": [],
+ "case_11.jpg": [],
+ "case_12.jpg": [],
+ "case_13.jpg": [],
+ "case_14.jpg": [],
+ "case_15.jpg": [],
+ "case_16.jpg": [],
+ "case_17.jpg": [],
+ "chrome_checkbox_circ069.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không",
+   "bounds": [
+    44,
+    328,
+    84,
+    368
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Ống hút giấy",
+   "bounds": [
+    37,
+    510,
+    85,
+    559
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không lấy túi",
+   "bounds": [
+    37,
+    617,
+    85,
+    665
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thêm ly đá riêng",
+   "bounds": [
+    37,
+    725,
+    86,
+    771
+   ]
+  }
+ ],
+ "chrome_email_misread.jpg": [],
+ "chrome_form_checkboxes.png": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không",
+   "bounds": [
+    44,
+    328,
+    84,
+    368
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Ống hút giấy",
+   "bounds": [
+    39,
+    512,
+    85,
+    558
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không lấy túi",
+   "bounds": [
+    39,
+    618,
+    85,
+    664
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thêm ly đá riêng",
+   "bounds": [
+    39,
+    724,
+    85,
+    770
+   ]
+  }
+ ],
+ "chrome_form_checked_radio_focus.png": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình thường",
+   "bounds": [
+    44,
+    360,
+    84,
+    400
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "ít",
+   "bounds": [
+    44,
+    460,
+    84,
+    500
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không",
+   "bounds": [
+    44,
+    560,
+    84,
+    600
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa tươi",
+   "bounds": [
+    44,
+    748,
+    84,
+    788
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Sữa yến mạch",
+   "bounds": [
+    37,
+    840,
+    91,
+    894
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa hạnh nhân",
+   "bounds": [
+    44,
+    948,
+    84,
+    988
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không sữa",
+   "bounds": [
+    44,
+    1048,
+    84,
+    1088
+   ]
+  }
+ ],
+ "chrome_form_short_label_it.png": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S",
+   "bounds": [
+    44,
+    446,
+    84,
+    486
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size M",
+   "bounds": [
+    44,
+    546,
+    84,
+    586
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L",
+   "bounds": [
+    44,
+    646,
+    84,
+    686
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình thường",
+   "bounds": [
+    44,
+    834,
+    84,
+    874
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "ít",
+   "bounds": [
+    44,
+    934,
+    84,
+    974
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không",
+   "bounds": [
+    44,
+    1034,
+    84,
+    1074
+   ]
+  }
+ ],
+ "chrome_inputs_form.png": [],
+ "chrome_inputs_form_dark.png": [],
+ "chrome_list_fab_plain_bg.jpg": [],
+ "chrome_password_dots.png": [],
+ "chrome_radio_under_header.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không",
+   "bounds": [
+    44,
+    283,
+    84,
+    323
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa tươi",
+   "bounds": [
+    44,
+    472,
+    84,
+    512
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa yến mạch",
+   "bounds": [
+    44,
+    571,
+    84,
+    611
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa hạnh nhân",
+   "bounds": [
+    44,
+    672,
+    84,
+    712
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không sữa",
+   "bounds": [
+    44,
+    771,
+    84,
+    811
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân châu đen",
+   "bounds": [
+    37,
+    957,
+    86,
+    1003
+   ]
+  }
+ ],
+ "chrome_toast_contains_typed.jpg": [],
+ "clock_alarm_switch_on_dark_4f5f3bff.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "7:30",
+   "bounds": [
+    544,
+    360,
+    649,
+    425
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "8:30",
+   "bounds": [
+    544,
+    674,
+    649,
+    740
+   ]
+  }
+ ],
+ "clock_alarm_toast_over_card.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "9:15",
+   "bounds": [
+    545,
+    426,
+    648,
+    491
+   ]
+  }
+ ],
+ "clock_minute_caret_f3e43cfc.jpg": [],
+ "clock_time_picker_keyboard_091abac1.jpg": [],
+ "contacts_create_form_8f8cbf02.jpg": [],
+ "contacts_detail_edit_icon_f6af3753.jpg": [],
+ "contacts_detail_edit_icon_gia_0b9ef75b.jpg": [],
+ "contacts_phone_caret_handle_e2eb8a81.jpg": [],
+ "contacts_phone_notch_8429154b.jpg": [],
+ "contacts_phone_notch_keyboard_a9510ec9.jpg": [],
+ "emu_s01.jpg": [],
+ "emu_s02.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Airplane mode",
+   "bounds": [
+    575,
+    904,
+    690,
+    963
+   ]
+  }
+ ],
+ "emu_s03.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Dark theme",
+   "bounds": [
+    576,
+    1230,
+    686,
+    1280
+   ]
+  }
+ ],
+ "emu_s04.jpg": [],
+ "emu_s05.jpg": [],
+ "emu_s06.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Battery percentage",
+   "bounds": [
+    575,
+    1060,
+    690,
+    1119
+   ]
+  }
+ ],
+ "emu_s07.jpg": [],
+ "emu_s08.jpg": [],
+ "emu_s09.jpg": [],
+ "emu_s10.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Set time automatically",
+   "bounds": [
+    575,
+    436,
+    690,
+    495
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Set automatically",
+   "bounds": [
+    576,
+    968,
+    689,
+    1027
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Usellocation",
+   "bounds": [
+    576,
+    1105,
+    689,
+    1164
+   ]
+  }
+ ],
+ "emu_s11.jpg": [],
+ "emu_s12.jpg": [],
+ "emu_s13.jpg": [],
+ "emu_s14.jpg": [],
+ "emu_s15.jpg": [],
+ "emu_s16.jpg": [],
+ "emu_s17.jpg": [],
+ "emu_s18.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "6:30",
+   "bounds": [
+    544,
+    355,
+    649,
+    421
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "8:30",
+   "bounds": [
+    544,
+    670,
+    649,
+    737
+   ]
+  }
+ ],
+ "emu_s19.jpg": [],
+ "grab_s01.jpg": [],
+ "grab_s02.jpg": [],
+ "grab_s03.jpg": [],
+ "grab_s04.jpg": [],
+ "grab_s05.jpg": [],
+ "n01_grab_unlimited.jpg": [],
+ "n02_grab_home.jpg": [],
+ "n03_grab_search_keyboard.jpg": [],
+ "n04_grab_results.jpg": [],
+ "n05_grab_sort_sheet.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Được đề xuất",
+   "bounds": [
+    1132,
+    2117,
+    1196,
+    2181
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đánh giá",
+   "bounds": [
+    1133,
+    2247,
+    1195,
+    2309
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phí giao hàng",
+   "bounds": [
+    1133,
+    2378,
+    1195,
+    2440
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thời gian giao hàng",
+   "bounds": [
+    1133,
+    2508,
+    1195,
+    2570
+   ]
+  }
+ ],
+ "n06_grab_filter_panel.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Được đề xuất",
+   "bounds": [
+    1132,
+    592,
+    1196,
+    656
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đánh giá",
+   "bounds": [
+    1133,
+    723,
+    1195,
+    785
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phí giao hàng",
+   "bounds": [
+    1133,
+    853,
+    1195,
+    915
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thời gian giao hàng",
+   "bounds": [
+    1133,
+    983,
+    1195,
+    1045
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Dưới 18.000đ",
+   "bounds": [
+    1130,
+    1389,
+    1198,
+    1456
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Dưới 30 phút",
+   "bounds": [
+    1130,
+    1519,
+    1198,
+    1587
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Từ 4.4",
+   "bounds": [
+    1130,
+    1650,
+    1198,
+    1717
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Khuyến mãi",
+   "bounds": [
+    1130,
+    1779,
+    1198,
+    1847
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bán chạy",
+   "bounds": [
+    1130,
+    1909,
+    1198,
+    1976
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Gần đây",
+   "bounds": [
+    1130,
+    2039,
+    1198,
+    2107
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Có thể xuất hóa đơn",
+   "bounds": [
+    1130,
+    2170,
+    1198,
+    2237
+   ]
+  }
+ ],
+ "n07_shopee_size_guide.jpg": [],
+ "n08_clock_alarms_off.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "07:12",
+   "bounds": [
+    1035,
+    1154,
+    1193,
+    1246
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "13:28",
+   "bounds": [
+    1034,
+    1476,
+    1193,
+    1568
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "21:45",
+   "bounds": [
+    1035,
+    1798,
+    1192,
+    1890
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "22:15",
+   "bounds": [
+    1035,
+    2120,
+    1192,
+    2212
+   ]
+  }
+ ],
+ "n09_shopee_variant_sheet.jpg": [],
+ "n10_shopee_popup_ad.jpg": [],
+ "n11_shopee_home.jpg": [],
+ "n12_shopee_search_grid.jpg": [],
+ "n13_settings_main.jpg": [],
+ "n14_launcher_home.jpg": [],
+ "n15_settings_sound_dark.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Chế độ im lặng",
+   "bounds": [
+    1034,
+    2416,
+    1192,
+    2507
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Tắt tiếng phương tiện trong Chế độ im lặng",
+   "bounds": [
+    1035,
+    2672,
+    1192,
+    2719
+   ]
+  }
+ ],
+ "n16_settings_display.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Độ sáng tự động",
+   "bounds": [
+    1034,
+    1994,
+    1192,
+    2086
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Chế độ Sunlight",
+   "bounds": [
+    1034,
+    2275,
+    1192,
+    2367
+   ]
+  }
+ ],
+ "n17_settings_date_disabled.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Định dạng 24 giờ",
+   "bounds": [
+    1034,
+    681,
+    1192,
+    773
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Ngày và giờ tự động",
+   "bounds": [
+    1034,
+    1061,
+    1192,
+    1153
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Đặt múi giờ tự động",
+   "bounds": [
+    1035,
+    1938,
+    1193,
+    2030
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Dùng thông tin vị trí để xác định múi giờ",
+   "bounds": [
+    1034,
+    2246,
+    1193,
+    2338
+   ]
+  }
+ ],
+ "n18_settings_apps.jpg": [],
+ "n19_agoda_signin_form.jpg": [],
+ "n20_calculator_dark.jpg": [],
+ "play_update_sheet_close_x.jpg": [],
+ "settings_headsup_timer_banner.jpg": [],
+ "settings_screen_timeout_checked.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "15 seconds",
+   "bounds": [
+    54,
+    448,
+    90,
+    484
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "30 seconds",
+   "bounds": [
+    54,
+    566,
+    90,
+    602
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "1 minute",
+   "bounds": [
+    54,
+    684,
+    90,
+    720
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "2 minutes",
+   "bounds": [
+    54,
+    802,
+    90,
+    838
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "5 minutes",
+   "bounds": [
+    54,
+    920,
+    90,
+    956
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "10 minutes",
+   "bounds": [
+    54,
+    1038,
+    90,
+    1074
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "30 minutes",
+   "bounds": [
+    54,
+    1156,
+    90,
+    1192
+   ]
+  }
+ ],
+ "settings_screen_timeout_radios.png": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "15 seconds",
+   "bounds": [
+    54,
+    448,
+    90,
+    484
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "30 seconds",
+   "bounds": [
+    54,
+    566,
+    90,
+    602
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "1 minute",
+   "bounds": [
+    54,
+    684,
+    90,
+    720
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "2 minutes",
+   "bounds": [
+    54,
+    802,
+    90,
+    838
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "5 minutes",
+   "bounds": [
+    54,
+    920,
+    90,
+    956
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "10 minutes",
+   "bounds": [
+    54,
+    1038,
+    90,
+    1074
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "30 minutes",
+   "bounds": [
+    54,
+    1156,
+    90,
+    1192
+   ]
+  }
+ ],
+ "t012.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Developer options",
+   "bounds": [
+    1034,
+    569,
+    1193,
+    661
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Keep screen on",
+   "bounds": [
+    1034,
+    1570,
+    1193,
+    1662
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Skip screen lock",
+   "bounds": [
+    1035,
+    1821,
+    1193,
+    1913
+   ]
+  }
+ ],
+ "t014.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không rau",
+   "bounds": [
+    84,
+    1613,
+    151,
+    1681
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không giá",
+   "bounds": [
+    84,
+    1756,
+    152,
+    1824
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không hành",
+   "bounds": [
+    84,
+    1899,
+    152,
+    1966
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Lây sa tế",
+   "bounds": [
+    85,
+    2270,
+    151,
+    2334
+   ]
+  }
+ ],
+ "t015.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh phở thêm",
+   "bounds": [
+    84,
+    333,
+    151,
+    401
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Tái thêm",
+   "bounds": [
+    84,
+    476,
+    152,
+    544
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Nạm thêm",
+   "bounds": [
+    84,
+    619,
+    152,
+    686
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bò viên thêm 35k giảm còn",
+   "bounds": [
+    84,
+    763,
+    152,
+    830
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Gân thêm 35k giảm còn",
+   "bounds": [
+    84,
+    905,
+    152,
+    973
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Chén tiết trứng",
+   "bounds": [
+    84,
+    1049,
+    151,
+    1116
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Combo 3 bánh quẩy siêu giòn 15k giảm còn",
+   "bounds": [
+    84,
+    1204,
+    152,
+    1272
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đổi phở lây mì gói",
+   "bounds": [
+    84,
+    1587,
+    152,
+    1654
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đổi phở lấy hủ tiếu",
+   "bounds": [
+    84,
+    1731,
+    152,
+    1798
+   ]
+  }
+ ],
+ "t032.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Chén thịt tái thêm",
+   "bounds": [
+    84,
+    471,
+    152,
+    539
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Chén thit chín thêm",
+   "bounds": [
+    84,
+    614,
+    152,
+    682
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Chén bò viên thêm",
+   "bounds": [
+    84,
+    757,
+    151,
+    825
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Nước lèo bò",
+   "bounds": [
+    84,
+    900,
+    152,
+    968
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Chén trứng thêm",
+   "bounds": [
+    84,
+    1043,
+    152,
+    1110
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh phở thêm",
+   "bounds": [
+    84,
+    1187,
+    152,
+    1254
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh Flan",
+   "bounds": [
+    84,
+    1556,
+    152,
+    1624
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa chua",
+   "bounds": [
+    84,
+    1699,
+    152,
+    1766
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Chè đậu đỏ",
+   "bounds": [
+    84,
+    1843,
+    152,
+    1910
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Chè khoai môn",
+   "bounds": [
+    84,
+    1985,
+    152,
+    2053
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Tắc",
+   "bounds": [
+    87,
+    2357,
+    149,
+    2419
+   ]
+  }
+ ],
+ "t037.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Viên",
+   "bounds": [
+    84,
+    382,
+    152,
+    450
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Gầu",
+   "bounds": [
+    84,
+    525,
+    151,
+    593
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đuôi",
+   "bounds": [
+    84,
+    668,
+    152,
+    736
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Tái hột gà",
+   "bounds": [
+    84,
+    811,
+    152,
+    878
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trứng chần",
+   "bounds": [
+    84,
+    955,
+    152,
+    1022
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Nhỏ",
+   "bounds": [
+    84,
+    1331,
+    152,
+    1399
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Vừa",
+   "bounds": [
+    84,
+    1487,
+    152,
+    1555
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Lớn",
+   "bounds": [
+    84,
+    1643,
+    152,
+    1711
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Tô Muỗng Đũa",
+   "bounds": [
+    84,
+    2019,
+    152,
+    2086
+   ]
+  }
+ ],
+ "t055.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Size M",
+   "bounds": [
+    86,
+    355,
+    150,
+    419
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L",
+   "bounds": [
+    86,
+    498,
+    150,
+    562
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Bình Thường",
+   "bounds": [
+    87,
+    869,
+    149,
+    931
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Ít Đá",
+   "bounds": [
+    87,
+    1012,
+    149,
+    1074
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không Đá",
+   "bounds": [
+    86,
+    1154,
+    150,
+    1218
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đá Riêng",
+   "bounds": [
+    87,
+    1298,
+    149,
+    1360
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình Thường",
+   "bounds": [
+    87,
+    1668,
+    149,
+    1730
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Ít Đường",
+   "bounds": [
+    86,
+    1810,
+    150,
+    1874
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Ôlong",
+   "bounds": [
+    84,
+    2281,
+    152,
+    2349
+   ]
+  }
+ ],
+ "t082.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Recommended",
+   "bounds": [
+    1132,
+    1860,
+    1196,
+    1924
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Rating",
+   "bounds": [
+    1132,
+    1991,
+    1196,
+    2055
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Delivery Fee",
+   "bounds": [
+    1133,
+    2123,
+    1195,
+    2185
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Delivery Time",
+   "bounds": [
+    1132,
+    2250,
+    1196,
+    2314
+   ]
+  }
+ ],
+ "t096.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Phở Tái tô vừa",
+   "bounds": [
+    87,
+    1366,
+    149,
+    1428
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Chín tô vừa",
+   "bounds": [
+    87,
+    1509,
+    149,
+    1571
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Bò Viên tô vừa",
+   "bounds": [
+    87,
+    1652,
+    149,
+    1714
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Tái tô lớn",
+   "bounds": [
+    86,
+    1794,
+    150,
+    1858
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Chín tô lớn",
+   "bounds": [
+    87,
+    1938,
+    149,
+    2000
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Bò Viên tô lớn",
+   "bounds": [
+    87,
+    2081,
+    149,
+    2143
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Đặc Biệt tô vừa",
+   "bounds": [
+    86,
+    2223,
+    150,
+    2287
+   ]
+  }
+ ],
+ "t099.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh phở thêm",
+   "bounds": [
+    84,
+    353,
+    151,
+    420
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Bánh Flan",
+   "bounds": [
+    84,
+    722,
+    152,
+    790
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Sữa chua",
+   "bounds": [
+    84,
+    865,
+    152,
+    933
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Chè đậu đỏ",
+   "bounds": [
+    84,
+    1009,
+    152,
+    1076
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Chè khoai môn",
+   "bounds": [
+    84,
+    1151,
+    152,
+    1219
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Tắc",
+   "bounds": [
+    84,
+    1521,
+    152,
+    1589
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Tắc ép",
+   "bounds": [
+    84,
+    1665,
+    151,
+    1732
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đá chanh",
+   "bounds": [
+    84,
+    1807,
+    152,
+    1875
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Mía lau",
+   "bounds": [
+    84,
+    1950,
+    152,
+    2018
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa đậu nành",
+   "bounds": [
+    84,
+    2093,
+    151,
+    2161
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Coca",
+   "bounds": [
+    84,
+    2236,
+    152,
+    2304
+   ]
+  }
+ ],
+ "t100.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Sữa chua",
+   "bounds": [
+    84,
+    397,
+    152,
+    465
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Chè đậu đỏ",
+   "bounds": [
+    84,
+    540,
+    152,
+    608
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Chè khoai môn",
+   "bounds": [
+    84,
+    683,
+    152,
+    751
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Tắc",
+   "bounds": [
+    84,
+    1053,
+    151,
+    1121
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Tắc ép",
+   "bounds": [
+    84,
+    1196,
+    152,
+    1264
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đá chanh",
+   "bounds": [
+    84,
+    1339,
+    152,
+    1406
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Mía lau",
+   "bounds": [
+    84,
+    1483,
+    152,
+    1550
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sữa đậu nành",
+   "bounds": [
+    84,
+    1625,
+    152,
+    1693
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Coca",
+   "bounds": [
+    84,
+    1769,
+    151,
+    1836
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sprite",
+   "bounds": [
+    84,
+    1911,
+    152,
+    1979
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Fanta",
+   "bounds": [
+    84,
+    2054,
+    152,
+    2122
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Dasani chai",
+   "bounds": [
+    84,
+    2197,
+    151,
+    2265
+   ]
+  }
+ ],
+ "t113.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Phở Đặc Biệt vừa",
+   "bounds": [
+    86,
+    1430,
+    150,
+    1494
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Đặc Biệt lớn",
+   "bounds": [
+    87,
+    1574,
+    149,
+    1636
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Bò Tái lớn",
+   "bounds": [
+    87,
+    1717,
+    149,
+    1779
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Bò Chín lớn",
+   "bounds": [
+    87,
+    1860,
+    149,
+    1922
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phở Bò Viên lớn",
+   "bounds": [
+    86,
+    2002,
+    150,
+    2066
+   ]
+  }
+ ],
+ "t133.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà sữa trân châu củ năng M",
+   "bounds": [
+    84,
+    1245,
+    151,
+    1313
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trà Tắc Năng Nổ (size L)",
+   "bounds": [
+    84,
+    1388,
+    152,
+    1456
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Ô long sữa nhài trân châu ô long M",
+   "bounds": [
+    84,
+    1531,
+    152,
+    1599
+   ]
+  }
+ ],
+ "t135.jpg": [],
+ "t157.jpg": [
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Set time automatically",
+   "bounds": [
+    576,
+    436,
+    689,
+    495
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Set automatically",
+   "bounds": [
+    576,
+    968,
+    689,
+    1027
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Usellocation",
+   "bounds": [
+    575,
+    1105,
+    690,
+    1164
+   ]
+  }
+ ],
+ "t160.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Bold text",
+   "bounds": [
+    575,
+    1017,
+    690,
+    1076
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "High contrast text",
+   "bounds": [
+    576,
+    1187,
+    689,
+    1246
+   ]
+  }
+ ],
+ "t173.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Bike",
+   "bounds": [
+    1080,
+    610,
+    1144,
+    674
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Plus",
+   "bounds": [
+    1080,
+    766,
+    1144,
+    830
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "English-speaking driver",
+   "bounds": [
+    1081,
+    923,
+    1143,
+    985
+   ]
+  }
+ ],
+ "t179.jpg": [
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Trà Sữa Kem Trứng Khè L",
+   "bounds": [
+    86,
+    1481,
+    150,
+    1545
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Sữa Truyền Thống M",
+   "bounds": [
+    87,
+    1852,
+    149,
+    1914
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Tắc Thái Đỏ XL",
+   "bounds": [
+    86,
+    1994,
+    150,
+    2058
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Hồng Trà Tắc Bí Đao L",
+   "bounds": [
+    87,
+    2138,
+    149,
+    2200
+   ]
+  }
+ ],
+ "t188.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Ô Long",
+   "bounds": [
+    84,
+    407,
+    152,
+    475
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Trắng 3Q",
+   "bounds": [
+    84,
+    550,
+    152,
+    618
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Tươi",
+   "bounds": [
+    84,
+    693,
+    151,
+    761
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Thủy Tinh",
+   "bounds": [
+    84,
+    836,
+    152,
+    904
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh Flan",
+   "bounds": [
+    84,
+    979,
+    152,
+    1046
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem Trứng Khè",
+   "bounds": [
+    84,
+    1123,
+    152,
+    1190
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Nha Đam Tươi",
+   "bounds": [
+    84,
+    1265,
+    152,
+    1333
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Phô Mai Đậu Biếc",
+   "bounds": [
+    84,
+    1409,
+    151,
+    1476
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Chocolate",
+   "bounds": [
+    84,
+    1551,
+    152,
+    1619
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Mây Mềm (Ko để riêng)",
+   "bounds": [
+    84,
+    1707,
+    152,
+    1774
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Dừa",
+   "bounds": [
+    84,
+    1863,
+    152,
+    1931
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Hạt Thủy Tinh Dưa Lưới",
+   "bounds": [
+    84,
+    2006,
+    152,
+    2074
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Khoai Môn Nghiền",
+   "bounds": [
+    84,
+    2149,
+    151,
+    2217
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Sợi Thủy Tinh",
+   "bounds": [
+    84,
+    2292,
+    152,
+    2360
+   ]
+  }
+ ],
+ "t200.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà sữa MayCha - Nguyễn 1 item",
+   "bounds": [
+    71,
+    444,
+    139,
+    512
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà sữa Sunday Basic - Ng 1 item o From 24 mins - 2.7 km",
+   "bounds": [
+    71,
+    715,
+    139,
+    782
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "SINH TỔ TAO ĐÀN - QUÂN 2 1 item o From 23 mins o 15 km",
+   "bounds": [
+    71,
+    984,
+    139,
+    1051
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Select all",
+   "bounds": [
+    71,
+    2318,
+    138,
+    2385
+   ]
+  }
+ ],
+ "t201.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Automatic system updates",
+   "bounds": [
+    1034,
+    869,
+    1192,
+    960
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Demo mode",
+   "bounds": [
+    1034,
+    1071,
+    1192,
+    1163
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "USB debugging",
+   "bounds": [
+    1034,
+    1826,
+    1193,
+    1918
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Install via USB",
+   "bounds": [
+    1035,
+    2453,
+    1192,
+    2545
+   ]
+  }
+ ],
+ "t209.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Tươi",
+   "bounds": [
+    84,
+    383,
+    152,
+    451
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Thủy Tinh",
+   "bounds": [
+    84,
+    526,
+    152,
+    594
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh Flan",
+   "bounds": [
+    84,
+    669,
+    151,
+    737
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem Trứng Khè",
+   "bounds": [
+    84,
+    812,
+    152,
+    880
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Nha Đam Tươi",
+   "bounds": [
+    84,
+    955,
+    152,
+    1022
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Phô Mai Đậu Biếc",
+   "bounds": [
+    84,
+    1099,
+    152,
+    1166
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Chocolate",
+   "bounds": [
+    84,
+    1241,
+    152,
+    1309
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Mây Mềm (Ko để riêng)",
+   "bounds": [
+    84,
+    1397,
+    151,
+    1465
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Dừa",
+   "bounds": [
+    84,
+    1553,
+    152,
+    1621
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Hạt Thủy Tinh Dưa Lưới",
+   "bounds": [
+    84,
+    1697,
+    151,
+    1764
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Khoai Môn Nghiên",
+   "bounds": [
+    84,
+    1839,
+    152,
+    1907
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Sợi Thủy Tinh",
+   "bounds": [
+    84,
+    1982,
+    152,
+    2050
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Combo 6 Loại Topping",
+   "bounds": [
+    84,
+    2125,
+    151,
+    2193
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân châu củ năng",
+   "bounds": [
+    84,
+    2268,
+    152,
+    2336
+   ]
+  }
+ ],
+ "t214.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Nha Đam Tươi",
+   "bounds": [
+    84,
+    371,
+    152,
+    438
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh Plan",
+   "bounds": [
+    84,
+    515,
+    152,
+    582
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem Macchiato",
+   "bounds": [
+    84,
+    657,
+    152,
+    725
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân châu khoai môn",
+   "bounds": [
+    84,
+    801,
+    151,
+    868
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch nổ củ năng",
+   "bounds": [
+    84,
+    943,
+    152,
+    1011
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Khúc Bạch Trung Thu Tứ Vị (combo 4 cái)",
+   "bounds": [
+    84,
+    1132,
+    152,
+    1200
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Khúc Bạch Trung Thu (1 cái)",
+   "bounds": [
+    84,
+    1327,
+    152,
+    1395
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "100% Đường",
+   "bounds": [
+    87,
+    1706,
+    149,
+    1768
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "70% Đường",
+   "bounds": [
+    87,
+    1849,
+    149,
+    1911
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "50% Đường",
+   "bounds": [
+    86,
+    1991,
+    150,
+    2055
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "30% Đường",
+   "bounds": [
+    87,
+    2135,
+    149,
+    2197
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "0 Đường",
+   "bounds": [
+    88,
+    2280,
+    148,
+    2340
+   ]
+  }
+ ],
+ "t216.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Đen",
+   "bounds": [
+    84,
+    377,
+    152,
+    445
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Oolong",
+   "bounds": [
+    84,
+    521,
+    151,
+    588
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Trăng",
+   "bounds": [
+    84,
+    663,
+    152,
+    731
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Viên (3viên)",
+   "bounds": [
+    84,
+    806,
+    152,
+    874
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Khoai Dẻo Phô Mai (3viên)",
+   "bounds": [
+    84,
+    949,
+    151,
+    1017
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Nha Đam Tươi",
+   "bounds": [
+    84,
+    1092,
+    152,
+    1160
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bánh Plan",
+   "bounds": [
+    84,
+    1235,
+    152,
+    1302
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem Macchiato",
+   "bounds": [
+    84,
+    1379,
+    152,
+    1446
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân châu khoai môn",
+   "bounds": [
+    84,
+    1521,
+    152,
+    1589
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch nổ củ năng",
+   "bounds": [
+    84,
+    1665,
+    151,
+    1732
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Khúc Bạch Trung Thu Tứ Vị (combo 4 cái)",
+   "bounds": [
+    84,
+    1853,
+    152,
+    1921
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Khúc Bạch Trung Thu (1 cái)",
+   "bounds": [
+    84,
+    2049,
+    152,
+    2116
+   ]
+  }
+ ],
+ "t239.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Raise to wake",
+   "bounds": [
+    1034,
+    860,
+    1192,
+    952
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "on",
+   "disabled": false,
+   "label": "Double tap to wake or turn off screen when device is locked",
+   "bounds": [
+    1034,
+    1146,
+    1193,
+    1238
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "Press and hold to edit",
+   "bounds": [
+    1034,
+    1909,
+    1192,
+    2000
+   ]
+  }
+ ],
+ "t266.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Giảm 50 đường",
+   "bounds": [
+    84,
+    646,
+    152,
+    714
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không Đá",
+   "bounds": [
+    84,
+    1017,
+    151,
+    1084
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "50 Đá",
+   "bounds": [
+    84,
+    1159,
+    152,
+    1227
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Đá Riêng",
+   "bounds": [
+    84,
+    1302,
+    152,
+    1370
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Tươi Matcha",
+   "bounds": [
+    84,
+    1673,
+    151,
+    1740
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Tươi",
+   "bounds": [
+    84,
+    1815,
+    152,
+    1883
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Cheese Ball",
+   "bounds": [
+    84,
+    1958,
+    152,
+    2026
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sợi Pha Lê",
+   "bounds": [
+    84,
+    2101,
+    151,
+    2169
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Hạt Nổ Củ Năng",
+   "bounds": [
+    84,
+    2244,
+    152,
+    2312
+   ]
+  }
+ ],
+ "t268.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Mochi Phô Mai",
+   "bounds": [
+    84,
+    428,
+    152,
+    496
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Tươi",
+   "bounds": [
+    84,
+    571,
+    152,
+    638
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Pudding Trứng Sữa",
+   "bounds": [
+    84,
+    715,
+    152,
+    782
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sương Sáo",
+   "bounds": [
+    84,
+    857,
+    152,
+    925
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Dừa",
+   "bounds": [
+    84,
+    1001,
+    151,
+    1068
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Tươi Hồ Phách",
+   "bounds": [
+    84,
+    1143,
+    152,
+    1211
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Hoàng Kim",
+   "bounds": [
+    84,
+    1286,
+    152,
+    1354
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Phô Mai",
+   "bounds": [
+    84,
+    1429,
+    151,
+    1497
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Củ Năng",
+   "bounds": [
+    84,
+    1572,
+    152,
+    1640
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Dừa",
+   "bounds": [
+    84,
+    1715,
+    152,
+    1782
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Phô Mai Cheddar",
+   "bounds": [
+    84,
+    1859,
+    152,
+    1926
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Nha Đam",
+   "bounds": [
+    84,
+    2009,
+    152,
+    2076
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Trân Châu Tươi",
+   "bounds": [
+    84,
+    2164,
+    152,
+    2232
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Trân Châu Matcha Phô Mai",
+   "bounds": [
+    84,
+    2321,
+    152,
+    2388
+   ]
+  }
+ ],
+ "t280.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Viên Matcha Tươi",
+   "bounds": [
+    84,
+    395,
+    152,
+    462
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": true,
+   "label": "Trân Châu Matcha Phô Mai",
+   "bounds": [
+    84,
+    545,
+    152,
+    612
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Sữa Trân Châu Hoàng Kim L",
+   "bounds": [
+    86,
+    935,
+    150,
+    999
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Sữa Trân Châu Phô Mai M",
+   "bounds": [
+    87,
+    1092,
+    149,
+    1154
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Sữa Kem Trứng Khè M",
+   "bounds": [
+    86,
+    1234,
+    150,
+    1298
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Lựu Đỏ Thạch Dừa M",
+   "bounds": [
+    87,
+    1378,
+    149,
+    1440
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Nho Mẫu Đơn Giã Tay M",
+   "bounds": [
+    87,
+    1521,
+    149,
+    1583
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Thơm Mật Giã Tay M",
+   "bounds": [
+    86,
+    1663,
+    150,
+    1727
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Triple Luck Choco M",
+   "bounds": [
+    87,
+    1807,
+    149,
+    1869
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Choco Mint The",
+   "bounds": [
+    87,
+    1950,
+    149,
+    2012
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Sữa Full Topping M",
+   "bounds": [
+    87,
+    2093,
+    149,
+    2155
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Sữa Trân Châu Hồ Phách L",
+   "bounds": [
+    87,
+    2236,
+    149,
+    2298
+   ]
+  }
+ ],
+ "t286.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trà Lựu Nho Mẫu Đơn Đá Xay L",
+   "bounds": [
+    87,
+    386,
+    149,
+    448
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sợi Pha Lê",
+   "bounds": [
+    84,
+    766,
+    152,
+    834
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Hạt Nổ Củ Năng",
+   "bounds": [
+    84,
+    909,
+    151,
+    977
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Trắng",
+   "bounds": [
+    84,
+    1052,
+    152,
+    1120
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Pudding Trứng Sữa",
+   "bounds": [
+    84,
+    1195,
+    152,
+    1262
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Sương Sáo",
+   "bounds": [
+    84,
+    1339,
+    152,
+    1406
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Dừa",
+   "bounds": [
+    84,
+    1481,
+    152,
+    1549
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Tươi Hồ Phách",
+   "bounds": [
+    84,
+    1625,
+    151,
+    1692
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Trân Châu Hoàng Kim",
+   "bounds": [
+    84,
+    1767,
+    152,
+    1835
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Củ Năng",
+   "bounds": [
+    84,
+    1910,
+    152,
+    1978
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch Dừa",
+   "bounds": [
+    84,
+    2053,
+    151,
+    2121
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Khoai Môn Nghiên",
+   "bounds": [
+    84,
+    2196,
+    152,
+    2264
+   ]
+  }
+ ],
+ "t296.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Triple Luck Choco M",
+   "bounds": [
+    87,
+    503,
+    149,
+    565
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Triple Luck Choco L",
+   "bounds": [
+    87,
+    646,
+    149,
+    708
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Triple Luck Matcha M",
+   "bounds": [
+    87,
+    789,
+    149,
+    851
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Choco Mint The-Mát M",
+   "bounds": [
+    86,
+    1074,
+    150,
+    1138
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Choco Mint The",
+   "bounds": [
+    87,
+    1218,
+    149,
+    1280
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Oreo Mint (Đá Đập) The Mát M",
+   "bounds": [
+    87,
+    1361,
+    149,
+    1423
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Oreo Mint (Đá Đập) The Mát L",
+   "bounds": [
+    86,
+    1503,
+    150,
+    1567
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Triple Luck Choco M",
+   "bounds": [
+    87,
+    1874,
+    149,
+    1936
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Triple Luck Choco L",
+   "bounds": [
+    87,
+    2017,
+    149,
+    2079
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Triple Luck Matcha M",
+   "bounds": [
+    86,
+    2159,
+    150,
+    2223
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "Triple Luck Matcha L",
+   "bounds": [
+    86,
+    931,
+    150,
+    995
+   ]
+  }
+ ],
+ "t306.jpg": [
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "6:30",
+   "bounds": [
+    544,
+    355,
+    649,
+    421
+   ]
+  },
+  {
+   "kind": "switch",
+   "state": "off",
+   "disabled": false,
+   "label": "8:30",
+   "bounds": [
+    544,
+    671,
+    649,
+    737
+   ]
+  }
+ ],
+ "t307.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size S",
+   "bounds": [
+    44,
+    574,
+    84,
+    614
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size M",
+   "bounds": [
+    44,
+    675,
+    84,
+    715
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Size L",
+   "bounds": [
+    44,
+    774,
+    84,
+    814
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình thường",
+   "bounds": [
+    44,
+    963,
+    84,
+    1003
+   ]
+  }
+ ],
+ "t318.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Ống hút giấy",
+   "bounds": [
+    33,
+    436,
+    92,
+    495
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không lấy túi",
+   "bounds": [
+    37,
+    549,
+    86,
+    595
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thêm ly đá riêng",
+   "bounds": [
+    37,
+    652,
+    86,
+    700
+   ]
+  }
+ ],
+ "t325.jpg": [
+  {
+   "kind": "checkbox",
+   "state": "checked",
+   "disabled": false,
+   "label": "Thạch dừa",
+   "bounds": [
+    33,
+    330,
+    92,
+    389
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Pudding trứng",
+   "bounds": [
+    37,
+    441,
+    85,
+    489
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Kem cheese",
+   "bounds": [
+    37,
+    549,
+    86,
+    595
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thạch cà phê",
+   "bounds": [
+    37,
+    652,
+    86,
+    700
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Hat sen",
+   "bounds": [
+    37,
+    758,
+    85,
+    807
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình thường",
+   "bounds": [
+    44,
+    958,
+    84,
+    998
+   ]
+  }
+ ],
+ "t327.jpg": [
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Bình thường",
+   "bounds": [
+    44,
+    324,
+    84,
+    364
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "checked",
+   "disabled": false,
+   "label": "ít",
+   "bounds": [
+    39,
+    419,
+    91,
+    471
+   ]
+  },
+  {
+   "kind": "radio",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không",
+   "bounds": [
+    44,
+    524,
+    84,
+    564
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Ống hút giấy",
+   "bounds": [
+    37,
+    709,
+    86,
+    756
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Không lấy túi",
+   "bounds": [
+    37,
+    814,
+    86,
+    861
+   ]
+  },
+  {
+   "kind": "checkbox",
+   "state": "unchecked",
+   "disabled": false,
+   "label": "Thêm ly đá riêng",
+   "bounds": [
+    37,
+    919,
+    85,
+    968
+   ]
+  }
+ ]
+}

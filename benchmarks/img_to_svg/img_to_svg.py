@@ -955,11 +955,24 @@ def detect_outlines(img, texts: list[El], bg) -> list[El]:
         ratio = w / h
         small = w <= 40 * unit and h <= 40 * unit
         extent = area / (w * h)  # hình tròn ~0.785, ô vuông bo góc ~0.9+
-        if small and 0.8 <= ratio <= 1.25 and circ > 0.7:
+        # a square's outer contour (border + its anti-aliased rim) reads circ 0.69 on JPEG frames (Chrome checkbox,
+        # run 665aac6d): a square box may go down to 0.65; _square_border / _protrudes still check it below
+        if small and 0.8 <= ratio <= 1.25 and (circ > 0.7 or (circ > 0.65 and extent >= 0.85
+                                                              and _empty_inside(img, box, _local_bg(img, box)))):
             kind = "radio" if extent < 0.85 else "checkbox"
             lbg = _local_bg(img, box)  # nền ngay quanh nút (hộp thoại, thẻ) chứ không phải nền trang
             if _protrudes(img, box, lbg):
                 continue  # có nét chìa ra ngoài (tay cầm kính lúp, kim đồng hồ): là icon
+            if not (_radially_uniform(img, box, lbg) if kind == "radio" else _square_border(img, box, lbg)) \
+                    and _empty_inside(img, box, lbg):
+                # only the INNER contour of a thin border was found (the outer one merged with a bar right above
+                # it, Chrome form run 665aac6d): the border lies just outside this box, retry on the box grown
+                g = max(2, int(round(1.5 * unit)))
+                grown = (max(0, x - g), max(0, y - g), min(W, x + w + g), min(H, y + h + g))
+                ok = (_radially_uniform(img, grown, lbg) if kind == "radio" else _square_border(img, grown, lbg))
+                if ok and not _protrudes(img, grown, lbg, allow_bar=True):
+                    box = grown
+                    x, y, w, h = box[0], box[1], box[2] - box[0], box[3] - box[1]
             if kind == "radio" and not _radially_uniform(img, box, lbg):
                 fill = _pill_fill(img, box, lbg)
                 if fill is not None and any(x <= t.cx <= x + w and y <= t.cy <= y + h and len(t.label) <= 4
@@ -1340,13 +1353,13 @@ def _local_bg(img, box):
     return np.median(reg[m], axis=0) if m.any() else np.array([255, 255, 255])
 
 
-def _protrudes(img, box, bg, n=36) -> bool:
+def _protrudes(img, box, bg, n=36, allow_bar: bool = False) -> bool:
     """Radio/checkbox là hình khép kín, xung quanh trống. Icon (kính lúp, đồng hồ) có nét chìa ra ngoài:
     cùng một hướng có điểm khác nền ở cả 1.25r và 1.5r."""
     x1, y1, x2, y2 = box
     cx, cy, r = (x1 + x2) / 2, (y1 + y2) / 2, max(x2 - x1, y2 - y1) / 2
     H, W = img.shape[:2]
-    hits = 0
+    out = []
     for a in np.linspace(0, 2 * np.pi, n, endpoint=False):
         ok = True
         for f in (1.25, 1.5):
@@ -1354,7 +1367,30 @@ def _protrudes(img, box, bg, n=36) -> bool:
             if not (0 <= px < W and 0 <= py < H) or _dist(img[py, px], bg) <= 50:
                 ok = False
                 break
-        hits += ok
+        out.append(ok)
+    # a stroke sticking out is narrow (a few directions); a wide arc of hits is a large shape next to the
+    # control (a pinned header bar 3 px above a Chrome radio, run 665aac6d): not part of it, not counted
+    if not allow_bar:
+        return sum(out) >= 2
+    start = next((i for i, v in enumerate(out) if not v), None)
+    if start is None:
+        return True  # surrounded on every side: not a clear control
+    angles = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    hits, run = 0, []
+    for i in list(range(start, n)) + list(range(start)) + [None]:
+        if i is not None and out[i]:
+            run.append(i)
+            continue
+        if run:
+            mid = float(np.arctan2(np.mean(np.sin(angles[run])), np.mean(np.cos(angles[run]))))
+            bar_edge = len(run) > max(4, n // 9) and abs(np.cos(mid)) <= np.cos(np.radians(60))
+            if bar_edge:  # a bar runs on past both sides of the control; a neighbouring icon does not
+                by = int(round(cy + 1.4 * r * np.sin(mid)))
+                sides = [(int(round(cx + d * r)), by) for d in (-2.0, 2.0)]
+                bar_edge = 0 <= by < H and all(0 <= px < W and _dist(img[by, px], bg) > 50 for px, _ in sides)
+            if not bar_edge:  # a wide arc straight above / below = a horizontal bar's edge, not a stroke
+                hits += len(run)
+        run = []
     return hits >= 2
 
 
@@ -1373,6 +1409,24 @@ def _ring_profile(img, box, bg, frac: float, n=36) -> float:
 
 
 RADII = (0.15, 0.3, 0.45, 0.6, 0.75, 0.86)
+
+
+def _side_ring(img, box, bg, frac: float, n=36) -> float:
+    """``_ring_profile`` on the left and right sides only (within 50 deg of horizontal): the neighbouring letters
+    of a logo's "o" sit there. Above / below is left out: a radio right under a pinned header bar (Chrome form,
+    run 665aac6d) has the bar's edge at 1.5 r and was dropped as clutter."""
+    x1, y1, x2, y2 = box
+    cx, cy, r = (x1 + x2) / 2, (y1 + y2) / 2, min(x2 - x1, y2 - y1) / 2
+    H, W = img.shape[:2]
+    hits = tot = 0
+    for a in np.linspace(0, 2 * np.pi, n, endpoint=False):
+        if abs(np.cos(a)) < np.cos(np.radians(50)):
+            continue
+        tot += 1
+        px, py = int(round(cx + frac * r * np.cos(a))), int(round(cy + frac * r * np.sin(a)))
+        if 0 <= px < W and 0 <= py < H and _dist(img[py, px], bg) > 50:
+            hits += 1
+    return hits / max(1, tot)
 
 
 def _edge_ring(img, box, bg, n=36) -> float:
@@ -1415,7 +1469,7 @@ def _radially_uniform(img, box, bg) -> bool:
             nb = [prof[j] for j in (i - 1, i + 1) if 0 <= j < len(prof)]
             return any(q <= 0.2 for q in nb) and any(q >= 0.8 for q in nb)
         uniform = (all(p <= 0.2 or p >= 0.8 or edge_ok(i) for i, p in enumerate(prof))
-                   and _ring_profile(img, box, bg, 1.5) <= 0.1)
+                   and _side_ring(img, box, bg, 1.5) <= 0.1)
     return uniform and max(prof[-2:]) >= 0.8 and min(prof) <= 0.2
 
 
@@ -1436,6 +1490,15 @@ def _square_border(img, box, bg) -> bool:
         if len(edge):
             best = max(best, float((np.linalg.norm(edge - bg, axis=1) > 50).mean()))
     return best >= 0.75
+
+
+def _empty_inside(img, box, bg) -> bool:
+    """The middle half of a box is the background colour only (an unchecked radio / checkbox; an icon drawn in a
+    circle or square has its drawing there)."""
+    x1, y1, x2, y2 = box
+    mx, my = (x2 - x1) // 4, (y2 - y1) // 4
+    core = img[y1 + my:y2 - my, x1 + mx:x2 - mx].reshape(-1, 3).astype(float)
+    return bool(len(core)) and float((np.linalg.norm(core - bg, axis=1) <= 40).mean()) >= 0.97
 
 
 def _plain_inside(img, box, bg) -> bool:
@@ -2137,7 +2200,10 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
         short = len(t.label) == 1 or (len(t.label) == 2 and (not t.label.isalnum() or lone)) \
             or (len(t.label) <= 3 and not any(ch.isalnum() for ch in t.label))
         # the label of a radio/checkbox on the same row is a word ("Ít" = little, run on Chrome form), not an icon
-        by_control = any(o.kind in ("radio", "checkbox") and abs(o.cy - t.cy) < min(o.h, t.h) * 0.6
+        # (also the 2nd line of a wrapped label: "... Hoàng Kim" / "L", run 62a3f568)
+        by_control = any(o.kind in ("radio", "checkbox") and (abs(o.cy - t.cy) < min(o.h, t.h) * 0.6
+                                                             or (o.box[1] - 1.2 * o.h < t.cy < o.box[3] + 1.2 * o.h
+                                                                 and 0 <= t.box[0] - o.box[2] < 3 * o.w))
                          and (0 <= t.box[0] - o.box[2] < 3 * o.w or 0 <= o.box[0] - t.box[2] < 3 * o.w) for o in outlines)
         if short and not by_control and not t.label.isdigit() and not _short_word(t) and t.state != "status-bar" \
                 and (lone or not any(_inside(t.box, c.box) for c in blocks + outlines)):
@@ -2153,16 +2219,10 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
         c.label = " ".join(t.label for t in sorted(inner, key=lambda t: (t.box[1], t.box[0])))
         if all(t.state == "low-contrast" for t in inner):
             c.state = "low-contrast"
-    # radio/checkbox: nhãn = dòng chữ gần nhất bên phải, cùng hàng
-    for o in outlines:
-        if o.kind in ("radio", "checkbox"):
-            row = [t for t in texts if abs(t.cy - o.cy) < max(o.h, t.h) * 0.6]
-            right = [t for t in row if t.box[0] >= o.box[2] - 2]
-            left = [t for t in row if t.box[2] <= o.box[0] + 2]  # kiểu "nhãn ....... ○" (radio ở cuối hàng)
-            if right:
-                o.label = min(right, key=lambda t: t.box[0]).label
-            elif left:
-                o.label = max(left, key=lambda t: t.box[2]).label
+    # radio/checkbox: nhãn = các dòng chữ bên cạnh chồng lên hàng của ô (nhãn 2 dòng); ô có nhãn mờ = disabled
+    from choice_controls import label_controls, mark_disabled
+    label_map = label_controls(outlines, texts)
+    mark_disabled(outlines, label_map)
     for o in outlines:  # khung báo lỗi: gắn tên nhóm (dòng chữ ngay trên khung) để LLM biết nhóm nào lỗi
         if o.kind == "outline" and o.state == "error" and not o.label:
             above = [t for t in texts if 0 <= o.box[1] - t.box[3] <= 40 * unit and t.box[0] < o.box[2] and t.box[2] > o.box[0]]
@@ -2177,15 +2237,15 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
             above = [t for t in texts if 0 <= o.box[1] - t.box[3] <= 40 * unit and t.box[0] < o.box[2] and t.box[2] > o.box[0]]
             if above:
                 o.label = max(above, key=lambda t: t.box[3]).label
-    for o in outlines:  # công tắc: nhãn = dòng chữ gần nhất bên trái, cùng dải hàng
-        if o.kind == "switch":
-            row = [t for t in texts if t.box[2] <= o.box[0] + 2 and t.box[1] < o.box[3] + o.h and t.box[3] > o.box[1] - o.h]
-            if row:
-                o.label = min(row, key=lambda t: abs(t.cy - o.cy)).label
+    from choice_controls import switch_label_lines
+    sws = [o for o in outlines if o.kind == "switch"]
+    for o in sws:  # công tắc: nhãn = tiêu đề (dòng chữ to nhất) của cụm dòng bên trái, không phải dòng mô tả
+        lines = switch_label_lines(o, texts, sws)
+        if lines:
+            o.label = " ".join(t.label for t in lines)
     # đánh số: những thứ người dùng có thể bấm
     labelled = [c for c in blocks + outlines if c.label]
-    row_labels = {id(t) for o in outlines if o.kind in ("radio", "checkbox") for t in texts
-                  if t.label == o.label and abs(t.cy - o.cy) < max(o.h, t.h) * 0.6}
+    row_labels = {id(t) for o in outlines if o.kind in ("radio", "checkbox") for t in label_map.get(id(o), ())}
     # khối cỡ nút không có chữ (nút chỉ có icon, FAB) cũng bấm được; icon bên trong nó không đánh số riêng
     icon_buttons = [b for b in blocks if not b.label and 24 * unit <= b.w <= 120 * unit
                     and 24 * unit <= b.h <= 120 * unit and 0.5 <= b.w / b.h <= 3]
@@ -2648,6 +2708,16 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
                 o.track = inner[0].color  # màu chữ trong badge
                 o.color = _hex(img[int(o.box[1] + 0.2 * o.h), int(o.cx)])
                 texts = [t for t in texts if t not in inner]
+    # options come in columns of equal boxes: a box like its neighbours is an option, a lone one must look exact
+    from choice_controls import check_lone, drop_enclosed, measure_label_ink, rescue_in_columns
+    enclosed = drop_enclosed(img, outlines)  # app-icon glyphs (a folder in its disc) are icons, not options
+    outlines = [o for o in outlines if o not in enclosed]
+    icons = icons + enclosed
+    moved = rescue_in_columns(img, outlines, icons, texts)
+    icons = [ic for ic in icons if ic not in moved]
+    outlines = outlines + [m for m in moved if m not in outlines]
+    check_lone(img, outlines)
+    measure_label_ink(img, outlines, texts)
     overlay = [o for o in detect_overlay_buttons(img, imgs)  # đĩa nằm gọn trong một khối (ô tìm kiếm) không phải nút nổi
                if not any(_inside(o.box, b.box, 0.8) for b in blocks)
                # dòng chữ chạy xuyên qua và vượt ra ngoài đĩa: là đầu/đuôi một nút chữ (pill), không phải nút tròn

@@ -159,7 +159,19 @@ class AndroidAdbDriver(BaseDeviceDriver):
         ui_elements: list[dict[str, Any]] = []
 
         # Screenshot only: the accessibility tree is never read at runtime.
-        if self._ui_adb_client and hasattr(self._ui_adb_client, "get_screenshot"):
+        if self._ui_adb_client and hasattr(self._ui_adb_client, "get_screenshot_jpeg"):
+            try:
+                fast_jpg = await asyncio.to_thread(self._ui_adb_client.get_screenshot_jpeg, 92)
+                if isinstance(fast_jpg, tuple) and len(fast_jpg) == 3 and isinstance(fast_jpg[0], (bytes, bytearray)) and fast_jpg[0]:
+                    screenshot_bytes = bytes(fast_jpg[0])
+                    self._width, self._height = int(fast_jpg[1]), int(fast_jpg[2])
+                    screenshot_base64 = base64.b64encode(screenshot_bytes).decode("utf-8")
+            except DeviceOfflineError:
+                raise
+            except Exception as e:
+                logger.debug(f"Fast JPEG screenshot capture failed, falling back: {e}")
+
+        if not screenshot_base64 and self._ui_adb_client and hasattr(self._ui_adb_client, "get_screenshot"):
             try:
                 pil_img = await asyncio.to_thread(self._ui_adb_client.get_screenshot)
                 if hasattr(pil_img, "save"):
