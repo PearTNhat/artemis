@@ -50,6 +50,11 @@ _EXTRA_LEGEND = (
                             ' data-kind="scrim"); it cannot be tapped and has no data-i.'),
     ('data-state="cut-off"', '- data-state="cut-off" = partly hidden under a pinned bar (sticky header / bottom'
                              ' action bar); it has no data-i: scroll it fully into view first, then tap it.'),
+    ('data-kind="drag-handle"', '- data-kind="drag-handle" = the grab bar on top of a bottom sheet (a panel slid up'
+                                ' over the page, often a promo/ad with no close button). To close the sheet:'
+                                ' swipe with target = the bar\'s data-i (it drags the bar down to the bottom edge),'
+                                ' or press_key("back"). Scrolling the list inside the sheet does not close it. While the sheet is'
+                                ' open, its content is not the page: the page the task is about is under it.'),
     ('data-kind="nav-bar"', '- data-kind="nav-bar" = the system gesture bar, not part of the app;'
                             ' data-state="under-nav-bar" = element partly hidden under it.'),
     ('data-state="focused"', '- data-state="focused" = the text cursor is in this field: typing goes here. The'
@@ -527,6 +532,10 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
         trimmed, full_drawing = (_renumber_data_i(t, renum) for t in (trimmed, full_drawing))
         fields = {int(renum[str(i)]) for i in fields if str(i) in renum}
         masked = {int(renum[str(i)]): n for i, n in masked.items() if str(i) in renum}
+    # the grab bar of a bottom sheet: numbered, so the AI can drag the sheet closed (L-168)
+    from artemis.vision.drag_handle import mark_drag_handles
+
+    trimmed, full_drawing = mark_drag_handles((trimmed, full_drawing), els, w, h)
     elements = [_element(e) for e in els]
     for el in elements:
         if el.get("index") in fields:

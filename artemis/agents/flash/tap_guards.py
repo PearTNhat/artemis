@@ -768,18 +768,26 @@ class TapGuardsMixin:
         unseen = sorted(w for w in words if w not in screen_text)
         if not unseen:
             return None
-        if own:
+        raw_label = str(label_fn(target_el) or "").strip()
+        is_svg_icon_label = bool(re.match(r"^\([^()]+\s+icon\)$", raw_label, re.IGNORECASE))
+        if own and not is_svg_icon_label:
             if words & set(re.findall(r"\w{3,}", own)):
                 return None
-            what = f"[{target}] is '{label_fn(target_el)}'"
+            what = f"[{target}] is '{raw_label}'"
         else:
+            if own and (words & set(re.findall(r"\w{3,}", own))):
+                return None
             bounds = target_el.get("bounds")
             width = getattr(getattr(self.ctx, "device", None), "device_width", None) or 0
             if not (isinstance(bounds, (list, tuple)) and len(bounds) == 4 and width):
                 return None
             if (bounds[2] - bounds[0]) < 0.2 * width:
                 return None  # a small icon: described by its purpose, not checkable here
-            what = f"[{target}] is an unlabeled control (check the screenshot: is it really that?)"
+            what = (
+                f"[{target}] is '{raw_label}'"
+                if own
+                else f"[{target}] is an unlabeled control (check the screenshot: is it really that?)"
+            )
         refused = getattr(self, "_mis_aim_refused", None)
         if not isinstance(refused, set):
             refused = self._mis_aim_refused = set()

@@ -2144,6 +2144,7 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
         _el("", (30, 302, 152, 352), data_kind="radio"),
     ]
     screen2 = [
+        _el("Không Đá", (172, 112, 340, 142)),  # last row of screen1, scrolled up: the anchor
         _el("Toppings", (40, 200, 250, 240)),
         _el("Optional, max 5", (693, 210, 939, 230)),
         _el("Thạch Chocolate", (172, 260, 480, 290)),

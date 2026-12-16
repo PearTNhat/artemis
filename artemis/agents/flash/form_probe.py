@@ -24,9 +24,17 @@ from artemis.agents.flash.dimmed_options import (
     flag_dimmed_options,
     screenshot_of,
 )
+from artemis.agents.flash.scroll_anchor import (
+    drop_pinned,
+    pinned_keys,
+    same_scroll_position,
+    scroll_shift,
+    title_is_option_text,
+)
 from artemis.agents.flash.user_choice import (
     build_option_groups,
     extract_form_groups,
+    fold_choice_label,
     merge_form_options_across_screens,
     normalize_choice_label,
 )
@@ -74,7 +82,7 @@ class FormProbeMixin:
         norm_args: dict[str, Any],
         tc_id: str,
         *,
-        max_swipes: int = 6,
+        max_swipes: int = 14,
     ) -> None:
         """Swipe down a scrollable option sheet up to ``max_swipes`` times to collect all groups.
 
@@ -111,6 +119,7 @@ class FormProbeMixin:
         await self._undo_own_scroll(state, tc_id)
         accum: list[dict[str, Any]] = []
         seen_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+        prev_screen_labels: set[str] = set()  # option labels of the screen merged just before
 
         def _merge_batch(batch: list[dict[str, Any]], decisions: list[dict[str, Any]] | None = None) -> int:
             added = 0
@@ -127,6 +136,11 @@ class FormProbeMixin:
                 target = seen_by_key.get(key) if (nt or nr) else None
                 if target is not None:
                     decision = "matched_key"
+                if target is None and nt and accum and nt != normalize_choice_label(accum[-1].get("title")) \
+                        and fold_choice_label(title) == fold_choice_label(str(accum[-1].get("title") or "")):
+                    # the previous group's heading read with other marks ("Chọn" / "Chon", L-167)
+                    target = accum[-1]
+                    decision = "merged_title_marks"
                 if target is None and nt and accum:
                     stem_twin = _stem_twin(g, accum)
                     if stem_twin is not None:
@@ -209,6 +223,23 @@ class FormProbeMixin:
                             target = prev_g
                             decision = "merged_overlapping_headerless"
                             break
+                prev_tail = {
+                    fold_choice_label(o.get("label", "")) for o in (accum[-1].get("options") or [])[-3:]
+                } if accum else set()
+                head_rows = [fold_choice_label(lb) for lb in cand_labels_list[:2]]
+                over_overlap = bool(head_rows) and head_rows[0] in prev_tail and (
+                    not nr or (len(head_rows) == 2 and head_rows[1] in prev_tail)
+                )  # a clipped price on the misread line can pose as a rule ("TO.UUU", run 27b58d27)
+                # only the top group of a screen can sit on the rows the previous screen ended with; a heading
+                # lower down is a real group even when its labels repeat the one above ("Mức đá" / "Mức
+                # đường": Bình thường, Ít, Không; run 824c2d3b)
+                if target is None and nt and pos == 0 and over_overlap:
+                    # a rule-less "heading" whose first row is one of the previous group's last rows (the rows
+                    # two screens share): a line clipped by the pinned bar and misread ("nasuarring" in run
+                    # 37481589, "Hau nong ad li tay…" in 37eac4da), not a new group; a real group never
+                    # starts with the previous group's last option (L-167)
+                    target = accum[-1]
+                    decision = "merged_misread_heading_over_overlap"
                 if target is None:
                     new_entry = {
                         "title": title,
@@ -235,10 +266,18 @@ class FormProbeMixin:
                     existing_labels = {
                         normalize_choice_label(o.get("label", "")) for o in target["options"]
                     }
+                    # an option of the previous screen (the overlap rows) read with other marks on this
+                    # one is the same option, unless both spellings are on this screen (L-167)
+                    this_screen = {normalize_choice_label(o.get("label", "")) for o in g.get("options") or []}
+                    overlap_folds = {
+                        fold_choice_label(lb): lb for lb in prev_screen_labels if lb not in this_screen
+                    }
                     step_added = 0
                     for o in g.get("options") or []:
                         lbl = str(o.get("label") or "").strip()
                         nl = normalize_choice_label(lbl)
+                        if nl not in existing_labels and overlap_folds.get(fold_choice_label(lbl)) in existing_labels:
+                            continue
                         if o.get("unavailable") and nl in existing_labels:
                             # Seen under the bar first, measured dimmed now (L-107).
                             for prev_o in target["options"]:
@@ -325,13 +364,17 @@ class FormProbeMixin:
             ]
 
         init_els = getattr(state, "indexed_elements", None)
-        init_batch = extract_form_groups(init_els, width=dev_w, height=dev_h)
-        init_dimmed = flag_dimmed_options(
-            init_els, init_batch, getattr(state, "latest_screenshot", None), width=dev_w, height=dev_h
+        sh_eff = int(dev_h or 0) or max(
+            (
+                int(e["bounds"][3])
+                for e in (init_els or [])
+                if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4
+            ),
+            default=1000,
         )
-        init_decisions: list[dict[str, Any]] = []
-        _merge_batch(init_batch, init_decisions)
-        probe_steps: list[dict[str, Any]] = [
+        # Every screen seen, in page order (top to bottom), with its screenshot; groups are
+        # merged from these after the probe, once the pinned chrome is known (L-167).
+        screens: list[dict[str, Any]] = [
             {
                 "step": "initial",
                 "direction": None,
@@ -339,12 +382,38 @@ class FormProbeMixin:
                 "changed": True,
                 "msg": "initial_screen",
                 "screenshot_path": _snapshot_shot("initial", None),
-                "groups": _batch_summary(init_batch),
-                **({"dimmed": [list(d) for d in init_dimmed]} if init_dimmed else {}),
-                "merge_decisions": init_decisions,
-                "elements": _compact_els(init_els),
+                "els": init_els,
+                "shot": getattr(state, "latest_screenshot", None),
             }
         ]
+        seen_labels: set[tuple[str, int]] = set()
+
+        def _new_labels(els: Any, offset: float) -> int:
+            """Options not seen before, keyed by label and position on the page (screen y + how far the
+            page has scrolled, from the anchors): the same name in a later group ("Topping ly 2" lists the
+            toppings of "Topping ly 1") is new; counting by name alone ended the probe early (L-167)."""
+            keys = pinned_keys([s["els"] for s in screens], sh_eff)
+            kept = drop_pinned(els, keys, sh_eff)
+            names = {
+                fold_choice_label(o.get("label", ""))
+                for g in extract_form_groups(kept, width=dev_w, height=dev_h)
+                for o in g.get("options") or []
+            }
+            bucket = max(1.0, 0.04 * sh_eff)
+            n = 0
+            for e in kept:
+                b = e.get("bounds") if isinstance(e, dict) else None
+                f = fold_choice_label(str(e.get("text") or "")) if isinstance(e, dict) else ""
+                if not f or f not in names or not isinstance(b, (list, tuple)) or len(b) != 4:
+                    continue
+                key = (f, round(((b[1] + b[3]) / 2 + offset) / bucket))
+                if key not in seen_labels:
+                    seen_labels.add(key)
+                    n += 1
+            return n
+
+        page_offset = 0.0  # how far the page has scrolled from the first screen, in px
+        _new_labels(init_els, page_offset)
 
         def _sig(els: Any) -> tuple[tuple[str, tuple[int, ...] | None], ...]:
             if not isinstance(els, list):
@@ -355,21 +424,34 @@ class FormProbeMixin:
                 if isinstance(e, dict)
             )
 
-        prev_sig = _sig(getattr(state, "indexed_elements", None))
+        async def _probe_swipe(direction: str, span: int, tag: str) -> Any:
+            if self.ctx is not None:
+                # hold_ms: the finger pauses before lifting, so the list stops where it was
+                # dragged to instead of flinging ~1.7x further (L-167).
+                self.ctx._form_probe_swipe_override = {
+                    "max_span_norm": span,
+                    "duration": 700,
+                    "hold_ms": 150,
+                }
+            try:
+                return await executor.execute("swipe", {"direction": direction}, f"{tc_id}_form_probe_{tag}", state)
+            finally:
+                if self.ctx is not None:
+                    self.ctx._form_probe_swipe_override = None
+
+        prev_sig = _sig(init_els)
+        device_els = init_els
         stale_swipes = 0
-        scrolled = 0
+        scrolled = 0  # net swipes down, undone afterwards
+        span = 520  # ~40% of the screen per swipe; the anchor check catches a skipped stretch
+        gaps = 0
         stop_reason = "max_swipes"
+        end_steps: list[dict[str, Any]] = []
+        side_steps: list[dict[str, Any]] = []  # revisits: logged, not merged
+        recorded_sigs = {prev_sig}
         for step_idx in range(1, max_swipes + 1):
             try:
-                if self.ctx is not None:
-                    self.ctx._form_probe_swipe_override = {"max_span_norm": 360, "duration": 550}
-                try:
-                    res = await executor.execute(
-                        "swipe", {"direction": "down"}, f"{tc_id}_form_probe_{step_idx}", state
-                    )
-                finally:
-                    if self.ctx is not None:
-                        self.ctx._form_probe_swipe_override = None
+                res = await _probe_swipe("down", span, str(step_idx))
             except DeviceOfflineError:
                 raise
             except Exception as exc:
@@ -399,7 +481,7 @@ class FormProbeMixin:
                     stop_reason = f"status_{status_val}"
                 else:
                     stop_reason = "unchanged_sig"
-                probe_steps.append(
+                end_steps.append(
                     {
                         "step": f"down_{step_idx}",
                         "direction": "down",
@@ -408,53 +490,105 @@ class FormProbeMixin:
                         "msg": summary,
                         **({"swipe_debug": swipe_dbg} if swipe_dbg else {}),
                         "screenshot_path": shot_ref,
-                        "groups": [],
-                        "merge_decisions": [],
-                        "elements": _compact_els(curr_els),
+                        "els": curr_els,
                     }
                 )
                 break
-            # Elements in the top/bottom chrome that keep identical (text, bounds)
-            # across a real scroll are genuinely pinned chrome (e.g. Back button, sticky title/CTA).
-            pinned_chrome = set(prev_sig) & set(curr_sig)
+            prev_els = device_els
             prev_sig = curr_sig
             scrolled += 1
-            sh_eff = int(dev_h or 0) or max(
-                (int(e["bounds"][3]) for e in (curr_els or []) if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4),
-                default=1000,
-            )
-            probe_els = [
-                e for e in (curr_els or [])
-                if not (
-                    isinstance(e, dict)
-                    and isinstance(e.get("bounds"), (list, tuple))
-                    and len(e["bounds"]) == 4
-                    and (str(e.get("text") or ""), tuple(e.get("bounds") or ())) in pinned_chrome
-                    and (e["bounds"][1] < sh_eff * 0.18 or e["bounds"][3] > sh_eff * 0.85)
+            if curr_sig in recorded_sigs:
+                # Back on a screen already read (after a gap check): nothing new to merge.
+                device_els = curr_els
+                side_steps.append(
+                    {
+                        "step": f"down_{step_idx}",
+                        "direction": "down",
+                        "status": status_val,
+                        "changed": True,
+                        "msg": "revisit: " + summary,
+                        "screenshot_path": shot_ref,
+                        "els": curr_els,
+                    }
                 )
-            ]
-            batch = extract_form_groups(probe_els, width=dev_w, height=dev_h)
-            step_dimmed = flag_dimmed_options(
-                probe_els, batch, screenshot_of(res, state), width=dev_w, height=dev_h
-            )
-            step_decisions: list[dict[str, Any]] = []
-            added = _merge_batch(batch, step_decisions)
-            probe_steps.append(
-                {
-                    "step": f"down_{step_idx}",
-                    "direction": "down",
-                    "status": status_val,
-                    "changed": True,
-                    "msg": summary,
-                    **({"swipe_debug": swipe_dbg} if swipe_dbg else {}),
-                    "screenshot_path": shot_ref,
-                    "groups": _batch_summary(batch),
-                    **({"dimmed": [list(d) for d in step_dimmed]} if step_dimmed else {}),
-                    "merge_decisions": step_decisions,
-                    "added_options": added,
-                    "elements": _compact_els(curr_els),
-                }
-            )
+                stale_swipes += 1
+                if stale_swipes >= 2:
+                    stop_reason = "stale_swipes"
+                    break
+                continue
+            screen = {
+                "step": f"down_{step_idx}",
+                "direction": "down",
+                "status": status_val,
+                "changed": True,
+                "msg": summary,
+                **({"swipe_debug": swipe_dbg} if swipe_dbg else {}),
+                "screenshot_path": shot_ref,
+                "els": curr_els,
+                "shot": screenshot_of(res, state),
+            }
+            # Anchor check: rows present on both screens give the real scroll distance.
+            shift, n_anchor = scroll_shift(prev_els, curr_els, sh_eff)
+            screen["anchor"] = {"shift_px": shift, "anchors": n_anchor, "span": span}
+            recovered: dict[str, Any] | None = None
+            device_els = curr_els
+            if n_anchor == 0 and gaps < 3:
+                # Nothing from the last screen is still visible: the page may have jumped
+                # past rows nobody saw. Go back half a swipe to read them, then swipe shorter.
+                gaps += 1
+                span = max(220, int(span * 0.7))
+                try:
+                    back_res = await _probe_swipe("up", max(160, span // 2), f"gap_{step_idx}")
+                except DeviceOfflineError:
+                    raise
+                except Exception as exc:
+                    logger.debug(f"Form probe gap recovery skipped: {exc}")
+                    back_res = None
+                if back_res is not None:
+                    self._raise_if_device_offline(exec_result=back_res)
+                    gap_els = getattr(state, "indexed_elements", None)
+                    gap_sig = _sig(gap_els)
+                    if str(getattr(back_res, "status", "")) == "success" and gap_sig != curr_sig:
+                        device_els = gap_els
+                        prev_sig = gap_sig
+                        if gap_sig in recorded_sigs:
+                            # Back on the previous screen exactly: the page moves in whole
+                            # screens (two screens that abut), so there was no gap to read.
+                            scrolled -= 1
+                            gaps = 3
+                        else:
+                            recovered = {
+                                "step": f"gap_{step_idx}",
+                                "direction": "up",
+                                "status": "success",
+                                "changed": True,
+                                "msg": str(getattr(back_res, "text_summary", "") or ""),
+                                "screenshot_path": _snapshot_shot(f"gap_{step_idx}", back_res),
+                                "els": gap_els,
+                                "shot": screenshot_of(back_res, state),
+                            }
+            elif shift is not None and shift > 0.62 * sh_eff:
+                # Moved much further than dragged (fling on a device without the no-fling
+                # drag): shorten the next swipes so consecutive screens keep overlapping.
+                span = max(220, int(span * 0.8))
+            if recovered is not None:
+                # Page order: the recovered rows sit between the previous screen and this one.
+                screens.append(recovered)
+                recorded_sigs.add(_sig(recovered["els"]))
+            screens.append(screen)
+            recorded_sigs.add(curr_sig)
+            est = span * sh_eff / 1000.0  # no anchor: assume the page moved as far as the finger
+            added = 0
+            if recovered is not None:
+                back_shift, _ = scroll_shift(prev_els, recovered["els"], sh_eff)
+                added += _new_labels(recovered["els"], page_offset + (back_shift if back_shift is not None else est / 2))
+            page_offset += shift if shift is not None else est
+            added += _new_labels(curr_els, page_offset)
+            if recovered is not None:
+                # the device shows the recovered screen now: the next swipe starts from there
+                rec_shift, _ = scroll_shift(recovered["els"], curr_els, sh_eff)
+                page_offset -= rec_shift if rec_shift is not None else est / 2
+            screen["added_options"] = added
             if added == 0:
                 stale_swipes += 1
                 if stale_swipes >= 2:
@@ -462,6 +596,59 @@ class FormProbeMixin:
                     break
             else:
                 stale_swipes = 0
+
+        # Merge every screen now that the pinned chrome is known: a sticky title that first
+        # appears after the first swipe is not a group header on any screen (L-167).
+        final_pinned = pinned_keys([s["els"] for s in screens], sh_eff)
+        # Also chrome kept at the very same (text, bounds) across a real scroll, text or not
+        # (a back arrow, a pinned icon), in the top/bottom chrome bands.
+        exact_pinned: set[tuple[str, tuple[int, ...]]] = set()
+        for a, b in zip(screens, screens[1:]):
+            exact_pinned |= set(_sig(a["els"])) & set(_sig(b["els"]))
+
+        def _exact_chrome(e: Any) -> bool:
+            bnd = e.get("bounds") if isinstance(e, dict) else None
+            return (
+                isinstance(bnd, (list, tuple))
+                and len(bnd) == 4
+                and (str(e.get("text") or ""), tuple(bnd)) in exact_pinned
+                and (bnd[1] < sh_eff * 0.18 or bnd[3] > sh_eff * 0.85)
+            )
+
+        probe_steps: list[dict[str, Any]] = []
+        prev_screen_labels.clear()
+        for idx, s in enumerate(screens):
+            probe_els = drop_pinned(s["els"], final_pinned, sh_eff)
+            if idx > 0:
+                probe_els = [e for e in probe_els if not _exact_chrome(e)]
+            batch = extract_form_groups(probe_els, width=dev_w, height=dev_h)
+            for g in batch:
+                if g.get("title") and title_is_option_text(g.get("title"), g.get("options")):
+                    g["title"] = ""  # a row's badge read before its label, not a header
+            dimmed = flag_dimmed_options(probe_els, batch, s.get("shot"), width=dev_w, height=dev_h)
+            decisions: list[dict[str, Any]] = []
+            added = _merge_batch(batch, decisions)
+            prev_screen_labels.clear()
+            prev_screen_labels.update(
+                normalize_choice_label(o.get("label", "")) for g in batch for o in g.get("options") or []
+            )
+            step = {k: v for k, v in s.items() if k not in ("els", "shot")}
+            step.update(
+                {
+                    "groups": _batch_summary(batch),
+                    **({"dimmed": [list(d) for d in dimmed]} if dimmed else {}),
+                    "merge_decisions": decisions,
+                    "added_options": added,
+                    "elements": _compact_els(s["els"]),
+                }
+            )
+            probe_steps.append(step)
+        for s in side_steps + end_steps:
+            step = {k: v for k, v in s.items() if k not in ("els", "shot")}
+            step.update({"groups": [], "merge_decisions": [], "elements": _compact_els(s["els"])})
+            probe_steps.append(step)
+        if final_pinned:
+            probe_steps[0]["pinned"] = sorted(final_pinned)
 
         back_steps: list[dict[str, Any]] = []
         if scrolled:
@@ -471,6 +658,8 @@ class FormProbeMixin:
                 str(tc_id),
                 snapshot_fn=_snapshot_shot,
                 compact_fn=_compact_els,
+                start_els=init_els,
+                span=span,
             )
         else:
             self._form_probe_note = (
@@ -658,6 +847,8 @@ class FormProbeMixin:
         *,
         snapshot_fn: Any = None,
         compact_fn: Any = None,
+        start_els: Any = None,
+        span: int = 520,
     ) -> list[dict[str, Any]]:
         """Swipes back up as many times as the form probe swiped down (L-092).
 
@@ -683,7 +874,8 @@ class FormProbeMixin:
         for step_idx in range(1, scrolled + 1):
             try:
                 if self.ctx is not None:
-                    self.ctx._form_probe_swipe_override = {"max_span_norm": 380, "duration": 550}
+                    # same no-fling drag as the way down, so N swipes come back N swipes (L-167)
+                    self.ctx._form_probe_swipe_override = {"max_span_norm": span, "duration": 700, "hold_ms": 150}
                 try:
                     res = await executor.execute(
                         "swipe", {"direction": "up"}, f"{tc_id}_form_probe_back_{step_idx}", state
@@ -722,6 +914,12 @@ class FormProbeMixin:
                 break
             prev_back_sig = curr_back_sig
             back += 1
+            dev_h = int(getattr(getattr(self.ctx, "device", None), "device_height", 0) or 0) or 1000
+            if start_els and same_scroll_position(start_els, getattr(state, "indexed_elements", None), dev_h):
+                # back where the probe started: one more pull at the top of a page reloads it
+                # (Chrome pull-to-refresh, run 5567b4ab), so stop here
+                back_steps[-1]["at_start"] = True
+                break
         self._form_probe_note = (
             f" Before asking, the system scrolled this form down {scrolled} time(s) to collect "
             f"every option group and scrolled back up {back} time(s); the screen may not sit "

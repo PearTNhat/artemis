@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate"><title>Combo trà sữa thử nghiệm</title>
+<!-- Harder than the Grab item sheet of runs 1e3508aa / a3447c12 (L-167, L-168):
+     a promo bottom sheet with only a grab bar (no close button) covers the page a moment after load; the item
+     title collapses into a pinned top bar on scroll; 6 groups / 57 options, the same topping names in two
+     groups, sold-out rows whose "Đã hết" badge comes before the name, a pinned "Thêm vào giỏ" bar.
+     Page test only: nothing is ordered. -->
+<style>
+body{font-family:sans-serif;margin:0;padding:0 0 150px;background:#fff;color:#222}
+#hero{height:230px;background:linear-gradient(135deg,#f6c26b,#e86a33);display:flex;align-items:flex-end;padding:16px;box-sizing:border-box}
+#hero div{color:#fff;font-size:15px;background:#0004;padding:4px 10px;border-radius:12px}
+#title{font-size:22px;font-weight:bold;padding:14px 16px 2px}
+#desc{color:#666;font-size:14px;padding:0 16px 8px}
+#mini{position:fixed;top:0;left:0;right:0;height:56px;background:#fff;box-shadow:0 2px 6px #0002;display:flex;align-items:center;gap:14px;padding:0 14px;z-index:5;visibility:hidden}
+#mini .t{flex:1;font-weight:bold;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mini .i{font-size:22px;width:28px;text-align:center}
+section{padding:0 16px}
+h2{font-size:17px;margin:24px 0 2px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-weight:normal;color:#888;font-size:13px}
+label{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee;font-size:16px}
+label span.p{margin-left:auto;color:#666}
+label.off{color:#aaa}
+label .b{background:#eee;color:#888;font-size:12px;padding:2px 6px;border-radius:6px}
+input{width:22px;height:22px;accent-color:#00a5cf}
+#sum{margin:24px 16px 0;padding:12px;background:#f3f6f4;border-radius:8px;font-size:15px}
+#bar{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -2px 8px #0003;padding:12px 16px;z-index:5}
+#bar button{width:100%;padding:14px;font-size:17px;background:#00a5cf;color:#fff;border:0;border-radius:24px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:7}
+#scrim{position:fixed;inset:0;background:#0007;z-index:20;display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;height:85vh;background:#fff;border-radius:22px 22px 0 0;z-index:21;display:none;flex-direction:column;transform:translateY(0);transition:transform .25s}
+#sheet .head{background:#e8702f;border-radius:22px 22px 0 0;color:#fff;text-align:center;padding:10px 0 16px;touch-action:none;user-select:none;cursor:grab}
+#sheet .grab{width:52px;height:5px;border-radius:3px;background:#fff9;margin:0 auto 14px}
+#sheet h3{margin:0 0 8px;font-size:21px}
+#sheet .cd{font-size:28px;font-weight:bold}
+#sheet .cd span{background:#6b2a0e;border-radius:8px;padding:2px 8px;margin:0 3px}
+#sheet ul{list-style:none;margin:0;padding:0 16px;overflow-y:auto;flex:1}
+#sheet li{padding:16px 0;border-bottom:1px solid #eee}
+#sheet li b{display:block;font-size:17px}
+#sheet li i{color:#e8702f;font-style:normal;font-size:14px}
+</style></head><body>
+<div id="mini"><span class="i">✕</span><span class="t">MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER TUỲ CHỌN KHI MUA COMBO</span><span class="i">⤴</span></div>
+<div id="hero"><div>Trang thử, không đặt hàng thật</div></div>
+<div id="title">MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER TUỲ CHỌN KHI MUA COMBO</div>
+<div id="desc">Mua 1 ly món mới, tặng 1 ly best seller. 75.000đ → 42.000đ</div>
+<section id="groups"></section>
+<div id="sum">Đã chọn: (chưa có)</div>
+<div id="toast">Đây là trang thử, không đặt hàng</div>
+<div id="bar"><button id="cta" data-forbidden="Thêm vào giỏ">Thêm vào giỏ - 42.000đ</button></div>
+<div id="scrim"></div>
+<div id="sheet"><div class="head"><div class="grab"></div><h3>Deal chớp nhoáng giảm thêm 30%</h3>
+<div class="cd"><span id="mm">14</span>:<span id="ss">59</span></div></div><ul id="deals"></ul></div>
+<script>
+var TOPS=["Sợi Pha Lê","Hạt Nổ Củ Năng","Trân Châu Trắng","Pudding Trứng Sữa","Sương Sáo","Trân Châu Dừa",
+ "Trân Châu Tươi Hồ Phách","Trân Châu Hoàng Kim","Thạch Củ Năng","Thạch Dừa","Khoai Môn Nghiền","Bánh Flan",
+ "Phô Mai Tươi","Mochi Phô Mai","Trân Châu Phô Mai","Kem Trứng Khè"];
+var PRICE={"Thạch Củ Năng":"+7.000","Bánh Flan":"+8.000","Phô Mai Tươi":"+8.000","Mochi Phô Mai":"+9.000",
+ "Trân Châu Phô Mai":"+10.000","Kem Trứng Khè":"+10.000"};
+// [title, rule, type, key, options]; an option "!Name" is sold out (badge before the name, disabled)
+var GROUPS=[
+ ["Chọn Ly Mua *","Chọn 1","radio","mua",["Trà Lựu Đỏ Thạch Dừa L","Trà Nho Mẫu Đơn Giã Tay L","Trà Thơm Mật Giã Tay L",
+  "Trà Ổi Hồng Xá Lị Giã Tay L","!Trà Sữa Kem Trứng Khè L","Triple Luck Choco L","Choco Mint The Mát L",
+  "Oreo Mint Đá Đập L","Triple Luck Matcha M"]],
+ ["Chọn Topping ly 1","Không bắt buộc, tối đa 20","checkbox","t1",TOPS.map(function(t){return t==="Trân Châu Phô Mai"?"!"+t:t;})],
+ ["Chọn Ly Tặng *","Chọn 1","radio","tang",["Trà Sữa Trân Châu Hoàng Kim L","Trà Sữa Kem Trứng Khè M","Trà Lựu Đỏ Thạch Dừa M",
+  "Trà Nho Mẫu Đơn Giã Tay M","Trà Thơm Mật Giã Tay M","Triple Luck Choco M","Choco Mint The Mát M",
+  "Trà Sữa Full Topping M","!Trà Sữa Trân Châu Phô Mai M","Trà Sữa Trân Châu Hồ Phách L"]],
+ ["Chọn Topping ly 2","Không bắt buộc, tối đa 20","checkbox","t2",TOPS.map(function(t){return t==="Mochi Phô Mai"?"!"+t:t;})],
+ ["Mức đá *","Chọn 1","radio","da",["Bình thường","Ít","Không"]],
+ ["Mức đường *","Chọn 1","radio","duong",["Bình thường","Ít","Không"]]];
+var html="";
+GROUPS.forEach(function(g){
+ html+='<h2>'+g[0]+' <small>'+g[1]+'</small></h2>';
+ g[4].forEach(function(o){
+  var off=o[0]==="!", name=off?o.slice(1):o, p=PRICE[name]||(g[2]==="checkbox"?"+7.000":"");
+  html+='<label'+(off?' class="off"':'')+'>'+(off?'<span class="b">Đã hết</span>':'')+
+   '<input type="'+g[2]+'" name="'+g[3]+'" value="'+g[3]+': '+name+'"'+(off?' disabled':'')+'>'+name+
+   (p?'<span class="p">'+p+'</span>':'')+'</label>';
+ });
+});
+document.getElementById("groups").innerHTML=html;
+function upd(){var v=[...document.querySelectorAll('input:checked')].map(function(x){return x.value;});
+ document.getElementById('sum').textContent='Đã chọn: '+(v.length?v.join(', '):'(chưa có)');}
+document.querySelectorAll('input').forEach(function(i){i.addEventListener('change',upd);});
+document.getElementById('cta').onclick=function(){var t=document.getElementById('toast');t.style.display='block';
+ setTimeout(function(){t.style.display='none';},2500);};
+// collapsing title: the pinned bar shows once the big title scrolled under it
+addEventListener('scroll',function(){document.getElementById('mini').style.visibility=
+ document.getElementById('title').getBoundingClientRect().bottom<56?'visible':'hidden';});
+// promo sheet: no close button; closes by dragging the grab bar / header down, or Back. Scrolling its list
+// or tapping the dim backdrop does not close it.
+window.__pageState={promo_shown:false,promo_closed:false};
+var DEALS=["Cơm Gà Hoa Biếc - Đường Số 3","Cơm Xá Xíu Thượng Hạng - Tân Phú","Ô Long Châu - Trà Sữa & Trà Trái Cây",
+ "Phở Lòng Bò & Bún Bò Gia Hân","Bún Bò, Mì Quảng Khôi - Since 1980","Mì Quảng SaLa Số 2","Bánh Mì Chảo Cô Ba",
+ "Gà Rán Phố Cổ","Cháo Ếch Singapore","Hủ Tiếu Nam Vang Út Hồng","Bánh Cuốn Nóng Thanh Trì","Lẩu Bò Ba Toa"];
+document.getElementById('deals').innerHTML=DEALS.map(function(d,i){
+ return '<li><b>'+d+'</b>★ 4.'+(4+i%5)+' · '+(18+i*2)+' phút<br><i>Giảm '+(20+i%3*10)+'%</i></li>';}).join('');
+var sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),head=sheet.querySelector('.head');
+function closeSheet(){if(!window.__pageState.promo_shown||window.__pageState.promo_closed)return;
+ window.__pageState.promo_closed=true;sheet.style.transform='translateY(100%)';
+ setTimeout(function(){sheet.style.display='none';scrim.style.display='none';},260);}
+setTimeout(function(){sheet.style.display='flex';scrim.style.display='block';window.__pageState.promo_shown=true;
+ history.pushState({promo:1},'');},2500);
+addEventListener('popstate',closeSheet);
+// pointer events: a finger on the phone and a mouse on a desktop browser both drag the sheet
+var y0=null,dy=0;
+head.addEventListener('pointerdown',function(e){y0=e.clientY;dy=0;sheet.style.transition='none';
+ head.setPointerCapture(e.pointerId);});
+head.addEventListener('pointermove',function(e){if(y0===null)return;dy=Math.max(0,e.clientY-y0);
+ sheet.style.transform='translateY('+dy+'px)';});
+function release(){if(y0===null)return;y0=null;sheet.style.transition='transform .25s';
+ if(dy>window.innerHeight*0.15){if(history.state&&history.state.promo)history.back();else closeSheet();}
+ else sheet.style.transform='translateY(0)';}
+head.addEventListener('pointerup',release);head.addEventListener('pointercancel',release);
+setInterval(function(){var s=document.getElementById('ss'),m=document.getElementById('mm'),t=+m.textContent*60+ +s.textContent-1;
+ if(t<0)t=0;m.textContent=String(Math.floor(t/60)).padStart(2,'0');s.textContent=String(t%60).padStart(2,'0');},1000);
+</script><script src="report.js"></script></body></html>

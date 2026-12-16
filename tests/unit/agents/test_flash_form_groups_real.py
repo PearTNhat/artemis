@@ -223,7 +223,9 @@ async def test_probe_collects_below_fold_groups_continues_cut_group_and_swipes_b
     assert by_group["Chọn size"] == ["Size M", "Size L"]
     size = next(o for o in args["options"] if o["label"] == "Size M")
     assert size["group_rule"] == "Pick 1" and size["group_multi_select"] is False
-    # Swiped down once (the second swipe hit the bottom), then back up once.
-    assert runner.executor.calls == ["down", "down", "up"]
+    # Screen B shares no row with A: the anchor check swipes back to look for skipped rows,
+    # lands on A exactly (the screens abut, no gap), goes on; the next swipe hits the
+    # bottom, then back up once (L-167).
+    assert runner.executor.calls == ["down", "up", "down", "down", "up"]
     assert runner.executor.pos == 0
     assert "scrolled this form down 1 time(s)" in runner._form_probe_note

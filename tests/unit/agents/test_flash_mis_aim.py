@@ -353,3 +353,21 @@ def test_user_pick_missing_from_screen_is_refused_on_another_row():
     r._pending_form_selections = [{"label": "Cheese Ball", "group": "Chọn topping"}]
     note = r._mis_aimed_tap("click", {"target": 44, "target_description": "Cheese Ball"}, _TOPPINGS, st)
     assert note and "row 'Pudding Trứng Sữa'" in note
+
+
+def test_small_svg_icon_label_is_not_refused_by_unseen_target_tap():
+    """L-169: small SVG icons like '(add icon)' are described by purpose (e.g. Vietnamese)."""
+    r, st = _topping_runner(scrollable=True)
+    listed = [
+        {"index": 38, "text": "Được yêu thích", "bounds": [722, 2185, 1017, 2254]},
+        {"index": 42, "text": "(add icon)", "bounds": [1102, 2564, 1202, 2665]},
+        {"index": 43, "text": "(add icon)", "bounds": [200, 2564, 900, 2665]},  # wide (>=20% screen)
+    ]
+    # Small icon (<20% width) described in Vietnamese passes without false positive.
+    assert (
+        r._mis_aimed_tap("click", {"target": 42, "target_description": "nút thêm món vào giỏ hàng"}, listed, st)
+        is None
+    )
+    # Wide element with mismatched unseen description is still refused once.
+    note = r._mis_aimed_tap("click", {"target": 43, "target_description": "nút thêm món vào giỏ hàng"}, listed, st)
+    assert note and "(add icon)" in note

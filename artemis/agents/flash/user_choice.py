@@ -1183,6 +1183,15 @@ def find_selectable_group(
     return multi, labels
 
 
+def fold_choice_label(label: str) -> str:
+    """``choice_label_core`` without diacritics: OCR reads one name with marks shifting between screens
+    ("Hạt Nổ Củ Năng" / "Hạt Nổ Cú Năng" / "Hạt Nỗ Củ Năng", run a7a60f37, L-167)."""
+    import unicodedata
+
+    raw = choice_label_core(label).replace("đ", "d")
+    return "".join(c for c in unicodedata.normalize("NFKD", raw) if not unicodedata.combining(c))
+
+
 def merge_form_options_across_screens(
     base_options: list[dict[str, Any]],
     extracted_groups: list[dict[str, Any]],
@@ -1195,6 +1204,7 @@ def merge_form_options_across_screens(
 
     base_by_group_label: dict[tuple[str, str], dict[str, Any]] = {}
     base_by_label: dict[str, dict[str, Any]] = {}
+    base_by_fold: dict[str, dict[str, Any]] = {}
     for o in base_options:
         if not isinstance(o, dict) or not o.get("label"):
             continue
@@ -1202,6 +1212,7 @@ def merge_form_options_across_screens(
         ng = normalize_choice_label(str(o.get("group") or ""))
         base_by_group_label.setdefault((ng, nl), o)
         base_by_label.setdefault(nl, o)
+        base_by_fold.setdefault(fold_choice_label(str(o.get("label") or "")), o)
 
     merged_flat: list[dict[str, Any]] = []
     consumed_base_ids: set[int] = set()
@@ -1216,7 +1227,8 @@ def merge_form_options_across_screens(
                 continue
             nl = choice_label_core(label)
             ng = normalize_choice_label(title)
-            matched = base_by_group_label.get((ng, nl)) or base_by_label.get(nl)
+            matched = (base_by_group_label.get((ng, nl)) or base_by_label.get(nl)
+                       or base_by_fold.get(fold_choice_label(label)))
             detail = str(opt.get("detail") or "").strip()
             if matched is not None:
                 consumed_base_ids.add(id(matched))
@@ -1250,9 +1262,23 @@ def merge_form_options_across_screens(
         for opt in (g.get("options") or [])
         if str(opt.get("label") or "").strip()
     }
+    extracted_title_folds = {
+        fold_choice_label(str(g.get("title") or "")) for g in extracted_groups if str(g.get("title") or "").strip()
+    }
+    extracted_folds = {
+        fold_choice_label(str(opt.get("label") or ""))
+        for g in extracted_groups
+        for opt in (g.get("options") or [])
+        if str(opt.get("label") or "").strip()
+    }
     for o in base_options:
         if not isinstance(o, dict) or id(o) in consumed_base_ids:
             continue
+        if fold_choice_label(str(o.get("label") or "")) in extracted_folds:
+            continue  # the model's reading of an extracted option, marks read differently
+        if o.get("group") and fold_choice_label(str(o["group"])) in extracted_title_folds:
+            continue  # the probe read this group's rows itself: an option it never saw there is made up
+                      # (run 27b58d27: "Trà Sữa Truyền Thống L" is on no screen, L-171)
         nl = normalize_choice_label(str(o.get("label") or ""))
         if nl and nl in extracted_titles:
             continue  # Never carry an AI fake option that duplicates a real extracted group header

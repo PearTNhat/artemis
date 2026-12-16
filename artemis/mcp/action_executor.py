@@ -3423,6 +3423,38 @@ class McpActionExecutor(CommitmentGateMixin):
                     "target_description": f"{label} -> {pct:g}%"}
         return "swipe", {"start": start, "end": end, "duration_ms": 600}, finalize, resolved
 
+    def _sheet_handle_swipe(
+        self, args: dict[str, Any], state: Any, index_elements: list[dict[str, Any]] | None
+    ) -> tuple[str, dict[str, Any], Any, dict[str, Any]] | None:
+        """``swipe(target=<drag-handle index>)``: drag a bottom sheet's grab bar down to the
+        bottom edge to close the sheet, whatever direction was given (L-168)."""
+        try:
+            idx = int(args.get("target"))
+        except (TypeError, ValueError):
+            return None
+        elements = self._index_elements(state, index_elements) or []
+        el = elements[idx - 1] if 0 < idx <= len(elements) else None
+        if not isinstance(el, dict) or el.get("data_kind") != "drag-handle" or not el.get("bounds"):
+            return None
+        width, height = self._screen_size()
+        b = el["bounds"]
+
+        def _norm(v: float, size: int) -> int:
+            return int(max(0, min(1000, round(v * 1000 / max(1, size)))))
+
+        x = _norm((b[0] + b[2]) / 2, width)
+        start, end = [x, _norm((b[1] + b[3]) / 2, height)], [x, 960]
+
+        def finalize(res: ActionResult) -> str:
+            if not res.ok:
+                return f"Error dragging the sheet's grab bar: {res.detail}"
+            return "Dragged the sheet's grab bar down to the bottom edge (to close the sheet)."
+
+        resolved = {"coordinates": start + end, "normalized_coordinates": start + end,
+                    "normalized_start_coordinates": start, "normalized_end_coordinates": end,
+                    "target_description": "sheet grab bar -> bottom edge"}
+        return "swipe", {"start": start, "end": end, "duration_ms": 350}, finalize, resolved
+
     def _translate_swipe(
         self,
         args: dict[str, Any],
@@ -3439,6 +3471,9 @@ class McpActionExecutor(CommitmentGateMixin):
         slider = self._slider_swipe(args, state, index_elements, width, height)
         if slider is not None:
             return slider
+        handle = self._sheet_handle_swipe(args, state, index_elements)
+        if handle is not None:
+            return handle
         raw_probe_ov = getattr(self.ctx, "_form_probe_swipe_override", None)
         probe_ov = raw_probe_ov if isinstance(raw_probe_ov, dict) else {}
         default_duration = args.get("duration", probe_ov.get("duration", 400))
@@ -3503,16 +3538,12 @@ class McpActionExecutor(CommitmentGateMixin):
                 "normalized_end_coordinates": end,
                 "swipe_debug": swipe_debug,
             }
-            return (
-                "swipe",
-                {
-                    "start": start,
-                    "end": end,
-                    "duration_ms": smart_dur,
-                },
-                finalize,
-                resolved,
-            )
+            wire = {"start": start, "end": end, "duration_ms": smart_dur}
+            hold_ms = probe_ov.get("hold_ms")
+            if isinstance(hold_ms, int) and hold_ms > 0:
+                wire["hold_ms"] = hold_ms  # stop where the finger stops (L-167)
+                swipe_debug["hold_ms"] = hold_ms
+            return ("swipe", wire, finalize, resolved)
 
         if kind == "coords":
             x1, y1, x2, y2 = target

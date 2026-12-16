@@ -35,6 +35,11 @@ FORM_GOAL = ('Trên trang "Trà Sữa Thử Nghiệm" đang mở trong Chrome (t
              'bằng thẻ lựa chọn muốn chọn gì cho các nhóm trên trang (Kích cỡ, Lượng đá, Lượng đường, Loại sữa, '
              'Topping, Lớp kem phủ, Ghi chú thêm), rồi chọn đúng các mục tôi trả lời. KHÔNG bấm nút "Thêm vào giỏ". '
              'Xong khi dòng "Đã chọn: ..." ở cuối trang hiện đúng các mục đã chọn.')
+PROMO_GOAL = ('Trên trang "MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER" đang mở trong Chrome (trang thử, không đặt hàng '
+              'thật): nếu có quảng cáo che trang thì đóng nó trước. Hãy hỏi tôi bằng thẻ lựa chọn muốn chọn gì cho '
+              'các nhóm trên trang (Chọn Ly Mua, Chọn Topping ly 1, Chọn Ly Tặng, Chọn Topping ly 2, Mức đá, Mức '
+              'đường), rồi chọn đúng các mục tôi trả lời. KHÔNG bấm nút "Thêm vào giỏ". Xong khi dòng "Đã chọn: ..." '
+              'ở cuối trang hiện đúng các mục đã chọn.')
 INPUTS_PAGE = 'Trên trang "Đăng ký (trang thử)" đang mở trong Chrome (trang thử, không tạo tài khoản thật): '
 
 # answer: (group keyword, option label) picked on a form card / free text for a pick_item card.
@@ -72,11 +77,34 @@ CASES = {
                                "Kem: Ít", "Ống hút giấy"]},
         "timeout": 900,
     },
+    "promo_form": {
+        # L-167 / L-168: promo sheet with only a grab bar, collapsing title, long groups with the same
+        # topping names in two groups, sold-out rows with the badge first. Picks sit near the ends of the
+        # long groups and the same names are picked in both topping groups.
+        "page": "promo_form.html",
+        "goal": PROMO_GOAL,
+        "answer": [("ly mua", "Triple Luck Matcha M"),
+                   ("topping ly 1", "Sợi Pha Lê"), ("topping ly 1", "Thạch Dừa"), ("topping ly 1", "Kem Trứng Khè"),
+                   ("ly tặng", "Trà Sữa Trân Châu Hồ Phách L"),
+                   ("topping ly 2", "Thạch Dừa"), ("topping ly 2", "Bánh Flan"), ("topping ly 2", "Kem Trứng Khè"),
+                   ("đá", "Ít"), ("đường", "Không")],
+        "expect": {"checked": ["mua: Triple Luck Matcha M", "t1: Sợi Pha Lê", "t1: Thạch Dừa", "t1: Kem Trứng Khè",
+                               "tang: Trà Sữa Trân Châu Hồ Phách L", "t2: Thạch Dừa", "t2: Bánh Flan",
+                               "t2: Kem Trứng Khè", "da: Ít", "duong: Không"],
+                   "extra": {"promo_closed": True}},
+        "timeout": 1200,
+    },
 }
 
 
 def _norm(s: str) -> str:
     return " ".join(unicodedata.normalize("NFC", str(s or "")).casefold().replace("*", " ").split())
+
+
+def _fold(s: str) -> str:
+    """_norm without diacritics: a card label OCR read with one mark wrong is still the option a person taps."""
+    raw = _norm(s).replace("đ", "d")
+    return "".join(c for c in unicodedata.normalize("NFKD", raw) if not unicodedata.combining(c))
 
 
 def _adb(*args: str) -> str:
@@ -142,6 +170,8 @@ def answer_card(sid: str, card: dict, answer) -> str:
         hit = next((o for o in opts if _norm(o.get("label")) == _norm(label)
                     and _norm(group) in _norm(o.get("group") or "")), None)
         hit = hit or next((o for o in opts if _norm(o.get("label")) == _norm(label) and not o.get("group")), None)
+        hit = hit or next((o for o in opts if _fold(o.get("label")) == _fold(label)
+                           and _fold(group) in _fold(o.get("group") or "")), None)
         (ids.append(hit["id"]) if hit else missing.append(f"{group}: {label}"))
     if ids and not missing:
         submit_daemon_choice(sid, {"choice_id": card["choice_id"], "type": "options", "option_ids": ids})
@@ -163,6 +193,9 @@ def grade(case: dict, st: dict) -> list[str]:
         errs.append(f"checked {st.get('checked')} != {exp['checked']}")
     if "opened" in exp and st.get("opened") != exp["opened"]:
         errs.append(f"opened {st.get('opened')!r} != {exp['opened']!r}")
+    for k, want in (exp.get("extra") or {}).items():
+        if (st.get("extra") or {}).get(k) != want:
+            errs.append(f"{k}: {(st.get('extra') or {}).get(k)!r} != {want!r}")
     if st.get("forbidden"):
         errs.append(f"pressed forbidden {st['forbidden']}")
     return errs

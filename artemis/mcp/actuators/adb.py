@@ -280,13 +280,17 @@ class AdbActuator:
         start: tuple[int, int],
         end: tuple[int, int],
         duration_ms: int = 800,
+        hold_ms: int = 0,
     ) -> ActionResult:
         self._reset_wait_tracking()
         nx1, ny1 = start
         nx2, ny2 = end
         px1, py1 = self._to_px(nx1, ny1)
         px2, py2 = self._to_px(nx2, ny2)
-        err = await self.controller.swipe_coords(px1, py1, px2, py2, duration_ms)
+        if hold_ms:
+            err = await self.controller.swipe_coords(px1, py1, px2, py2, duration_ms, hold_ms=hold_ms)
+        else:
+            err = await self.controller.swipe_coords(px1, py1, px2, py2, duration_ms)
         if err:
             return ActionResult.failure("swipe", f"Error dragging: {err}", detail=str(err))
         return ActionResult.success(

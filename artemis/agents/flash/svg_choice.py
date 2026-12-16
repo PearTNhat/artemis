@@ -77,16 +77,43 @@ def _chip_candidate(el: dict[str, Any], b: tuple[int, int, int, int], w: int, h:
     return "error" not in state and "focused" not in state  # a text field, not a chip
 
 
+_SHAPE_ICON = re.compile(r"^\((?:square|circle)\b[^)]*icon\)$")
+
+
+def _dimmed_boxes(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A plain square / circle icon the size of the radios / checkboxes on the same screen: a tick box drawn
+    too faint to be recognised, i.e. a dimmed (sold-out) option. Missing it cut a group in two and dropped the
+    option under it (device_pages promo_form, run 37481589, L-167)."""
+    sizes = sorted(
+        (b[2] - b[0]) for e in elements if _kind(e) in ("radio", "checkbox") and (b := _box(e))
+    )
+    if len(sizes) < 2:
+        return []
+    med = sizes[len(sizes) // 2]
+    out = []
+    for e in elements:
+        b = _box(e)
+        if not b or _kind(e) != "icon" or not _SHAPE_ICON.match(str(e.get("text") or "").strip()):
+            continue
+        bw, bh = b[2] - b[0], b[3] - b[1]
+        if abs(bw - med) <= 0.3 * med and abs(bh - bw) <= 0.25 * bw:
+            out.append(e)
+    return out
+
+
 def _controls(elements: list[dict[str, Any]], w: int, h: int) -> list[dict[str, Any]]:
     """Every option-like control: ``{"el", "box", "type": radio|checkbox|chip, "label", "detail"}``."""
     texts = [(e, _box(e)) for e in elements if _kind(e) == "text" and _text(e) and _box(e)]
     out: list[dict[str, Any]] = []
     used_text: set[int] = set()
+    dimmed_ids = {id(e) for e in _dimmed_boxes(elements)}
     for e in elements:
         b = _box(e)
         if not b:
             continue
         k = _kind(e)
+        if id(e) in dimmed_ids:
+            k = "checkbox" if "square" in str(e.get("text") or e.get("data_icon") or "") else "radio"
         if k in _CHOICE_CONTROLS:
             label, detail, label_el = _text(e), [], None
             row = [t for t in texts if _same_row(b, t[1]) and id(t[0]) not in used_text and not _text(t[0]).startswith("+")]
@@ -108,7 +135,8 @@ def _controls(elements: list[dict[str, Any]], w: int, h: int) -> list[dict[str, 
                 used_text.add(id(label_el))
             lb = _box(label_el) if label_el is not None else b
             out.append({"el": e, "box": b, "type": k, "label": label, "detail": ", ".join(detail),
-                        "label_left": min(b[0], lb[0]), "label_el": label_el})
+                        "label_left": min(b[0], lb[0]), "label_el": label_el,
+                        **({"dimmed": True} if id(e) in dimmed_ids else {})})
         elif _chip_candidate(e, b, w, h):
             out.append({"el": e, "box": b, "type": "chip", "label": _text(e), "detail": ""})
     out.sort(key=lambda c: (c["box"][1], c["box"][0]))
@@ -121,6 +149,9 @@ def _row_left(c: dict[str, Any], controls: list[dict[str, Any]]) -> int:
 
 
 # --------------------------------------------------------------------------- headings
+
+
+_PRICE = re.compile(r"^[+\-−]?\s*\d{1,3}(?:[.,]\d{3})+\s*[đ₫d]?$")
 
 
 def _headings(elements: list[dict[str, Any]], controls: list[dict[str, Any]], h: int) -> list[tuple[dict[str, Any], tuple[int, int, int, int]]]:
@@ -136,6 +167,18 @@ def _headings(elements: list[dict[str, Any]], controls: list[dict[str, Any]], h:
             continue
         if any(_inside(b, cb) or (_same_row(b, cb) and abs(b[0] - cb[2]) < h * 0.03) for cb in ctrl_boxes):
             continue  # a control's own label
+        if any(
+            _same_row(b, ob) and ob[0] > b[2] and _PRICE.match(_text(o))
+            for o in elements
+            if (ob := _box(o)) and _kind(o) == "text"
+        ):
+            # a price on the row ("+10.000"): an option row whose tick box was not recognised (a dimmed
+            # sold-out box read as an icon), not a heading; group rules carry no prices (L-167)
+            continue
+        if any(c["type"] != "chip" and _same_row(b, c["box"]) for c in controls):
+            # on a radio / checkbox row: a badge of that option ("Đã hết" before a sold-out name), never a
+            # group heading (device_pages promo_form, run a7a60f37: "Đã hết" became a group, L-167)
+            continue
         out.append((e, b))
     return out
 
@@ -187,7 +230,7 @@ def _group(kind, items, head, els, heads, controls, h: int) -> dict[str, Any] | 
         detail = [d for d in (c["detail"], "already selected" if sel else "") if d]
         if detail:
             o["detail"] = ", ".join(detail)
-        if _flag(c["el"], "unavailable"):
+        if _flag(c["el"], "unavailable") or c.get("dimmed"):
             o["unavailable"] = True
         opts.append(o)
     if not opts:

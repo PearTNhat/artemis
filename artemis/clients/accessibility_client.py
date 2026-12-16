@@ -180,8 +180,28 @@ def parse_raw_screencap(raw: bytes) -> tuple[Any, int, int] | None:
         return None
 
 
-def capture_raw_screencap_socket(device_id: str, timeout: float = 5.0) -> bytes | None:
-    """Pull raw framebuffer directly from the ADB server TCP socket (no subprocess, no PNG)."""
+def is_wireless_adb_serial(device_id: str) -> bool:
+    """Return True when ``device_id`` uses a network/Wi-Fi ADB transport.
+
+    Wireless ADB (mDNS TLS ``._adb-tls-connect._tcp``, mDNS TCP ``._adb._tcp``,
+    or remote ``host:port``) has much lower throughput than USB (~3-5 MB/s vs
+    ~35 MB/s), so pulling an uncompressed ~14 MB raw framebuffer takes 3-5s
+    whereas device-compressed PNG (~1 MB) takes ~1s. Loopback targets
+    (``127.0.0.1:...``, ``localhost:...``) stay on the fast raw path.
+    """
+    s = (device_id or "").strip()
+    if not s:
+        return False
+    if "._adb" in s:
+        return True
+    if ":" in s:
+        host = s.rsplit(":", 1)[0].strip("[]").lower()
+        return host not in ("", "127.0.0.1", "localhost", "::1")
+    return False
+
+
+def _exec_adb_socket(device_id: str, exec_cmd: str, timeout: float = 5.0) -> bytes | None:
+    """Run an ``exec:...`` command directly over the ADB server TCP socket."""
     if not device_id:
         return None
     try:
@@ -202,7 +222,7 @@ def capture_raw_screencap_socket(device_id: str, timeout: float = 5.0) -> bytes 
 
             if not _send(f"host:transport:{device_id}"):
                 return None
-            if not _send("exec:screencap"):
+            if not _send(exec_cmd):
                 return None
 
             chunks: list[bytes] = []
@@ -212,6 +232,42 @@ def capture_raw_screencap_socket(device_id: str, timeout: float = 5.0) -> bytes 
                     break
                 chunks.append(chunk)
             return b"".join(chunks)
+    except Exception:  # pylint: disable=broad-exception-caught
+        return None
+
+
+def capture_raw_screencap_socket(device_id: str, timeout: float = 5.0) -> bytes | None:
+    """Pull raw framebuffer directly from the ADB server TCP socket (no subprocess, no PNG)."""
+    return _exec_adb_socket(device_id, "exec:screencap", timeout=timeout)
+
+
+def capture_png_screencap_socket(device_id: str, timeout: float = 8.0) -> bytes | None:
+    """Pull device-compressed PNG screencap over the ADB server TCP socket."""
+    return _exec_adb_socket(device_id, "exec:screencap -p", timeout=timeout)
+
+
+def parse_png_screencap(png_bytes: bytes) -> tuple[Any, int, int] | None:
+    """Decode PNG bytes from ``screencap -p`` into a BGR uint8 array + (w, h)."""
+    if not png_bytes or not png_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    try:
+        import cv2
+        import numpy as np
+
+        arr = np.frombuffer(png_bytes, dtype=np.uint8)
+        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if bgr is not None and bgr.size > 0:
+            h, w = bgr.shape[:2]
+            return bgr, int(w), int(h)
+    except Exception:  # pylint: disable=broad-exception-caught
+        pass
+    try:
+        import numpy as np
+
+        pil_img = Image.open(BytesIO(png_bytes)).convert("RGB")
+        rgb = np.asarray(pil_img)
+        bgr = rgb[:, :, ::-1].copy()
+        return bgr, pil_img.size[0], pil_img.size[1]
     except Exception:  # pylint: disable=broad-exception-caught
         return None
 
@@ -429,6 +485,13 @@ class AccessibilityClient:
             return None
 
     def _capture_raw_bgr(self) -> tuple[Any, int, int] | None:
+        if is_wireless_adb_serial(self._device_id):
+            png = capture_png_screencap_socket(self._device_id, timeout=8.0)
+            parsed_png = parse_png_screencap(png) if png else None
+            if parsed_png is not None:
+                return parsed_png
+            raw = capture_raw_screencap_socket(self._device_id, timeout=8.0)
+            return parse_raw_screencap(raw) if raw else None
         raw = capture_raw_screencap_socket(self._device_id, timeout=5.0)
         if not raw:
             return None

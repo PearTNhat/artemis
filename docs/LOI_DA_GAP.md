@@ -1678,3 +1678,67 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Nguyên nhân gốc:** (1) Ép nút dẹt thành vuông `32×32` làm nhòe chữ. (2) Chỉ đo tỷ lệ đổi trên toàn bộ diện tích hộp trong khi nền đồng màu chiếm 80–90%, nên toàn bộ chữ bên trong đổi vẫn dưới ngưỡng 22%.
 - **Cách sửa:** `artemis/mcp/commitment_gate.py` (`analyze_region_pixel_change`, `region_pixels_changed`): chuyển sang OpenCV/NumPy với 2 tín hiệu song song (0 AI, 0 SVG, 0 XML): giữ tỷ lệ cạnh dài ≤96px, khử rung 1px subpixel bằng cặp `erode`/`dilate` 3×3 có viền đệm 1px, tín hiệu 1 `box_ratio >= 22%` và tín hiệu 2 `fg_ratio >= 35%` tính trên vùng mực/chữ/icon tách bằng trung vị phần ruột nút, kèm bộ lọc `thin_caret` (bỏ qua vệt dọc ≤3% bề rộng hộp) để không chặn nhầm con trỏ nhấp nháy trong ô nhập liệu (kể cả ô rỗng).
 - **Đo & Test:** benchmark 22 ca đạt **22/22** (0 lọt lưới, 0 chặn nhầm, báo cáo trực quan `benchmarks/click_verify/report_region_pixels.html`); unit test `test_region_pixels_changed_catches_same_bg_text_and_icon_swaps_without_false_positives` (`tests/unit/mcp/test_commitment_gate.py`).
+
+
+### [L-167] Thăm dò form: tiêu đề ghim thành "nhóm", vuốt bị trôi quá đà → thẻ sai thứ tự, thiếu món, chọn thiếu (`1e3508aa` step 12, máy thật) — ĐÃ SỬA (16/12)
+- **Triệu chứng:** thẻ `form_options` có nhóm giả "MUA 1 MÓN MỚI - TẶNG 1 BE.." (tên món) đứng thứ 2, chứa phần còn lại của "Chọn Ly Mua" và nửa sau của "Topping ly 1"; "Topping ly 2" thiếu 12 món; một nhóm "Đã hếtTrân Châu Phô Mai". AI chọn sai nhóm, chốt "chọn món thuộc nhóm khác" chặn đúng nhưng theo nhóm sai.
+- **Nguyên nhân gốc:** (1) sau cú vuốt đầu, tiêu đề màn thu gọn thành thanh ghim ở đỉnh; bộ lọc "chrome ghim" so `(text, bounds)` tuyệt đối nhưng ở SVG khung lệch 1–3 px giữa các ảnh → không bắt; tiêu đề xuất hiện lần đầu ở màn 2 nên cũng không có cặp trước để so. (2) `input swipe` nhấc ngón khi còn đang chạy → danh sách trôi theo quán tính: vuốt 360‰ (~1000 px) nhưng trang chạy ~1770 px, hai màn liền nhau chỉ còn 1 dòng chung. (3) Nhãn món có huy hiệu đọc trước ("Đã hết" + tên) bị coi là tiêu đề.
+- **Cách sửa:** `artemis/agents/flash/scroll_anchor.py` (mới, hàm thuần): `scroll_shift` đo quãng cuộn thật bằng các dòng chữ có mặt một lần trên cả hai màn (neo); `pinned_keys`/`drop_pinned` coi chữ đứng yên (±0.6% chiều cao) ở dải trên/dưới trong khi neo chạy xa là chrome, kể cả chữ bị OCR dán thêm dòng dưới; `title_is_option_text` bỏ tiêu đề là nhãn món xoay chữ. `form_probe.py`: gom mọi màn trước rồi mới gộp nhóm (biết chrome ghim xong mới gộp, nên áp cả cho màn tiêu đề mới hiện); vuốt thăm dò dùng **kéo không quán tính** (`hold_ms`: DOWN → MOVE → dừng 150 ms → UP bằng `input motionevent`, Android 11+, tự lùi về `input swipe` nếu máy không có) qua `action_specs` → actuator → controller → `AdbDriver._drag_without_fling`; mỗi cú vuốt kiểm neo: không còn dòng chung → vuốt lùi nửa nhịp đọc phần bị bỏ qua và rút ngắn nhịp; trang trôi > 62% màn → rút ngắn nhịp; tối đa 10 cú (trước 6); màn quay lại (đã đọc) không gộp lại.
+- **Test:** `tests/unit/agents/test_flash_scroll_anchor.py` (8: 7 màn thật của `1e3508aa` trong `tests/fixtures/scroll_anchor/sticky_title_probe.json`, probe đầu-cuối với tiêu đề ghim lệch 2 px — fail trên code cũ, lệnh ADB kéo không quán tính + lùi về `input swipe`); cập nhật `test_flash_form_groups_real.py` (màn ghép sát không dòng chung: kiểm khoảng trống rồi đi tiếp), `test_flash_user_choice.py` (màn giả có dòng chung).
+- **Bài học:** khi so màn trước/sau phải dùng neo nội dung, không dùng toạ độ tuyệt đối (ảnh SVG rung vài px); vuốt để *đọc* phải dừng đúng chỗ ngón tay dừng, quán tính làm mất hàng.
+
+### [L-168] Bảng quảng cáo trượt từ dưới lên không có nút X: AI vuốt danh sách trong bảng, bảng không đóng (`a3447c12` step 7, máy thật) — ĐÃ SỬA (16/12)
+- **Triệu chứng:** bảng "Deal chớp nhoáng" phủ gần hết màn, chỉ có thanh kéo nhỏ ở đỉnh. AI `swipe(direction='up')` từ [800,317] → [800,674] lên danh sách trong bảng; danh sách đã ở đầu, bảng vẫn mở.
+- **Nguyên nhân gốc:** bộ chuyển SVG vẽ thanh kéo thành `<rect data-kind="block">` không số, không tên; AI không biết có tay nắm và không có cách nhắm vào nó.
+- **Cách sửa:** `artemis/vision/drag_handle.py` (mới): thanh ngang mảnh (cao ≤ 1.2% màn, rộng 4–20%, dài ≥ 4× cao, giữa màn ±4%, không ở 1/5 dưới, không có chữ sát ngay trên — loại gạch chân tab) → `data-kind="drag-handle"` có `data-i`, chữ `(sheet grab bar)`; legend dặn đóng bảng bằng `swipe(target=<thanh>)` hoặc `press_key("back")`. `McpActionExecutor._sheet_handle_swipe`: `swipe` nhắm vào thanh kéo = kéo thanh từ tâm xuống đáy (y=960‰) bất kể hướng.
+- **Test:** `tests/unit/agents/test_drag_handle.py` (3); ảnh thật của `a3447c12` → `data-i="59"` đúng thanh kéo.
+
+### [L-169] Chốt `unseen_target_tap` chặn thừa icon nhỏ mang nhãn SVG tự sinh `"(... icon)"` (`1e3508aa` step 9) — ĐÃ SỬA (16/12)
+- **Triệu chứng:** AI bấm nút `+` `[42]` với mô tả `"nút thêm món vào giỏ hàng"`; bị từ chối với lý do `[42] is '(add icon)'` và các từ mô tả tiếng Việt không có trên màn hình.
+- **Nguyên nhân gốc:** `_unseen_target_tap` có ngoại lệ bỏ qua icon nhỏ (`width < 0.2 * screen_width`) nhưng chỉ đặt trong nhánh `else:` (khi `own` rỗng). Nhãn tự sinh từ SVG như `"(add icon)"`, `"(close icon)"` làm `own` khác rỗng nên rơi vào nhánh `if own:` và bị so khớp từ khóa.
+- **Cách sửa:** `artemis/agents/flash/tap_guards.py` (`_unseen_target_tap`): coi phần tử có nhãn dạng `^\([^()]+\s+icon\)$` (không phân biệt hoa thường) và bề rộng `< 0.2 * width` tương đương icon không nhãn → bỏ qua check từ khóa. Phần tử có chữ thật hoặc vùng rộng `>= 20%` vẫn giữ kiểm tra như cũ.
+- **Test:** `test_small_svg_icon_label_is_not_refused_by_unseen_target_tap` (`tests/unit/agents/test_flash_mis_aim.py`).
+
+### [L-170] Chụp màn hình qua Wireless ADB kéo 14 MB ảnh thô (3–5 s) gây timeout 5000 ms ở Commitment Gate (`a3447c12` step 3) — ĐÃ SỬA (16/12)
+- **Triệu chứng:** trên thiết bị kết nối Wireless ADB (`_adb-tls-connect._tcp`, `1280×2772`), mỗi lần `capture` mất 2.7–4.7 s; ở lượt 3 Commitment Gate chụp ảnh kiểm tra tức thời bị `screenshot timed out after 5000ms` và fail-closed.
+- **Nguyên nhân gốc:** `AccessibilityClient._capture_raw_bgr` luôn gọi `exec:screencap` (raw RGBA không nén ~14.2 MB/khung) trước rồi mới nén JPEG trên PC. Đường raw nhanh nhất trên USB (~35 MB/s → ~0.4 s) nhưng qua Wi-Fi ADB TLS (~3–5 MB/s) trở thành nút thắt cổ chai; trong khi `commitment_gate._capture_live_bytes` đặt `timeout=5.0` sát ngưỡng.
+- **Cách sửa:** `artemis/clients/accessibility_client.py`: thêm `is_wireless_adb_serial`, `capture_png_screencap_socket` (`exec:screencap -p`), `parse_png_screencap`. Khi serial là Wireless ADB (mDNS `._adb` hoặc `host:port` không phải loopback), ưu tiên kéo PNG đã nén trên điện thoại (~1 MB) qua ADB socket trước khi fallback sang raw; USB/emulator/loopback giữ nguyên đường raw. `artemis/mcp/commitment_gate.py`: nâng timeout live screenshot của `_capture_live_bytes` từ `5.0s` lên `8.0s`.
+- **Test:** `test_is_wireless_adb_serial_and_wireless_prefers_png_socket` (`tests/unit/clients/test_accessibility_client.py`).
+
+### [L-171] Thẻ chọn của form dài thiếu món, sai nhóm trên trang thử `promo_form.html` (máy ảo, Chrome, Gemini 3.1-flash-lite; `5567b4ab`, `a7a60f37`, `37481589`, `37eac4da`) — ĐÃ SỬA (16/12)
+- **Triệu chứng:** sau khi đóng bảng quảng cáo, thẻ `form_options` thiếu món hoặc xếp món sai nhóm, bài trả lời bằng chữ tự do, AI không tìm được món rồi bỏ cuộc. Có 6 kiểu lỗi:
+  1. Vuốt thanh kéo đóng bảng bị tính là "tự cuộn trang xuống"; `_undo_own_scroll` vuốt ngược lên ở đỉnh trang thì Chrome kéo-để-tải-lại, trang tải lại và bảng quảng cáo hiện lại.
+  2. Nhãn "Đã hết" đứng trước tên món hết hàng thành tiêu đề nhóm, tên món thành luật chọn.
+  3. Ô chọn hết hàng vẽ mờ bị nhận thành icon `(square icon)`: nhóm bị cắt đôi, món dưới nó mất.
+  4. Tiêu đề món co lại trượt dưới thanh ghim, bị cắt nửa dòng; OCR đọc thành chữ rác ("nasuarring", "Hau nong ad li tay…") và nó thành tiêu đề nhóm mới.
+  5. "Topping ly 2" cùng tên món với "Topping ly 1": bộ đếm "món mới" theo tên coi là không có gì mới và dừng thăm dò sớm.
+  6. OCR đọc một tên với dấu khác nhau giữa hai màn ("Hạt Nổ Củ Năng" / "Cú" / "Nỗ"; "Chọn" / "Chon"): thành món trùng, nhóm trùng.
+- **Nguyên nhân gốc:**
+  1. Bộ đếm cuộn của runner coi mọi `swipe` có tác dụng là cuộn trang.
+  2. và 3. `svg_choice._headings` lấy mọi chữ không phải nhãn của ô chọn làm tiêu đề, kể cả chữ nằm trên một hàng đang có ô chọn hoặc có giá.
+  4. Nhóm mới được tạo khi có tiêu đề, mà không kiểm hàng đầu của nó có phải hàng chồng với màn trước không.
+  5. `_new_labels` đếm theo tên.
+  6. Khoá gộp có dấu.
+- **Cách sửa:**
+  1. `scroll_anchor.own_scroll_step`: chỉ cú vuốt theo hướng có `swipe_debug` mới tính là tự cuộn; cú kéo thanh kéo hoặc thanh trượt không tính. Vuốt về đầu form cũng không quán tính và dừng khi `same_scroll_position` khớp màn đầu.
+  2. `svg_choice._headings` bỏ chữ trên hàng có radio/checkbox, và chữ có giá (`+10.000`) cùng hàng bên phải.
+  3. `svg_choice._dimmed_boxes`: icon vuông/tròn cỡ bằng các ô chọn trên màn thì coi là ô chọn mờ, gắn `unavailable`.
+  4. `form_probe._merge_batch`: một "tiêu đề" không có luật chọn mà hàng đầu là một trong 3 hàng cuối của nhóm trước thì gộp vào nhóm trước. Một nhóm thật không bắt đầu bằng món cuối của nhóm trước.
+  5. `_new_labels` đếm theo (tên bỏ dấu, vị trí trên trang = y + quãng cuộn đo bằng neo).
+  6. `user_choice.fold_choice_label` (bỏ dấu): gộp tiêu đề nhóm liền kề, gộp hàng chồng của màn trước khi tên chỉ khác dấu (trừ khi cả hai cách viết cùng nằm trên một màn), và bỏ món AI tự liệt kê khi đã có món bỏ dấu trùng.
+  Ngoài ra: nhịp vuốt thăm dò 420 → 520‰ và trần 10 → 14 cú; bộ chấm `run_tests.py` so nhãn trên thẻ bỏ dấu.
+  Vòng sau (lượt `27b58d27`, `824c2d3b`, `f45553c3`):
+  7. Giá bị cắt trên dòng rác ("TO.UUU") trông như luật chọn: chỉ cần hai hàng đầu đều thuộc 3 hàng cuối nhóm trước (so bỏ dấu) là gộp.
+  8. Luật gộp này chỉ áp cho nhóm đầu tiên của màn, vì "Mức đá" / "Mức đường" cùng nhãn Bình thường / Ít / Không.
+  9. Món AI tự kể nằm trong một nhóm mà thăm dò đã đọc nhưng không thấy món đó thì bỏ (món bịa "Trà Sữa Truyền Thống L").
+  10. `same_scroll_position` chỉ tin chữ ở giữa màn (≥ 2). Trước đó các thanh ghim làm vuốt lùi dừng sớm 11 cú, agent bắt đầu chọn từ giữa trang.
+- **Test:**
+  - `tests/unit/agents/test_flash_scroll_anchor.py`:
+    - `test_sold_out_badge_on_an_option_row_is_not_a_group_heading`: 2 màn thật, fail trên code cũ.
+    - `test_probe_merges_an_overlap_row_read_with_other_marks`
+    - `test_probe_replays_the_promo_form_run[…]`: phát lại toàn bộ màn thăm dò thật của 4 lượt (`37481589`, `37eac4da`, `27b58d27`, `824c2d3b`).
+    - `test_pinned_bars_alone_do_not_mean_back_at_the_start` (màn thật `f45553c3`, fail trên code cũ).
+    - `test_own_scroll_step…`
+  - fixture `tests/fixtures/scroll_anchor/{sold_out_badge_rows,promo_form_probe,promo_form_probe_2}.json`.
+- **Bài học:** trang thử cố định trên máy ảo lộ ra 6 lỗi trong 4 lượt chạy, mà máy thật với Grab chỉ thấy triệu chứng chung "thẻ thiếu món". Ghi lại màn thăm dò (`probe.json`) rồi phát lại thành test hồi quy là cách nhanh nhất để sửa mà không chạy lại thiết bị.
+

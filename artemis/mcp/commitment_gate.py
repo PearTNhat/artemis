@@ -462,7 +462,7 @@ class CommitmentGateMixin:
                 "Commitment gate: live screenshot cannot be captured; action refused (fail-closed)."
             )
         try:
-            shot_b64 = await session.screenshot_b64(timeout=5.0)
+            shot_b64 = await session.screenshot_b64(timeout=8.0)
         except Exception as err:  # pylint: disable=broad-exception-caught
             raise CommitmentBlockError(
                 f"Commitment gate: live screenshot failed ({err}); action refused (fail-closed)."

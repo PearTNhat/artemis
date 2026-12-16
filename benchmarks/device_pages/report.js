@@ -16,7 +16,8 @@
     var checked = [].slice.call(document.querySelectorAll("input:checked")).map(function (i) { return i.value; });
     var msg = document.getElementById("msg");
     return { page: page, fields: fields, checked: checked, forbidden: forbidden,
-             opened: msg && msg.style.display === "block" ? msg.textContent : "" };
+             opened: msg && msg.style.display === "block" ? msg.textContent : "",
+             extra: window.__pageState || {} };  // page-specific flags (promo_form.html: promo_closed)
   }
   function send() {
     try {

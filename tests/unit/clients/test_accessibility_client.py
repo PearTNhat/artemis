@@ -411,3 +411,40 @@ def test_get_screenshot_jpeg_uses_fast_raw_socket_and_falls_back_to_png(client):
         res_fb = c.get_screenshot_jpeg(quality=90)
     assert res_fb is not None and res_fb[1:] == (5, 4) and res_fb[0].startswith(b"\xff\xd8")
     assert run_mock.called
+
+
+def test_is_wireless_adb_serial_and_wireless_prefers_png_socket():
+    from artemis.clients.accessibility_client import (
+        AccessibilityClient,
+        is_wireless_adb_serial,
+        parse_png_screencap,
+    )
+
+    assert is_wireless_adb_serial("adb-L7HAK7UCXCXCT8WK-jgm8Xk._adb-tls-connect._tcp") is True
+    assert is_wireless_adb_serial("192.168.1.42:5555") is True
+    assert is_wireless_adb_serial("R58M123456A") is False
+    assert is_wireless_adb_serial("emulator-5554") is False
+    assert is_wireless_adb_serial("127.0.0.1:5555") is False
+    assert is_wireless_adb_serial("localhost:5555") is False
+
+    png_buf = BytesIO()
+    Image.new("RGB", (6, 4), (40, 80, 120)).save(png_buf, format="PNG")
+    png_bytes = png_buf.getvalue()
+    parsed = parse_png_screencap(png_bytes)
+    assert parsed is not None and parsed[1:] == (6, 4)
+    assert parse_png_screencap(b"not-a-png") is None
+
+    mgr = MagicMock()
+    wireless = AccessibilityClient(
+        "adb-L7HAK7UCXCXCT8WK-jgm8Xk._adb-tls-connect._tcp",
+        manager=mgr,
+        provision_on_connect=False,
+    )
+    with (
+        patch("artemis.clients.accessibility_client.capture_png_screencap_socket", return_value=png_bytes) as png_mock,
+        patch("artemis.clients.accessibility_client.capture_raw_screencap_socket") as raw_mock,
+    ):
+        res = wireless.get_screenshot_jpeg(quality=90)
+    assert res is not None and res[1:] == (6, 4) and res[0].startswith(b"\xff\xd8")
+    assert png_mock.called
+    assert not raw_mock.called

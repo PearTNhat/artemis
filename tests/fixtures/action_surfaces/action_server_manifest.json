@@ -509,6 +509,11 @@
           "default": 800,
           "title": "Duration Ms",
           "type": "integer"
+        },
+        "hold_ms": {
+          "default": 0,
+          "title": "Hold Ms",
+          "type": "integer"
         }
       },
       "required": [

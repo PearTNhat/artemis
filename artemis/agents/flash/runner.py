@@ -76,6 +76,7 @@ from artemis.agents.flash.history_context import (
 )
 from artemis.agents.flash.summarizer import VisualStepSummarizer, build_focus_context
 from artemis.agents.flash.loop_guard import LoopGuard, guard_screen
+from artemis.agents.flash.scroll_anchor import own_scroll_step
 from artemis.agents.flash.workflow_hook import FlashWorkflowHook, WORKFLOW_AUTOPILOT_TOOL
 from artemis.agents.flash.workflow_hook import resolve_mode as resolve_workflow_mode
 from artemis.agents.flash.user_choice import (
@@ -1482,9 +1483,7 @@ class FlashRunner(
                 self._scroll_streak = int(getattr(self, "_scroll_streak", 0) or 0) + 1
                 # net scrolls down the model made itself on this page: the form probe first undoes them, so
                 # a card asked after the model scrolled still starts at the top groups (run 665aac6d)
-                moved = getattr(exec_result, "status", "") == "success" and "no visible change" not in str(
-                    getattr(exec_result, "text_summary", "") or "")
-                step = {"down": 1, "up": -1}.get(str((args or {}).get("direction") or ""), 0) if moved else 0
+                step = own_scroll_step(args, exec_result)  # page scrolls only, not a sheet/slider drag (L-168)
                 self._own_scroll_down = max(0, int(getattr(self, "_own_scroll_down", 0) or 0) + step)
             elif name in action_names:
                 self._scroll_streak = 0

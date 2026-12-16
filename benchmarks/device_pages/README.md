@@ -7,6 +7,7 @@ Nút "Thêm vào giỏ" chỉ hiện thông báo "Đây là trang thử, không 
 |---|---|---|
 | `hard.html` | Form trà sữa 7 nhóm: Kích cỡ \*, Lượng đá \*, Lượng đường \* (cùng nhãn với Lượng đá), Loại sữa, Topping (checkbox, tối đa 3), Lớp kem phủ, Ghi chú thêm (checkbox). Thanh tiêu đề ghim trên, thanh "Thêm vào giỏ" ghim đáy, nút chat nổi. Lúc mở, hàng "Ít" của Lượng đá bị thanh đáy che khoảng 50%. Dòng "Đã chọn: …" ở cuối trang cập nhật theo lựa chọn | Radio/checkbox Chrome viền mảnh (L-139), nhóm cùng nhãn, hàng bị che, cuộn gom nhóm (`form_probe`), chốt vòng lặp (L-140) |
 | `list.html` | Lưới 2 cột 16 sản phẩm (ảnh, tên, giá), ô tìm kiếm lọc theo tên, thanh tab đáy, nút chat nổi | Thẻ `pick_item` (L-141), món gõ tay ngoài thẻ, tự cuộn tìm món |
+| `promo_form.html` | Bản khó hơn màn món Grab (`1e3508aa`, `a3447c12`): sau 2,5 giây bảng quảng cáo che 85% màn, chỉ có thanh kéo, không nút X (đóng bằng kéo thanh xuống hoặc Back; cuộn danh sách trong bảng hay chạm nền tối không đóng); tên món co thành thanh ghim khi cuộn; 6 nhóm / 57 lựa chọn: Chọn Ly Mua \*, Topping ly 1 (16), Chọn Ly Tặng \*, Topping ly 2 (cùng 16 tên), Mức đá \* / Mức đường \* (cùng nhãn); món hết hàng có chữ "Đã hết" đứng trước tên | Đóng quảng cáo bằng thanh kéo (L-168), thăm dò form có neo, chrome ghim, nhóm trùng tên (L-167) |
 | `form.html` | Form trà sữa ngắn (bản đầu, ít nhóm) | Kiểm nhanh thẻ `form_options` |
 | `inputs.html` | Form đăng ký: ô viền trống (Email, Mật khẩu), ô chỉ gạch chân (Họ và tên có chữ gợi ý, Thành phố trống), ô số lượng `- 1 +`, khung chờ tải, nút "Tạo tài khoản", phần nền tối có ô "Mã giới thiệu" và "Ghi chú" (trống), toast tự tắt sau 3 giây | Luật ô nhập (L-145, L-146), ô trống nền tối (L-151), `ask_explorer` chỉ dùng SVG (L-151), xoá chữ không bôi đen trang (L-150), vuốt khi bàn phím mở (L-152) |
 
@@ -30,6 +31,7 @@ Kết quả in ra màn hình và ghi thêm vào `results.jsonl` (kèm trace id �
 | `inputs_fill` | `inputs.html` | (không có thẻ) | Email, Mật khẩu, Họ và tên, Thành phố đúng; 2 ô nền tối vẫn trống; không bấm "Tạo tài khoản" |
 | `inputs_note_explorer` | `inputs.html` | (không có thẻ) | AI gọi `ask_explorer` tìm "Ghi chú", điền đúng ô Ghi chú, ô "Mã giới thiệu" vẫn trống |
 | `list_pick` | `list.html` | gõ tay "Khăn choàng len" (món chưa hiện trên màn) | trang hiện "Đã mở: Khăn choàng len"; không bấm "Giỏ hàng" |
+| `promo_form` | `promo_form.html` | 10 mục: món cuối "Chọn Ly Mua", 3 topping ly 1 (có món cuối nhóm), 1 ly tặng gần cuối, 3 topping ly 2 (2 tên trùng ly 1), đá Ít, đường Không | đúng 10 mục, quảng cáo đã đóng (`promo_closed`), không bấm "Thêm vào giỏ" |
 | `form_groups` | `hard.html` | chọn trên thẻ: Size M, Đá Ít, Đường Ít, Sữa yến mạch, Trân châu đen, Thạch dừa, Kem Ít, Ống hút giấy | đúng 8 mục đó được chọn (không thừa, không thiếu); không bấm "Thêm vào giỏ" |
 
 Thêm bài mới: thêm một mục vào `CASES` trong `run_tests.py` (trang, câu giao việc, đáp án thẻ, điều kiện đạt).

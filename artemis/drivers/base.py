@@ -133,8 +133,12 @@ class BaseDeviceDriver(ABC):
         end_x: int,
         end_y: int,
         duration_ms: int = 800,
+        hold_ms: int = 0,
     ) -> bool:
-        """Performs a drag/swipe gesture from start to end pixel coordinates."""
+        """Performs a drag/swipe gesture from start to end pixel coordinates.
+
+        ``hold_ms`` > 0: pause at the end point before lifting, so the list does not
+        fling past where the finger stopped (drivers that cannot ignore it)."""
         ...
 
     @abstractmethod

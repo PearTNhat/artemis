@@ -82,6 +82,7 @@ class CloudDeviceDriver(BaseDeviceDriver):
         end_x: int,
         end_y: int,
         duration_ms: int = 400,
+        hold_ms: int = 0,
     ) -> bool:
         return True
 

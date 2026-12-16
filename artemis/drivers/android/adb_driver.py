@@ -290,7 +290,10 @@ class AndroidAdbDriver(BaseDeviceDriver):
         end_x: int,
         end_y: int,
         duration_ms: int = 800,
+        hold_ms: int = 0,
     ) -> bool:
+        if hold_ms > 0 and await self._drag_without_fling(start_x, start_y, end_x, end_y, duration_ms, hold_ms):
+            return True
         try:
             cmd = f"input swipe {start_x} {start_y} {end_x} {end_y} {duration_ms}"
             logger.info(f"[ADB] {cmd}")
@@ -302,6 +305,47 @@ class AndroidAdbDriver(BaseDeviceDriver):
             logger.error(f"Swipe failed from ({start_x},{start_y}) to ({end_x},{end_y}): {e}")
             await asyncio.to_thread(self._raise_if_device_offline, e)
             return False
+
+    async def _drag_without_fling(
+        self, x1: int, y1: int, x2: int, y2: int, duration_ms: int, hold_ms: int
+    ) -> bool:
+        """A drag that stops where the finger stops (L-167): DOWN, a few MOVEs, a pause
+        at the end point, then UP. ``input swipe`` lifts the finger while it still moves,
+        so lists fling ~1.7x further than the drag and rows between two screens are
+        skipped. The pause makes the lift velocity zero. Needs ``input motionevent``
+        (Android 11+); returns False so the caller falls back to ``input swipe``."""
+        if getattr(self, "_motionevent_ok", None) is False:
+            return False
+        # each `input` call costs ~0.1-0.3 s on the device: few MOVEs, the pause does the work
+        steps = max(2, min(4, duration_ms // 200))
+        cmds = [f"input motionevent DOWN {x1} {y1}"]
+        for i in range(1, steps + 1):
+            x = round(x1 + (x2 - x1) * i / steps)
+            y = round(y1 + (y2 - y1) * i / steps)
+            cmds.append(f"input motionevent MOVE {x} {y}")
+        cmds += [
+            f"sleep {max(hold_ms, 60) / 1000.0:.3f}",
+            f"input motionevent MOVE {x2} {y2}",
+        ]
+        # UP always runs, so a failed MOVE never leaves the finger down.
+        cmd = " && ".join(cmds) + f" ; input motionevent UP {x2} {y2}"
+        try:
+            logger.info(f"[ADB] drag (no fling) {x1},{y1} -> {x2},{y2} hold {hold_ms}ms")
+            out = await asyncio.to_thread(self.device.shell, cmd)
+        except DeviceOfflineError:
+            raise
+        except Exception as e:
+            logger.warning(f"No-fling drag failed, falling back to input swipe: {e}")
+            await asyncio.to_thread(self._raise_if_device_offline, e)
+            self._motionevent_ok = False
+            return False
+        text = str(out or "").lower()
+        if "unknown" in text or "error" in text or "usage" in text:
+            # Older Android: the command is not there, so nothing was injected.
+            self._motionevent_ok = False
+            return False
+        self._motionevent_ok = True
+        return True
 
     async def swipe_direction(
         self,

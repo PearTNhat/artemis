@@ -208,8 +208,10 @@ async def _wire_input_text(actuator: Any, a: dict[str, Any]) -> ActionResult:
 
 async def _wire_swipe(actuator: Any, a: dict[str, Any]) -> ActionResult:
     start, end = a["start"], a["end"]
+    hold = int(a.get("hold_ms") or 0)
+    kw = {"hold_ms": hold} if hold > 0 else {}  # no-fling drag (L-167); omitted for plain swipes
     return await actuator.swipe(
-        (int(start[0]), int(start[1])), (int(end[0]), int(end[1])), a["duration_ms"]
+        (int(start[0]), int(start[1])), (int(end[0]), int(end[1])), a["duration_ms"], **kw
     )
 
 
@@ -587,6 +589,7 @@ _SPECS: tuple[ActionSpec, ...] = (
                 ParamSpec("start", list[int]),
                 ParamSpec("end", list[int]),
                 ParamSpec("duration_ms", int, required=False, default=800),
+                ParamSpec("hold_ms", int, required=False, default=0),
             ),
             bind=_wire_swipe,
         ),

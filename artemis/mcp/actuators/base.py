@@ -80,6 +80,7 @@ class Actuator(Protocol):
         start: tuple[int, int],
         end: tuple[int, int],
         duration_ms: int = 800,
+        hold_ms: int = 0,
     ) -> ActionResult: ...
 
     async def press_key(self, key: str) -> ActionResult: ...

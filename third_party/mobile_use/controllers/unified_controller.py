@@ -102,9 +102,15 @@ class UnifiedMobileControllerBase:
         end_x: int,
         end_y: int,
         duration: int = 400,
+        hold_ms: int = 0,
     ) -> str | None:
-        """Swipe between two coordinate points."""
-        success = await self._driver.swipe(start_x, start_y, end_x, end_y, duration_ms=duration)
+        """Swipe between two coordinate points (``hold_ms``: pause before lifting, no fling)."""
+        if hold_ms:
+            success = await self._driver.swipe(
+                start_x, start_y, end_x, end_y, duration_ms=duration, hold_ms=hold_ms
+            )
+        else:
+            success = await self._driver.swipe(start_x, start_y, end_x, end_y, duration_ms=duration)
         return None if success else f"Swipe failed from ({start_x},{start_y}) to ({end_x},{end_y})"
 
     async def type_text(self, text: str, clear_existing: bool = True) -> bool:
