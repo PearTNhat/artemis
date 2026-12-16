@@ -137,7 +137,8 @@ def _run_styles_both():
         for name, style, dpr, f in shots:
             img = cv2.imread(f)
             found, dt = rb.detect(img, None)
-            pairs, extra = rb.match(truth_pages[style], found)
+            truth = [dict(t, bounds=[v * dpr for v in r]) for t, r in zip(truth_pages[style], rects_all[style])]
+            pairs, extra = rb.match(truth, found, by_pos=True)  # by position: labels alone shift after a miss
             s_ok, ks_ok, oo_ok, n = _loose_eval(pairs, extra)
             _, oks, ooo, on_ = _loose_eval([(dict(t, outside=None), d, h) for t, d, h in pairs if t.get("outside")], extra)
             rec = out.setdefault(name, {"style": style, "dpr": dpr, "w": img.shape[1], "path": f,
@@ -283,7 +284,7 @@ def _crop_level():
     sys.path.insert(0, HERE)
     from choice_cnn import prep
     classes = json.load(open(os.path.join(HERE, "model", "classes.json")))
-    models = {"v1": os.path.join(HERE, "model", "choice_cnn_v1.onnx"), "v2": os.path.join(HERE, "model", "choice_cnn.onnx")}
+    models = {"v2": os.path.join(HERE, "model", "choice_cnn_v2.onnx"), "v3c": os.path.join(HERE, "model", "choice_cnn.onnx")}
     out = {"sets": {}, "train": {}}
     for n in ("real", "styles", "styles_out", "realneg"):
         if not os.path.exists(os.path.join(HERE, "data", f"eval_{n}.npz")):
@@ -321,23 +322,23 @@ def _crop_section(cr) -> str:
     rows = ""
     for n, rec in cr["sets"].items():
         cells = ""
-        for k in ("v1", "v2"):
+        for k in ("v2", "v3c"):
             r = rec.get(k)
             cells += (f"<td>{r['ok']} / {rec['n']} ({100 * r['ok'] / rec['n']:.0f}%)"
                       + (f"<br><span class='muted'>đúng chọn/chưa chọn {r['onoff']}</span>" if n != "realneg" else "") + "</td>") if r else "<td>—</td>"
-        err = "; ".join(f"{a}: {b}" for a, b in rec.get("v2", {}).get("errors", [])) or "—"
+        err = "; ".join(f"{a}: {b}" for a, b in rec.get("v3c", {}).get("errors", [])) or "—"
         rows += f"<tr><td style='text-align:left'>{rec['n']} {names[n]}</td>{cells}<td style='text-align:left;font-size:12.5px'>{html.escape(err)}</td></tr>"
     tr = cr["train"]
     tcount = ", ".join(f"{VN_CLS[c]} {v}" for c, v in tr["synth"].items() if c != "other")
     return f"""<h2 id="sec-crops">Phần 0: Model đọc ảnh cắt đúng chỗ ô chọn (không qua bước tìm ứng viên)</h2>
-<p>Đo riêng khả năng <b>đọc</b> của model: ảnh cắt đặt đúng tâm ô chọn thật. v1 = model đầu (dữ liệu có nhãn mâu thuẫn); v2 = model
-train lại trên dữ liệu đã sửa. Cả hai đều lấy epoch cuối, không chọn theo bộ đo.</p>
-<table style="max-width:1100px"><tr><th style="text-align:left">Bộ đo (không train)</th><th>Model v1</th><th>Model v2</th><th style="text-align:left">Lỗi của v2 (đáp án → model đọc)</th></tr>{rows}</table>
-<div class="note"><b>Dữ liệu train v2</b> (xem <a href="du_lieu_train_o_chon.html">du_lieu_train_o_chon.html</a>): ảnh vẽ từ HTML ngẫu nhiên — {tcount}, không phải ô chọn {tr['synth'].get('other', 0)};
+<p>Đo riêng khả năng <b>đọc</b> của model: ảnh cắt đặt đúng tâm ô chọn thật. v2 = model trước; v3c = model đang dùng, train trên
+dữ liệu theo quy ước hình dáng (đã duyệt), epoch chọn theo 10% ảnh vẽ để riêng — không theo bộ đo.</p>
+<table style="max-width:1100px"><tr><th style="text-align:left">Bộ đo (không train)</th><th>Model v2</th><th>Model v3c</th><th style="text-align:left">Lỗi của v3c (đáp án → model đọc)</th></tr>{rows}</table>
+<div class="note"><b>Dữ liệu train v3c</b> (xem <a href="du_lieu_train_o_chon.html">du_lieu_train_o_chon.html</a>): ảnh vẽ từ HTML ngẫu nhiên — {tcount}, không phải ô chọn {tr['synth'].get('other', 0)};
 cộng {tr['real_neg']} icon thật khác nhau (cắt từ ảnh cũ, đã bỏ icon có chữ bên cạnh, ảnh trùng và 2 ô chọn thật; 200 ảnh nghi ngờ nhất được Gemini và Claude xem lại).
-<b>Quy ước theo hình dáng:</b> radio = hình tròn, đã chọn có chấm; checkbox = vuông/bo nhẹ, đã chọn có tick; tròn có tick = checkbox đã chọn.
-Vì vậy checkbox tròn <i>chưa chọn</i> (kiểu iOS) sẽ được đọc là radio chưa chọn — đúng trạng thái, sai loại; bộ đo vẫn ghi đáp án "checkbox" nên tính là lỗi loại.
-3 kiểu mới (viền rất nhạt, chỉ còn dấu tick, …) được thêm sau khi thấy lỗi ở bộ CSS lạ, nên điểm bộ CSS lạ của v2 lạc quan hơn thực tế một chút; thước đo chính là app thật.</div>
+<b>Quy ước theo hình dáng:</b> hình tròn luôn là radio (đã chọn = có chấm, không bao giờ có tick, không tô kín trơn);
+checkbox luôn là ô vuông/bo nhẹ ≤ 30% (đã chọn = tick nằm trong khung). Ô vẽ khác quy ước nằm ở bộ "ngoài quy ước", tính riêng.
+Các kiểu vẽ được chỉnh sau khi thấy lỗi ở bộ CSS lạ, nên điểm bộ CSS lạ lạc quan hơn thực tế một chút; thước đo chính là app thật.</div>
 """
 
 
@@ -607,7 +608,7 @@ body.only-bad-cards .drow:not(.show-all) .sbtn-all{{display:inline-block}}
 
 <div class="tabs">
   <a class="tab-link" href="#sec-summary">Tổng hợp</a>
-  <a class="tab-link" href="#sec-crops">Phần 0: Model đọc ảnh cắt (v1 vs v2)</a>
+  <a class="tab-link" href="#sec-crops">Phần 0: Model đọc ảnh cắt (v2 vs v3c)</a>
   <a class="tab-link" href="#sec-time">Thời gian</a>
   <a class="tab-link" href="#sec-css">Phần 1: 196 ô CSS lạ (Chỉ luật vs +Model)</a>
   <a class="tab-link" href="#sec-cutoff">Phần 2: Thanh ghim che cut-off ({len(cutoff['hits'])}/{cutoff['total']} màn)</a>
@@ -624,7 +625,7 @@ body.only-bad-cards .drow:not(.show-all) .sbtn-all{{display:inline-block}}
 {o_rows}
 </table>
 
-<div class="note"><b>Ghi chú về 196 ô CSS lạ:</b> lỗi còn lại chia 3 nhóm. (1) <b>Bước tìm ứng viên</b> bỏ sót ô viền rất nhạt (Bootstrap, Bulma) và cả trang nhãn xám làm luật tưởng là ô mờ (Materialize) — không do model. (2) <b>Quy ước hình dáng</b>: checkbox tròn kiểu iOS được đọc là radio, radio vẽ thành ô vuông bo góc được đọc là checkbox; "đã chọn = chỉ viền dày/đổi màu" (border_only) bị cố ý bỏ khỏi dữ liệu train vì nhập nhằng. Trong các trường hợp này model vẫn thường đúng <i>đã chọn/chưa chọn</i>. (3) <b>Lỗi model thật</b>: radio tô kín không có chấm (2 ô). Ở Phần 0, 18 ô Materialize sai vì khung đáp án lệch khỏi chỗ vẽ ô (Materialize vẽ ô lệch khỏi thẻ input), là lỗi bộ đo.</div>
+<div class="note"><b>Ghi chú về bộ CSS lạ:</b> chấm theo quy ước hình dáng (<code>controls_bench/styles/convention.py</code>); 24 ô vẽ ngoài quy ước (radio có tick, checkbox tròn, radio tô kín trơn, "đã chọn = chỉ viền dày") tính riêng. Lỗi còn lại trong 172 ô: radio bị khoá rất nhạt ("Size XL") bước tìm ứng viên không thấy; checkbox gốc rất nhỏ của Bulma đã chọn bị sót; công tắc Materialize/Spectre đọc sai trạng thái hoặc bị sót. Ô Materialize ở Phần 0 đã được cắt đúng chỗ vẽ (<code>rects.py</code> dò nét thật thay cho thẻ input bị ẩn).</div>
 
 {crop_html}
 <h2 id="sec-css">Phần 1: Chi tiết {tot_n} ô CSS lạ — so sánh Chỉ luật vs Luật + Model tại chỗ</h2>

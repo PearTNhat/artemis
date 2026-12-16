@@ -2722,9 +2722,11 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     if os.environ.get("ARTEMIS_CHOICE_CNN") != "0":
         # faint option boxes beside a column of labels (hairline grey frames the global rules take for background)
         from choice_candidates import label_anchored_candidates
-        icons = icons + [El("icon", b) for b in label_anchored_candidates(img, texts, [e.box for e in outlines + icons], unit)]
+        icons = icons + [El("icon", b, state="label-anchored") for b in label_anchored_candidates(img, texts, [e.box for e in outlines + icons], unit,
+                                                                              [o.box for o in outlines if o.kind in ("radio", "checkbox", "switch")])]
     moved, demoted = classify_controls(img, outlines, icons, texts)  # small classifier after the rules (L-166)
-    icons = [ic for ic in icons if ic not in moved] + demoted
+    # faint spots the model did not take for an option were only candidates: they never reach the SVG
+    icons = [ic for ic in icons if ic not in moved and ic.state != "label-anchored"] + demoted
     outlines = [o for o in outlines if o not in demoted] + [m for m in moved if m not in outlines]
     from choice_controls import unify_column_kinds
     unify_column_kinds(outlines)  # an empty circle in a column of ticked circles is a checkbox (L-166)

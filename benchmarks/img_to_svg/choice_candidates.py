@@ -56,20 +56,25 @@ def _columns(lines: list, unit: float) -> list[list]:
     return [g for g in groups if len(g) >= MIN_LINES]
 
 
-def _aligned(spots: list) -> list:
-    """Keep the spots that share x and size with at least one other spot of the column."""
+def _aligned(spots: list, anchors: list = ()) -> list:
+    """Keep the spots that share x and size with at least one other spot of the column, or with an option box
+    already found there (``anchors``: the other options of the list were clear enough for the rules, only the
+    greyed-out one was not)."""
     keep = []
     for i, (t, b) in enumerate(spots):
         cx, w = (b[0] + b[2]) / 2, b[2] - b[0]
-        if any(j != i and abs((c[0] + c[2]) / 2 - cx) <= 0.35 * w and 0.75 <= (c[2] - c[0]) / max(1, w) <= 1.33
-               for j, (_, c) in enumerate(spots)):
+        others = [c for j, (_, c) in enumerate(spots) if j != i] + list(anchors)
+        if any(abs((c[0] + c[2]) / 2 - cx) <= 0.35 * w and 0.75 <= (c[2] - c[0]) / max(1, w) <= 1.33
+               and 0.75 <= (c[3] - c[1]) / max(1, b[3] - b[1]) <= 1.33 for c in others):
             keep.append((t, b))
     return keep
 
 
-def label_anchored_candidates(img: np.ndarray, texts: list, taken: list, unit: float) -> list[tuple]:
+def label_anchored_candidates(img: np.ndarray, texts: list, taken: list, unit: float,
+                              controls: list = ()) -> list[tuple]:
     """Boxes of faint option boxes beside a column of labels, not overlapping anything already found
-    (``taken``: boxes of every outline / icon / control). Returns [(x1, y1, x2, y2)]."""
+    (``taken``: boxes of every outline / icon / control; ``controls``: boxes of the radios / checkboxes / switches
+    the rules found, used as column anchors). Returns [(x1, y1, x2, y2)]."""
     from choice_controls import _line_parts  # late import: loaded from img_to_svg
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -88,9 +93,13 @@ def label_anchored_candidates(img: np.ndarray, texts: list, taken: list, unit: f
                     x1, x2 = int(max(t.box[2] + 1.5 * h, W - 5.5 * h)), int(W - 2 * unit)
                 y1, y2 = int(t.cy - 1.1 * h), int(t.cy + 1.1 * h)
                 b = _spot(gray, x1, y1, x2, y2, h)
-                if b and not any(_overlap(b, k) > 0.3 for k in taken):
+                area = (b[2] - b[0]) * (b[3] - b[1]) if b else 0
+                # only a thing of about its size takes the spot: the frame of the whole row (a card) does not
+                if b and not any(_overlap(b, k) > 0.3 and (k[2] - k[0]) * (k[3] - k[1]) <= 6 * area for k in taken):
                     spots.append((t, b))
-            out += [b for _, b in _aligned(spots)]
+            ys = [t.cy for t in col]
+            anchors = [c for c in controls if min(ys) - 3 * col[0].h <= (c[1] + c[3]) / 2 <= max(ys) + 3 * col[0].h]
+            out += [b for _, b in _aligned(spots, anchors)]
     return out
 
 

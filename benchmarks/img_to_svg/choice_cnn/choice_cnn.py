@@ -45,7 +45,8 @@ def prep(c: np.ndarray) -> np.ndarray:
 
 @lru_cache(maxsize=1)
 def _net():
-    return cv2.dnn.readNetFromONNX(os.path.join(MODEL, "choice_cnn.onnx")), json.load(open(os.path.join(MODEL, "classes.json")))
+    path = os.environ.get("ARTEMIS_CHOICE_CNN_MODEL") or os.path.join(MODEL, "choice_cnn.onnx")  # A/B of model files
+    return cv2.dnn.readNetFromONNX(path), json.load(open(os.path.join(MODEL, "classes.json")))
 
 
 def predict(img: np.ndarray, boxes) -> list[tuple[str, float]]:

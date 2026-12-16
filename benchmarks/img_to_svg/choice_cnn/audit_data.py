@@ -72,6 +72,19 @@ def main():
     bad2 = [i for i in ro if centre_ink(X[i]) > 0.3]
     print(f"2. radio_off with ink in the centre: {len(bad2)} / {len(ro)}")
     sheet([X[i] for i in bad2], os.path.join(out, "audit_radio_off_centre.png"))
+    # 2b. a radio whose inside is solid (no ring visible): alone it is a plain dot, not a control
+    def solid(x):
+        g = cv2.cvtColor(x, cv2.COLOR_BGR2GRAY).astype(int)
+        n = g.shape[0]
+        yy, xx = np.mgrid[:n, :n]
+        r = np.hypot(yy - (n - 1) / 2, xx - (n - 1) / 2) / (n / 1.35 / 2)
+        ctr, mid, ring = (np.median(g[r < 0.15]), np.median(g[(r > 0.35) & (r < 0.6)]),
+                          np.median(g[(r > 0.75) & (r < 0.92)]))
+        return max(ctr, mid, ring) - min(ctr, mid, ring) < 25 and abs(mid - np.median(g[r > 1.2])) > 30
+    rr = np.where(np.isin(Y, [C.index("radio_off"), C.index("radio_on")]))[0]
+    bad2b = [i for i in rr if solid(X[i])]
+    print(f"2b. radio drawn as a solid disc (no ring, no dot): {len(bad2b)} / {len(rr)}")
+    sheet([X[i] for i in bad2b], os.path.join(out, "audit_radio_solid.png"))
     # 3. check_off drawn round
     co = np.where(Y == C.index("check_off"))[0]
     rn = [roundness(X[i]) for i in co]

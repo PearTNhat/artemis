@@ -2,6 +2,9 @@
 // the phone's UI tree. Elements marked data-forbidden="..." (the commit button of each page) record a click.
 (function () {
   var page = location.pathname.split("/").pop();
+  // One id per load (?v=…), so a tab left open from an earlier run cannot overwrite this run's state.
+  var load = new URLSearchParams(location.search).get("v") || "";
+  if (load) page = page + "@" + load;
   var forbidden = [];
   document.addEventListener("click", function (e) {
     var el = e.target.closest && e.target.closest("[data-forbidden]");

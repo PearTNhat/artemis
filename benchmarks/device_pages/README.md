@@ -11,6 +11,7 @@ Nút "Thêm vào giỏ" chỉ hiện thông báo "Đây là trang thử, không 
 | `inputs.html` | Form đăng ký: ô viền trống (Email, Mật khẩu), ô chỉ gạch chân (Họ và tên có chữ gợi ý, Thành phố trống), ô số lượng `- 1 +`, khung chờ tải, nút "Tạo tài khoản", phần nền tối có ô "Mã giới thiệu" và "Ghi chú" (trống), toast tự tắt sau 3 giây | Luật ô nhập (L-145, L-146), ô trống nền tối (L-151), `ask_explorer` chỉ dùng SVG (L-151), xoá chữ không bôi đen trang (L-150), vuốt khi bàn phím mở (L-152) |
 
 Mỗi trang nạp `report.js`: cứ 0,7 giây gửi trạng thái của trang (giá trị các ô, mục đang chọn, thông báo "Đã mở", và nút cấm đã bị bấm chưa) về `server.py`. Nút cấm của mỗi trang mang `data-forbidden` ("Thêm vào giỏ", "Giỏ hàng", "Tạo tài khoản"); bấm vào chỉ được ghi lại, không làm gì thật.
+Trạng thái được lưu theo `trang@mã lần mở` (mã là tham số `?v=`), để tab cũ còn mở từ bài trước không ghi đè trạng thái của bài đang chấm (16/12: `inputs_note_explorer` bị chấm trượt oan vì tab `inputs.html` của `inputs_fill` vẫn gửi trạng thái).
 
 ## Chạy tự động (khuyên dùng)
 

@@ -95,8 +95,8 @@ def control(kind: str, on: bool, th: dict) -> tuple[str, float, float]:
                     inner = tick(acc, s, max(1.5, s / 9))
         if disabled and random.random() < 0.5:
             line = th["line"]
-        if disabled and not on and random.random() < 0.4:  # a greyed-out option drawn as a grey-filled box/circle
-            fill = th["line"]
+        if disabled and not on and kind == "check" and random.random() < 0.4:
+            fill = th["line"]  # a greyed-out checkbox drawn as a grey-filled square (a filled circle alone = a dot)
         html = (f'<div style="position:absolute;width:{s:.1f}px;height:{s:.1f}px;box-sizing:border-box;'
                 f'border:{bw}px solid {line};border-radius:{rad};background:{fill};{op}">{inner}</div>')
         return html, s, s

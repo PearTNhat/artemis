@@ -30,6 +30,11 @@ sys.path.insert(0, ROOT)
 
 from artemis.vision import svg_observation as so  # noqa: E402
 
+sys.path.insert(0, os.path.join(ROOT, "benchmarks", "img_to_svg"))
+import ocr_disk_cache  # noqa: E402  OCR depends only on the picture: reruns read it from disk (ARTEMIS_OCR_DISK_CACHE=0 off)
+
+ocr_disk_cache.install()
+
 KINDS = ("radio", "checkbox", "switch")
 REPORT = os.path.join(ROOT, "benchmarks", "img_to_svg", "report", "bao_cao_nhan_dien_o_chon.html")
 
@@ -82,8 +87,10 @@ def detect(img, width: int | None):
     return out, dt
 
 
-def match(truth: list, found: list) -> tuple[list, list]:
-    """Returns [(truth item, found item | None, how)] and the unmatched found items."""
+def match(truth: list, found: list, by_pos: bool = False) -> tuple[list, list]:
+    """Returns [(truth item, found item | None, how)] and the unmatched found items.
+    ``by_pos``: a found item must overlap the truth box (style pages, exact boxes from the DOM): with labels alone a
+    missed "Size M" took the "Size L" found below it and every later option shifted by one."""
     used, pairs = set(), []
     order = sorted(range(len(truth)), key=lambda i: (truth[i].get("bounds") or [0, i])[1])
     for i in order:
@@ -91,6 +98,8 @@ def match(truth: list, found: list) -> tuple[list, list]:
         best, bs = None, 0.0
         for j, d in enumerate(found):
             if j in used or d["kind"] != t["kind"]:
+                continue
+            if by_pos and t.get("bounds") and iou(t["bounds"], d["bounds"]) <= 0.2:
                 continue
             s = sim(t["label"], d["label"])
             if t.get("bounds") and iou(t["bounds"], d["bounds"]) > 0.3:

@@ -3,7 +3,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 import run_bench as rb
 D = os.path.dirname(os.path.abspath(__file__))
 from convention import load_truth_pages
-T = load_truth_pages()  # shape convention: see convention.py
+T = load_truth_pages()
+R = json.load(open(f"{D}/rects.json"))  # CSS-px boxes of each control, same order as the truth  # shape convention: see convention.py
 tot = ok = otot = ook = 0; out = {}
 for f in sorted(glob.glob(f"{D}/shots/*.png")):
     name = os.path.basename(f)[:-4]; style = name.rsplit("_", 1)[0]
@@ -11,7 +12,9 @@ for f in sorted(glob.glob(f"{D}/shots/*.png")):
         continue  # fields_* pages are scored by score_fields.py
     img = cv2.imread(f)
     found, dt = rb.detect(img, None)
-    pairs, extra = rb.match(T[style], found)
+    dpr = float(name.rsplit("_", 1)[1])
+    truth = [dict(t, bounds=[v * dpr for v in r]) for t, r in zip(T[style], R[style])]
+    pairs, extra = rb.match(truth, found, by_pos=True)
     main = [p for p in pairs if not p[0].get("outside")]
     a, b, rs = rb._reasons({"pairs": main, "extra": extra})
     oa, ob, _ = rb._reasons({"pairs": [p for p in pairs if p[0].get("outside")], "extra": []})

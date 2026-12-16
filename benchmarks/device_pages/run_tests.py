@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -106,19 +107,23 @@ def ensure_server() -> None:
     raise SystemExit("page server did not start")
 
 
-def open_page(page: str) -> None:
+def open_page(page: str) -> str:
+    """Open a fresh copy of the page; return the state key (page@load id) this copy reports under."""
     _adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
     _adb("shell", "svc", "power", "stayon", "true")
     _adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
     _http("/reset", b"{}")
+    load = str(int(time.time() * 1000))
+    key = f"{page}@{load}"
     _adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d",
-         f"http://localhost:{PORT}/{page}?v={int(time.time())}", "com.android.chrome")
+         f"http://localhost:{PORT}/{page}?v={load}", "com.android.chrome")
     for _ in range(30):  # loaded = the page reported once
         time.sleep(0.5)
-        if _http(f"/state?page={page}").get("page"):
+        if _http(f"/state?page={urllib.parse.quote(key)}").get("page"):
             break
     _adb("shell", "input", "swipe", "360", "300", "360", "1100", "300")  # start at the top
     time.sleep(1.5)
+    return key
 
 
 def answer_card(sid: str, card: dict, answer) -> str:
@@ -164,7 +169,7 @@ def grade(case: dict, st: dict) -> list[str]:
 
 
 def run_case(name: str, case: dict) -> dict:
-    open_page(case["page"])
+    key = open_page(case["page"])
     sid = str(uuid.uuid4())
     sub = submit_task_to_daemon(case["goal"], profile="flash", device_serial=SERIAL, workflow="off",
                                 ask_on_choice=True, ingress="device_pages", session_id=sid)
@@ -190,7 +195,7 @@ def run_case(name: str, case: dict) -> dict:
     else:
         status = "timeout"
     time.sleep(1.5)
-    st = _http(f"/state?page={case['page']}")
+    st = _http(f"/state?page={urllib.parse.quote(key)}")
     errs = grade(case, st) + [n for n in notes if n.startswith("unexpected")]
     return {"case": name, "trace": sid, "status": status, "ok": not errs and status in ("completed", "success"),
             "errors": errs, "cards": notes, "secs": round(time.time() - t0), "state": st}

@@ -128,3 +128,4 @@ benchmarks/img_to_svg/assets/dekho/dekho-ui-classify-small.onnx
 benchmarks/img_to_svg/assets/siglip2/
 benchmarks/click_verify/svg_trace_cache/
 benchmarks/click_verify/icon_crops/
+benchmarks/img_to_svg/.ocr_cache/

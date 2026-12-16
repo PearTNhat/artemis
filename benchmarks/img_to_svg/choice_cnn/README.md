@@ -19,10 +19,13 @@ Không có file model → không đổi gì.
 ```bash
 uv venv /tmp/tenv -p 3.12 && VIRTUAL_ENV=/tmp/tenv uv pip install torch --index-url https://download.pytorch.org/whl/cpu
 VIRTUAL_ENV=/tmp/tenv uv pip install numpy opencv-python-headless onnx pillow
-/tmp/tenv/bin/python gen_data.py --pages 200 --out data/synth          # ~4 phút
+/tmp/tenv/bin/python gen_data.py --pages 300 --seed 3 --out data/synth                       # ~12 phút
+CHOICE_SMALL=0.35 /tmp/tenv/bin/python gen_data.py --pages 120 --seed 4 --out data/synth_small  # ô rất nhỏ
+/tmp/tenv/bin/python audit_data.py && /tmp/tenv/bin/python show_data.py   # kiểm + trang duyệt — NGƯỜI DÙNG DUYỆT TRƯỚC KHI TRAIN
 uv run python real_negatives.py --n 250                                 # ARTEMIS env, ~10 phút
 /tmp/tenv/bin/python eval_sets.py && uv run python eval_sets.py --neg
-/tmp/tenv/bin/python train.py --epochs 25                               # CPU ~20–50 s/lượt
+/tmp/tenv/bin/python train.py --epochs 25 --synth synth,synth_small --neg real_neg3.npz --out <dir>  # epoch theo 10% ảnh vẽ để riêng
+ARTEMIS_CHOICE_CNN_MODEL=<dir>/choice_cnn.onnx uv run python ../controls_bench/run_bench.py   # so với model đang dùng
 uv run python simulate.py --thr 0.6 --override 0.9 [--width 540]        # luật vs luật + model trên toàn màn
 ```
 Gặp kiểu ô chọn mới: thêm kiểu vẽ vào `gen_data.py` (hoặc ảnh cắt có nhãn) rồi train lại.
@@ -41,3 +44,23 @@ Train: `train.py --synth synth --neg real_neg3.npz` (epoch cuối, không chọn
 
 Thời gian phần ô chọn: ~92 ms trung vị mỗi màn (model ~5 ms) trên ~2 s cả lượt.
 Chỗ yếu: bước tìm ứng viên sót ô viền rất nhạt; checkbox tròn chưa chọn đọc là radio (quy ước); "chọn = chỉ viền dày".
+
+## Kết quả v3c (15/12/2026) — model đang dùng
+Quy ước hình dáng (người dùng chốt): **hình tròn luôn là radio** (đã chọn = có chấm; không tick; không tô kín trơn);
+**checkbox luôn vuông / bo ≤ 30%** (đã chọn = tick nằm trong khung). Bộ đo CSS chấm theo cùng quy ước
+(`../controls_bench/styles/convention.py`: 172 ô + 24 ô "ngoài quy ước" tính riêng). Kèm 3 sửa luật: tách nhãn OCR gộp,
+tìm ô viền nhạt cạnh cột chữ (`../choice_candidates.py`), thống nhất loại theo nhóm.
+
+| Bộ đo | v2 | v3c |
+|---|---|---|
+| App thật 342 ô — ảnh gốc: đúng / thừa | 342 / 0 | 342 / 0 |
+| App thật — 540 px: đúng / ô mờ / thừa | 342 / 18 / 2 | 342 / 18 / 2 |
+| CSS theo quy ước, toàn pipeline (chấm chặt) | 142 / 172 | **148 / 172** (158 sau khi thêm nhãn công tắc đặt trước chữ) |
+| Ảnh cắt đúng chỗ: app thật / CSS / icon thật | 342 · 170 · 772 | 342 · 170 · **776** |
+
+Vòng 3 (16/12, cùng model v3c, chỉ sửa luật — xem L-166): công tắc được model đọc lại trạng thái, công tắc sau chữ
+cùng danh sách, ô nhạt lấy ô đã tìm làm mốc cột, đo lại khung ô bị chữ OCR nuốt; bộ chấm CSS ghép theo toạ độ.
+Kết quả: **CSS 172 / 172**, app thật 342 / 342 ở ảnh gốc và 540 px, ô mờ 18 / 18, **thừa 0 / 0**.
+
+Bị loại khi đo: v3 (bo góc checkbox ≤ 20%: checkbox mờ GrabFood ở 540 px thành radio), v3b (radio khoá tô xám:
+chấm dấu ":" thành radio). Còn yếu: checkbox Chrome đã chọn có viền đen ngoài (khung kép).

@@ -84,7 +84,8 @@ def label_lines(o, texts: list, ctrls: list | None = None) -> list:
     peers = [c for c in (ctrls or []) if c is not o and abs(c.cx - o.cx) <= o.w]
     row = [t for t in texts if t.box[1] < hi and t.box[3] > lo
            and not any(abs(t.cy - c.cy) < abs(t.cy - o.cy) for c in peers)]
-    right = [t for t in row if t.box[0] >= o.box[2] - 2]
+    # a label's OCR box may reach into the box (it swallowed the right half of a small checkbox, Bulma native)
+    right = [t for t in row if t.box[0] >= o.box[2] - max(2, 0.5 * o.w) and t.box[2] > o.box[2] + 2]
     left = [t for t in row if t.box[2] <= o.box[0] + 2]
     if right:
         near = min(right, key=lambda t: (t.box[0] - o.box[2]) + 0.5 * abs(t.cy - o.cy))
@@ -266,7 +267,12 @@ def switch_label_lines(o, texts: list, switches: list) -> list:
             and not any(abs(t.cy - s.cy) < abs(t.cy - o.cy) for s in peers)]
     band = [t for t in left if t.box[1] < o.box[3] + o.h and t.box[3] > o.box[1] - o.h]
     if not band:
-        return []
+        # a switch placed BEFORE its label (web forms: Bootstrap / Pico "form-switch"): the line right after it,
+        # on the switch's own row
+        texts = _line_parts(texts)
+        right = [t for t in texts if 0 <= t.box[0] - o.box[2] <= 3 * o.w and t.box[1] < o.box[3] and t.box[3] > o.box[1]
+                 and not any(abs(t.cy - s.cy) < abs(t.cy - o.cy) for s in peers)]
+        return [min(right, key=lambda t: t.box[0])] if right else []
     near = min(band, key=lambda t: abs(t.cy - o.cy))
     col = sorted([t for t in left if abs(t.box[0] - near.box[0]) <= 0.5 * near.h], key=lambda t: t.box[1])
     i = col.index(near)
@@ -320,10 +326,16 @@ def classify_controls(img, outlines, icons, texts):
         sys.path.insert(0, d)
     from choice_cnn import predict
     unit = img.shape[1] / 360
-    ctrls = [o for o in outlines if o.kind in _CONTROLS]
+    ctrls = [o for o in outlines if o.kind in _CONTROLS + ("switch",)]  # switches too: their knob reading can fail
     cands = [e for e in list(icons) + [o for o in outlines if o.kind in ("icon", "tile")] if e.kind in ("icon", "tile")
              and 5 * unit <= max(e.box[2] - e.box[0], e.box[3] - e.box[1]) <= 34 * unit
-             and _label_beside(e, texts, unit)]
+             and (e.state == "label-anchored" or _label_beside(e, texts, unit))]  # anchored = found beside a label
+    for e in cands:  # a box clipped by a text line's box (OCR swallowed half a checkbox): refit it to its ink
+        w, h = e.box[2] - e.box[0], e.box[3] - e.box[1]
+        if not 0.75 <= w / max(1, h) <= 1.33:
+            fit = _refit(img, e.box)
+            if fit:
+                e.box = fit
     preds = predict(img, [o.box for o in ctrls + cands])
     # mode B (A/B test, L-166 step 5): the model reads every control the rules found once it is fairly sure;
     # mode A (default): the rules' reading stands unless the model is very sure
@@ -338,6 +350,8 @@ def classify_controls(img, outlines, icons, texts):
         kind, on = _CNN_KIND[c.split("_")[0]], c.endswith("_on")
         state = ("on" if on else "off") if kind == "switch" else ("checked" if on else "unchecked")
         if o in ctrls:
+            if (o.kind == "switch") != (kind == "switch"):
+                continue  # the model reads the state of a switch; it does not turn a switch into a box or back
             if p >= overrule and (kind, state) != (o.kind, o.state.split()[0] if o.state else ""):
                 rest = [w for w in o.state.split()[1:]]
                 o.kind, o.state = kind, " ".join([state] + rest)
@@ -347,12 +361,40 @@ def classify_controls(img, outlines, icons, texts):
     # (15/12: a tick before "1 applied", a keyboard key, an unread dot after "new" were single, model-made controls)
     sure = [(o, o.kind) for o in ctrls if o.kind in _CONTROLS + ("switch",)] + [(o, k) for o, k, _ in rescues]
     for o, kind, state in rescues:
-        if not any(x is not o and _same_column_peer(o, x, kind, k2) for x, k2 in sure):
+        if not any(x is not o and (_same_column_peer(o, x, kind, k2) or _same_list_switch(o, x, kind, k2, texts))
+                   for x, k2 in sure):
             continue
         o.kind, o.label, o.path, o.paths, o.icon = kind, "", "", [], ""
         o.state = state
         moved.append(o)
     return moved, demoted
+
+
+def _refit(img, box):
+    """Bounding box of the single ink blob a narrow box is part of, when that blob is square and at most twice the
+    box's long side (the rest of a checkbox cut off by the box of the label next to it); else None."""
+    import cv2
+    import numpy as np
+    x1, y1, x2, y2 = (int(v) for v in box)
+    s = max(x2 - x1, y2 - y1)
+    H, W = img.shape[:2]
+    X1, Y1, X2, Y2 = max(0, x1 - s), max(0, y1 - s // 2), min(W, x2 + s), min(H, y2 + s // 2)
+    g = cv2.cvtColor(img[Y1:Y2, X1:X2], cv2.COLOR_BGR2GRAY).astype(np.int16)
+    if g.size == 0:
+        return None
+    bg = int(np.median(np.concatenate([g[0], g[-1], g[:, 0], g[:, -1]])))
+    ink = (np.abs(g - bg) > 40).astype(np.uint8)
+    ink = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(ink, 8)
+    inside = lab[y1 - Y1:y2 - Y1, x1 - X1:x2 - X1]  # the blob covering most of the box (its centre may be a tick)
+    ids, counts = np.unique(inside[inside > 0], return_counts=True)
+    if not len(ids):
+        return None
+    k = int(ids[np.argmax(counts)])
+    bx, by, bw, bh, _ = st[k]
+    if not (0.8 <= bw / max(1, bh) <= 1.25 and max(bw, bh) <= 2 * s and bx > 0 and bx + bw < ink.shape[1]):
+        return None
+    return (X1 + int(bx), Y1 + int(by), X1 + int(bx + bw), Y1 + int(by + bh))
 
 
 def _control_shape(o, kind) -> bool:
@@ -368,6 +410,23 @@ def _same_column_peer(o, x, kind, kind2) -> bool:
     if not 0.75 <= ow / max(1, xw) <= 1.33:
         return False
     return abs((o.box[0] + o.box[2]) / 2 - (x.box[0] + x.box[2]) / 2) <= 0.5 * ow
+
+
+def _same_list_switch(o, x, kind, kind2, texts) -> bool:
+    """Two switches of one list placed right after their labels (web forms): their x follows the label's length,
+    but the labels start at one left edge; same size, a few rows apart."""
+    if kind != "switch" or kind2 != "switch":
+        return False
+    oh, xh = o.box[3] - o.box[1], x.box[3] - x.box[1]
+    if not 0.75 <= oh / max(1, xh) <= 1.33 or abs((o.box[1] + o.box[3]) / 2 - (x.box[1] + x.box[3]) / 2) > 5 * oh:
+        return False
+
+    def label_left(c):
+        cy = (c.box[1] + c.box[3]) / 2
+        row = [t for t in texts if t.box[2] <= c.box[0] + 2 and t.box[1] < cy < t.box[3]]
+        return max(row, key=lambda t: t.box[2]).box[0] if row else None
+    a, b = label_left(o), label_left(x)
+    return a is not None and b is not None and abs(a - b) <= 0.5 * oh
 
 
 def unify_column_kinds(outlines: list) -> int:
