@@ -349,3 +349,15 @@ def test_recovered_square_icon_is_not_marked_unavailable_without_dim_signal():
     assert set(by_label) == {"Boba", "Pudding", "Grass Jelly", "Cheese Pearl"}
     assert not by_label["Grass Jelly"].get("unavailable")
     assert by_label["Cheese Pearl"].get("unavailable") is True
+
+
+def test_row_clipped_by_the_pinned_bar_is_not_a_group_heading():
+    """Run 89c26acd: a row half hidden under the pinned bar (29 px of a 48 px tick box, price read
+    "+TU.UUU") became a group "Tran Chau Pho Mai" with the next option under it."""
+    from artemis.agents.flash.user_choice import extract_form_groups
+
+    d = json.loads((FIX.parent / "clipped_row_under_pinned_bar.json").read_text(encoding="utf-8"))
+    groups = extract_form_groups(d["screen"], width=d["width"], height=d["height"])
+    titles = [g["title"] for g in groups]
+    assert "Tran Chau Pho Mai" not in titles
+    assert titles[-2:] == ["Mức đá", "Mức đường"]

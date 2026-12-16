@@ -517,7 +517,14 @@ class ChoiceHandlerMixin:
             raise
         except Exception as shot_err:
             logger.debug(f"Fresh screenshot for the choice card failed: {shot_err}")
-        await self._collect_form_groups_across_scrolls(state, norm_args, str(tc_id))
+        record_titles = getattr(self, "_record_screen_title_evidence", None)
+        if callable(record_titles):
+            # the screen the user is asked about, before the probe scrolls it: its heading is what the goal
+            # quotes ("'MUA 1 MÓN MỚI…'"); later screens show it cut short on a pinned bar (run f932fa37)
+            record_titles(getattr(state, "indexed_elements", None))
+        await self._collect_form_groups_across_scrolls(
+            state, norm_args, str(tc_id), keep_at_bottom=(norm_args["kind"] == "form_options")
+        )
         if norm_args["kind"] == "pick_item":
             from artemis.mcp.action_executor import _fold
 
@@ -570,6 +577,33 @@ class ChoiceHandlerMixin:
         self._try_budget = 0
         self._pending_comparable_pick = []
 
+        apply_summary: dict[str, Any] | None = None
+        if norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
+            tracked: list[dict[str, Any]] = []
+            group_sels = answer.get("group_selections")
+            if isinstance(group_sels, list) and group_sels:
+                for gs in group_sels:
+                    gtitle = str(gs.get("title") or "")
+                    for lbl in gs.get("labels") or []:
+                        lbl_s = str(lbl or "").strip()
+                        if lbl_s:
+                            tracked.append({"group": gtitle, "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
+            else:
+                for lbl in answer.get("labels") or ([answer.get("label")] if answer.get("label") else []):
+                    lbl_s = str(lbl or "").strip()
+                    if lbl_s:
+                        tracked.append({"group": "", "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
+            self._pending_form_selections = tracked
+            self._form_selection_refused = set()
+            self._form_exit_refused = set()
+            self._remember_form_answer(norm_args, answer)
+            if tracked and hasattr(self, "_apply_form_selections"):
+                apply_summary = await self._apply_form_selections(
+                    state, str(tc_id), skip_final_observe=True
+                )
+        elif hasattr(self, "_restore_probe_top_if_at_bottom"):
+            await self._restore_probe_top_if_at_bottom(state, str(tc_id))
+
         new_img_bytes, new_xml_list = await self._reobserve_after_resume(state)
         self._force_image = True
 
@@ -579,6 +613,31 @@ class ChoiceHandlerMixin:
             options=norm_args["options"],
             answer=answer,
         )
+        if isinstance(apply_summary, dict) and (apply_summary.get("applied") or apply_summary.get("remaining")):
+            a_cnt = int(apply_summary.get("applied_count") or 0)
+            t_cnt = int(apply_summary.get("total_count") or 0)
+            a_list = ", ".join(apply_summary.get("applied") or [])
+            rem_list = "; ".join(apply_summary.get("remaining") or [])
+            empty_groups = [
+                f"{str(g.get('title') or g.get('id') or 'Group').strip()} -> (none chosen: leave unselected)"
+                for g in (answer.get("group_selections") or [])
+                if isinstance(g, dict) and not any(str(x).strip() for x in (g.get("labels") or []))
+            ]
+            empty_part = f" Unselected groups: {'; '.join(empty_groups)}." if empty_groups else ""
+            if not rem_list:
+                tool_msg = (
+                    f"System applied all {a_cnt}/{t_cnt} user form selections ({a_list}).{empty_part} "
+                    "Verify the current screen and proceed with the next step "
+                    "(do not press any forbidden final submit button)."
+                )
+            else:
+                reason = apply_summary.get("stop_reason") or "incomplete"
+                applied_part = f" ({a_list})" if a_list else ""
+                tool_msg = (
+                    f"System applied {a_cnt}/{t_cnt} user form selections{applied_part}.{empty_part} "
+                    f"Remaining not yet applied ({reason}): {rem_list}. "
+                    "Handle only the remaining items on screen before proceeding."
+                )
         probe_note = getattr(self, "_form_probe_note", None)
         if probe_note:
             tool_msg = f"{tool_msg}{probe_note}"
@@ -618,24 +677,6 @@ class ChoiceHandlerMixin:
                 if cleaned:
                     chosen_set.add(cleaned)
             self._offered_pick_options = []
-        elif norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
-            tracked: list[dict[str, Any]] = []
-            group_sels = answer.get("group_selections")
-            if isinstance(group_sels, list) and group_sels:
-                for gs in group_sels:
-                    gtitle = str(gs.get("title") or "")
-                    for lbl in gs.get("labels") or []:
-                        lbl_s = str(lbl or "").strip()
-                        if lbl_s:
-                            tracked.append({"group": gtitle, "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
-            else:
-                for lbl in answer.get("labels") or ([answer.get("label")] if answer.get("label") else []):
-                    lbl_s = str(lbl or "").strip()
-                    if lbl_s:
-                        tracked.append({"group": "", "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
-            self._pending_form_selections = tracked
-            self._form_selection_refused = set()
-            self._remember_form_answer(norm_args, answer)
 
         if norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and matched_custom_pick is None:
             # the user named an item that was not on the card ("Món khác", an item further down the list): it is
@@ -720,6 +761,12 @@ class ChoiceHandlerMixin:
             }
             if isinstance(probe_summary, dict) and probe_summary:
                 choice_entry["form_probe"] = probe_summary
+            if isinstance(apply_summary, dict) and apply_summary:
+                choice_entry["form_apply"] = {
+                    k: apply_summary[k]
+                    for k in ("stop_reason", "applied_count", "total_count", "taps", "swipes", "elapsed_s")
+                    if k in apply_summary
+                }
             rec["actions"].append(choice_entry)
 
         messages.append(

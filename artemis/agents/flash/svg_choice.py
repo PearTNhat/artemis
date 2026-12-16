@@ -156,6 +156,16 @@ _PRICE = re.compile(r"^[+\-−]?\s*\d{1,3}(?:[.,]\d{3})+\s*[đ₫d]?$")
 
 def _headings(elements: list[dict[str, Any]], controls: list[dict[str, Any]], h: int) -> list[tuple[dict[str, Any], tuple[int, int, int, int]]]:
     ctrl_boxes = [c["box"] for c in controls]
+    ticks = [c["box"] for c in controls if c["type"] in ("radio", "checkbox")]
+    column_icons: list[tuple[int, int, int, int]] = []
+    if len(ticks) >= 2:
+        med_w = sorted(t[2] - t[0] for t in ticks)[len(ticks) // 2]
+        col_l, col_r = min(t[0] for t in ticks), max(t[2] for t in ticks)
+        for e in elements:
+            ib = _box(e)
+            if ib and _kind(e) == "icon" and abs((ib[2] - ib[0]) - med_w) <= 0.3 * med_w \
+                    and ib[0] < col_r and col_l < ib[2]:
+                column_icons.append(ib)
     label_ids = {id(c["el"]) for c in controls} | {id(c["label_el"]) for c in controls if c.get("label_el") is not None}
     out = []
     for e in elements:
@@ -174,6 +184,11 @@ def _headings(elements: list[dict[str, Any]], controls: list[dict[str, Any]], h:
         ):
             # a price on the row ("+10.000"): an option row whose tick box was not recognised (a dimmed
             # sold-out box read as an icon), not a heading; group rules carry no prices (L-167)
+            continue
+        if any(_same_row(b, ib) or (ib[1] < b[3] and b[1] < ib[3]) for ib in column_icons):
+            # an icon in the tick-box column, as wide as the tick boxes, on this row: a tick box clipped by a
+            # pinned bar (only its lower part shows, so it is not recognised) - an option row, not a heading
+            # (run 89c26acd: "Tran Chau Pho Mai" over a 29 px high half box became a group, L-172)
             continue
         if any(c["type"] != "chip" and _same_row(b, c["box"]) for c in controls):
             # on a radio / checkbox row: a badge of that option ("Đã hết" before a sold-out name), never a

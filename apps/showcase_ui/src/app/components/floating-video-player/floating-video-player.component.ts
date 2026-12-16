@@ -81,6 +81,9 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
   public isStepImageLoading = signal<boolean>(false);
   public stepImageError = signal<boolean>(false);
   public stepSvgError = signal<boolean>(false);
+  public hoveredStepIndex = signal<number | null>(null);
+  public isScrubbing = signal<boolean>(false);
+  public hoveredVideoPercent = signal<number | null>(null);
   private stepTimer: any = null;
 
   public stepFrames = computed(() => this.agentService.currentSessionStepFrames());
@@ -133,6 +136,78 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
     const total = this.totalStepFrames();
     if (total <= 1) return 0;
     return (this.activeStepIndex() / (total - 1)) * 100;
+  });
+  public scrubberPreviewIndex = computed<number | null>(() => {
+    const hovered = this.hoveredStepIndex();
+    if (hovered !== null) return hovered;
+    return this.isScrubbing() ? this.activeStepIndex() : null;
+  });
+  public scrubberPreviewFrame = computed<StepReplayFrame | null>(() => {
+    const idx = this.scrubberPreviewIndex();
+    if (idx === null) return null;
+    return this.stepFrames()[idx] || null;
+  });
+  public scrubberPreviewPercent = computed<number>(() => {
+    const total = this.totalStepFrames();
+    const idx = this.scrubberPreviewIndex();
+    if (idx === null || total <= 1) return 50;
+    const raw = (idx / (total - 1)) * 100;
+    return Math.max(12, Math.min(88, raw));
+  });
+  public videoStepMarkers = computed<Array<{ index: number; stepNumber: number; label: string; time: number; percent: number }>>(() => {
+    const dur = this.duration();
+    const frames = this.stepFrames();
+    if (dur <= 0 || !frames.length) return [];
+    const session = this.agentService.currentSession();
+    const startTs = session?.start_time;
+    if (typeof startTs !== 'number' || !Number.isFinite(startTs)) return [];
+    const segments = this.agentService.activeVideoSegments();
+    const out: Array<{ index: number; stepNumber: number; label: string; time: number; percent: number }> = [];
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      if (typeof f.timestamp !== 'number' || !Number.isFinite(f.timestamp)) continue;
+      const rel = Math.max(0, f.timestamp - startTs);
+      const t = Math.max(0, Math.min(dur, sessionTimeToTimelineTime(segments, rel)));
+      out.push({
+        index: i,
+        stepNumber: f.stepNumber || i + 1,
+        label: f.actionText || f.title || `Step ${f.stepNumber || i + 1}`,
+        time: t,
+        percent: (t / dur) * 100,
+      });
+    }
+    return out;
+  });
+  public activeVideoStep = computed<{ stepNumber: number; label: string } | null>(() => {
+    const markers = this.videoStepMarkers();
+    if (!markers.length) return null;
+    const now = this.currentTime();
+    let best = markers[0];
+    for (const m of markers) {
+      if (m.time <= now + 0.25) {
+        best = m;
+      } else {
+        break;
+      }
+    }
+    return { stepNumber: best.stepNumber, label: best.label };
+  });
+  public hoveredVideoInfo = computed<{ percent: number; timeLabel: string; stepText: string } | null>(() => {
+    const pct = this.hoveredVideoPercent();
+    const dur = this.duration();
+    if (pct === null || dur <= 0) return null;
+    const targetSec = (pct / 100) * dur;
+    const markers = this.videoStepMarkers();
+    let stepText = '';
+    if (markers.length) {
+      let best = markers[0];
+      for (const m of markers) {
+        if (m.time <= targetSec + 0.25) best = m;
+        else break;
+      }
+      stepText = `Step ${best.stepNumber}`;
+    }
+    return { percent: pct, timeLabel: this.formatTime(targetSec), stepText };
   });
 
   // Available speed options
@@ -581,7 +656,59 @@ export class FloatingVideoPlayerComponent implements OnDestroy {
 
   public onStepScrub(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.seekStepFrame(parseInt(input.value, 10));
+    const parsed = parseInt(input.value, 10);
+    if (!Number.isNaN(parsed)) {
+      this.pauseStepPlay();
+      this.seekStepFrame(parsed);
+    }
+  }
+
+  public onStepScrubStart(): void {
+    this.isScrubbing.set(true);
+    this.pauseStepPlay();
+  }
+
+  public onStepScrubEnd(): void {
+    this.isScrubbing.set(false);
+  }
+
+  public onStepBarMouseMove(event: MouseEvent): void {
+    const total = this.totalStepFrames();
+    if (total <= 0) return;
+    const el = event.currentTarget as HTMLElement | null;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const idx = total <= 1 ? 0 : Math.round(ratio * (total - 1));
+    this.hoveredStepIndex.set(idx);
+  }
+
+  public onStepBarMouseLeave(): void {
+    this.hoveredStepIndex.set(null);
+  }
+
+  public onStepBarWheel(event: WheelEvent): void {
+    if (this.totalStepFrames() <= 1) return;
+    event.preventDefault();
+    if (event.deltaY > 0 || event.deltaX > 0) {
+      this.nextStepFrame();
+    } else if (event.deltaY < 0 || event.deltaX < 0) {
+      this.prevStepFrame();
+    }
+  }
+
+  public onVideoBarMouseMove(event: MouseEvent): void {
+    const el = event.currentTarget as HTMLElement | null;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const pct = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+    this.hoveredVideoPercent.set(pct);
+  }
+
+  public onVideoBarMouseLeave(): void {
+    this.hoveredVideoPercent.set(null);
   }
 
   public restartStep(): void {

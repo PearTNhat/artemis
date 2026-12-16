@@ -744,32 +744,98 @@
     }
 
     .video-controls-footer {
+      position: relative;
+      z-index: 16;
+      overflow: visible;
       background: rgba(255, 255, 255, 0.84);
       backdrop-filter: blur(20px) saturate(180%);
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       border-top: 1px solid rgba(226, 232, 240, 0.75);
-      padding: 12px 14px;
+      padding: 10px 14px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
       flex-shrink: 0;
       box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.04), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+
+      .scrubber-step-summary {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        font-size: 11.5px;
+        color: #334155;
+
+        .scrubber-step-pill {
+          flex-shrink: 0;
+          padding: 1px 7px;
+          border-radius: 999px;
+          background: rgba(37, 99, 235, 0.12);
+          color: #1d4ed8;
+          font-weight: 700;
+          font-size: 10.5px;
+        }
+
+        .scrubber-action-icon {
+          flex-shrink: 0;
+          font-size: 14px;
+          color: #2563eb;
+        }
+
+        .scrubber-step-text {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          font-weight: 500;
+        }
+      }
 
       .scrubber-bar-container {
         position: relative;
         width: 100%;
-        height: 8px;
+        height: 22px;
         display: flex;
         align-items: center;
         cursor: pointer;
 
+        .scrubber-hover-tooltip {
+          position: absolute;
+          bottom: 26px;
+          transform: translateX(-50%);
+          max-width: 240px;
+          padding: 4px 8px;
+          border-radius: 6px;
+          background: rgba(15, 23, 42, 0.94);
+          color: #f8fafc;
+          font-size: 11px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          pointer-events: none;
+          z-index: 20;
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+
+          .tooltip-sep {
+            opacity: 0.6;
+          }
+
+          .tooltip-desc {
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        }
+
         .scrubber-range {
           position: absolute;
+          inset: 0;
           width: 100%;
           height: 100%;
           opacity: 0;
           cursor: pointer;
-          z-index: 5;
+          z-index: 12;
           margin: 0;
         }
 
@@ -778,19 +844,38 @@
           position: absolute;
           left: 0;
           right: 0;
-          height: 5px;
-          background: rgba(226, 232, 240, 0.85);
+          height: 6px;
+          background: rgba(226, 232, 240, 0.9);
           border-radius: 3px;
         }
 
         .scrubber-progress-fill {
           position: absolute;
           left: 0;
-          height: 5px;
+          height: 6px;
           background: linear-gradient(90deg, #0284c7, #2563eb);
           border-radius: 3px;
           pointer-events: none;
+          z-index: 4;
           box-shadow: 0 0 8px rgba(2, 132, 199, 0.4);
+        }
+
+        .scrubber-thumb {
+          position: absolute;
+          width: 14px;
+          height: 14px;
+          border-radius: 50%;
+          background: #2563eb;
+          border: 2px solid #ffffff;
+          transform: translate(-50%, 0);
+          pointer-events: none;
+          z-index: 8;
+          box-shadow: 0 1px 6px rgba(37, 99, 235, 0.45);
+          transition: transform 0.12s ease;
+        }
+
+        &:hover .scrubber-thumb {
+          transform: translate(-50%, 0) scale(1.18);
         }
 
         .step-ticks-wrapper {
@@ -805,21 +890,13 @@
 
           .step-tick {
             position: absolute;
-            width: 7px;
-            height: 7px;
+            width: 6px;
+            height: 6px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.95);
             border: 1.5px solid #94a3b8;
             transform: translate(-50%, 0);
-            pointer-events: auto;
-            cursor: pointer;
-            transition: all 0.15s ease;
-
-            &:hover {
-              transform: translate(-50%, 0) scale(1.4);
-              border-color: #0284c7;
-              background: #ffffff;
-            }
+            pointer-events: none;
 
             &.passed {
               background: #0284c7;
@@ -829,7 +906,7 @@
             &.active {
               background: #38bdf8;
               border-color: #ffffff;
-              transform: translate(-50%, 0) scale(1.3);
+              transform: translate(-50%, 0) scale(1.25);
               box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
             }
           }

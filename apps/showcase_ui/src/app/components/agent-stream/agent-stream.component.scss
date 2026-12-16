@@ -530,9 +530,34 @@ $stream-row-height: 25px;
 
   .stream-logs-content {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 72px 24px 100px 24px;
     position: relative;
+
+    .scroll-step-indicator {
+      position: sticky;
+      top: 4px;
+      align-self: flex-end;
+      margin-bottom: -28px;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+      pointer-events: none;
+
+      .material-symbols-outlined {
+        font-size: 13px;
+        color: #60a5fa;
+      }
+    }
 
     .session-loading-state {
       min-height: 180px;

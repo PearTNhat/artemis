@@ -261,6 +261,7 @@ export class AgentStreamComponent implements AfterViewInit {
 
   // Auto-scroll state tracking
   public isUserAtBottom = true;
+  public currentScrollStepBadge = signal<string>('');
   private resizeObserver: ResizeObserver | null = null;
   private streamLogsContainer: HTMLElement | null = null;
   private autoScrollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -271,6 +272,31 @@ export class AgentStreamComponent implements AfterViewInit {
     const threshold = 150;
     const distanceToBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
     this.isUserAtBottom = distanceToBottom <= threshold;
+
+    // Identify which step badge is currently at the top of the scrolled viewport.
+    const badges = Array.from(container.querySelectorAll('.phase-step-badge')) as HTMLElement[];
+    if (!badges.length) {
+      if (this.currentScrollStepBadge()) {
+        this.zone.run(() => this.currentScrollStepBadge.set(''));
+      }
+      return;
+    }
+    const containerTop = container.getBoundingClientRect().top + 88;
+    let activeText = '';
+    for (const el of badges) {
+      if (el.getBoundingClientRect().top <= containerTop) {
+        activeText = (el.textContent || '').trim();
+      } else {
+        break;
+      }
+    }
+    if (!activeText && container.scrollTop > 40) {
+      activeText = (badges[0].textContent || '').trim();
+    }
+    const nextLabel = container.scrollTop > 40 && activeText ? `${activeText} / ${badges.length}` : '';
+    if (nextLabel !== this.currentScrollStepBadge()) {
+      this.zone.run(() => this.currentScrollStepBadge.set(nextLabel));
+    }
   };
 
   // Dynamic Planning Loader Game-style Phrases
@@ -831,6 +857,7 @@ export class AgentStreamComponent implements AfterViewInit {
         this.markdownHtmlCache.clear();
         this.scheduledCollapses.clear();
         this.collapsedStreams.set(new Set<string>());
+        this.currentScrollStepBadge.set('');
         this.isUserAtBottom = true;
         
         setTimeout(() => {

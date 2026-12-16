@@ -316,6 +316,7 @@ _OCR_DIGIT_LOOKALIKES = frozenset("oilsbzgq")
 _SIG_NUMBER_RE = re.compile(r"\d+(?:[.,:/-]\d+)+|\d{3,}")
 _RAW_NUMBER_RE = re.compile(r"\d+(?:[.,:/-]\d+)+|\d+")
 _XML_LIST_LINE_RE = re.compile(r"^\s*\[(\d+)\]\s*(.*)$")
+_PLACEHOLDER_RE = re.compile(r"<[^<>]+>|\.{3,}|…")
 _XML_OCR_QUOTED_RE = re.compile(r'(?:^|\s)ocr\s+"([^"]*)"')
 # "text [8]", and the forms the model writes despite the prompt: "text (in element 8)", "(element 8)",
 # "(index 8)", "(data-i=8)" (run c7881d3f: completion refused 3 times, the task ended failed)
@@ -684,9 +685,14 @@ def segment_covered_by_evidence(segment: str, evidence: list[str] | None) -> boo
     seg_digits = re.findall(r"\d+", _fold_text(segment))
     for raw in evidence or ():
         ev = _compact_alnum(_fold_text(str(raw or "")))
-        if len(ev) < _EVIDENCE_MIN_CHARS or ev not in seg:
+        if len(ev) < _EVIDENCE_MIN_CHARS:
             continue
-        if len(ev) < len(seg) * _EVIDENCE_MIN_SHARE:
+        if ev in seg:
+            if len(ev) < len(seg) * _EVIDENCE_MIN_SHARE:
+                continue
+        elif not (seg in ev and len(seg) >= _EVIDENCE_MIN_CHARS and len(seg) >= len(ev) * _EVIDENCE_MIN_SHARE):
+            # the item may name a step shorter than the recorded text: "Topping ly 1" for the group the
+            # system recorded as "Chọn Topping ly 1" (run f932fa37); same share and number rules both ways
             continue
         ev_digits = re.findall(r"\d+", _fold_text(str(raw or "")))
         if all(d in ev_digits for d in seg_digits):
@@ -711,8 +717,10 @@ def _missing_concrete_must_do(
         digits_ok = all(d in covered_spaced for d in re.findall(r"\d+", text))
         quotes_ok = all(
             (q in covered_spaced or _compact_alnum(q) in covered_compact)
-            for q in (_fold_text(x) for x in _QUOTED_RE.findall(text))
-            if q
+            for x in _QUOTED_RE.findall(text)
+            # "Đã chọn: ..." quotes a line whose tail is the run's own data: only its fixed part is required
+            for q in (_fold_text(p).strip() for p in _PLACEHOLDER_RE.split(x))
+            if _compact_alnum(q)
         )
         return digits_ok and quotes_ok
 
@@ -743,12 +751,37 @@ def asked_user_covered(on_screen: str, past_evidence: list[str] | None) -> bool:
     return any(str(e).startswith(ASKED_EVIDENCE) for e in past_evidence or ())
 
 
+def recorded_pick_covered(on_screen: str, past_evidence: list[str] | None) -> bool:
+    """``on_screen`` is, whole, a label the system recorded as tapped or ticked in this run (form picks the
+    applier ticked included). A long form scrolls those rows off the final screen; refusing them made the
+    model re-ask the user twice after 10/10 picks were applied (run 427a712e, L-172). Whole-label match
+    only, so a fragment or a different value is still checked against the screen."""
+    recorded = {
+        _compact_alnum(_fold_text(str(e or ""))) for e in past_evidence or () if not str(e).startswith(ASKED_EVIDENCE)
+    }
+    # several picks in one entry ("Thạch Dừa, Bánh Flan, Kem Trứng Khè", run 9f01fb19): each must be recorded
+    parts = [_compact_alnum(_fold_text(p)) for p in re.split(r"[,;]", on_screen or "")]
+    parts = [p for p in parts if p]
+    return bool(parts) and all(len(p) >= _EVIDENCE_MIN_CHARS and p in recorded for p in parts)
+
+
 def covered_by_past_steps(text: str, past_evidence: list[str] | None) -> bool:
     """Every part of ``text`` that needs a visible value names a recorded past step (L-109)."""
     if not past_evidence:
         return False
     parts = [seg for seg in must_do_segments(text) if _requires_visible_evidence(seg)]
     return bool(parts) and all(segment_covered_by_evidence(seg, past_evidence) for seg in parts)
+
+
+def _quoted_seen(item: str, seen_text_folds: Any) -> bool:
+    """A quoted text of ``item`` (fixed parts only) was on a screen the system observed this run."""
+    blob = "|".join(seen_text_folds)
+    for x in _QUOTED_RE.findall(item or ""):
+        parts = [_compact_alnum(_fold_text(p)) for p in _PLACEHOLDER_RE.split(x)]
+        parts = [p for p in parts if len(p) >= 4]
+        if parts and all(p in blob for p in parts):
+            return True
+    return False
 
 
 def verify_completion_checks(
@@ -761,6 +794,7 @@ def verify_completion_checks(
     typed_history: list[dict[str, Any]] | None = None,
     executor: Any = None,
     past_evidence: list[str] | None = None,
+    seen_text_folds: Any = None,
 ) -> tuple[str, str] | None:
     """Validates ``report_task_status(checks=...)`` against MUST DO and visible state.
 
@@ -781,7 +815,12 @@ def verify_completion_checks(
         return (
             "missing_schema",
             f"Completion refused: your checks list omitted the concrete MUST DO item '{uncovered}'. "
-            "Include a check entry with the exact on_screen text from the device and report again.",
+            "Include a check entry with the exact on_screen text from the device and report again."
+            + (
+                " Its quoted text is on this page but off the screen: scroll to it, then copy what it shows."
+                if seen_text_folds and _quoted_seen(uncovered, seen_text_folds)
+                else ""
+            ),
         )
 
     src = _build_observation_sources(
@@ -804,6 +843,8 @@ def verify_completion_checks(
 
         if asked_user_covered(on_screen, past_evidence):
             continue  # "asked the user with a card": a step the system recorded, not text on the screen
+        if entry.get("index") is None and recorded_pick_covered(on_screen, past_evidence):
+            continue  # an option the system itself tapped / ticked earlier, scrolled off the final screen
         idx = entry.get("index")
         if idx is not None:
             target_el = by_index.get(idx)

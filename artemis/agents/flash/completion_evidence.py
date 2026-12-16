@@ -150,6 +150,28 @@ class CompletionEvidenceMixin:
             title_band_texts(pre_elements, screen_h=screen_h, skip_folds=titles, fold=fold),
         )
 
+    def _remember_seen_texts(self, elements: list[dict[str, Any]] | None) -> None:
+        """Every text of a screen the system observed itself (form probe), folded; read only by the quoted-text
+        reminder, which must not send the model back for a heading the probe saw (run 5b0776c4)."""
+        from artemis.agents.flash.user_rules import _compact_alnum, _fold_text
+
+        store = getattr(self, "_seen_text_folds", None)
+        if store is None:
+            store = self._seen_text_folds = set()
+        for el in elements or []:
+            t = _text_of(el) if isinstance(el, dict) else ""
+            if t and len(store) < 4000:
+                store.add(_compact_alnum(_fold_text(t)))
+
+    def _record_screen_title_evidence(self, elements: list[dict[str, Any]] | None) -> None:
+        """Title band of a screen the agent acted on without a tap (asked the user about it)."""
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        screen_h = int(getattr(dev, "device_height", 0) or 0) or None
+        self._add_evidence(
+            "_acted_screen_titles",
+            title_band_texts(elements, screen_h=screen_h, fold=getattr(self, "_label_fold", None)),
+        )
+
     def _record_form_pick_evidence(self) -> None:
         """Group title and option of every form pick that was tapped or ticked."""
         texts: list[str] = []

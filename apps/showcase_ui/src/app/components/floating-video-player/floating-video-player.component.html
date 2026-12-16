@@ -270,20 +270,55 @@ limitations under the License.
                     }
                   </div>
                   <!-- Step Replay Controls Footer -->
-                  <div class="video-controls-footer">
-                    <!-- Timeline Scrubber Bar with Step Ticks -->
-                    <div class="scrubber-bar-container">
+                  <div class="video-controls-footer" (mousedown)="$event.stopPropagation()">
+                    <!-- Always-visible current step summary right above the scrubber -->
+                    @if (currentStepFrame(); as frame) {
+                      <div class="scrubber-step-summary" [title]="frame.actionText || frame.title">
+                        <span class="scrubber-step-pill">Step {{ frame.stepNumber || (activeStepIndex() + 1) }}</span>
+                        @if (frame.action) {
+                          <span class="material-symbols-outlined scrubber-action-icon">
+                            {{ getStepActionIcon(frame.action) }}
+                          </span>
+                        }
+                        <span class="scrubber-step-text">{{ frame.actionText || frame.title }}</span>
+                      </div>
+                    }
+                    <!-- Timeline Scrubber Bar with Step Ticks & Hover Tooltip -->
+                    <div
+                      class="scrubber-bar-container"
+                      (mousemove)="onStepBarMouseMove($event)"
+                      (mouseleave)="onStepBarMouseLeave()"
+                      (wheel)="onStepBarWheel($event)"
+                      >
+                      @if (scrubberPreviewFrame(); as preview) {
+                        <div
+                          class="scrubber-hover-tooltip"
+                          [style.left.%]="scrubberPreviewPercent()"
+                          >
+                          <strong>Step {{ preview.stepNumber || ((scrubberPreviewIndex() ?? 0) + 1) }}</strong>
+                          @if (preview.actionText || preview.title) {
+                            <span class="tooltip-sep">·</span>
+                            <span class="tooltip-desc">{{ preview.actionText || preview.title }}</span>
+                          }
+                        </div>
+                      }
                       <input
                         type="range"
                         class="scrubber-range"
                         [min]="0"
-                        [max]="totalStepFrames() - 1"
+                        [max]="totalStepFrames() > 1 ? totalStepFrames() - 1 : 0"
                         [step]="1"
                         [value]="activeStepIndex()"
+                        [disabled]="totalStepFrames() <= 1"
+                        (pointerdown)="onStepScrubStart()"
+                        (pointerup)="onStepScrubEnd()"
+                        (pointercancel)="onStepScrubEnd()"
                         (input)="onStepScrub($event)"
+                        (change)="onStepScrub($event)"
                         />
                         <div class="scrubber-progress-fill" [style.width.%]="stepProgressPercent()"></div>
-                        <!-- Step Tick Markers -->
+                        <div class="scrubber-thumb" [style.left.%]="stepProgressPercent()"></div>
+                        <!-- Step Tick Markers (visual only; range input above captures drag cleanly) -->
                         @if (totalStepFrames() > 1) {
                           <div class="step-ticks-wrapper">
                             @for (f of stepFrames(); track trackStepFrame(i, f); let i = $index) {
@@ -292,8 +327,6 @@ limitations under the License.
                                 [class.active]="i === activeStepIndex()"
                                 [class.passed]="i < activeStepIndex()"
                                 [style.left.%]="(i / (totalStepFrames() - 1)) * 100"
-                                (click)="seekStepFrame(i); $event.stopPropagation()"
-                                [title]="'Step ' + (i + 1) + ': ' + (f.actionText || f.title)"
                               ></span>
                             }
                           </div>
@@ -370,9 +403,28 @@ limitations under the License.
                   }
                   <!-- Dedicated Bottom Controls Bar for Video -->
                   @if (!videoLoadError()) {
-                    <div class="video-controls-footer">
+                    <div class="video-controls-footer" (mousedown)="$event.stopPropagation()">
+                      @if (activeVideoStep(); as vStep) {
+                        <div class="scrubber-step-summary" [title]="vStep.label">
+                          <span class="scrubber-step-pill">Step {{ vStep.stepNumber }}</span>
+                          <span class="scrubber-step-text">{{ vStep.label }}</span>
+                        </div>
+                      }
                       <!-- Timeline Scrubber Bar -->
-                      <div class="scrubber-bar-container">
+                      <div
+                        class="scrubber-bar-container"
+                        (mousemove)="onVideoBarMouseMove($event)"
+                        (mouseleave)="onVideoBarMouseLeave()"
+                        >
+                        @if (hoveredVideoInfo(); as vInfo) {
+                          <div class="scrubber-hover-tooltip" [style.left.%]="vInfo.percent">
+                            @if (vInfo.stepText) {
+                              <strong>{{ vInfo.stepText }}</strong>
+                              <span class="tooltip-sep">·</span>
+                            }
+                            <span>{{ vInfo.timeLabel }}</span>
+                          </div>
+                        }
                         <input
                           type="range"
                           class="scrubber-range"
@@ -381,8 +433,21 @@ limitations under the License.
                           [step]="0.1"
                           [value]="currentTime()"
                           (input)="onScrub($event)"
+                          (change)="onScrub($event)"
                           />
                           <div class="scrubber-progress-fill" [style.width.%]="progressPercent()"></div>
+                          <div class="scrubber-thumb" [style.left.%]="progressPercent()"></div>
+                          @if (videoStepMarkers().length > 0) {
+                            <div class="step-ticks-wrapper">
+                              @for (m of videoStepMarkers(); track m.index) {
+                                <span
+                                  class="step-tick"
+                                  [class.passed]="m.time <= currentTime()"
+                                  [style.left.%]="m.percent"
+                                ></span>
+                              }
+                            </div>
+                          }
                         </div>
                         <!-- Bottom Controls Row -->
                         <div class="controls-row">

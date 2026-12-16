@@ -83,14 +83,19 @@ class FormProbeMixin:
         tc_id: str,
         *,
         max_swipes: int = 14,
+        keep_at_bottom: bool = False,
     ) -> None:
         """Swipe down a scrollable option sheet up to ``max_swipes`` times to collect all groups.
 
         Runs at zero extra LLM cost before showing the choice card; merges newly
         revealed below-the-fold groups and options into ``norm_args`` and leaves
         ``state.indexed_elements`` pointing at the live post-scroll screen.
+        When ``keep_at_bottom=True``, skips scrolling back to the top so
+        ``FormApplierMixin`` can apply choices bottom-up in one pass (2x total
+        traversal instead of 3x).
         """
         self._form_probe_note = None
+        self._form_probe_map = None
         if norm_args.get("kind") != "form_options":
             return
         device = getattr(self.ctx, "device", None)
@@ -121,7 +126,11 @@ class FormProbeMixin:
         seen_by_key: dict[tuple[str, str], dict[str, Any]] = {}
         prev_screen_labels: set[str] = set()  # option labels of the screen merged just before
 
-        def _merge_batch(batch: list[dict[str, Any]], decisions: list[dict[str, Any]] | None = None) -> int:
+        def _merge_batch(
+            batch: list[dict[str, Any]],
+            decisions: list[dict[str, Any]] | None = None,
+            group_idxs_out: list[int] | None = None,
+        ) -> int:
             added = 0
             all_headerless_prefix = True
             for pos, g in enumerate(batch):
@@ -182,6 +191,8 @@ class FormProbeMixin:
                         if o.get("label")
                     }
                     if cand_labels_set.issubset(last_labels):
+                        if group_idxs_out is not None:
+                            group_idxs_out.append(len(accum) - 1)
                         if decisions is not None:
                             decisions.append(
                                 {
@@ -196,16 +207,24 @@ class FormProbeMixin:
                     target = accum[-1]
                     decision = "merged_into_last_headerless"
                 if target is None and not nt and not nr and accum:
-                    if cand_labels_set and any(
-                        cand_labels_set.issubset(
-                            {
-                                normalize_choice_label(o.get("label", ""))
-                                for o in (prev_g.get("options") or [])
-                                if o.get("label")
-                            }
-                        )
-                        for prev_g in accum
-                    ):
+                    earlier_idx = next(
+                        (
+                            pi
+                            for pi in range(len(accum) - 1, -1, -1)
+                            if cand_labels_set
+                            and cand_labels_set.issubset(
+                                {
+                                    normalize_choice_label(o.get("label", ""))
+                                    for o in (accum[pi].get("options") or [])
+                                    if o.get("label")
+                                }
+                            )
+                        ),
+                        None,
+                    )
+                    if earlier_idx is not None:
+                        if group_idxs_out is not None:
+                            group_idxs_out.append(earlier_idx)
                         if decisions is not None:
                             decisions.append(
                                 {
@@ -249,6 +268,8 @@ class FormProbeMixin:
                         "options": [dict(o) for o in (g.get("options") or []) if o.get("label")],
                     }
                     accum.append(new_entry)
+                    if group_idxs_out is not None:
+                        group_idxs_out.append(len(accum) - 1)
                     if nt or nr:
                         seen_by_key[key] = new_entry
                     added += len(new_entry["options"])
@@ -263,6 +284,8 @@ class FormProbeMixin:
                             }
                         )
                 else:
+                    if group_idxs_out is not None:
+                        group_idxs_out.append(next((i for i, a in enumerate(accum) if a is target), len(accum) - 1))
                     existing_labels = {
                         normalize_choice_label(o.get("label", "")) for o in target["options"]
                     }
@@ -424,7 +447,10 @@ class FormProbeMixin:
                 if isinstance(e, dict)
             )
 
+        from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
+
         async def _probe_swipe(direction: str, span: int, tag: str) -> Any:
+            pre_shot = getattr(state, "latest_screenshot", None)
             if self.ctx is not None:
                 # hold_ms: the finger pauses before lifting, so the list stops where it was
                 # dragged to instead of flinging ~1.7x further (L-167).
@@ -434,10 +460,28 @@ class FormProbeMixin:
                     "hold_ms": 150,
                 }
             try:
-                return await executor.execute("swipe", {"direction": direction}, f"{tc_id}_form_probe_{tag}", state)
+                res = await executor.execute("swipe", {"direction": direction}, f"{tc_id}_form_probe_{tag}", state)
             finally:
                 if self.ctx is not None:
                     self.ctx._form_probe_swipe_override = None
+            post_shot = getattr(res, "screenshot_bytes", None) or getattr(state, "latest_screenshot", None)
+            record_internal_step(
+                self.ctx,
+                action="swipe",
+                args={
+                    "direction": direction,
+                    "target_description": f"Form probe scroll {direction} ({tag})",
+                    "phase": "form_probe",
+                },
+                coordinates=extract_swipe_coords(res),
+                pre_shot=pre_shot,
+                post_shot=post_shot,
+                result_text=str(getattr(res, "text_summary", "") or f"Probe swipe {direction}"),
+                status="dispatched" if getattr(res, "status", "") == "success" else "failed",
+                phase="form_probe",
+                ui_tree=getattr(res, "ui_elements_text", None),
+            )
+            return res
 
         prev_sig = _sig(init_els)
         device_els = init_els
@@ -600,6 +644,10 @@ class FormProbeMixin:
         # Merge every screen now that the pinned chrome is known: a sticky title that first
         # appears after the first swipe is not a group header on any screen (L-167).
         final_pinned = pinned_keys([s["els"] for s in screens], sh_eff)
+        remember = getattr(self, "_remember_seen_texts", None)
+        if callable(remember):
+            for s in screens:
+                remember(s["els"])  # for the quoted-text reminder: the probe saw these, the model did not
         # Also chrome kept at the very same (text, bounds) across a real scroll, text or not
         # (a back arrow, a pinned icon), in the top/bottom chrome bands.
         exact_pinned: set[tuple[str, tuple[int, ...]]] = set()
@@ -615,7 +663,10 @@ class FormProbeMixin:
                 and (bnd[1] < sh_eff * 0.18 or bnd[3] > sh_eff * 0.85)
             )
 
+        from artemis.agents.flash.form_applier import extract_probe_screen_rows
+
         probe_steps: list[dict[str, Any]] = []
+        probe_map_screens: list[dict[str, Any]] = []
         prev_screen_labels.clear()
         for idx, s in enumerate(screens):
             probe_els = drop_pinned(s["els"], final_pinned, sh_eff)
@@ -627,7 +678,12 @@ class FormProbeMixin:
                     g["title"] = ""  # a row's badge read before its label, not a header
             dimmed = flag_dimmed_options(probe_els, batch, s.get("shot"), width=dev_w, height=dev_h)
             decisions: list[dict[str, Any]] = []
-            added = _merge_batch(batch, decisions)
+            batch_group_idxs: list[int] = []
+            added = _merge_batch(batch, decisions, batch_group_idxs)
+            rows = extract_probe_screen_rows(
+                probe_els, batch, batch_group_idxs, width=dev_w or 1000, height=sh_eff
+            )
+            probe_map_screens.append({"screen_idx": idx, "els": probe_els, "rows": rows})
             prev_screen_labels.clear()
             prev_screen_labels.update(
                 normalize_choice_label(o.get("label", "")) for g in batch for o in g.get("options") or []
@@ -651,7 +707,8 @@ class FormProbeMixin:
             probe_steps[0]["pinned"] = sorted(final_pinned)
 
         back_steps: list[dict[str, Any]] = []
-        if scrolled:
+        at_bottom = False
+        if scrolled and not keep_at_bottom:
             back_steps = await self._scroll_form_probe_back(
                 state,
                 scrolled,
@@ -661,10 +718,23 @@ class FormProbeMixin:
                 start_els=init_els,
                 span=span,
             )
+        elif scrolled and keep_at_bottom:
+            at_bottom = True
         else:
             self._form_probe_note = (
                 " Note: the form could not be scrolled; groups below may be missing from this card."
             )
+
+        if accum:
+            self._form_probe_map = {
+                "start_els": init_els,
+                "pinned_keys": set(final_pinned),
+                "scrolled": scrolled,
+                "span": span,
+                "at_bottom": at_bottom,
+                "group_titles": [str(g.get("title") or "").strip() for g in accum],
+                "screens": probe_map_screens,
+            }
 
         all_steps = probe_steps + back_steps
         back_count = sum(1 for s in back_steps if s.get("changed"))
@@ -870,8 +940,11 @@ class FormProbeMixin:
                 if isinstance(e, dict)
             )
 
+        from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
+
         prev_back_sig = _back_sig()
         for step_idx in range(1, scrolled + 1):
+            pre_back_shot = getattr(state, "latest_screenshot", None)
             try:
                 if self.ctx is not None:
                     # same no-fling drag as the way down, so N swipes come back N swipes (L-167)
@@ -889,6 +962,23 @@ class FormProbeMixin:
                 logger.debug(f"Form probe swipe-back {step_idx} skipped: {exc}")
                 break
             self._raise_if_device_offline(exec_result=res)
+            post_back_shot = getattr(res, "screenshot_bytes", None) or getattr(state, "latest_screenshot", None)
+            record_internal_step(
+                self.ctx,
+                action="swipe",
+                args={
+                    "direction": "up",
+                    "target_description": f"Form probe scroll back ({step_idx})",
+                    "phase": "form_probe",
+                },
+                coordinates=extract_swipe_coords(res),
+                pre_shot=pre_back_shot,
+                post_shot=post_back_shot,
+                result_text=str(getattr(res, "text_summary", "") or "Probe scroll back up"),
+                status="dispatched" if getattr(res, "status", "") == "success" else "failed",
+                phase="form_probe",
+                ui_tree=getattr(res, "ui_elements_text", None),
+            )
             summary = str(getattr(res, "text_summary", "") or "")
             status_val = str(getattr(res, "status", "") or "")
             curr_back_sig = _back_sig()

@@ -140,7 +140,8 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/form_memory.py` | `FormMemoryMixin`: bộ nhớ form đã trả lời, bằng chứng tick, guard CTA, nhắc per-turn, hỏi lại (L-097, L-100) |
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
 | `flash/choice_handler.py` | `ChoiceHandlerMixin`: xử lý `ask_user_choice`, định dạng câu trả lời, ghi bước user choice |
-| `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ |
+| `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ, lưu bản đồ màn `_form_probe_map` |
+| `flash/form_applier.py` | `FormApplierMixin` + hàm thuần: tự áp dụng lựa chọn `form_options` ngược từ đáy theo bản đồ màn đã lưu, kiểm `tick_pixels` + dịch dọc 1D row-profile (L-172) |
 | `flash/scroll_anchor.py` | Hàm thuần: neo cuộn (quãng cuộn thật giữa 2 màn), chrome ghim chịu rung px, tiêu đề là nhãn món (L-167) |
 | `flash/dimmed_options.py` | Hàm thuần: nhận lựa chọn vẽ mờ (hết hàng) từ ảnh, gắn cờ `unavailable` (L-107) |
 | `flash/completion_evidence.py` | `CompletionEvidenceMixin`: bằng chứng hệ thống tự ghi (nhãn đã bấm, màn đã thao tác, lựa chọn form đã áp) cho kiểm PHẢI LÀM (L-109) |

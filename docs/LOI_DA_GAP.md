@@ -1742,3 +1742,31 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
   - fixture `tests/fixtures/scroll_anchor/{sold_out_badge_rows,promo_form_probe,promo_form_probe_2}.json`.
 - **Bài học:** trang thử cố định trên máy ảo lộ ra 6 lỗi trong 4 lượt chạy, mà máy thật với Grab chỉ thấy triệu chứng chung "thẻ thiếu món". Ghi lại màn thăm dò (`probe.json`) rồi phát lại thành test hồi quy là cách nhanh nhất để sửa mà không chạy lại thiết bị.
 
+### [L-172] Tự động áp dụng lựa chọn form sau thẻ `ask_user_choice` (`form_applier.py`, `promo_form` / máy ảo) — ĐÃ SỬA, PASS trên máy ảo (16/12)
+- **Triệu chứng:** sau khi thẻ `form_options` nhận về đủ 10 lựa chọn có cấu trúc trên `promo_form`, model nhẹ (`gemini-3.1-flash-lite`) cuộn 1 lần rồi báo "không thấy món" và hỏi lại; ở lượt 8 còn bấm lặp nút `✕` trên thanh tiêu đề ghim rồi bấm `Back` thoát khỏi trang.
+- **Nguyên nhân gốc:** giao toàn bộ thao tác cuộn và tick 10 lựa chọn trên form dài 6 nhóm / 57 món cho model lái từng lượt vừa tốn lượt LLM vừa dễ mất phương hướng; đồng thời `form_probe` cuộn ngược về đầu trang trước khi hỏi gây duyệt form 3 lần.
+- **Cách sửa:**
+  1. `artemis/agents/flash/form_probe.py`: pass 2 xuất bản đồ màn đã gán nhóm `self._form_probe_map` (`els` + `rows = [(label, label_fold, y, group_idx)]`) và hỗ trợ `keep_at_bottom=True` (giữ màn ở đáy sau probe; chỉ cuộn ngược về đầu qua `_restore_probe_top_if_at_bottom` nếu user trả lời `custom`/hủy).
+  2. `artemis/agents/flash/form_applier.py` (mới, `FormApplierMixin` + hàm thuần): định vị lại trực tiếp theo bản đồ màn đã lưu (`locate_on_probe_map` ưu tiên cửa sổ lân cận chống nhầm `Topping ly 1` vs `Topping ly 2`, không sai số tích lũy); gán hàng theo `(label_fold, y + shift_px)` phân biệt 2 nhóm cùng nhãn trên 1 màn (`Mức đá` / `Mức đường`); duyệt ngược `bottom-up` bằng kéo không quán tính (`hold_ms=150`) và dừng sớm khi đủ mục tiêu hoặc chạm đỉnh `same_scroll_position`; bấm từng ô chọn bằng `skip_observe=True`, kiểm `tick_pixels.tick_change` trực tiếp trong `[control_box]` (hỗ trợ cả ô bên trái lẫn bên phải như `Address details`), khôi phục nếu checkbox bị `"cleared"`, bỏ qua món `unavailable`, đo dịch dọc 1D row-profile (`vertical_layout_shift`) phát hiện form động mà miễn nhiễm đồng hồ đếm ngược/banner, trần thời gian 90 s và dừng ngay khi `CancelledError` / `DeviceOfflineError`.
+  3. `artemis/mcp/commitment_gate.py`: cờ nội bộ `_form_applier_trusted_tap is True` chỉ miễn Prompt-2 cho ô chọn của applier khi `pure_no_commitment=True` (giữ nguyên Commitment Gate khi có `MUST NOT` tùy chỉnh).
+  4. `artemis/agents/flash/form_memory.py`: mở rộng `_check_pending_form_selections_guard` chặn nhắc 1 lần cho nút icon góc trên (`y <= 0.15H`, thuần hình học) và `press_key("back")` khi còn mục chưa áp xong.
+  5. `artemis/agents/flash/choice_handler.py` & `runner.py`: nối `FormApplierMixin`, làm gọn `ToolMessage` sau khi applier chạy xong (giữ nhóm bỏ trống, bỏ đoạn nhắc thủ công thừa).
+- **Test:** `tests/unit/agents/test_flash_form_applier.py` (9 test, gồm phát lại 14 màn thật `promo_form_probe_3.json` đạt 10/10, 2 nhóm cùng nhãn, 2 màn topping trùng tên, radio bên phải, 1D row-profile đồng hồ vs dịch 90 px, checkbox recovery, timeout/offline/cancel, Commitment Gate, chốt `✕`/Back); hồi quy `mcp/ agents/ llm/` **1356 passed, 5 skipped**. Chờ máy ảo `Grab_API34` khởi động để chạy nghiệm thu `run_tests.py promo_form`.
+- **Chạy máy ảo (Gemini 3.1-flash-lite, mỗi lượt tải trang mới `?v=<ms>`), lỗi tìm thêm và cách sửa:**
+  1. `89c26acd`: applier lấy ảnh live qua `executor.session`, thuộc tính không có trên `McpActionExecutor`, nên ảnh "sau" luôn là ảnh cũ. Không checkbox nào được xác nhận, nhắc nhở mỗi lượt báo "6 món chưa áp", model tick thêm 3 món thừa. Sửa: `_capture_live_shot_bytes` dùng `executor._session_or_start()`. Lượt sau: 10/10 cú bấm `filled`.
+  2. `89c26acd`: hàng bị thanh ghim cắt nửa (ô chọn cao 29/48 px, giá đọc "+TU.UUU") thành nhóm giả "Tran Chau Pho Mai". Sửa `svg_choice._headings`: chữ có icon ở cột ô chọn, rộng bằng ô chọn, trên cùng hàng thì không phải tiêu đề.
+  3. `8cafd4d1`: món do applier tick không được ghi làm bằng chứng (applier chạy trong `ask_user_choice`, bỏ qua `runner.py` `_record_form_pick_evidence`), nên MUST DO "… Chọn Topping ly 1, … ly 2" bị từ chối tới hết lượt. Sửa: applier gọi `_record_form_pick_evidence()` khi xong.
+  4. `427a712e`: mục kiểm "Thạch Dừa" (đã cuộn khỏi màn cuối) bị từ chối là không có trên màn. Model hỏi lại 2 lần. Sửa `user_rules.recorded_pick_covered`: nhãn nguyên vẹn (bỏ dấu, hoặc nhiều món cách nhau bằng dấu phẩy) mà hệ thống đã ghi bấm/tick thì được chấp nhận.
+  5. `b78cbd10`, `5b0776c4`: nhắc nhở L-078 bắn nhầm với 'MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER' (đầy đủ chỉ ở màn đầu, về sau app cắt "BE..") và 'Đã chọn: ...' (OCR đọc "Đã chon"). Sửa:
+     - `...` / `…` được coi là placeholder (như `<…>`).
+     - Thăm dò ghi chữ mọi màn vào `_seen_text_folds` (`completion_evidence._remember_seen_texts`); nhắc nhở so bỏ dấu và bỏ khoảng trắng với kho này. Phần che khuất vẫn áp: "Pham" trong email không tính là có.
+     - Tiêu đề màn được hỏi ghi bằng `_record_screen_title_evidence`.
+  6. `9f01fb19`, `f932fa37`: MUST DO có trích dẫn kèm placeholder chỉ đòi phần cố định. Mục MUST DO ngắn hơn tên nhóm đã ghi ("Topping ly 1" so với "Chọn Topping ly 1") được chấp nhận theo cùng tỉ lệ và luật số (`segment_covered_by_evidence` so hai chiều). Lời từ chối nói "ở trên trang nhưng ngoài màn, cuộn tới" khi chữ đó đã được thấy.
+  7. `ee0e3765`: model hỏi lại dưới tên nhóm tự đặt ("Topping thêm") gồm món chung của hai nhóm topping. Do hai nhóm hoà nhau nên chốt không đoán và hiện thẻ. Sửa `_form_reask_decision`: nếu mọi nhóm hoà đều đã trả lời và hệ thống đã tick, xác nhận xong thì trả "auto" với lời "đã tick, đừng bấm lại (sẽ bỏ tick)".
+- **Kết quả:** `e4a75bfa` **PASS** 112 s, 5 lượt model, 1 thẻ, 0 lần từ chối; applier 10/10 trong 34 s (10 bấm, 10 vuốt), 10/10 `filled`. Trước applier: 0/9 lượt đạt.
+- **Test thêm:**
+  - `test_flash_form_applier.py` (+7)
+  - `test_flash_quoted_literal_reminder.py` (3, mới)
+  - `test_flash_scroll_anchor.py::test_row_clipped_by_the_pinned_bar_is_not_a_group_heading` (fixture `clipped_row_under_pinned_bar.json`)
+  - Hồi quy **1371 passed**.
+

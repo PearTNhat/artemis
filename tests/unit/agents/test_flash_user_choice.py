@@ -1687,22 +1687,33 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
     state.indexed_elements = screen1_els
     state.latest_screenshot = str(tmp_path / "shot.png")
 
-    swipe_calls = 0
+    swipe_down_calls = 0
+    applied_clicks: list[dict] = []
 
     async def fake_execute(name, args, tc_id, st, **_kwargs):
-        nonlocal swipe_calls
-        assert name == "swipe" and args == {"direction": "down"}
-        swipe_calls += 1
-        if swipe_calls == 1:
-            st.indexed_elements = screen2_els
+        nonlocal swipe_down_calls
+        if name == "click":
+            applied_clicks.append(dict(args))
             return ToolExecutionResult(
-                tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Swiped down."
+                tool_call_id=tc_id, tool_name="click", status="success", text_summary="Tapped."
             )
+        assert name == "swipe"
+        if args.get("direction") == "down":
+            swipe_down_calls += 1
+            if swipe_down_calls == 1:
+                st.indexed_elements = screen2_els
+                return ToolExecutionResult(
+                    tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Swiped down."
+                )
+            return ToolExecutionResult(
+                tool_call_id=tc_id,
+                tool_name="swipe",
+                status="success",
+                text_summary="Reached the BOTTOM edge.",
+            )
+        st.indexed_elements = screen1_els
         return ToolExecutionResult(
-            tool_call_id=tc_id,
-            tool_name="swipe",
-            status="success",
-            text_summary="Reached the BOTTOM edge.",
+            tool_call_id=tc_id, tool_name="swipe", status="success", text_summary="Swiped up."
         )
 
     runner.executor.execute = fake_execute
@@ -1750,7 +1761,7 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
         [call], state, msgs, "t", {}, b"PRE", "xml", 0, _TurnRecord()
     )
     assert runner._turn_ended_by_user_choice is True
-    assert swipe_calls == 2  # swiped once for Topping, stopped cleanly at BOTTOM edge
+    assert swipe_down_calls == 2  # swiped once for Topping, stopped cleanly at BOTTOM edge
     assert [g["title"] for g in captured_wait_kwargs["groups"]] == ["Mức Đá", "Topping"]
     assert [o["label"] for o in captured_wait_kwargs["options"]] == [
         "Đá vừa",
@@ -1758,10 +1769,10 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
         "Bánh flan",
         "Trân châu trắng 3Q",
     ]
+    assert len(applied_clicks) == 1 and applied_clicks[0].get("target_description") == "Đá vừa"
     tool_content = msgs[0].content
-    assert "Mức Đá -> 'Đá vừa'" in tool_content
+    assert "System applied all 1/1 user form selections (Mức Đá: 'Đá vừa')" in tool_content
     assert "Topping -> (none chosen: leave unselected)" in tool_content
-    assert "checked=false in XML" in tool_content
 
 
 def test_extract_form_groups_ignores_top_bar_back_button_beside_pinned_title():

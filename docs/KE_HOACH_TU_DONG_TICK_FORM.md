@@ -1,6 +1,6 @@
 # KẾ HOẠCH: TỰ ĐỘNG ÁP DỤNG LỰA CHỌN FORM SAU THẺ `ask_user_choice` (`form_applier`)
 
-Ngày: 2026-12-16 · Trạng thái: **Bản thiết kế v2 (đã tiếp thu review vòng 2, chờ chốt cuối trước khi code)** · Nối tiếp L-167, L-168, L-171
+Ngày: 2026-12-16 · Trạng thái: **Đã triển khai code + 1356/1356 unit regression pass; chờ khởi động máy ảo `Grab_API34` để chạy nghiệm thu `promo_form`** · Nối tiếp L-167, L-168, L-171
 
 ---
 

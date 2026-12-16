@@ -57,6 +57,7 @@ from langchain_core.messages import (
 from artemis.core.tool_declaration import ToolDeclaration
 from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
+from artemis.agents.flash.form_applier import FormApplierMixin
 from artemis.agents.flash.form_memory import FormMemoryMixin
 from artemis.agents.flash.form_probe import FormProbeMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
@@ -346,9 +347,18 @@ def _jaccard(a: set[str], b: set[str]) -> float:
 _action_had_no_effect = action_had_no_effect
 
 
+def _folded_in(text: str, folded_blob: str) -> bool:
+    """``text`` without marks, spaces or punctuation is in ``folded_blob`` (quoted-text reminder only)."""
+    from artemis.agents.flash.user_rules import _compact_alnum, _fold_text
+
+    want = _compact_alnum(_fold_text(text))
+    return len(want) >= 4 and want in folded_blob
+
+
 class FlashRunner(
     ChoiceHandlerMixin,
     CommitmentGateRunnerMixin,
+    FormApplierMixin,
     FormMemoryMixin,
     TapGuardsMixin,
     FormProbeMixin,
@@ -2689,6 +2699,15 @@ class FlashRunner(
         typed_norms = [normalize_field_value(v) for v in typed_items if v]
         typed_blob = "".join(n for n in typed_norms if n)
 
+        seen_blob = ""
+        if quoted:
+            from artemis.agents.flash.user_rules import _compact_alnum, _fold_text
+
+            # folded (no marks, no spaces): OCR reads "Đã chọn" as "Đã chon", "BEST SELLER" as "BESTSELLER"
+            seen_blob = "|".join(
+                [_compact_alnum(_fold_text(str(t or ""))) for t in getattr(self, "_acted_screen_titles", None) or ()]
+                + sorted(getattr(self, "_seen_text_folds", None) or ())
+            )
         lit_norms = {lit: normalize_field_value(lit) for lit in literals}
         missing: list[str] = []
         for lit in literals:
@@ -2701,18 +2720,29 @@ class FlashRunner(
             shadows = [
                 n for n in set(lit_norms.values()) | set(all_norms) if n and n != lit_norm and lit_norm in n
             ]
-            scr, tblob, tnorms = screen_blob, typed_blob, typed_norms
+            scr, tblob, tnorms, sblob = screen_blob, typed_blob, typed_norms, seen_blob
+            for sh_raw in [v for v in set(literals) | set(extract_requested_literals(goal_text, include_quoted=True))
+                           if normalize_field_value(v) in shadows] if seen_blob else []:
+                sblob = sblob.replace(_compact_alnum(_fold_text(sh_raw)), "|")
             for sh in shadows:
                 scr = scr.replace(sh, "|")
                 tblob = tblob.replace(sh, "|")
                 tnorms = [tn.replace(sh, "|") for tn in tnorms]
-            if quoted and re.search(r"<[^<>]+>", lit):
-                # a template with a placeholder ("Đã mở: <tên sản phẩm>", run 538f1b51): its fixed parts must
-                # be on screen; the placeholder stands for whatever the run filled in
-                parts = [p for p in re.split(r"<[^<>]+>", lit) if normalize_field_value(p)]
-                if parts and all(self._literal_in_blob(p.strip(), scr) for p in parts):
+            placeholder = r"<[^<>]+>|\.{3,}|…"
+            if quoted and re.search(placeholder, lit):
+                # a template with a placeholder ("Đã mở: <tên sản phẩm>", run 538f1b51; "Đã chọn: ...", run
+                # b78cbd10): its fixed parts must be on screen; the placeholder stands for whatever the run
+                # filled in
+                parts = [p for p in re.split(placeholder, lit) if normalize_field_value(p)]
+                if parts and all(
+                    self._literal_in_blob(p.strip(), scr) or _folded_in(p, sblob) for p in parts
+                ):
                     continue
-            in_screen = self._literal_in_blob(lit, scr)
+            in_screen = self._literal_in_blob(lit, scr) or (
+                # a quoted heading seen whole on a screen the agent acted on, now cut short by the app ("…" on
+                # a pinned bar) or scrolled away; the system recorded it, the model did not (run b78cbd10)
+                quoted and _folded_in(lit, sblob)
+            )
             in_typed = any(lit_norm == tn or lit_norm in tn for tn in tnorms) or (
                 bool(tblob) and lit_norm in tblob
             )
@@ -3235,6 +3265,7 @@ class FlashRunner(
             typed_history=getattr(self, "_typed_field_history", None),
             executor=getattr(self, "executor", None),
             past_evidence=self._completion_evidence(),
+            seen_text_folds=getattr(self, "_seen_text_folds", None),
         )
         if verdict is None:
             self._completion_verified = True

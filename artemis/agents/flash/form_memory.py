@@ -342,7 +342,7 @@ class FormMemoryMixin:
         if context == "complete":
             if str((args or {}).get("status", "")).lower() != "completed":
                 return None
-        elif name not in ("click", "click_sequence"):
+        elif name not in ("click", "click_sequence", "press_key"):
             return None
 
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
@@ -354,25 +354,62 @@ class FormMemoryMixin:
         sh = int(getattr(dev, "device_height", None) or 0) or (max((b[3] for b in boxes), default=0) or 1000)
 
         if context == "cta":
-            # Only guard when clicking a primary bottom bar CTA (never interfere with normal scrolling/picking).
+            # Guard either a primary bottom bar CTA or an accidental form-exit action
+            # (top-band icon at y <= 0.15H, or press_key BACK) while picks remain unapplied.
             is_bottom_cta = False
-            if name == "click":
+            is_exit_form = False
+            exit_key: tuple[str, Any] | None = None
+            if name == "press_key":
+                key_val = str((args or {}).get("key") or "").strip().lower()
+                if key_val in ("back", "keycode_back"):
+                    is_exit_form = True
+                    exit_key = ("press_key", "back")
+            elif name == "click":
                 targ = args.get("target")
                 if isinstance(targ, list) and len(targ) == 1:
                     targ = targ[0]
                 if isinstance(targ, int) and not isinstance(targ, bool):
                     tel = next((e for e in listed if isinstance(e, dict) and e.get("index") == targ), None)
                     tb = tel.get("bounds") if isinstance(tel, dict) else None
-                    if isinstance(tb, (list, tuple)) and len(tb) == 4 and tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
-                        is_bottom_cta = True
+                    if isinstance(tb, (list, tuple)) and len(tb) == 4:
+                        if tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
+                            is_bottom_cta = True
+                        elif (
+                            str(tel.get("data_kind") or tel.get("kind") or "").lower() == "icon"
+                            and tb[1] <= sh * 0.15
+                            and (tb[2] - tb[0]) <= sw * 0.15
+                        ):
+                            is_exit_form = True
+                            exit_key = ("click", targ)
                 elif isinstance(targ, (list, tuple)) and len(targ) >= 2 and float(targ[1]) >= 850:
                     is_bottom_cta = True
             elif name == "click_sequence":
                 seq = args.get("sequence") or []
                 if seq and isinstance(seq[-1], (list, tuple)) and len(seq[-1]) >= 2 and float(seq[-1][1]) >= 850:
                     is_bottom_cta = True
-            if not is_bottom_cta:
+            if not is_bottom_cta and not is_exit_form:
                 return None
+            if is_exit_form:
+                missing_exit = [sel for sel in pending if not sel.get("verified")]
+                if not missing_exit:
+                    return None
+                exit_refused = getattr(self, "_form_exit_refused", None)
+                if not isinstance(exit_refused, set):
+                    exit_refused = self._form_exit_refused = set()
+                if exit_key in exit_refused:
+                    return None  # reminded once; allow intentional exit on repeat
+                exit_refused.add(exit_key)
+                self._last_guard_event = {
+                    "guard": "pending_form_selections",
+                    "context": "exit_form",
+                    "unverified": [sel["label"] for sel in missing_exit],
+                }
+                names = ", ".join(f"'{sel['label']}'" for sel in missing_exit[:6])
+                return (
+                    f"Action paused: you are still on the form with unapplied user choices ({names}). "
+                    "Pressing Back or a top-bar icon may close the form and discard them. "
+                    "Apply the remaining choices first, or send the same action again if you intentionally want to leave."
+                )
 
         # Any user pick without evidence of being applied: never seen (below the
         # fold), seen but not tapped, or tapped without effect. Refused once per
@@ -453,7 +490,9 @@ class FormMemoryMixin:
         """The form was left: forget its picks, groups and refusal history."""
         self._pending_form_selections = []
         self._form_selection_refused = set()
+        self._form_exit_refused = set()
         self._form_memory = None
+        self._form_probe_map = None
         self._form_unseen_refusals = []
         self._form_scroll_group = None
 
@@ -856,6 +895,23 @@ class FormMemoryMixin:
                 # Groups sharing one option set (a topping list per cup) tie: no guess.
                 if best_n >= need and counts.count(best_n) == 1:
                     hit = mem_groups[counts.index(best_n)]
+                elif best_n >= need:
+                    tied = [g for g, n in zip(mem_groups, counts) if n == best_n]
+                    tied_titles = {self._label_fold(g.get("title")) for g in tied}
+                    tied_sels = [
+                        x for x in getattr(self, "_pending_form_selections", None) or []
+                        if isinstance(x, dict) and self._label_fold(x.get("group")) in tied_titles
+                    ]
+                    if all(g.get("chosen") for g in tied) and tied_sels and all(
+                        x.get("verified") for x in tied_sels
+                    ):
+                        # every group it could be was answered and the system ticked those picks: a renamed
+                        # re-ask ("Topping thêm" over both cups' toppings, run ee0e3765), not a new question;
+                        # with picks still to apply the tie is left to the card as before (L-172)
+                        for g in tied:
+                            if g not in matched:
+                                matched.append(g)
+                        continue
             if hit is None:
                 return "new", ""
             if hit not in matched:
@@ -883,6 +939,17 @@ class FormMemoryMixin:
             f"{g.get('title') or 'Options'} -> " + ", ".join(repr(c) for c in g.get("chosen") or [])
             for g in matched
         )
+        titles = {self._label_fold(g.get("title")) for g in matched}
+        sels = [
+            x for x in getattr(self, "_pending_form_selections", None) or []
+            if isinstance(x, dict) and self._label_fold(x.get("group")) in titles
+        ]
+        if sels and all(x.get("verified") for x in sels):
+            return "auto", (
+                f"Not asked again: the user already answered these groups: {parts}, and the system has "
+                "already ticked every one of those picks on the device (confirmed). Do not tap them again: a "
+                "second tap would untick a checkbox. Continue with the task, or report completion."
+            )
         return "auto", (
             f"Not asked again: the user already answered these groups: {parts}. Apply those exact "
             "choices on the current screen (scroll inside the form to reach each group). The app "

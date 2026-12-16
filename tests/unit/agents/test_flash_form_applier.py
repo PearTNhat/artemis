@@ -1,0 +1,554 @@
+"""Unit tests for deterministic FormApplierMixin and its pure helpers (L-172)."""
+
+from __future__ import annotations
+
+import asyncio
+from io import BytesIO
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from PIL import Image, ImageDraw
+import pytest
+
+from artemis.agents.flash.form_applier import (
+    extract_probe_screen_rows,
+    locate_on_probe_map,
+    match_screen_rows,
+    vertical_layout_shift,
+)
+from artemis.agents.flash.runner import FlashRunner
+from artemis.clients.screen_client_factory import DeviceOfflineError
+from artemis.mcp.commitment_gate import CommitmentBlockError, CommitmentGateMixin
+
+FIX_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "scroll_anchor"
+
+
+def _make_striped_image(w: int = 360, h: int = 780, *, shift_below: int = 0, timer_text: str = "05:00") -> Image.Image:
+    """Synthetic form image with crisp horizontal rows + a countdown timer badge in top-right."""
+    img = Image.new("RGB", (w, h), (250, 250, 250))
+    draw = ImageDraw.Draw(img)
+    # Countdown badge in the top band (changes without moving the form)
+    draw.rectangle([w - 95, 16, w - 12, 46], fill=(220, 40, 40))
+    draw.text((w - 86, 22), timer_text, fill=(255, 255, 255))
+    # Distinct row stripes across the body
+    rows = [120, 185, 255, 330, 400, 475, 550, 620]
+    for i, ry in enumerate(rows):
+        y = ry + (shift_below if ry > 220 else 0)
+        if 0 <= y < h - 30:
+            bar_w = 110 + (i % 3) * 65
+            shade = 35 + (i % 4) * 28
+            draw.rectangle([28, y, 28 + bar_w, y + 18], fill=(shade, shade, shade))
+            draw.line([16, y + 36, w - 16, y + 36], fill=(210, 210, 210), width=2)
+    return img
+
+
+def test_vertical_layout_shift_ignores_timer_and_catches_dynamic_expansion():
+    pre = _make_striped_image(timer_text="05:00")
+    post_timer = _make_striped_image(timer_text="04:59")
+    # Small countdown badge change inside top band leaves layout shift at 0.
+    assert vertical_layout_shift(pre, post_timer, below_y=210, screen_w=360, screen_h=780) == 0.0
+
+    # Dynamic expansion pushes all rows below y=220 down by 90 px.
+    post_shifted = _make_striped_image(shift_below=90, timer_text="04:59")
+    dy = vertical_layout_shift(pre, post_shifted, below_y=210, screen_w=360, screen_h=780)
+    assert abs(dy - 90.0) <= 6.0
+
+
+def test_locate_on_probe_map_disambiguates_identical_topping_screens_via_local_window():
+    """Topping cup 1 (screen 2) and Topping cup 2 (screen 6) share identical option names;
+    local window around curr_idx keeps bottom-up traversal locked to cup 2."""
+    def _topping_els(y0: int = 300):
+        return [
+            {"text": "Sợi Pha Lê", "bounds": [120, y0, 400, y0 + 40], "data_kind": "text"},
+            {"text": "Thạch Dừa", "bounds": [120, y0 + 100, 400, y0 + 140], "data_kind": "text"},
+            {"text": "Sương Sáo", "bounds": [120, y0 + 200, 400, y0 + 240], "data_kind": "text"},
+        ]
+
+    probe_screens = [
+        {"screen_idx": 0, "els": [{"text": "Chọn Ly Mua", "bounds": [40, 200, 300, 240]}], "rows": []},
+        {"screen_idx": 1, "els": [{"text": "Topping ly 1", "bounds": [40, 200, 300, 240]}], "rows": []},
+        {"screen_idx": 2, "els": _topping_els(300), "rows": [{"label": "Thạch Dừa", "label_fold": "thach dua", "y": 420.0, "group_idx": 1}]},
+        {"screen_idx": 3, "els": [{"text": "Chọn Ly Tặng", "bounds": [40, 200, 300, 240]}], "rows": []},
+        {"screen_idx": 4, "els": [{"text": "Trà Sữa Kem Trứng", "bounds": [40, 200, 300, 240]}], "rows": []},
+        {"screen_idx": 5, "els": [{"text": "Topping ly 2", "bounds": [40, 200, 300, 240]}], "rows": []},
+        {"screen_idx": 6, "els": _topping_els(300), "rows": [{"label": "Thạch Dừa", "label_fold": "thach dua", "y": 420.0, "group_idx": 3}]},
+        {"screen_idx": 7, "els": [{"text": "Mức đá", "bounds": [40, 200, 300, 240]}], "rows": []},
+    ]
+    curr = _topping_els(320)  # shifted by -20px relative to saved screens
+    loc_from_bottom = locate_on_probe_map(curr, probe_screens, curr_idx=7, height=2400)
+    assert loc_from_bottom is not None
+    assert loc_from_bottom[0] == 6  # stays in Topping ly 2 (screen 6), not Topping ly 1 (screen 2)
+    assert abs(loc_from_bottom[1] - (-20.0)) <= 2.0
+
+
+def test_match_screen_rows_separates_two_same_label_groups_on_one_screen():
+    """Mức đá and Mức đường on the same screen both list Bình thường / Ít / Không."""
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Mức đá", "bounds": [40, 200, 240, 240]},
+        {"index": 2, "data_kind": "radio", "text": "", "bounds": [40, 280, 82, 322]},
+        {"index": 3, "data_kind": "text", "text": "Bình thường", "bounds": [110, 284, 340, 318]},
+        {"index": 4, "data_kind": "radio", "text": "", "bounds": [40, 360, 82, 402]},
+        {"index": 5, "data_kind": "text", "text": "Ít", "bounds": [110, 364, 180, 398]},
+        {"index": 6, "data_kind": "text", "text": "Mức đường", "bounds": [40, 520, 280, 560]},
+        {"index": 7, "data_kind": "radio", "text": "", "bounds": [40, 600, 82, 642]},
+        {"index": 8, "data_kind": "text", "text": "Bình thường", "bounds": [110, 604, 340, 638]},
+        {"index": 9, "data_kind": "radio", "text": "", "bounds": [40, 680, 82, 722]},
+        {"index": 10, "data_kind": "text", "text": "Ít", "bounds": [110, 684, 180, 718]},
+    ]
+    batch = [
+        {"title": "Mức đá", "y": 200, "options": [{"label": "Bình thường"}, {"label": "Ít"}]},
+        {"title": "Mức đường", "y": 520, "options": [{"label": "Bình thường"}, {"label": "Ít"}]},
+    ]
+    rows = extract_probe_screen_rows(els, batch, [4, 5], width=1080, height=2400)
+    probe_screens = [{"screen_idx": 0, "els": els, "rows": rows}]
+    matched = match_screen_rows(els, probe_screens, 0, 0.0, width=1080, height=2400)
+    it_rows = [r for r in matched if r["label"] == "Ít"]
+    assert len(it_rows) == 2
+    assert {(r["group_idx"], r["index"]) for r in it_rows} == {(4, 4), (5, 9)}
+
+
+@pytest.mark.asyncio
+async def test_applier_right_side_radio_and_checkbox_toggle_recovery():
+    """Handles right-side controls (like Address details) and recovers when a checkbox toggles off."""
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Delivery instructions", "bounds": [40, 120, 420, 160]},
+        {"index": 2, "data_kind": "text", "text": "Meet at lobby", "bounds": [40, 220, 320, 260]},
+        {"index": 3, "data_kind": "radio", "text": "", "bounds": [920, 218, 972, 270]},  # RIGHT side
+        {"index": 4, "data_kind": "text", "text": "Extra napkins", "bounds": [40, 340, 340, 380]},
+        {"index": 5, "data_kind": "checkbox", "text": "", "bounds": [920, 338, 972, 390]},  # RIGHT side
+        {"index": 6, "data_kind": "text", "text": "Sold out sauce", "bounds": [40, 460, 340, 500], "unavailable": True},
+        {"index": 7, "data_kind": "checkbox", "text": "", "bounds": [920, 458, 972, 510], "unavailable": True},
+    ]
+    rows = [
+        {"label": "Meet at lobby", "label_fold": "meet at lobby", "y": 244.0, "group_idx": 0, "unavailable": False},
+        {"label": "Extra napkins", "label_fold": "extra napkins", "y": 364.0, "group_idx": 0, "unavailable": False},
+        {"label": "Sold out sauce", "label_fold": "sold out sauce", "y": 484.0, "group_idx": 0, "unavailable": True},
+    ]
+    clicks: list[dict] = []
+
+    class _Exec:
+        session = None
+
+        async def execute(self, name, args, tc_id, state, *, skip_observe=False, **kw):
+            assert skip_observe is True
+            clicks.append(dict(args))
+            return SimpleNamespace(status="success", text_summary="Tapped.", metadata={})
+
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400, device_id="t"))
+    runner.executor = _Exec()
+    runner.controller = MagicMock()
+    runner._form_probe_map = {
+        "start_els": els,
+        "pinned_keys": set(),
+        "scrolled": 0,
+        "span": 520,
+        "at_bottom": False,
+        "group_titles": ["Delivery instructions"],
+        "screens": [{"screen_idx": 0, "els": els, "rows": rows}],
+    }
+    runner._pending_form_selections = [
+        {"group": "Delivery instructions", "label": "Meet at lobby", "verified": False, "seen": False},
+        {"group": "Delivery instructions", "label": "Extra napkins", "verified": False, "seen": False},
+        {"group": "Delivery instructions", "label": "Sold out sauce", "verified": False, "seen": False},
+    ]
+    state = SimpleNamespace(indexed_elements=els, latest_screenshot=b"fake_pre")
+
+    tick_boxes_seen: list[list[tuple]] = []
+
+    def _fake_tick(pre, post, boxes, sw):
+        tick_boxes_seen.append(list(boxes))
+        # First call (Meet at lobby radio): filled; second call (Extra napkins checkbox): cleared -> triggers restore!
+        return "filled" if len(tick_boxes_seen) == 1 else "cleared"
+
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", side_effect=_fake_tick),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=0.0),
+    ):
+        summary = await runner._apply_form_selections(state, "tc_right", skip_final_observe=True)
+
+    assert summary is not None
+    assert summary["applied_count"] == 2
+    assert len(summary["remaining"]) == 1 and "unavailable" in summary["remaining"][0]
+    # Radio tapped once (idx 3), checkbox tapped twice (idx 5 + restore idx 5), unavailable never tapped
+    assert [c["target"] for c in clicks] == [3, 5, 5]
+    # tick_change received the exact RIGHT-side control boxes (x=920..972), not left of label
+    assert tick_boxes_seen[0] == [(920, 218, 972, 270)]
+    assert tick_boxes_seen[1] == [(920, 338, 972, 390)]
+
+
+@pytest.mark.asyncio
+async def test_applier_replays_real_promo_form_screens_bottom_up():
+    """Replays the real 14-screen probe of promo_form_probe_3.json bottom-up and applies all 10 picks."""
+    d = json.loads((FIX_DIR / "promo_form_probe_3.json").read_text(encoding="utf-8"))
+    screens, w, h = d["screens"], d["width"], d["height"]
+
+    class _Exec:
+        session = None
+
+        def __init__(self):
+            self.pos = 0
+            self.clicks: list[tuple[int, dict]] = []
+            self.swipes: list[str] = []
+
+        async def execute(self, name, args, tc_id, state, *, skip_observe=False, **kw):
+            if name == "swipe":
+                self.swipes.append(args["direction"])
+                new = self.pos + (1 if args["direction"] == "down" else -1)
+                if 0 <= new < len(screens):
+                    self.pos = new
+                    state.indexed_elements = screens[new]
+                    return SimpleNamespace(status="success", text_summary="Scrolled.", metadata={})
+                return SimpleNamespace(status="success", text_summary="No visible change.", metadata={})
+            if name == "click":
+                self.clicks.append((self.pos, dict(args)))
+                return SimpleNamespace(status="success", text_summary="Tapped.", metadata={})
+            return SimpleNamespace(status="success", text_summary="OK.", metadata={})
+
+    ex = _Exec()
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"))
+    runner.executor = ex
+    runner.controller = MagicMock()
+    runner._user_choice_max_form_options = 80
+    state = SimpleNamespace(screen_scrollable=True, indexed_elements=screens[0], latest_screenshot=b"img")
+    args = {
+        "kind": "form_options",
+        "question": "?",
+        "options": [{"id": "1", "label": "Trà Lựu Đỏ Thạch Dừa L", "group": "Chọn Ly Mua"}],
+    }
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_promo_bu", keep_at_bottom=True)
+    assert runner._form_probe_map is not None
+    assert runner._form_probe_map["at_bottom"] is True
+    assert ex.swipes.count("up") == 0  # stayed at bottom after probe
+
+    titles = runner._form_probe_map["group_titles"]
+    picks = [
+        (titles[0], "Trà Lựu Đỏ Thạch Dừa L"),
+        (titles[1], "Sợi Pha Lê"),
+        (titles[1], "Thạch Dừa"),
+        (titles[1], "Kem Trứng Khè"),
+        (titles[2], "Trà Sữa Trân Châu Hồ Phách L"),
+        (titles[3], "Sợi Pha Lê"),
+        (titles[3], "Thạch Dừa"),
+        (titles[3], "Kem Trứng Khè"),
+        (titles[4], "Ít"),
+        (titles[5], "Ít"),
+    ]
+    runner._pending_form_selections = [
+        {"group": g, "label": lb, "verified": False, "seen": False} for g, lb in picks
+    ]
+
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=0.0),
+    ):
+        summary = await runner._apply_form_selections(state, "tc_promo_bu", skip_final_observe=True)
+
+    assert summary is not None
+    assert summary["applied_count"] == 10
+    assert summary["remaining"] == []
+    assert summary["stop_reason"] == "completed"
+    # Verify bottom-up: Mức đường / Mức đá tapped near the end screens, Chọn Ly Mua near screen 0
+    assert ex.clicks[0][0] >= len(screens) - 3
+    assert ex.clicks[-1][0] <= 2
+
+
+@pytest.mark.asyncio
+async def test_applier_stops_on_timeout_offline_cancel_and_dynamic_layout():
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Size", "bounds": [40, 120, 200, 160]},
+        {"index": 2, "data_kind": "radio", "text": "", "bounds": [40, 220, 82, 262]},
+        {"index": 3, "data_kind": "text", "text": "Large", "bounds": [110, 224, 260, 258]},
+        {"index": 4, "data_kind": "checkbox", "text": "", "bounds": [40, 320, 82, 362]},
+        {"index": 5, "data_kind": "text", "text": "Extra ice", "bounds": [110, 324, 280, 358]},
+    ]
+    rows = [
+        {"label": "Large", "label_fold": "large", "y": 241.0, "group_idx": 0, "unavailable": False},
+        {"label": "Extra ice", "label_fold": "extra ice", "y": 341.0, "group_idx": 0, "unavailable": False},
+    ]
+
+    def _make_runner(exec_obj):
+        r = object.__new__(FlashRunner)
+        r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400, device_id="t"))
+        r.executor = exec_obj
+        r.controller = MagicMock()
+        r._form_probe_map = {
+            "start_els": els,
+            "pinned_keys": set(),
+            "scrolled": 0,
+            "span": 520,
+            "at_bottom": False,
+            "group_titles": ["Size"],
+            "screens": [{"screen_idx": 0, "els": els, "rows": rows}],
+        }
+        r._pending_form_selections = [
+            {"group": "Size", "label": "Large", "verified": False, "seen": False},
+            {"group": "Size", "label": "Extra ice", "verified": False, "seen": False},
+        ]
+        return r
+
+    # 1. Timeout immediately hands over remaining
+    ex_ok = SimpleNamespace(session=None, execute=AsyncMock(return_value=SimpleNamespace(status="success", text_summary="OK")))
+    r1 = _make_runner(ex_ok)
+    s1 = await r1._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_to", timeout_s=0.0, skip_final_observe=True)
+    assert s1 is not None and s1["stop_reason"] == "timeout" and len(s1["remaining"]) == 2
+
+    # 2. Dynamic layout stops after first tap without tapping second control at stale coords
+    r2 = _make_runner(ex_ok)
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=110.0),
+    ):
+        s2 = await r2._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_dyn", skip_final_observe=True)
+    assert s2 is not None and s2["stop_reason"] == "dynamic_layout" and s2["applied_count"] == 1 and len(s2["remaining"]) == 1
+
+    # 3. DeviceOfflineError and CancelledError propagate cleanly
+    ex_off = SimpleNamespace(session=None, execute=AsyncMock(side_effect=DeviceOfflineError("t", "offline")))
+    with pytest.raises(DeviceOfflineError):
+        await _make_runner(ex_off)._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_off", skip_final_observe=True)
+
+    ex_can = SimpleNamespace(session=None, execute=AsyncMock(side_effect=asyncio.CancelledError()))
+    with pytest.raises(asyncio.CancelledError):
+        await _make_runner(ex_can)._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_can", skip_final_observe=True)
+
+
+@pytest.mark.asyncio
+async def test_commitment_gate_trusted_applier_tap_policy():
+    """Trusted applier tap skips Prompt-2 ONLY under pure_no_commitment=True; never under custom MUST NOT."""
+
+    class _DummyExec(CommitmentGateMixin):
+        def __init__(self, pure: bool):
+            self.commitment_mode = "forbid"
+            self.ctx = SimpleNamespace(
+                device=SimpleNamespace(device_width=1080, device_height=2400),
+                _form_applier_trusted_tap=True,
+            )
+            self.safety_judge_llm = object()
+            self.pre_screenshot_bytes = None
+            self.safety_judge_rules = (
+                None
+                if pure
+                else SimpleNamespace(
+                    must_not=["Do not pick dairy toppings"],
+                    stop_when=[],
+                    no_commitment=False,
+                    notes=[],
+                )
+            )
+
+        def _screen_size(self):
+            return 1080, 2400
+
+        def _index_elements(self, state, index_elements):
+            return index_elements if isinstance(index_elements, list) else []
+
+    # Chip element (data_kind="block") is NOT harmless by itself, so trusted flag is what saves Prompt-2.
+    chip_els = [{"index": 5, "data_kind": "block", "text": "Size M", "bounds": [100, 400, 260, 470]}]
+    fake_judge = SimpleNamespace(evaluate=AsyncMock(return_value=SimpleNamespace(verdict="forbid", reason="forbidden dairy")))
+
+    # Pure no_commitment=True -> skipped, judge never called
+    ex_pure = _DummyExec(pure=True)
+    ex_pure._safety_judge = fake_judge
+    await ex_pure._guard_commitment_action(None, "click", {"target": 5}, [[166, 181]], SimpleNamespace(), chip_els)
+    assert fake_judge.evaluate.await_count == 0
+
+    # Custom MUST NOT (pure_no_commitment=False) -> NOT skipped, judge runs and blocks
+    ex_custom = _DummyExec(pure=False)
+    ex_custom._safety_judge = fake_judge
+    fake_session = SimpleNamespace(screenshot_b64=AsyncMock(return_value="aGVsbG8="))
+    with pytest.raises(CommitmentBlockError):
+        await ex_custom._guard_commitment_action(fake_session, "click", {"target": 5}, [[166, 181]], SimpleNamespace(), chip_els)
+    assert fake_judge.evaluate.await_count == 1
+
+
+def test_pending_form_guard_reminds_once_on_top_icon_and_back():
+    """Top-band icon (y <= 0.15H) and BACK key are refused once while picks remain, then allowed."""
+    r = object.__new__(FlashRunner)
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400))
+    r._pending_form_selections = [{"group": "Size", "label": "Large", "verified": False, "seen": False}]
+    listed = [
+        {"index": 1, "data_kind": "icon", "text": "(close icon)", "bounds": [24, 96, 96, 168]},
+        {"index": 2, "data_kind": "icon", "text": "(info icon)", "bounds": [24, 600, 96, 672]},  # mid-screen
+    ]
+    st = SimpleNamespace(indexed_elements=listed)
+
+    # Top-bar icon at y=96 (4% <= 15%) refused once, then allowed on repeat
+    note1 = r._check_pending_form_selections_guard("click", {"target": 1}, st, index_elements=listed, context="cta")
+    assert note1 and "Large" in note1
+    assert r._check_pending_form_selections_guard("click", {"target": 1}, st, index_elements=listed, context="cta") is None
+
+    # Mid-screen icon is NOT refused
+    assert r._check_pending_form_selections_guard("click", {"target": 2}, st, index_elements=listed, context="cta") is None
+
+    # BACK key refused once, then allowed on repeat
+    note_back = r._check_pending_form_selections_guard("press_key", {"key": "back"}, st, index_elements=listed, context="cta")
+    assert note_back and "Large" in note_back
+    assert r._check_pending_form_selections_guard("press_key", {"key": "back"}, st, index_elements=listed, context="cta") is None
+
+
+@pytest.mark.asyncio
+async def test_restore_probe_top_scrolls_back_when_at_bottom_without_apply():
+    """When user gives custom text or cancels while probe kept screen at bottom, scroll back up."""
+    r = object.__new__(FlashRunner)
+    r._form_probe_map = {"at_bottom": True, "scrolled": 3, "span": 520, "start_els": [{"text": "Top", "bounds": [0, 0, 10, 10]}]}
+    r._scroll_form_probe_back = AsyncMock(return_value=[])
+    st = SimpleNamespace(indexed_elements=[])
+    await r._restore_probe_top_if_at_bottom(st, "tc_custom")
+    assert r._scroll_form_probe_back.await_count == 1
+    assert r._form_probe_map["at_bottom"] is False
+
+
+def test_record_internal_step_persists_probe_and_apply_actions_to_data_engine():
+    """Form probe/apply swipes and clicks are persisted via data_engine.record_step with normalized coords."""
+    from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
+
+    fake_res = SimpleNamespace(metadata={"swipe_debug": {"start": [500, 767], "end": [500, 347]}})
+    assert extract_swipe_coords(fake_res) == [500, 767, 500, 347]
+
+    recorded: list[dict] = []
+
+    class _Engine:
+        current_session_id = "sess-1"
+
+        def record_step(self, **kwargs):
+            recorded.append(kwargs)
+            return "step-uuid"
+
+    ctx = SimpleNamespace(data_engine=_Engine())
+    sid = record_internal_step(
+        ctx,
+        action="click",
+        args={"target": 5, "target_description": "Auto-tick [Mức đá] Ít"},
+        coordinates=[120, 450],
+        pre_shot=b"PRE",
+        post_shot=b"POST",
+        result_text="Auto-ticked",
+        phase="form_apply",
+    )
+    assert sid == "step-uuid"
+    assert len(recorded) == 1
+    assert recorded[0]["action_taken"]["action"] == "click"
+    assert recorded[0]["action_taken"]["coordinates"] == [120, 450]
+    assert recorded[0]["pre_screenshot_bytes"] == b"PRE"
+    assert recorded[0]["post_screenshot_bytes"] == b"POST"
+    assert recorded[0]["extra_metadata"]["internal_phase"] == "form_apply"
+
+
+@pytest.mark.asyncio
+async def test_live_shot_uses_the_executors_private_action_session():
+    """Run 89c26acd: McpActionExecutor has no public ``session``; the applier read None, compared the
+    stale pre-tap shot with itself, and confirmed none of the 6 checkboxes it ticked."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from artemis.agents.flash.runner import FlashRunner
+
+    session = SimpleNamespace(screenshot_b64=AsyncMock(return_value="aGVsbG8="))
+
+    class _Exec:  # the real executor's shape: private session behind _session_or_start
+        async def _session_or_start(self):
+            return session
+
+    runner = object.__new__(FlashRunner)
+    runner.executor = _Exec()
+    assert await runner._capture_live_shot_bytes(SimpleNamespace()) == b"hello"
+
+
+def test_applied_picks_cover_numbered_must_do_parts():
+    """Run 8cafd4d1: the applier ticked 10/10 but its picks were not recorded as evidence, so the MUST DO
+    "Hỏi người dùng: Chọn Ly Mua, Chọn Topping ly 1, …" was refused until the run failed."""
+    from artemis.agents.flash.runner import FlashRunner
+    from artemis.agents.flash.user_rules import _missing_concrete_must_do
+
+    runner = object.__new__(FlashRunner)
+    runner._pending_form_selections = [
+        {"group": "Chon Topping ly 1", "label": "Sợi Pha Lê", "tapped": True, "verified": True},
+        {"group": "Chon Topping ly 2", "label": "Bánh Flan", "tapped": True, "verified": True},
+    ]
+    runner._record_form_pick_evidence()
+    item = "Hỏi người dùng: Chọn Ly Mua, Chọn Topping ly 1, Chọn Ly Tặng, Chọn Topping ly 2, Mức đá, Mức đường"
+    checks = [{"wanted": "Sợi Pha Lê", "on_screen": "Sợi Pha Lê", "match": "yes"}]
+    assert _missing_concrete_must_do([item], checks, runner._completion_evidence()) is None
+    assert _missing_concrete_must_do([item], checks, []) == item
+
+
+def test_check_naming_an_applied_pick_off_screen_is_accepted():
+    """Run 427a712e: 10/10 picks applied, yet "Thạch Dừa" (scrolled off the final screen) was refused as
+    ungrounded; the model re-asked the user twice. A recorded pick, named whole, is accepted; a value the
+    system never recorded is still refused."""
+    from artemis.agents.flash.user_rules import recorded_pick_covered
+
+    evidence = ["Chon Topping ly 1", "Thạch Dừa", "ask_user_choice form_options: Chọn Ly Mua -> Triple"]
+    assert recorded_pick_covered("Thạch Dừa", evidence)
+    assert recorded_pick_covered("Thach Dua", evidence)  # OCR / model wrote it without marks
+    assert not recorded_pick_covered("Thạch", evidence)  # a fragment is not the label
+    assert not recorded_pick_covered("Bánh Flan", evidence)  # never recorded
+    assert not recorded_pick_covered("Triple", evidence)  # the asked-card note is not a pick
+
+
+def test_must_do_naming_a_group_shorter_than_recorded_is_covered():
+    """Run f932fa37: MUST DO "Hỏi người dùng: Ly Mua, Topping ly 1, …" vs the recorded group "Chon Topping
+    ly 1": the item's part sits inside the recorded text. A part with another number is still not covered."""
+    from artemis.agents.flash.user_rules import segment_covered_by_evidence
+
+    ev = ["Chon Topping ly 1", "Chọn Topping ly 2", "Sợi Pha Lê"]
+    assert segment_covered_by_evidence("Topping ly 1", ev)
+    assert segment_covered_by_evidence("Topping ly 2", ev)
+    assert not segment_covered_by_evidence("Topping ly 3", ev)
+    assert not segment_covered_by_evidence("ly 1", ev)  # too small a share of the recorded text
+
+
+def test_heading_of_the_asked_screen_is_recorded():
+    from types import SimpleNamespace
+
+    from artemis.agents.flash.runner import FlashRunner
+
+    r = object.__new__(FlashRunner)
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_height=1280))
+    r._record_screen_title_evidence([
+        {"text": "MUA 1 MÓN MỚI - TẶNG 1 BESTSELLER TUỲ CH", "bounds": [20, 180, 700, 230]},
+        {"text": "Thêm vào giỏ - 42.000đ", "bounds": [34, 1114, 688, 1208]},
+    ])
+    assert r._acted_screen_titles == ["MUA 1 MÓN MỚI - TẶNG 1 BESTSELLER TUỲ CH"]
+
+
+def test_joined_picks_and_placeholder_quotes_in_completion():
+    """Run 9f01fb19: a check listing three applied picks in one entry was refused, and MUST DO "Dừng khi dòng
+    'Đã chọn: ...' hiển thị đúng" needed the literal "..." in the checks."""
+    from artemis.agents.flash.user_rules import _missing_concrete_must_do, _quoted_seen, recorded_pick_covered
+
+    ev = ["Thạch Dừa", "Bánh Flan", "Kem Trứng Khè"]
+    assert recorded_pick_covered("Thạch Dừa, Bánh Flan, Kem Trứng Khè", ev)
+    assert not recorded_pick_covered("Thạch Dừa, Sương Sáo", ev)
+
+    item = "Dừng khi dòng 'Đã chọn: ...' hiển thị đúng"
+    ok = [{"wanted": "Đã chọn", "on_screen": "Đã chọn: Triple Luck Matcha M", "match": "yes"}]
+    assert _missing_concrete_must_do([item], ok, []) is None
+    assert _missing_concrete_must_do([item], [{"wanted": "x", "on_screen": "x", "match": "yes"}], []) == item
+    assert _quoted_seen(item, {"dachonchuaco"})  # read "Đã chon: (chưa có)" at the bottom of the form
+
+
+def test_renamed_reask_over_answered_twin_groups_is_not_shown():
+    """Run ee0e3765: after 10/10 applied, the model asked "Topping thêm" listing toppings common to both cups'
+    groups; it tied, so the card was shown again. Both candidates were answered: hand back, do not re-tick."""
+    from artemis.agents.flash.runner import FlashRunner
+
+    r = object.__new__(FlashRunner)
+    tops = ["Sợi Pha Lê", "Thạch Dừa", "Bánh Flan", "Trân Châu Dừa"]
+    r._form_memory = {"groups": [
+        {"title": "Chọn Topping ly 1", "options": tops, "chosen": ["Thạch Dừa"]},
+        {"title": "Chọn Topping ly 2", "options": tops, "chosen": ["Bánh Flan"]},
+    ]}
+    r._pending_form_selections = [
+        {"group": "Chọn Topping ly 1", "label": "Thạch Dừa", "verified": True},
+        {"group": "Chọn Topping ly 2", "label": "Bánh Flan", "verified": True},
+    ]
+    args = {"kind": "form_options", "options": [
+        {"group": "Topping thêm (tùy chọn)", "label": "Trân Châu Dừa"},
+        {"group": "Topping thêm (tùy chọn)", "label": "Bánh Flan"},
+    ]}
+    how, msg = r._form_reask_decision(args, [])
+    assert how == "auto" and "Do not tap them again" in msg

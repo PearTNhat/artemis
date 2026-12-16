@@ -663,6 +663,15 @@ class CommitmentGateMixin:
                     await self._verify_live_target_unchanged(session, bounds, point, width, height)
                 continue
 
+            # Trusted tap issued by FormApplierMixin on a probed form choice explicitly picked by
+            # the user on the choice card (only under pure_no_commitment=True; never under custom MUST NOT).
+            if (
+                pure_no_commitment
+                and raw_name == "click"
+                and getattr(getattr(self, "ctx", None), "_form_applier_trusted_tap", False) is True
+            ):
+                continue
+
             # Live pixel check strictly inside target bounds (no XML).
             bounds = robust_parse_bounds(target_el.get("bounds")) if isinstance(target_el, dict) else None
             if skip_pre_diff:
