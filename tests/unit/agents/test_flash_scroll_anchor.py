@@ -323,3 +323,29 @@ def test_pinned_bars_alone_do_not_mean_back_at_the_start():
     d = json.loads((FIX.parent / "back_scroll_pinned_only.json").read_text(encoding="utf-8"))
     assert not same_scroll_position(d["start"], d["back_2"], d["height"])
     assert same_scroll_position(d["start"], d["start"], d["height"])
+
+
+def test_recovered_square_icon_is_not_marked_unavailable_without_dim_signal():
+    """A checkbox/radio read as '(square icon)' is recovered into its group without assuming it is
+    unavailable unless the icon or its label carries unavailable state (pixel dimming handles the rest)."""
+    from artemis.agents.flash.svg_choice import svg_form_groups
+
+    els = [
+        {"data_kind": "text", "text": "Toppings", "bounds": [40, 100, 300, 140], "bold": True},
+        {"data_kind": "checkbox", "text": "", "bounds": [40, 180, 82, 222]},
+        {"data_kind": "text", "text": "Boba", "bounds": [100, 184, 240, 218]},
+        {"data_kind": "checkbox", "text": "", "bounds": [40, 260, 82, 302]},
+        {"data_kind": "text", "text": "Pudding", "bounds": [100, 264, 260, 298]},
+        # Styled checkbox misread as a plain square icon, but still available (no unavailable flag)
+        {"data_kind": "icon", "text": "(square icon)", "bounds": [40, 340, 82, 382]},
+        {"data_kind": "text", "text": "Grass Jelly", "bounds": [100, 344, 300, 378]},
+        # Dimmed option whose label carries unavailable=True from low-contrast/disabled SVG state
+        {"data_kind": "icon", "text": "(square icon)", "bounds": [40, 420, 82, 462]},
+        {"data_kind": "text", "text": "Cheese Pearl", "bounds": [100, 424, 320, 458], "unavailable": True},
+    ]
+    groups = svg_form_groups(els, width=1080, height=2400)
+    assert len(groups) == 1
+    by_label = {o["label"]: o for o in groups[0]["options"]}
+    assert set(by_label) == {"Boba", "Pudding", "Grass Jelly", "Cheese Pearl"}
+    assert not by_label["Grass Jelly"].get("unavailable")
+    assert by_label["Cheese Pearl"].get("unavailable") is True

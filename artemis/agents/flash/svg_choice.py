@@ -82,8 +82,9 @@ _SHAPE_ICON = re.compile(r"^\((?:square|circle)\b[^)]*icon\)$")
 
 def _dimmed_boxes(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A plain square / circle icon the size of the radios / checkboxes on the same screen: a tick box drawn
-    too faint to be recognised, i.e. a dimmed (sold-out) option. Missing it cut a group in two and dropped the
-    option under it (device_pages promo_form, run 37481589, L-167)."""
+    faintly or in an unusual style and read as an icon. Recovering it keeps the group intact; whether it is
+    actually dimmed / unavailable is decided by element state (``unavailable``) or ``flag_dimmed_options``
+    on the screenshot, not assumed from the icon kind alone (device_pages promo_form, run 37481589, L-167)."""
     sizes = sorted(
         (b[2] - b[0]) for e in elements if _kind(e) in ("radio", "checkbox") and (b := _box(e))
     )
@@ -135,8 +136,7 @@ def _controls(elements: list[dict[str, Any]], w: int, h: int) -> list[dict[str, 
                 used_text.add(id(label_el))
             lb = _box(label_el) if label_el is not None else b
             out.append({"el": e, "box": b, "type": k, "label": label, "detail": ", ".join(detail),
-                        "label_left": min(b[0], lb[0]), "label_el": label_el,
-                        **({"dimmed": True} if id(e) in dimmed_ids else {})})
+                        "label_left": min(b[0], lb[0]), "label_el": label_el})
         elif _chip_candidate(e, b, w, h):
             out.append({"el": e, "box": b, "type": "chip", "label": _text(e), "detail": ""})
     out.sort(key=lambda c: (c["box"][1], c["box"][0]))
@@ -230,7 +230,8 @@ def _group(kind, items, head, els, heads, controls, h: int) -> dict[str, Any] | 
         detail = [d for d in (c["detail"], "already selected" if sel else "") if d]
         if detail:
             o["detail"] = ", ".join(detail)
-        if _flag(c["el"], "unavailable") or c.get("dimmed"):
+        label_el = c.get("label_el")
+        if _flag(c["el"], "unavailable") or (isinstance(label_el, dict) and _flag(label_el, "unavailable")):
             o["unavailable"] = True
         opts.append(o)
     if not opts:

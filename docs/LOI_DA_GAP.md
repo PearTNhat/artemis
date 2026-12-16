@@ -1722,7 +1722,7 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Cách sửa:**
   1. `scroll_anchor.own_scroll_step`: chỉ cú vuốt theo hướng có `swipe_debug` mới tính là tự cuộn; cú kéo thanh kéo hoặc thanh trượt không tính. Vuốt về đầu form cũng không quán tính và dừng khi `same_scroll_position` khớp màn đầu.
   2. `svg_choice._headings` bỏ chữ trên hàng có radio/checkbox, và chữ có giá (`+10.000`) cùng hàng bên phải.
-  3. `svg_choice._dimmed_boxes`: icon vuông/tròn cỡ bằng các ô chọn trên màn thì coi là ô chọn mờ, gắn `unavailable`.
+  3. `svg_choice._dimmed_boxes`: icon vuông/tròn cỡ bằng các ô chọn trên màn thì khôi phục thành checkbox/radio để không làm đứt nhóm; chỉ gắn `unavailable` khi phần tử/nhãn có cờ `unavailable` hoặc bước `flag_dimmed_options` xác nhận mờ từ ảnh (tránh khóa oan ô chọn kiểu lạ còn hàng).
   4. `form_probe._merge_batch`: một "tiêu đề" không có luật chọn mà hàng đầu là một trong 3 hàng cuối của nhóm trước thì gộp vào nhóm trước. Một nhóm thật không bắt đầu bằng món cuối của nhóm trước.
   5. `_new_labels` đếm theo (tên bỏ dấu, vị trí trên trang = y + quãng cuộn đo bằng neo).
   6. `user_choice.fold_choice_label` (bỏ dấu): gộp tiêu đề nhóm liền kề, gộp hàng chồng của màn trước khi tên chỉ khác dấu (trừ khi cả hai cách viết cùng nằm trên một màn), và bỏ món AI tự liệt kê khi đã có món bỏ dấu trùng.
