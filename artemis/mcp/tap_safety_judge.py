@@ -143,14 +143,22 @@ def is_pure_no_commitment_rules(
     """True only when prohibitions are strictly a single final-commitment rule.
 
     When the user adds custom non-commitment prohibitions (e.g., do not toggle a
-    switch, do not open a tab/app, do not type a value) or mid-run notes, returns
-    False so the inverted harmless-control filter stays OFF and Prompt 2 inspects
-    every interactive action.
+    switch, do not open a tab/app, do not type a value) or mid-run prohibition
+    notes, returns False so the inverted harmless-control filter stays OFF and
+    Prompt 2 inspects every interactive action. Operational notes classified as
+    ``kind == "instruction"`` do not disable pure-no-commitment mode.
     """
     if not no_commitment:
         return False
     if notes:
-        return False
+        from artemis.agents.flash.user_rules import NOTE_KIND_INSTRUCTION, unpack_note
+
+        for note in notes:
+            label, text, kind = unpack_note(note)
+            if label.strip().lower() == "before start":
+                continue
+            if kind != NOTE_KIND_INSTRUCTION and text.strip():
+                return False
     cleaned = [str(item).strip() for item in (must_not or []) if str(item or "").strip()]
     return len(cleaned) <= 1
 

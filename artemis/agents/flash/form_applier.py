@@ -623,6 +623,35 @@ class FormApplierMixin:
             span=int(pmap.get("span") or 520),
         )
 
+    async def _check_mid_apply_user_note(self, initial_note_count: int) -> bool:
+        """Returns True if the user sent a new note after the applier started ticking.
+
+        Actively polls the injected-instruction file because FlashRunner's turn loop
+        does not run while the applier is ticking.
+        """
+        read_fn = getattr(self, "_read_injected_instruction", None)
+        if callable(read_fn):
+            ctx = getattr(self, "ctx", None)
+            de = getattr(ctx, "data_engine", None) if ctx is not None else None
+            if de is not None and getattr(de, "base_dir", None):
+                ledger_ = getattr(ctx, "transcript_ledger", None)
+                label = ledger_.elapsed_label() if ledger_ is not None else ""
+                try:
+                    new_injected, guidance = await read_fn(label or None)
+                except Exception:  # pylint: disable=broad-exception-caught
+                    new_injected, guidance = None, None
+                if new_injected:
+                    # Reading consumes the file: hand the text and its guidance to the next turn too.
+                    self._stashed_injection = (new_injected, guidance)
+                    classify_fn = getattr(self, "_classify_and_note_user_instruction", None)
+                    if callable(classify_fn):
+                        await classify_fn(new_injected, label)
+                    elif hasattr(self, "_note_user_instruction"):
+                        self._note_user_instruction(new_injected, label)
+                    return True  # counted even when the notes list is full (trimmed) or deduplicated
+        notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
+        return len(notes) > initial_note_count
+
     async def _apply_form_selections(
         self,
         state: Any,
@@ -648,6 +677,8 @@ class FormApplierMixin:
 
         t0 = time.monotonic()
         deadline = t0 + float(timeout_s)
+        initial_note_count = len(getattr(getattr(self, "user_rules", None), "notes", None) or [])
+        mid_apply_note_arrived = False
         device = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
         dev_w = int(getattr(device, "device_width", 0) or 0) or 1000
         dev_h = int(getattr(device, "device_height", 0) or 0) or 1000
@@ -797,8 +828,12 @@ class FormApplierMixin:
                     if gate_frame and hasattr(executor, "pre_screenshot_bytes"):
                         executor.pre_screenshot_bytes = gate_frame
 
-                    # Trusted form-choice tap (only skips Prompt-2 under pure_no_commitment=True).
-                    trusted_flag = row["kind"] in _TRUSTED_KINDS
+                    if not mid_apply_note_arrived:
+                        mid_apply_note_arrived = await self._check_mid_apply_user_note(initial_note_count)
+
+                    # Trusted form-choice tap: skips Prompt-2 (pixel check still runs) unless
+                    # a brand-new user note arrived after the choice card was answered.
+                    trusted_flag = (row["kind"] in _TRUSTED_KINDS) and not mid_apply_note_arrived
                     if self.ctx is not None and trusted_flag:
                         self.ctx._form_applier_trusted_tap = True
                     try:
@@ -849,7 +884,13 @@ class FormApplierMixin:
                     )
                     recovered_toggle = False
                     if t_change == "cleared" and row["kind"] in ("checkbox", "switch") and shift_dy == 0.0:
-                        if self.ctx is not None and trusted_flag:
+                        if not mid_apply_note_arrived:
+                            mid_apply_note_arrived = await self._check_mid_apply_user_note(initial_note_count)
+                        restore_frame = await self._frame_bytes(post_shot, state)
+                        if restore_frame and hasattr(executor, "pre_screenshot_bytes"):
+                            executor.pre_screenshot_bytes = restore_frame
+                        restore_trusted = (row["kind"] in _TRUSTED_KINDS) and not mid_apply_note_arrived
+                        if self.ctx is not None and restore_trusted:
                             self.ctx._form_applier_trusted_tap = True
                         try:
                             await executor.execute(

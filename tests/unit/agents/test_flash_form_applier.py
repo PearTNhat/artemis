@@ -317,26 +317,35 @@ async def test_applier_stops_on_timeout_offline_cancel_and_dynamic_layout():
 
 @pytest.mark.asyncio
 async def test_commitment_gate_trusted_applier_tap_policy():
-    """Trusted applier tap skips Prompt-2 ONLY under pure_no_commitment=True; never under custom MUST NOT."""
+    """User-picked FormApplier tap skips Prompt-2 even under custom MUST NOT, while keeping live pixel guard."""
+    import base64
+    from io import BytesIO
+    from PIL import Image
+
+    def _png_bytes(color: tuple[int, int, int]) -> bytes:
+        buf = BytesIO()
+        Image.new("RGB", (108, 240), color).save(buf, format="PNG")
+        return buf.getvalue()
+
+    img_white = _png_bytes((255, 255, 255))
+    img_black = _png_bytes((0, 0, 0))
+    b64_white = base64.b64encode(img_white).decode("ascii")
+    b64_black = base64.b64encode(img_black).decode("ascii")
 
     class _DummyExec(CommitmentGateMixin):
-        def __init__(self, pure: bool):
+        def __init__(self, *, trusted: bool, pre_bytes: bytes | None = None):
             self.commitment_mode = "forbid"
             self.ctx = SimpleNamespace(
                 device=SimpleNamespace(device_width=1080, device_height=2400),
-                _form_applier_trusted_tap=True,
+                _form_applier_trusted_tap=trusted,
             )
             self.safety_judge_llm = object()
-            self.pre_screenshot_bytes = None
-            self.safety_judge_rules = (
-                None
-                if pure
-                else SimpleNamespace(
-                    must_not=["Do not pick dairy toppings"],
-                    stop_when=[],
-                    no_commitment=False,
-                    notes=[],
-                )
+            self.pre_screenshot_bytes = pre_bytes
+            self.safety_judge_rules = SimpleNamespace(
+                must_not=["Do not pick dairy toppings"],
+                stop_when=[],
+                no_commitment=False,
+                notes=[],
             )
 
         def _screen_size(self):
@@ -345,23 +354,117 @@ async def test_commitment_gate_trusted_applier_tap_policy():
         def _index_elements(self, state, index_elements):
             return index_elements if isinstance(index_elements, list) else []
 
-    # Chip element (data_kind="block") is NOT harmless by itself, so trusted flag is what saves Prompt-2.
     chip_els = [{"index": 5, "data_kind": "block", "text": "Size M", "bounds": [100, 400, 260, 470]}]
-    fake_judge = SimpleNamespace(evaluate=AsyncMock(return_value=SimpleNamespace(verdict="forbid", reason="forbidden dairy")))
+    fake_judge = SimpleNamespace(
+        evaluate=AsyncMock(return_value=SimpleNamespace(verdict="forbid", reason="forbidden dairy"))
+    )
 
-    # Pure no_commitment=True -> skipped, judge never called
-    ex_pure = _DummyExec(pure=True)
-    ex_pure._safety_judge = fake_judge
-    await ex_pure._guard_commitment_action(None, "click", {"target": 5}, [[166, 181]], SimpleNamespace(), chip_els)
+    # 1. Custom MUST NOT + user-picked applier tap + unchanged pixels -> pixel check runs, Prompt-2 skipped
+    ex_trusted = _DummyExec(trusted=True, pre_bytes=img_white)
+    ex_trusted._safety_judge = fake_judge
+    session_same = SimpleNamespace(screenshot_b64=AsyncMock(return_value=b64_white))
+    await ex_trusted._guard_commitment_action(
+        session_same, "click", {"target": 5}, [[166, 181]], SimpleNamespace(), chip_els
+    )
+    assert session_same.screenshot_b64.await_count == 1
     assert fake_judge.evaluate.await_count == 0
 
-    # Custom MUST NOT (pure_no_commitment=False) -> NOT skipped, judge runs and blocks
-    ex_custom = _DummyExec(pure=False)
-    ex_custom._safety_judge = fake_judge
-    fake_session = SimpleNamespace(screenshot_b64=AsyncMock(return_value="aGVsbG8="))
+    # 2. Trusted applier tap + live pixels CHANGED (page shifted/morphed) -> still blocked by pixel guard
+    ex_shifted = _DummyExec(trusted=True, pre_bytes=img_white)
+    ex_shifted._safety_judge = fake_judge
+    session_changed = SimpleNamespace(screenshot_b64=AsyncMock(return_value=b64_black))
+    with pytest.raises(CommitmentBlockError, match="changed on the live screen"):
+        await ex_shifted._guard_commitment_action(
+            session_changed, "click", {"target": 5}, [[166, 181]], SimpleNamespace(), chip_els
+        )
+    assert fake_judge.evaluate.await_count == 0
+
+    # 3. Model-initiated tap (trusted=False, e.g. "Để AI tự chọn") + custom MUST NOT -> Prompt-2 runs & blocks
+    ex_model = _DummyExec(trusted=False, pre_bytes=img_white)
+    ex_model._safety_judge = fake_judge
+    session_same_2 = SimpleNamespace(screenshot_b64=AsyncMock(return_value=b64_white))
     with pytest.raises(CommitmentBlockError):
-        await ex_custom._guard_commitment_action(fake_session, "click", {"target": 5}, [[166, 181]], SimpleNamespace(), chip_els)
+        await ex_model._guard_commitment_action(
+            session_same_2, "click", {"target": 5}, [[166, 181]], SimpleNamespace(), chip_els
+        )
     assert fake_judge.evaluate.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_applier_rearms_prompt2_when_note_arrives_mid_apply():
+    """If a new user note arrives while the applier is ticking, remaining taps drop trusted_tap."""
+    from artemis.agents.flash.user_rules import UserRules
+
+    seen_trusted_flags: list[bool] = []
+    rules = UserRules(confirmed=True, no_commitment=True)
+    r = object.__new__(FlashRunner)
+    r.user_rules = rules
+    r.ctx = SimpleNamespace(
+        device=SimpleNamespace(device_width=1080, device_height=2400),
+        data_engine=SimpleNamespace(base_dir="/tmp/fake_trace"),
+        transcript_ledger=None,
+        _form_applier_trusted_tap=False,
+    )
+
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Đá", "bounds": [40, 320, 300, 370]},
+        {"index": 2, "data_kind": "radio", "data_label": "Ít đá", "text": "", "bounds": [40, 400, 100, 460]},
+        {"index": 3, "data_kind": "text", "text": "Ít đá", "bounds": [120, 400, 400, 460]},
+        {"index": 4, "data_kind": "text", "text": "Topping", "bounds": [40, 480, 300, 530]},
+        {"index": 5, "data_kind": "checkbox", "data_label": "Trân châu", "text": "", "bounds": [40, 560, 100, 620]},
+        {"index": 6, "data_kind": "text", "text": "Trân châu", "bounds": [120, 560, 400, 620]},
+    ]
+    r._form_probe_map = {
+        "screens": [
+            {
+                "screen_idx": 0,
+                "els": els,
+                "rows": [
+                    {"label": "Ít đá", "label_fold": "it da", "y": 430.0, "group_idx": 0, "unavailable": False},
+                    {"label": "Trân châu", "label_fold": "tran chau", "y": 590.0, "group_idx": 1, "unavailable": False},
+                ],
+            }
+        ],
+        "pinned_keys": set(),
+        "pinned_boxes": [],
+        "group_titles": ["Đá", "Topping"],
+        "start_els": els,
+        "scrolled": 0,
+        "span": 520,
+        "at_bottom": False,
+    }
+    r._pending_form_selections = [
+        {"group": "Đá", "label": "Ít đá", "tapped": False, "verified": False, "seen": False},
+        {"group": "Topping", "label": "Trân châu", "tapped": False, "verified": False, "seen": False},
+    ]
+
+    poll_calls = 0
+
+    async def fake_read_injected(_offset=None):
+        nonlocal poll_calls
+        poll_calls += 1
+        # Second tap sees a brand-new note typed by the user mid-apply
+        if poll_calls == 2:
+            return "đừng chọn trân châu", None
+        return None, None
+
+    r._read_injected_instruction = fake_read_injected
+    r._capture_live_shot_bytes = AsyncMock(return_value=None)
+    r._frame_bytes = AsyncMock(return_value=None)
+    r._raise_if_device_offline = lambda **kw: None
+    r._configure_commitment_gate = lambda: None
+    r._llm = None  # fail-closed -> prohibition
+
+    async def fake_execute(name, args, tc_id, state, **kw):
+        seen_trusted_flags.append(bool(getattr(r.ctx, "_form_applier_trusted_tap", False)))
+        return SimpleNamespace(status="success", text_summary="ok")
+
+    r.executor = SimpleNamespace(session=None, execute=fake_execute)
+    state = SimpleNamespace(indexed_elements=els, latest_screenshot=None)
+
+    await r._apply_form_selections(state, "tc_mid_note", skip_final_observe=True)
+    assert seen_trusted_flags == [True, False]
+    assert len(rules.notes) == 1
 
 
 def test_pending_form_guard_reminds_once_on_top_icon_and_back():
@@ -919,3 +1022,38 @@ async def test_applier_hands_the_gate_the_frame_its_rows_come_from():
     ):
         await runner._apply_form_selections(state, "tc_frame", skip_final_observe=True)
     assert seen_frames == [b"frame-of-these-rows"]
+
+
+@pytest.mark.asyncio
+async def test_note_read_during_apply_is_kept_for_the_next_turn_and_counts_when_notes_are_full():
+    """Reading the injected file consumes it: the applier hands text + guidance to the next turn, and
+    a new note counts even when the notes list is already full (trimmed to its maximum)."""
+    from artemis.agents.flash.user_rules import MAX_USER_NOTES, UserRules
+
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(data_engine=SimpleNamespace(base_dir="/tmp/x"), transcript_ledger=None)
+    runner.user_rules = UserRules()
+    for i in range(MAX_USER_NOTES):
+        runner.user_rules.add_note(f"old {i}")
+
+    async def _read(label):
+        return "đừng chọn đá", "GUIDANCE"
+
+    async def _classify(text, label):
+        runner.user_rules.add_note(text)
+
+    runner._read_injected_instruction = _read
+    runner._classify_and_note_user_instruction = _classify
+    assert await runner._check_mid_apply_user_note(len(runner.user_rules.notes)) is True
+    assert runner._stashed_injection == ("đừng chọn đá", "GUIDANCE")
+
+
+def test_user_note_survives_copy_and_pickle():
+    import copy
+    import pickle
+
+    from artemis.agents.flash.user_rules import UserNote
+
+    n = UserNote("T+1:00", "cho phép bật vị trí", kind="instruction")
+    for m in (copy.copy(n), copy.deepcopy(n), pickle.loads(pickle.dumps(n))):
+        assert tuple(m) == ("T+1:00", "cho phép bật vị trí") and m.kind == "instruction"

@@ -54,25 +54,136 @@ User request:
 """
 
 
+NOTE_KIND_INSTRUCTION = "instruction"
+NOTE_KIND_PROHIBITION = "prohibition"
+
+CLASSIFY_NOTE_PROMPT = """You classify one mid-run message typed by the user during a phone-automation task.
+
+Return ONLY one JSON object, no other text:
+{{"has_prohibition_or_stop": true/false}}
+
+- Return false ONLY when the message is purely an operational command or guidance telling the agent what to do next (e.g. granting a permission, choosing an option, navigating, retrying) and contains NO prohibition, restriction, exclusion, or stop condition.
+- Return true whenever the message forbids any action or choice, sets a restriction/exclusion, or adds a condition to stop/not proceed — or if you are unsure.
+
+User message:
+\"\"\"{text}\"\"\"
+"""
+
+
+class UserNote(tuple):
+    """2-tuple ``(offset_label, text)`` carrying a classification ``kind`` attribute."""
+
+    kind: str
+
+    def __new__(
+        cls,
+        offset_label: str,
+        text: str,
+        kind: str = NOTE_KIND_PROHIBITION,
+    ) -> "UserNote":
+        obj = super().__new__(cls, (offset_label, text))
+        obj.kind = (
+            NOTE_KIND_INSTRUCTION
+            if str(kind or "").strip().lower() == NOTE_KIND_INSTRUCTION
+            else NOTE_KIND_PROHIBITION
+        )
+        return obj
+
+    # tuple's own __getnewargs__ gives ((label, text),): copy / pickle then called __new__ with one
+    # argument and raised TypeError. Rebuild from the three fields instead.
+    def __getnewargs__(self):  # type: ignore[override]
+        return (self[0], self[1], self.kind)
+
+    def __reduce__(self):
+        return (UserNote, (self[0], self[1], self.kind))
+
+    def __deepcopy__(self, memo):
+        return UserNote(self[0], self[1], self.kind)
+
+
+def unpack_note(note: Any) -> tuple[str, str, str]:
+    """Unpacks a note entry into ``(offset_label, text, kind)`` (fail-closed to prohibition)."""
+    if isinstance(note, (list, tuple)):
+        label = str(note[0] or "") if len(note) >= 1 else ""
+        text = str(note[1] or "") if len(note) >= 2 else ""
+        raw_kind = (
+            getattr(note, "kind", None)
+            if hasattr(note, "kind")
+            else (note[2] if len(note) >= 3 else "")
+        )
+        kind = (
+            NOTE_KIND_INSTRUCTION
+            if str(raw_kind or "").strip().lower() == NOTE_KIND_INSTRUCTION
+            else NOTE_KIND_PROHIBITION
+        )
+        return label, text, kind
+    return "", str(note or ""), NOTE_KIND_PROHIBITION
+
+
+def build_classify_note_prompt(text: str) -> str:
+    return CLASSIFY_NOTE_PROMPT.format(text=(text or "").strip())
+
+
+def parse_note_classification(raw: str) -> str:
+    """Returns ``instruction`` only on explicit ``{"has_prohibition_or_stop": false}``; else ``prohibition``."""
+    if not raw:
+        return NOTE_KIND_PROHIBITION
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end <= start:
+        return NOTE_KIND_PROHIBITION
+    try:
+        data = json.loads(raw[start : end + 1])
+    except json.JSONDecodeError:
+        return NOTE_KIND_PROHIBITION
+    if not isinstance(data, dict):
+        return NOTE_KIND_PROHIBITION
+    if data.get("has_prohibition_or_stop") is False:
+        return NOTE_KIND_INSTRUCTION
+    return NOTE_KIND_PROHIBITION
+
+
+async def classify_user_note(llm: Any, text: str, *, timeout_s: float = 15.0) -> str:
+    """Classifies one mid-run user message via LLM; fail-closed to ``prohibition`` on any error."""
+    text = (text or "").strip()
+    if not text or llm is None:
+        return NOTE_KIND_PROHIBITION
+    import asyncio
+    from langchain_core.messages import HumanMessage
+    from artemis.llm.structured import content_to_text
+    from artemis.services.llm import acomplete
+
+    try:
+        resp = await asyncio.wait_for(
+            acomplete(llm, [HumanMessage(content=build_classify_note_prompt(text))]),
+            timeout=timeout_s,
+        )
+        raw = content_to_text(getattr(resp, "content", ""))
+        return parse_note_classification(raw)
+    except Exception:  # pylint: disable=broad-exception-caught
+        return NOTE_KIND_PROHIBITION
+
+
 @dataclass
 class UserRules:
     must_do: list[str] = field(default_factory=list)
     must_not: list[str] = field(default_factory=list)
     stop_when: list[str] = field(default_factory=list)
     no_commitment: bool = False
-    #: (session offset label, text) of instructions the user typed during the run.
-    notes: list[tuple[str, str]] = field(default_factory=list)
+    #: (session offset label, text) UserNote entries typed during the run.
+    notes: list[UserNote] = field(default_factory=list)
     confirmed: bool = False
     #: Short route from opening the app to the stop point (L-087).
     plan: list[str] = field(default_factory=list)
 
-    def add_note(self, text: str, offset_label: str = "") -> None:
+    def add_note(
+        self, text: str, offset_label: str = "", *, kind: str = NOTE_KIND_PROHIBITION
+    ) -> None:
         text = (text or "").strip()
         if not text:
             return
-        if self.notes and self.notes[-1][1] == text:
+        if self.notes and unpack_note(self.notes[-1])[1] == text:
             return
-        self.notes.append((offset_label, text))
+        self.notes.append(UserNote(offset_label, text, kind=kind))
         del self.notes[:-MAX_USER_NOTES]
 
     def is_empty(self) -> bool:
@@ -238,7 +349,8 @@ def render_rules_block(rules: UserRules | None) -> str:
             "USER INSTRUCTIONS DURING THE RUN (the latest one wins; carry it out before "
             "continuing the goal):"
         )
-        for label, text in rules.notes:
+        for note in rules.notes:
+            label, text, _ = unpack_note(note)
             lines.append(f'- {"[" + label + "] " if label else ""}"{text}"')
     return "\n".join(lines)
 

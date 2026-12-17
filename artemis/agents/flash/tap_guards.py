@@ -1149,7 +1149,11 @@ class TapGuardsMixin:
                 # turn 7 tapped the store right after "cho tôi thêm lựa chọn nữa").
                 text = str(answer.get("text") or "").strip()
                 ledger_ = getattr(self.ctx, "transcript_ledger", None)
-                self._note_user_instruction(text, ledger_.elapsed_label() if ledger_ is not None else "")
+                label = ledger_.elapsed_label() if ledger_ is not None else ""
+                if hasattr(self, "_classify_and_note_user_instruction"):
+                    await self._classify_and_note_user_instruction(text, label)
+                else:
+                    self._note_user_instruction(text, label)
                 note = (
                     f"Tap not sent: the user did not pick any of these items; they said: '{text}'. "
                     "Do what they asked (for example scroll or search for more items, then ask again "

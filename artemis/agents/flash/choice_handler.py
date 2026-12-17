@@ -700,7 +700,10 @@ class ChoiceHandlerMixin:
         if answer.get("type") == "custom" and matched_custom_pick is None:
             ledger_ = getattr(self.ctx, "transcript_ledger", None)
             label = ledger_.elapsed_label() if ledger_ is not None else ""
-            self._note_user_instruction(str(answer.get("text") or ""), label)
+            if hasattr(self, "_classify_and_note_user_instruction"):
+                await self._classify_and_note_user_instruction(str(answer.get("text") or ""), label)
+            else:
+                self._note_user_instruction(str(answer.get("text") or ""), label)
         if answer.get("type") == "custom" and not answer.get("release_loop") and matched_custom_pick is None:
             self._declined_choice = {
                 "text": str(answer.get("text") or "").strip(),

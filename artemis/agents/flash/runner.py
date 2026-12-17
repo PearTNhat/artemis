@@ -88,11 +88,14 @@ from artemis.agents.flash.user_choice import (
 )
 from artemis.agents.operator.prompts import REASONING_REMINDER, UserGuidance, render_user_guidance
 from artemis.agents.flash.user_rules import (
+    unpack_note,
     COMPLETION_CHECKS_PARAM,
     CONFIRM_KIND,
     CONFIRM_TAP_KIND,
+    NOTE_KIND_PROHIBITION,
     RULE_CHECK_ACTIONS,
     RULE_CHECK_PARAM,
+    classify_user_note,
     parse_completion_checks,
     parse_rule_check,
     verify_completion_checks,
@@ -3204,7 +3207,9 @@ class FlashRunner(
         if answer.get("type") == "custom":
             text = str(answer.get("text") or "").strip()
             ledger_ = getattr(self.ctx, "transcript_ledger", None)
-            self._note_user_instruction(text, ledger_.elapsed_label() if ledger_ is not None else "")
+            await self._classify_and_note_user_instruction(
+                text, ledger_.elapsed_label() if ledger_ is not None else ""
+            )
             return f'Tap not sent. The user answered: "{text}". Do what the user said.'
         self._rule_tap_answers[key] = False
         self._forbidden_tap_blocked = True
@@ -3237,17 +3242,33 @@ class FlashRunner(
         except OSError:
             pass
 
-    def _note_user_instruction(self, text: str, offset_label: str = "") -> None:
+    def _note_user_instruction(
+        self, text: str, offset_label: str = "", *, kind: str = NOTE_KIND_PROHIBITION
+    ) -> None:
         """Pins an instruction the user typed during the run to every later turn (L-082)."""
         text = (text or "").strip()
         if not text:
             return
         if getattr(self, "user_rules", None) is None:
             self.user_rules = UserRules()
-        self.user_rules.add_note(text, offset_label)
-        # The note may forbid something: re-arm the commitment gate with it (L-132).
+        self.user_rules.add_note(text, offset_label, kind=kind)
+        # Re-evaluate commitment gate (prohibition notes arm it; operational instructions do not).
         if hasattr(self, "_configure_commitment_gate"):
             self._configure_commitment_gate()
+
+    async def _classify_and_note_user_instruction(
+        self, text: str, offset_label: str = ""
+    ) -> str:
+        """Classifies a mid-run user note once (fail-closed) and pins it to user rules."""
+        text = (text or "").strip()
+        if not text:
+            return NOTE_KIND_PROHIBITION
+        kind = await classify_user_note(getattr(self, "_llm", None), text)
+        try:
+            self._note_user_instruction(text, offset_label, kind=kind)
+        except TypeError:
+            self._note_user_instruction(text, offset_label)
+        return kind
 
     def _check_completion_verification(
         self, args: dict, state: State | None, xml_list: str | None
@@ -3448,7 +3469,9 @@ class FlashRunner(
                                 "must_not": rules.must_not,
                                 "stop_when": rules.stop_when,
                                 "no_commitment": rules.no_commitment,
-                                "notes": rules.notes,
+                                "notes": [
+                                    list(unpack_note(n)) for n in rules.notes
+                                ],
                                 "confirmed": rules.confirmed,
                             },
                             ensure_ascii=False,
@@ -3624,10 +3647,20 @@ class FlashRunner(
                 new_injected, injected_guidance = await self._read_injected_instruction(
                     ledger.elapsed_label()
                 )
-                if new_injected:
+                stashed = getattr(self, "_stashed_injection", None)
+                if stashed and not new_injected:
+                    # Read (and already noted) by the form applier while it was ticking: it still
+                    # belongs on this turn's step record and observation tail.
+                    self._stashed_injection = None
+                    new_injected, injected_guidance = stashed
                     injected_texts.append(new_injected)
                     injected = "\n".join(injected_texts)
-                    self._note_user_instruction(new_injected, ledger.elapsed_label())
+                elif new_injected:
+                    injected_texts.append(new_injected)
+                    injected = "\n".join(injected_texts)
+                    await self._classify_and_note_user_instruction(
+                        new_injected, ledger.elapsed_label()
+                    )
                 # Guidance read before a pause still applies to the re-asked turn.
                 guidance = injected_guidance or guidance
 

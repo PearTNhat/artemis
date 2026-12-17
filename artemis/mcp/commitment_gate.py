@@ -44,18 +44,22 @@ def commitment_block_enabled() -> bool:
 
 
 def run_notes(notes: Any) -> list[str]:
-    """Instructions the user typed during the run.
+    """Prohibition/stop notes the user typed during the run.
 
     Corrections given on the rules card before the start ("before start") were
-    re-extracted into the confirmed rules, so they are not new instructions.
+    re-extracted into the confirmed rules, and notes explicitly classified as
+    operational instructions (``kind == "instruction"``) do not arm the
+    prohibition gate. Unclassified / legacy notes default to prohibition
+    (fail-closed).
     """
+    from artemis.agents.flash.user_rules import NOTE_KIND_INSTRUCTION, unpack_note
+
     out: list[str] = []
     for note in notes or []:
-        if isinstance(note, (list, tuple)) and len(note) >= 2:
-            label, text = str(note[0] or ""), note[1]
-        else:
-            label, text = "", note
+        label, text, kind = unpack_note(note)
         if label.strip().lower() == "before start":
+            continue
+        if kind == NOTE_KIND_INSTRUCTION:
             continue
         text = " ".join(str(text or "").split())
         if text:
@@ -663,21 +667,21 @@ class CommitmentGateMixin:
                     await self._verify_live_target_unchanged(session, bounds, point, width, height)
                 continue
 
-            # Trusted tap issued by FormApplierMixin on a probed form choice explicitly picked by
-            # the user on the choice card (only under pure_no_commitment=True; never under custom MUST NOT).
-            if (
-                pure_no_commitment
-                and raw_name == "click"
-                and getattr(getattr(self, "ctx", None), "_form_applier_trusted_tap", False) is True
-            ):
-                continue
-
             # Live pixel check strictly inside target bounds (no XML).
             bounds = robust_parse_bounds(target_el.get("bounds")) if isinstance(target_el, dict) else None
             if skip_pre_diff:
                 live_shot = await self._capture_live_bytes(session)
             else:
                 live_shot = await self._verify_live_target_unchanged(session, bounds, point, width, height)
+
+            # Trusted tap issued by FormApplierMixin on a probed form choice explicitly picked by
+            # the user on the choice card: pixel check above still guards against shifted/morphed
+            # targets, while Prompt-2 LLM judgment is skipped because the user explicitly chose it.
+            if (
+                raw_name == "click"
+                and getattr(getattr(self, "ctx", None), "_form_applier_trusted_tap", False) is True
+            ):
+                continue
 
             lbl = element_label(target_el)
             _, screen_sig = build_judge_screen_context(seen, target_el, width, height)

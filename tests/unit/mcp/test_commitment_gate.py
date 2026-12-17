@@ -425,3 +425,70 @@ async def test_confirm_handler_without_user_explains_fail_closed():
     )
     assert allowed is False
     assert note and "cannot be asked" in note and "refused" not in note
+
+
+@pytest.mark.asyncio
+async def test_mid_run_note_classification_instruction_vs_prohibition_and_fail_closed(monkeypatch):
+    from unittest.mock import AsyncMock
+    from artemis.agents.flash.user_rules import (
+        NOTE_KIND_INSTRUCTION,
+        NOTE_KIND_PROHIBITION,
+        classify_user_note,
+        parse_note_classification,
+        render_rules_block,
+    )
+    from artemis.mcp.tap_safety_judge import is_pure_no_commitment_rules
+
+    monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
+
+    # Parser strictly requires boolean False for instruction; anything else fails closed.
+    assert parse_note_classification('{"has_prohibition_or_stop": false}') == NOTE_KIND_INSTRUCTION
+    assert parse_note_classification('{"has_prohibition_or_stop": true}') == NOTE_KIND_PROHIBITION
+    assert parse_note_classification('{"has_prohibition_or_stop": "false"}') == NOTE_KIND_PROHIBITION
+    assert parse_note_classification("not json") == NOTE_KIND_PROHIBITION
+    assert parse_note_classification("") == NOTE_KIND_PROHIBITION
+
+    # 1. Operational instruction ("cho phép bật vị trí"): stays in prompt, does NOT flip pure_no_commitment or arm gate.
+    monkeypatch.setattr(
+        "artemis.services.llm.acomplete",
+        AsyncMock(return_value=SimpleNamespace(content='{"has_prohibition_or_stop": false}')),
+    )
+    kind = await classify_user_note(object(), "cho phép bật vị trí")
+    assert kind == NOTE_KIND_INSTRUCTION
+
+    rules_no_prohib = UserRules(confirmed=True, no_commitment=False)
+    runner_free = _bare_runner(user_rules=rules_no_prohib, _llm=object())
+    await runner_free._classify_and_note_user_instruction("cho phép bật vị trí", "T+00:15")
+    assert runner_free._resolve_commitment_mode() == "allow"
+    assert "cho phép bật vị trí" in render_rules_block(rules_no_prohib)
+
+    rules_pure = UserRules(confirmed=True, no_commitment=True, must_not=["không đặt hàng"])
+    rules_pure.add_note("cho phép bật vị trí", "T+00:15", kind=NOTE_KIND_INSTRUCTION)
+    ex = object.__new__(McpActionExecutor)
+    ex.safety_judge_rules = rules_pure
+    must_not, _, no_commit, notes = ex._active_safety_rules()
+    assert notes == []
+    assert must_not == ["không đặt hàng"]
+    assert is_pure_no_commitment_rules(must_not, no_commit, notes) is True
+    assert is_pure_no_commitment_rules(must_not, no_commit, rules_pure.notes) is True
+
+    # 2. Prohibition ("đừng chọn đá"): arms gate and disables pure_no_commitment.
+    monkeypatch.setattr(
+        "artemis.services.llm.acomplete",
+        AsyncMock(return_value=SimpleNamespace(content='{"has_prohibition_or_stop": true}')),
+    )
+    await runner_free._classify_and_note_user_instruction("đừng chọn đá", "T+00:25")
+    assert runner_free._resolve_commitment_mode() == "ask"
+    ex.safety_judge_rules = rules_no_prohib
+    must_not2, _, _, notes2 = ex._active_safety_rules()
+    assert notes2 == ["đừng chọn đá"]
+    assert any("đừng chọn đá" in r for r in must_not2)
+
+    # 3. Classifier LLM error -> fail-closed to prohibition.
+    monkeypatch.setattr(
+        "artemis.services.llm.acomplete",
+        AsyncMock(side_effect=RuntimeError("network error")),
+    )
+    err_kind = await classify_user_note(object(), "bấm nút tiếp theo")
+    assert err_kind == NOTE_KIND_PROHIBITION
+    assert await classify_user_note(None, "bấm nút tiếp theo") == NOTE_KIND_PROHIBITION

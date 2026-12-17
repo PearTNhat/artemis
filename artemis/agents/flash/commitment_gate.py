@@ -170,7 +170,11 @@ class CommitmentGateRunnerMixin:
         if answer.get("type") == "custom":
             text = str(answer.get("text") or "").strip()
             ledger_ = getattr(self.ctx, "transcript_ledger", None)
-            self._note_user_instruction(text, ledger_.elapsed_label() if ledger_ is not None else "")
+            label = ledger_.elapsed_label() if ledger_ is not None else ""
+            if hasattr(self, "_classify_and_note_user_instruction"):
+                await self._classify_and_note_user_instruction(text, label)
+            else:
+                self._note_user_instruction(text, label)
             return False, f'Tap not sent. The user answered: "{text}". Do what the user said.'
 
         self._rule_tap_answers[refuse_key] = False
