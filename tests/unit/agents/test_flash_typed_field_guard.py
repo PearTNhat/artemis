@@ -1,0 +1,42 @@
+"""Run fc0fc166: tapping the search field that holds the typed query, as if it were a result, looped."""
+
+from artemis.agents.flash.typed_field_guard import own_query_field_note
+from types import SimpleNamespace
+
+
+def test_tap_on_field_holding_the_typed_query_is_refused_once():
+    field = {"index": 2, "text": "Trà Sữa Maycha", "data_kind": "input", "bounds": [210, 167, 1230, 297]}
+    refused: set = set()
+    note = own_query_field_note("click", 2, field, True, ["Maycha"], refused)
+    assert note and "[2] is the input field" in note
+    assert own_query_field_note("click", 2, field, True, ["Maycha"], refused) is None  # sent again: allowed
+
+
+def test_other_taps_are_left_alone():
+    field = {"index": 2, "text": "Trà Sữa Maycha", "data_kind": "input"}
+    row = {"index": 9, "text": "Trà Sữa Maycha - Nguyễn Du"}
+    assert own_query_field_note("click", 9, row, False, ["Maycha"], set()) is None  # a result row
+    assert own_query_field_note("click", 2, field, True, [], set()) is None  # nothing typed yet
+    assert own_query_field_note("click", 2, field, True, ["phở"], set()) is None  # holds something else
+    assert own_query_field_note("input_text", 2, field, True, ["Maycha"], set()) is None  # typing into it
+
+
+def test_suggestion_that_drops_a_typed_word_is_refused_once():
+    """Run acd1d347: typed "trà sữa maycha", tapped the suggestion "Trà Sữa Matcha"."""
+    from artemis.agents.flash.runner import FlashRunner
+
+    r = FlashRunner.__new__(FlashRunner)
+    r.executor = SimpleNamespace(_typed_values=["trà sữa maycha"])
+    listed = [
+        {"index": 8, "text": "trà sữa maycha", "data_kind": "input", "bounds": [200, 560, 1100, 640]},
+        {"index": 10, "text": "Trà Sữa", "bounds": [210, 760, 370, 800]},
+        {"index": 11, "text": "Matcha", "bounds": [391, 760, 520, 800]},
+        {"index": 13, "text": "Trà Sữa Maycha", "bounds": [210, 950, 520, 990]},
+    ]
+    note = r._query_drift_tap("click", {"target": 10}, listed, None)
+    assert note and "'maycha'" in note and "Trà Sữa Matcha" in note
+    assert r._query_drift_tap("click", {"target": 10}, listed, None) is None  # insisted
+    assert r._query_drift_tap("click", {"target": 13}, listed, None) is None  # every word there
+    # inside a shop the query is no longer on screen: menu rows are not judged
+    shop = [{"index": 3, "text": "Trà Sữa Trân Châu", "bounds": [100, 900, 700, 950]}]
+    assert r._query_drift_tap("click", {"target": 3}, shop, None) is None

@@ -169,7 +169,8 @@ def build_action_server(actuator: Actuator, name: str = "artemis_actions") -> Fa
 
         @mcp.tool()
         async def observe_screen(
-            settle_ms: int = 400, include_image: bool = False, persist: bool = True
+            settle_ms: int = 400, include_image: bool = False, persist: bool = True,
+            reuse_recent_frame: bool = False,
         ) -> Annotated[CallToolResult, ObserveResult]:
             """Capture and index the current screen (adapter-internal)."""
             try:
@@ -178,6 +179,7 @@ def build_action_server(actuator: Actuator, name: str = "artemis_actions") -> Fa
                     actuator.controller,
                     settle_ms=settle_ms,
                     persist=persist,
+                    **({"reuse_recent_frame": True} if reuse_recent_frame else {}),
                 )
                 if obs.ok:
                     tracker.note_seen(img_bytes, obs.elements if obs.hierarchy_ok else None)
@@ -233,10 +235,17 @@ def build_action_server(actuator: Actuator, name: str = "artemis_actions") -> Fa
     if "take_screenshot" in caps:
 
         @mcp.tool()
-        async def take_screenshot(timeout_ms: int | None = None) -> CallToolResult:
+        async def take_screenshot(timeout_ms: int | None = None, skip_settling: bool = False) -> CallToolResult:
             """Return the current screen as base64 (adapter-internal, no persistence)."""
             try:
-                coro = actuator.take_screenshot()
+                import inspect as _inspect
+
+                try:
+                    quick_ok = "skip_settling" in _inspect.signature(actuator.take_screenshot).parameters
+                except (TypeError, ValueError):
+                    quick_ok = False
+                coro = actuator.take_screenshot(skip_settling=True) if skip_settling and quick_ok \
+                    else actuator.take_screenshot()
                 if timeout_ms:
                     coro = asyncio.wait_for(coro, timeout=timeout_ms / 1000.0)
                 b64 = await coro

@@ -32,6 +32,45 @@ def _wait_for_user_choice_fn():
     return getattr(mod, "wait_for_user_choice", wait_for_user_choice) if mod is not None else wait_for_user_choice
 
 
+
+
+def top_bar_icon(bounds: Any, width: int, height: int) -> bool:
+    """A small icon in the top app bar: back / close / menu beside the screen title.
+
+    The title on the same row is not the icon's name: a tap described as the title but sent to that
+    icon navigates away. Rows in a list (checkbox + label, "+" + item name) are below the bar.
+    """
+    if not (isinstance(bounds, (list, tuple)) and len(bounds) == 4 and width and height):
+        return False
+    x1, _y1, x2, y2 = bounds
+    return y2 <= 0.12 * height and (x2 - x1) <= 0.15 * width
+
+
+def icon_caption_pair(icon_bounds: Any, label_bounds: Any) -> bool:
+    """True when a label is the caption of an unlabeled icon tile: stacked right above or below it.
+
+    Launcher grids, service shortcuts and category tiles draw a picture with its name under (or over)
+    it; tapping the picture opens the same thing as tapping the name (run acd1d347: [8] picture,
+    [10] "Đồ ăn" 45 px under it, the tap refused as "unlabeled control"). The two boxes must overlap
+    horizontally over most of the narrower one, and the vertical gap must be under the picture's
+    own height, so a label of the next tile or row does not count.
+    """
+    if not (
+        isinstance(icon_bounds, (list, tuple)) and len(icon_bounds) == 4
+        and isinstance(label_bounds, (list, tuple)) and len(label_bounds) == 4
+    ):
+        return False
+    ix1, iy1, ix2, iy2 = icon_bounds
+    lx1, ly1, lx2, ly2 = label_bounds
+    iw, ih, lw = ix2 - ix1, iy2 - iy1, lx2 - lx1
+    if iw <= 0 or ih <= 0 or lw <= 0:
+        return False
+    overlap_x = min(ix2, lx2) - max(ix1, lx1)
+    if overlap_x < 0.5 * min(iw, lw):
+        return False
+    gap = ly1 - iy2 if ly1 >= iy2 else (iy1 - ly2 if ly2 <= iy1 else -1)
+    return 0 <= gap <= max(0.6 * ih, 8)
+
 class TapGuardsMixin:
     """Refuses mis-aimed, clipped-bottom, declined-option, and unasked-pick taps."""
 
@@ -372,6 +411,65 @@ class TapGuardsMixin:
                 return min(hits, key=lambda e: (e["bounds"][2] - e["bounds"][0]) * (e["bounds"][3] - e["bounds"][1]))
         return None
 
+    def _own_query_field_tap(self, name: str, args: dict, index_elements: Any, state: Any) -> str | None:
+        """Refuse once a tap on the field holding the agent's own typed text (``typed_field_guard``)."""
+        from artemis.agents.flash.typed_field_guard import own_query_field_note
+
+        target = args.get("target") if isinstance(args, dict) else None
+        if isinstance(target, list) and len(target) == 1:
+            target = target[0]
+        if not isinstance(target, int) or isinstance(target, bool):
+            return None
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        target_el = next((el for el in listed or [] if isinstance(el, dict) and el.get("index") == target), None)
+        if target_el is None:
+            return None
+        refused = getattr(self, "_own_field_refused", None)
+        if not isinstance(refused, set):
+            refused = self._own_field_refused = set()
+        return own_query_field_note(
+            name, target, target_el,
+            self._is_input_el(target_el) or str(target_el.get("data_kind") or "") == "input",
+            getattr(getattr(self, "executor", None), "_typed_values", None), refused,
+        )
+
+    def _query_drift_tap(self, name: str, args: dict, index_elements: Any, state: Any) -> str | None:
+        """Refuse once a row that drops a word of the agent's typed query (``typed_field_guard``)."""
+        from artemis.agents.flash.typed_field_guard import query_drift_note
+
+        target = args.get("target") if isinstance(args, dict) else None
+        if isinstance(target, list) and len(target) == 1:
+            target = target[0]
+        if not isinstance(target, int) or isinstance(target, bool):
+            return None
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        target_el = next((el for el in listed or [] if isinstance(el, dict) and el.get("index") == target), None)
+        if target_el is None or self._is_input_el(target_el) or str(target_el.get("data_kind") or "") == "input":
+            return None
+        tb = target_el.get("bounds")
+        row = [target_el] + [
+            el for el in listed or []
+            if isinstance(el, dict) and el is not target_el and not el.get("is_keyboard")
+            and not self._is_input_el(el)
+            and self._elements_share_row(target_el, el)
+            and isinstance(el.get("bounds"), (list, tuple)) and isinstance(tb, (list, tuple))
+            and el["bounds"][0] >= tb[0]
+        ]
+        row.sort(key=lambda el: el["bounds"][0] if isinstance(el.get("bounds"), (list, tuple)) else 0)
+        row_text = " ".join(str(el.get("text") or el.get("content_desc") or "") for el in row).strip()
+        refused = getattr(self, "_query_drift_refused", None)
+        if not isinstance(refused, set):
+            refused = self._query_drift_refused = set()
+        screen_text = " ".join(
+            str(el.get(k) or "")
+            for el in listed or [] if isinstance(el, dict) and not el.get("is_keyboard")
+            for k in ("text", "content_desc", "data_label")
+        )
+        return query_drift_note(
+            name, target, row_text, getattr(getattr(self, "executor", None), "_typed_values", None), refused,
+            screen_text=screen_text,
+        )
+
     def _mis_aimed_tap(
         self,
         name: str,
@@ -462,11 +560,20 @@ class TapGuardsMixin:
             return self._unseen_target_tap(
                 desc, target, target_el, listed, state, aimed, own, _label, action_name=name
             )
+        dev = getattr(getattr(self, "ctx", None), "device", None)
         if not own and (
-            self._elements_share_row(target_el, best[1])
+            (
+                self._elements_share_row(target_el, best[1])
+                and not top_bar_icon(
+                    target_el.get("bounds"),
+                    getattr(dev, "device_width", None) or 0,
+                    getattr(dev, "device_height", None) or 0,
+                )
+            )
             or self._point_inside_box(target_el, best[1])
+            or icon_caption_pair(target_el.get("bounds"), best[1].get("bounds"))
         ):
-            return None  # adjacent or enclosed label names this unlabeled option/add button
+            return None  # adjacent, enclosed or caption label names this unlabeled option/add button
         if not own and any(
             not self._is_input_el(el)
             and self._point_inside_box(target_el, el)

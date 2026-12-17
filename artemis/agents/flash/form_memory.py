@@ -884,13 +884,21 @@ class FormMemoryMixin:
             return "new", ""
         mem_groups = mem["groups"]
         matched: list[dict[str, Any]] = []
+        from artemis.agents.flash.user_choice import fold_choice_label
+
+        def _same_title(asked_f: str, mem_f: str) -> bool:
+            # the model often re-copies a heading with its rule or count appended
+            # ("Chọn Topping ly 1 (Không bắt buộc, tối đa 20)", run e39bed2f)
+            return bool(mem_f) and (asked_f == mem_f or (asked_f.startswith(mem_f) and asked_f[len(mem_f):][:1] in " (-:,"))
+
         for title, labels in asked.items():
             tf = self._label_fold(title)
-            hit = next((g for g in mem_groups if tf and self._label_fold(g.get("title")) == tf), None)
+            hit = next((g for g in mem_groups if tf and _same_title(tf, self._label_fold(g.get("title")))), None)
             if hit is None:
-                lf = {self._label_fold(x) for x in labels} - {""}
+                # option names folded without the price the model copies next to them ("X (+7.000)")
+                lf = {fold_choice_label(x) for x in labels} - {""}
                 need = min(2, len(lf)) or 1
-                counts = [len(lf & {self._label_fold(o) for o in g.get("options") or []}) for g in mem_groups]
+                counts = [len(lf & {fold_choice_label(o) for o in g.get("options") or []}) for g in mem_groups]
                 best_n = max(counts, default=0)
                 # Groups sharing one option set (a topping list per cup) tie: no guess.
                 if best_n >= need and counts.count(best_n) == 1:

@@ -32,6 +32,22 @@ from artemis.llm.reliability import is_daily_quota_message
 logger = logging.getLogger("artemis.llm.google.key_pool")
 
 
+def no_retry_http_options(existing: Any = None) -> Any:
+    """Build google-genai HttpOptions with internal SDK retries disabled (attempts=1)."""
+    from google.genai import types
+
+    retry_opts = types.HttpRetryOptions(attempts=1)
+    if existing is None:
+        return types.HttpOptions(retry_options=retry_opts)
+    if isinstance(existing, dict):
+        merged = dict(existing)
+        merged["retry_options"] = retry_opts
+        return types.HttpOptions(**merged)
+    if hasattr(existing, "model_copy"):
+        return existing.model_copy(update={"retry_options": retry_opts})
+    return types.HttpOptions(retry_options=retry_opts)
+
+
 class GeminiKeyPool:
     """Manages active Gemini API keys, health tracking, and hot-swapping."""
 
@@ -193,6 +209,19 @@ class GeminiKeyPool:
                 k in self._permanent_bad_keys for k in self._keys
             )
 
+    def reset_session(self) -> None:
+        """Clear all session-scoped key blocks so a new session starts with all keys open."""
+        self._ensure_initialized()
+        with self._lock:
+            had_blocked = bool(self._disabled_keys or self._permanent_bad_keys)
+            self._disabled_keys.clear()
+            self._permanent_bad_keys.clear()
+            if had_blocked:
+                logger.info(
+                    "🔓 [Gemini Key Pool] Đã mở lại toàn bộ %d key cho session mới.",
+                    len(self._keys),
+                )
+
     @staticmethod
     def mask_key(key: str | None) -> str:
         if not key:
@@ -320,7 +349,8 @@ class GeminiKeyPool:
 
         try:
             gm.google_api_key = SecretStr(new_key)
-            client_args = getattr(gm, "client_args", {}) or {}
+            client_args = dict(getattr(gm, "client_args", {}) or {})
+            client_args["http_options"] = no_retry_http_options(client_args.get("http_options"))
             gm.client = genai.Client(api_key=new_key, **client_args)
             return True
         except Exception as err:

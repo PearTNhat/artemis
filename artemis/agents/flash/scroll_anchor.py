@@ -49,6 +49,13 @@ def _key(text: Any) -> str:
     return normalize_choice_label(str(text or ""))
 
 
+def _pin_key(text: Any) -> str:
+    """Pinned-chrome key: letters and digits only. OCR reads a pinned title's punctuation differently from
+    one frame to the next ("MUA 1 MÓN MỚI - TẶNG 1 BE.." / "MUA 1 MÓN MỚI TẶNG 1 BE..", run fc0fc166): a
+    frame that dropped the dash kept the bar as a group heading that took the rows under it."""
+    return re.sub(r"[\W_]+", "", _key(text))
+
+
 def _bounds(el: Any) -> tuple[int, int, int, int] | None:
     if not isinstance(el, dict):
         return None
@@ -108,12 +115,14 @@ def pinned_keys(screens: list[Any], height: int) -> set[str]:
         prev_pos: dict[str, list[float]] = {}
         for el in prev or []:
             b = _bounds(el)
-            k = _key(el.get("text") if isinstance(el, dict) else "")
-            if b is not None and len(k) >= 3 and not _ICON.match(k):
+            raw = _key(el.get("text") if isinstance(el, dict) else "")
+            k = _pin_key(raw)
+            # digits only: a price repeated on every row ("+7.000") lines up across two screens by chance
+            if b is not None and len(k) >= 3 and not _ICON.match(raw) and not k.isdigit():
                 prev_pos.setdefault(k, []).append((b[1] + b[3]) / 2)
         for el in curr or []:
             b = _bounds(el)
-            k = _key(el.get("text") if isinstance(el, dict) else "")
+            k = _pin_key(el.get("text") if isinstance(el, dict) else "")
             if b is None or k not in prev_pos or not _in_chrome_band(b, height):
                 continue
             yc = (b[1] + b[3]) / 2
@@ -130,7 +139,7 @@ def is_pinned(el: Any, keys: set[str], height: int) -> bool:
     b = _bounds(el)
     if b is None or not _in_chrome_band(b, height):
         return False
-    k = _key(el.get("text") if isinstance(el, dict) else "")
+    k = _pin_key(el.get("text") if isinstance(el, dict) else "")
     if not k:
         return False
     return k in keys or any(len(p) >= 8 and k.startswith(p) for p in keys)

@@ -78,6 +78,7 @@ from artemis.agents.flash.history_context import (
 from artemis.agents.flash.summarizer import VisualStepSummarizer, build_focus_context
 from artemis.agents.flash.loop_guard import LoopGuard, guard_screen
 from artemis.agents.flash.scroll_anchor import own_scroll_step
+from artemis.agents.flash.permission_guard import PermissionGuardMixin
 from artemis.agents.flash.workflow_hook import FlashWorkflowHook, WORKFLOW_AUTOPILOT_TOOL
 from artemis.agents.flash.workflow_hook import resolve_mode as resolve_workflow_mode
 from artemis.agents.flash.user_choice import (
@@ -357,6 +358,7 @@ def _folded_in(text: str, folded_blob: str) -> bool:
 
 class FlashRunner(
     ChoiceHandlerMixin,
+    PermissionGuardMixin,
     CommitmentGateRunnerMixin,
     FormApplierMixin,
     FormMemoryMixin,
@@ -400,7 +402,7 @@ class FlashRunner(
             self._default_ask_on_choice = bool(getattr(uc_cfg, "ask_on_choice", True))
             self._default_ask_when_stuck = bool(getattr(uc_cfg, "ask_when_stuck", True))
             self._user_choice_max_options = int(getattr(uc_cfg, "max_options", 8))
-            self._user_choice_max_form_options = int(getattr(uc_cfg, "max_form_options", 60))
+            self._user_choice_max_form_options = int(getattr(uc_cfg, "max_form_options", 100))
             self._stuck_after_no_progress_turns = int(
                 getattr(uc_cfg, "stuck_after_no_progress_turns", 2)
             )
@@ -408,6 +410,7 @@ class FlashRunner(
             self.confirm_user_rules = bool(getattr(uc_cfg, "confirm_rules", False))
             self.commitment_mode_cfg = str(getattr(uc_cfg, "commitment_mode", "auto") or "auto")
             self.safety_judge_timeout_s = float(getattr(uc_cfg, "safety_judge_timeout_s", 30.0) or 30.0)
+            self._form_grouping = str(getattr(uc_cfg, "form_grouping", "stitch") or "stitch")
             wf_cfg = getattr(cfg.flash, "workflow", None)
         except Exception:
             wf_cfg = None
@@ -429,12 +432,13 @@ class FlashRunner(
             self._default_ask_on_choice = True
             self._default_ask_when_stuck = True
             self._user_choice_max_options = 8
-            self._user_choice_max_form_options = 60
+            self._user_choice_max_form_options = 100
             self._stuck_after_no_progress_turns = 2
             self.user_rules_enabled = True
             self.confirm_user_rules = False
             self.commitment_mode_cfg = "auto"
             self.safety_judge_timeout_s = 30.0
+            self._form_grouping = "stitch"
 
         if isinstance(getattr(self.ctx, "user_choice_enabled", None), bool):
             self.user_choice_enabled = bool(self.ctx.user_choice_enabled)
@@ -1408,9 +1412,21 @@ class FlashRunner(
             if declined_note:
                 declined_guard_name = "rule_check_tap"
             if not declined_note:
+                declined_note = await self._system_permission_tap(name, args, state)
+                if declined_note:
+                    declined_guard_name = "system_permission_tap"
+            if not declined_note:
                 declined_note = self._mis_aimed_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "mis_aimed_tap"
+            if not declined_note:
+                declined_note = self._own_query_field_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "own_query_field_tap"
+            if not declined_note:
+                declined_note = self._query_drift_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "query_drift_tap"
             if not declined_note:
                 declined_note = self._clipped_bottom_retap(name, args, index_elements, state)
                 if declined_note:

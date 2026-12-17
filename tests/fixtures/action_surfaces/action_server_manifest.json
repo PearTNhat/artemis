@@ -1669,6 +1669,11 @@
           "default": true,
           "title": "Persist",
           "type": "boolean"
+        },
+        "reuse_recent_frame": {
+          "default": false,
+          "title": "Reuse Recent Frame",
+          "type": "boolean"
         }
       },
       "title": "observe_screenArguments",
@@ -1829,6 +1834,11 @@
           ],
           "default": null,
           "title": "Timeout Ms"
+        },
+        "skip_settling": {
+          "default": false,
+          "title": "Skip Settling",
+          "type": "boolean"
         }
       },
       "title": "take_screenshotArguments",

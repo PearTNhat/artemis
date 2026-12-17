@@ -150,7 +150,7 @@ class Explorer(PerceptionToolsMixin, UniversalRunnerMixin, RunSetupMixin, Native
         client = getattr(self.ctx, "_genai_client", None)
         if client is None:
             logger.info("Initializing GenAI client on context for connection pooling (Explorer)")
-            from artemis.llm.google.key_pool import get_key_pool
+            from artemis.llm.google.key_pool import get_key_pool, no_retry_http_options
 
             pool = get_key_pool()
             if pool.has_keys():
@@ -158,8 +158,19 @@ class Explorer(PerceptionToolsMixin, UniversalRunnerMixin, RunSetupMixin, Native
             else:
                 api_key = getattr(settings, "GOOGLE_API_KEY", None)
                 raw_key = api_key.get_secret_value() if api_key else None
-            client = genai.Client(api_key=raw_key)
+            client = genai.Client(api_key=raw_key, http_options=no_retry_http_options())
             self.ctx._genai_client = client
+            self.ctx._genai_api_key = raw_key
+        self.client = client
+        return client
+
+    def _swap_genai_client(self, new_key: str):
+        """Hot-swaps the context-level GenAI client to a newly rotated key."""
+        from artemis.llm.google.key_pool import no_retry_http_options
+
+        client = genai.Client(api_key=new_key, http_options=no_retry_http_options())
+        self.ctx._genai_client = client
+        self.ctx._genai_api_key = new_key
         self.client = client
         return client
 

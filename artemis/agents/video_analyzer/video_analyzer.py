@@ -431,7 +431,12 @@ class VideoAnalyzer:
             self.use_native_gemini = True
         elif has_google_key and is_gemini_model(self.model_name):
             try:
-                self.client = genai.Client(api_key=settings.GOOGLE_API_KEY.get_secret_value())
+                from artemis.llm.google.key_pool import no_retry_http_options
+
+                self.client = genai.Client(
+                    api_key=settings.GOOGLE_API_KEY.get_secret_value(),
+                    http_options=no_retry_http_options(),
+                )
                 ctx._genai_client = self.client
                 self.use_native_gemini = True
                 asyncio.create_task(cleanup_abandoned_gemini_files(self.client))

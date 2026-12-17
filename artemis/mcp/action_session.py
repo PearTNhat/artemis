@@ -171,21 +171,30 @@ class ActionSession:
         return ActionResult.model_validate(result.structuredContent)
 
     async def observe(
-        self, settle_ms: int = 400, include_image: bool = False, persist: bool = True
+        self, settle_ms: int = 400, include_image: bool = False, persist: bool = True,
+        reuse_recent_frame: bool = False,
     ) -> ObserveResult:
         """Captures and indexes the current screen via the internal observe tool.
 
         ``persist=False`` skips saving the screenshot (transient internal looks).
+        ``reuse_recent_frame`` lets the driver hand back the frame it captured a moment ago (the
+        settle check's last still frame) instead of capturing the same screen again.
         """
         args: dict = {"settle_ms": settle_ms, "include_image": include_image}
         if not persist:
             args["persist"] = False
+        if reuse_recent_frame:
+            args["reuse_recent_frame"] = True
         result = await self.call_raw("observe_screen", args)
         return ObserveResult.model_validate(result.structuredContent)
 
-    async def screenshot_b64(self, timeout: float | None = None) -> str:
-        """Returns the current screen as a base64 string (no persistence)."""
-        args = {"timeout_ms": int(timeout * 1000)} if timeout else {}
+    async def screenshot_b64(self, timeout: float | None = None, skip_settling: bool = False) -> str:
+        """Returns the current screen as a base64 string (no persistence).
+
+        ``skip_settling`` skips the driver's own 0.3 s delay (a caller that polls frames itself)."""
+        args: dict = {"timeout_ms": int(timeout * 1000)} if timeout else {}
+        if skip_settling:
+            args["skip_settling"] = True
         result = await self.call_raw("take_screenshot", args)
         payload = result.structuredContent or {}
         # FastMCP wraps plain-dict returns as {"result": ...} only for non-dict types;

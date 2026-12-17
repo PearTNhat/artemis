@@ -134,6 +134,8 @@ def _element(e: dict[str, Any]) -> dict[str, Any]:
         el["data_icon"] = e["icon"]
     if e.get("pos"):
         el["data_pos"] = str(e["pos"])
+    if e.get("bold"):
+        el["bold"] = True
     if state:
         el["data_state"] = state
     # Whole tokens, not substrings: "unchecked" / "unselected" contain "checked" / "selected" (L-134).
@@ -375,6 +377,22 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
         b = tap.get(str(e["index"]))
         if b:
             e["bounds"] = [int(v) for v in b]
+    bold_boxes = [
+        tuple(int(v) for v in (raw.get("box") or raw.get("bounds")))
+        for raw in (r.get("elements") or [])
+        if isinstance(raw, dict)
+        and raw.get("bold")
+        and isinstance(raw.get("box") or raw.get("bounds"), (list, tuple))
+        and len(raw.get("box") or raw.get("bounds")) == 4
+    ]
+    if bold_boxes:
+        for e in els:
+            eb = e.get("bounds")
+            if e.get("kind") != "text" or not isinstance(eb, (list, tuple)) or len(eb) != 4:
+                continue
+            cx, cy = (eb[0] + eb[2]) / 2.0, (eb[1] + eb[3]) / 2.0
+            if any(bx1 - 4 <= cx <= bx2 + 4 and by1 - 4 <= cy <= by2 + 4 for bx1, by1, bx2, by2 in bold_boxes):
+                e["bold"] = True
     trimmed = f["trim_wire_svg"](sent)
     icons = {m.group(1): m.group(2) for m in re.finditer(r'<[^>]*\bdata-i="(\d+)"[^>]*\bdata-icon="([^"]*)"', sent)}
     icons.update({m.group(2): m.group(1) for m in re.finditer(r'<[^>]*\bdata-icon="([^"]*)"[^>]*\bdata-i="(\d+)"', sent)})

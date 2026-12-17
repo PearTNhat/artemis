@@ -116,8 +116,8 @@ class UnifiedMobileControllerBase:
     async def type_text(self, text: str, clear_existing: bool = True) -> bool:
         return await self._driver.input_text(text, clear_existing=clear_existing)
 
-    async def take_screenshot(self) -> str:
-        screen_data = await self._driver.get_screen_data()
+    async def take_screenshot(self, skip_settling: bool = False) -> str:
+        screen_data = await self._driver.get_screen_data(skip_settling=skip_settling)
         return screen_data.screenshot_base64
 
     async def launch_app(self, package_or_bundle_id: str) -> bool:
@@ -170,13 +170,26 @@ class UnifiedMobileControllerBase:
         screen_data = await self._driver.get_screen_data()
         return screen_data.ui_elements or []
 
-    async def get_screen_data(self, skip_settling: bool = False) -> "ScreenDataResponse":
+    async def get_screen_data(
+        self, skip_settling: bool = False, reuse_recent_frame: bool = False
+    ) -> "ScreenDataResponse":
         """Get screen data including screenshot, UI hierarchy, dimensions, and platform.
 
         ``skip_settling`` skips the driver's own settle delay, for callers that
         already waited (the post-action observation sleeps its ``settle_ms``).
+        ``reuse_recent_frame`` lets a driver that supports it return the frame it
+        captured a moment ago (no input since).
         """
-        data = await self._driver.get_screen_data(skip_settling=skip_settling)
+        import inspect as _inspect
+
+        try:
+            reuse_ok = "reuse_recent_frame" in _inspect.signature(self._driver.get_screen_data).parameters
+        except (TypeError, ValueError):
+            reuse_ok = False
+        if reuse_recent_frame and reuse_ok:
+            data = await self._driver.get_screen_data(skip_settling=skip_settling, reuse_recent_frame=True)
+        else:
+            data = await self._driver.get_screen_data(skip_settling=skip_settling)
         return ScreenDataResponse(
             base64=data.screenshot_base64,
             elements=data.ui_elements or [],

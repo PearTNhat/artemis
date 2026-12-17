@@ -182,11 +182,13 @@ class Agent(AgentBase):
                 )
                 return
 
-            # 1. Pre-warm Native SDK client
-            client = genai.Client(api_key=key)
+            # 1. Pre-warm Native SDK client (no internal SDK retries)
+            from artemis.llm.google.key_pool import no_retry_http_options
+
+            client = genai.Client(api_key=key, http_options=no_retry_http_options())
 
             # 2. Pre-warm LangChain client (use flash-lite to preserve higher quota)
-            chat = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", google_api_key=key, max_retries=0)
+            chat = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", google_api_key=key, max_retries=1)
 
             # Fire both calls concurrently in the background
             await asyncio.gather(
@@ -372,6 +374,14 @@ class Agent(AgentBase):
                 sess_uuid = uuid.UUID(str(target_sid))
             except Exception:
                 sess_uuid = str(target_sid)
+
+        # Reset session-scoped Gemini key blocks so each new session starts with all keys open.
+        try:
+            from artemis.llm.google.key_pool import get_key_pool
+
+            get_key_pool().reset_session()
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug(f"Could not reset Gemini key pool for new session: {exc}")
 
         context.data_engine.start_session(
             goal=task.request.goal,

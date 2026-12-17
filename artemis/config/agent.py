@@ -899,7 +899,8 @@ class FlashUserChoiceConfig(BaseModel):
         description="Maximum options allowed in one ask_user_choice call.",
     )
     max_form_options: int = Field(
-        default=60,
+        # a two-drink combo form lists ~80 options (run fc0fc166): 60 cut its last groups off the card
+        default=100,
         ge=2,
         le=100,
         description=(
@@ -937,6 +938,13 @@ class FlashUserChoiceConfig(BaseModel):
         le=300.0,
         description=(
             "Timeout (seconds) for the independent Prompt-2 tap safety judge call."
+        ),
+    )
+    form_grouping: Literal["stitch", "legacy"] = Field(
+        default="stitch",
+        description=(
+            "Form probe grouping algorithm: 'stitch' (pairwise spatial stitch + single-pass"
+            " visual grouping) or 'legacy' (per-screen batch merge)."
         ),
     )
     model_config = {"extra": "allow"}

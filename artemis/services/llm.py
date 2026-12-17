@@ -475,13 +475,14 @@ def _try_rotate_google_key(
     error: Exception,
     failure: Failure,
 ) -> bool:
-    """Lock/rotate a Google API key on key/provider/network failures.
+    """Lock the failing Google API key for the current session and switch immediately.
 
-    Rotates across all usable keys on rate limits, auth/permission errors,
-    5xx/unavailable, timeouts, and connection errors. Non-key errors
-    (cancelled, 4xx bad request, malformed model output) are never rotated.
-    Returns True when another active key was hot-swapped onto ``model_wrapper``
-    and the caller should retry immediately.
+    Any key/provider/network failure (rate limit, auth/permission, 5xx/unavailable,
+    timeout, connection, unknown) locks the failing key for the remainder of the
+    current session (no retries on the same key) and hot-swaps to the next active
+    key. Non-key errors (cancelled, 4xx bad request, malformed model output) are
+    never rotated. Returns True when another active key was hot-swapped onto
+    ``model_wrapper`` and the caller should call immediately on the new key.
     """
     if not is_google_provider(provider) or model_wrapper is None:
         return False
@@ -491,21 +492,6 @@ def _try_rotate_google_key(
     from artemis.llm.google.key_pool import get_key_pool
 
     pool = get_key_pool()
-    err_str = str(error).lower()
-    is_daily_limit = is_daily_quota_message(err_str)
-    is_auth_or_perm = (
-        failure.category == FailureCategory.AUTHENTICATION
-        or "free tier" in err_str
-        or "api key not valid" in err_str
-        or "permission_denied" in err_str
-    )
-    permanent = is_auth_or_perm or is_daily_limit
-
-    # With only one usable key left, only lock permanent failures (daily quota / auth);
-    # transient limits/outages fall through to normal retry/backoff on that key.
-    if not permanent and pool.usable_key_count() <= 1:
-        return False
-
     target_model = getattr(model_wrapper, "base_model", model_wrapper)
     gm = pool.find_google_model(target_model)
     current_k = (
@@ -517,7 +503,7 @@ def _try_rotate_google_key(
     next_k = pool.rotate_key(
         current_key=current_k,
         reason=f"{failure.category.value}: {str(error)[:100]}",
-        permanent=(is_auth_or_perm or is_daily_limit),
+        permanent=True,
     )
     if next_k:
         pool.update_model_key(target_model, next_k)
@@ -527,6 +513,16 @@ def _try_rotate_google_key(
         )
         return True
     return False
+
+
+def _all_google_keys_session_locked(provider: str | None, model_wrapper: Any) -> bool:
+    """True when a Google key pool is active and every key has been locked in this session."""
+    if not is_google_provider(provider) or model_wrapper is None:
+        return False
+    from artemis.llm.google.key_pool import get_key_pool
+
+    pool = get_key_pool()
+    return pool.all_keys_permanently_blocked()
 
 
 async def _run_with_recovery[T](
@@ -576,6 +572,31 @@ async def _run_with_recovery[T](
 
                     if _try_rotate_google_key(provider, model_wrapper, e, failure):
                         continue
+
+                    if _all_google_keys_session_locked(provider, model_wrapper):
+                        msg = (
+                            "All configured Gemini API key(s) failed and are locked for "
+                            f"this session ({failure.category.value}): {e}"
+                        )
+                        llm_logger.warning(msg)
+                        _record_llm_event(
+                            "llm_gave_up",
+                            {
+                                "error": str(e)[:1000],
+                                "category": failure.category.value,
+                                "retryable": False,
+                            },
+                            status="failed",
+                        )
+                        raise LLMPermanentError(
+                            msg,
+                            failure=Failure(
+                                failure.category,
+                                retryable=False,
+                                should_fallback=True,
+                            ),
+                            cause=e,
+                        ) from e
 
                     if endpoint_key:
                         _ENDPOINT_BREAKER.record_failure(endpoint_key, failure)

@@ -1282,7 +1282,11 @@ class McpActionExecutor(CommitmentGateMixin):
                     observe_started = time.monotonic()
                     settle_ms = self._determine_settle_ms(raw_name, args, target_semantics)
                     settled = await self._wait_screen_settled(session, raw_name, args, settle_ms)
-                    obs = await session.observe(settle_ms=0 if settled else settle_ms)
+                    # a stable settle ended on two equal frames: its last one is the screen now
+                    obs = await session.observe(
+                        settle_ms=0 if settled else settle_ms,
+                        **({"reuse_recent_frame": True} if settled and settled.get("stable") else {}),
+                    )
                     observe_detail.append({"why": "post", **_timings(obs), **(settled or {})})
                     if is_device_offline_result(obs):
                         device_offline = True
@@ -2703,8 +2707,17 @@ class McpActionExecutor(CommitmentGateMixin):
             return None
         import base64 as _b64
 
+        # A no-fling drag held still before lifting: the page is already still, so its frames are polled
+        # without the driver's 0.3 s pre-capture delay (two frames ~0.6 s faster). Every other action keeps
+        # the delay: frames 0.3 s apart are what tells a slow transition from a still screen.
+        raw_ov = getattr(getattr(self, "ctx", None), "_form_probe_swipe_override", None)
+        held = raw_name == "swipe" and bool(
+            args.get("hold_ms") or (raw_ov.get("hold_ms") if isinstance(raw_ov, dict) else 0)
+        )
+
         async def _frame_hash() -> str | None:
-            b64 = await session.screenshot_b64(timeout=2.0)
+            b64 = await (session.screenshot_b64(timeout=2.0, skip_settling=True) if held
+                         else session.screenshot_b64(timeout=2.0))
             if not isinstance(b64, str):
                 raise TypeError("screenshot_b64 returned no string")
             return dhash_hex(_b64.b64decode(b64))
@@ -3348,6 +3361,7 @@ class McpActionExecutor(CommitmentGateMixin):
             container=container,
             avoid_x=avoid_x,
             max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
+            travel=probe_ov.get("travel"),
         )
 
     def _banner_swipe(

@@ -24,7 +24,7 @@ def _data():
 def test_sticky_collapsed_title_is_pinned_despite_pixel_jitter():
     screens, h = _data()
     keys = pinned_keys(screens, h)
-    assert "mua 1 món mới - tặng 1 be.." in keys
+    assert "mua1mónmớitặng1be" in keys  # letters and digits only: the dash is read on some frames only
     # first screen after the swipe (title appears for the first time) is covered too
     first = [e["text"] for e in screens[1] if is_pinned(e, keys, h)]
     assert "MUA 1 MÓN MỚI - TẶNG 1 BE.." in first
@@ -361,3 +361,29 @@ def test_row_clipped_by_the_pinned_bar_is_not_a_group_heading():
     titles = [g["title"] for g in groups]
     assert "Tran Chau Pho Mai" not in titles
     assert titles[-2:] == ["Mức đá", "Mức đường"]
+
+
+def test_pinned_title_read_with_and_without_its_dash_is_one_key():
+    """Run fc0fc166: OCR dropped the dash on some frames; that frame's title must still be pinned chrome."""
+    with_dash = {"text": "MUA 1 MÓN MỚI - TẶNG 1 BE..", "bounds": [205, 223, 1040, 286]}
+    without = {"text": "MUA 1 MÓN MỚI TẶNG 1 BE..", "bounds": [205, 220, 1038, 286]}
+    row = lambda t, y: {"text": t, "bounds": [100, y, 600, y + 40]}  # noqa: E731
+    screens = [
+        [with_dash, row("Sợi Pha Lê", 900), row("Thạch Dừa", 1100), row("Bánh Flan", 1300)],
+        [without, row("Sợi Pha Lê", 300), row("Thạch Dừa", 500), row("Bánh Flan", 700)],
+    ]
+    keys = pinned_keys(screens, 2772)
+    assert is_pinned(without, keys, 2772) and is_pinned(with_dash, keys, 2772)
+
+
+def test_a_price_repeated_on_every_row_is_not_pinned():
+    """Run 1f772626: '+7.000' on evenly spaced rows sat at the same height on two screens by chance."""
+    title = {"text": "MUA 1 MÓN MỚI - TẶNG 1 BE..", "bounds": [205, 223, 1040, 286]}
+    price = lambda y: {"text": "+7.000", "bounds": [1000, y, 1150, y + 40]}  # noqa: E731
+    row = lambda t, y: {"text": t, "bounds": [100, y, 600, y + 40]}  # noqa: E731
+    screens = [
+        [title, price(2500), row("Sợi Pha Lê", 900), row("Thạch Dừa", 1100), row("Bánh Flan", 1300)],
+        [title, price(2500), row("Sợi Pha Lê", 300), row("Thạch Dừa", 500), row("Bánh Flan", 700)],
+    ]
+    keys = pinned_keys(screens, 2772)
+    assert "mua1mónmớitặng1be" in keys and "7000" not in keys

@@ -165,8 +165,30 @@ def _all_controls(elements: list[dict[str, Any]], width: int, height: int) -> li
                 "label_el": label_el,
             }
         )
+    _join_label_tails(ctrls, texts, width)
     ctrls.sort(key=lambda c: (c["box"][1], c["box"][0]))
     return ctrls
+
+
+def _join_label_tails(ctrls: list[dict[str, Any]], texts: list[tuple[dict[str, Any], Any]], width: int) -> None:
+    """Read a label OCR split in two the way the stitcher does ("Choco Mint The" + "Mát L"), so a row
+    of the saved map (named whole by ``form_stitcher``) still matches the live screen (fc0fc166 replay)."""
+    from artemis.agents.flash.form_stitcher import _join_split_line, _label_tail
+
+    taken = {id(c.get("label_el")) for c in ctrls if c.get("label_el") is not None}
+    for c in ctrls:
+        own = _text(c["el"])
+        if not own or c.get("label") != own:
+            continue
+        b = c["box"]
+        tails = sorted(
+            (t for t in texts if id(t[0]) not in taken and _same_row(b, t[1])
+             and _label_tail(c["label"], _text(t[0]), b, t[1], width)),
+            key=lambda t: t[1][0],
+        )
+        for te, _tb in tails:
+            c["label"] = _join_split_line(c["label"], _text(te))
+            taken.add(id(te))
 
 
 def extract_probe_screen_rows(
@@ -241,22 +263,114 @@ def _anchor_match(saved_els: Any, curr_els: Any, height: int) -> tuple[float, in
     return m, agree
 
 
+def probe_screen_offsets(probe_screens: list[dict[str, Any]], height: int) -> list[float | None]:
+    """Page offset (px from the first saved screen) of every saved probe screen, from the anchors two
+    neighbours share; None after a pair with no common anchor (the stride planner then falls back)."""
+    offs, _segs = probe_screen_segments(probe_screens, height)
+    out: list[float | None] = []
+    for o, sg in zip(offs, _segs):
+        out.append(o if sg == 0 else None)
+    return out
+
+
+def probe_screen_segments(probe_screens: list[dict[str, Any]], height: int) -> tuple[list[float], list[int]]:
+    """``(offsets, segments)``: a pair with no common anchor starts a new segment whose offsets restart at
+    0, so one lost anchor no longer erases every offset after it (run 70babe43: the last screens, 187 px
+    apart, had no offset and a full stride flew past them). Offsets compare only within one segment."""
+    from artemis.agents.flash.form_stitcher import pair_scroll_shift
+
+    offs: list[float] = [0.0] if probe_screens else []
+    segs: list[int] = [0] if probe_screens else []
+    for i in range(1, len(probe_screens)):
+        a, b = probe_screens[i - 1].get("els"), probe_screens[i].get("els")
+        res = _anchor_match(a, b, height)
+        if res is None:
+            ps = pair_scroll_shift(a or [], b or [], height)
+            res = ps if ps is not None and ps[1] >= 2 else None
+        if res is None:
+            offs.append(0.0)
+            segs.append(segs[-1] + 1)
+        else:
+            offs.append(offs[-1] + res[0])
+            segs.append(segs[-1])
+    return offs, segs
+
+
+# a long stride may cover 85% of the scroll band: the landing needs no anchor shared with the screen before
+# it, because the applier relocalizes it on every saved probe screen (they tile the whole page)
+STRIDE_TRAVEL = 0.85
+STRIDE_MAX_SPAN = 800
+STRIDE_MIN_SPAN = 60  # a shorter no-fling drag may not move the page at all
+
+
+def stride_span_norm(
+    offsets: list[float | None], curr_idx: int, target_idx: int, base_span: int, height: int,
+    max_span: int = STRIDE_MAX_SPAN,
+    segments: list[int] | None = None,
+) -> tuple[int, int]:
+    """``(span_norm, landing_idx)`` for one no-fling drag from saved screen ``curr_idx`` toward ``target_idx``.
+
+    The drag goes straight to the saved screen holding the next pick, skipping the screens between (no
+    pick on them); the scroll band may cut it shorter, and the next look relocalizes wherever it landed.
+    ``landing_idx`` is the saved screen nearest the planned landing. Without a measured gap (no offsets,
+    or a lost anchor between the two screens) it keeps the probe's own stride."""
+    step = 1 if target_idx > curr_idx else -1
+    n = len(offsets)
+    o_curr = offsets[curr_idx] if 0 <= curr_idx < n else None
+    o_tgt = offsets[target_idx] if 0 <= target_idx < n else None
+    if segments is not None and 0 <= curr_idx < n and 0 <= target_idx < n and segments[curr_idx] != segments[target_idx]:
+        o_tgt = None  # offsets restart after a lost anchor: no distance across it
+    if height <= 0 or o_curr is None or o_tgt is None:
+        return base_span, curr_idx + step
+    # The measured gap, not the probe's stride: at the page end the last probe swipe moved only what was
+    # left (~190 px), and a full stride from there flew past that screen and hid its rows under the bottom
+    # bar (run 70babe43: "Mức đá -> Ít" missed). A no-fling drag moves the page by the finger's distance.
+    measured = round(abs(o_tgt - o_curr) * 1000.0 / height)
+    span = max(STRIDE_MIN_SPAN, min(max_span, measured))
+    planned = o_curr + step * span * height / 1000.0
+    known = [
+        k for k in range(n)
+        if offsets[k] is not None and (segments is None or segments[k] == segments[curr_idx])
+    ]
+    landing = min(known, key=lambda k: abs(offsets[k] - planned))  # type: ignore[operator]
+    if (landing - curr_idx) * step <= 0:
+        landing = curr_idx + step
+    return span, landing
+
+
 def locate_on_probe_map(
     curr_els: list[dict[str, Any]],
     probe_screens: list[dict[str, Any]],
     curr_idx: int,
     height: int,
+    motion: dict[str, Any] | None = None,
 ) -> tuple[int, float, int] | None:
     """Relocalize ``curr_els`` against recorded probe screens without cumulative drift.
 
     Searches a local window around ``curr_idx`` first so two screens with identical
     option names (e.g. Topping cup 1 vs Topping cup 2) cannot be confused.
     Returns ``(matched_idx, shift_px, agree)`` where ``y_saved ≈ y_curr + shift_px``.
+
+    ``motion`` (``offsets``, ``segments``, ``prev_pos``, ``prev_seg``, ``direction``, ``max_px``): the drag
+    just made. A match whose page position contradicts it (moved the wrong way, or farther than the drag)
+    is a twin list elsewhere on the page and is skipped (run 1ad2dd24: after a long stride the applier
+    kept matching "Topping ly 2" while the page was on "Topping ly 1", and lost 4 picks).
     """
     n = len(probe_screens)
     if not n or not curr_els:
         return None
     clamped = max(0, min(n - 1, int(curr_idx)))
+
+    def _fits_motion(i: int, shift_px: float) -> bool:
+        if not motion:
+            return True
+        offs, segs = motion.get("offsets"), motion.get("segments")
+        prev, prev_seg = motion.get("prev_pos"), motion.get("prev_seg")
+        if offs is None or segs is None or prev is None or not (0 <= i < len(offs)) or segs[i] != prev_seg:
+            return True  # no common axis with the last known position: cannot judge
+        implied = offs[i] + shift_px
+        moved = (prev - implied) if motion.get("direction") == "up" else (implied - prev)
+        return -0.08 * height <= moved <= float(motion.get("max_px") or height) + 0.15 * height
 
     def _best_in(indices: list[int]) -> tuple[int, float, int] | None:
         best: tuple[tuple[int, float, int], tuple[int, float, int]] | None = None
@@ -265,6 +379,8 @@ def locate_on_probe_map(
             if res is None:
                 continue
             shift_px, agree = res
+            if not _fits_motion(i, shift_px):
+                continue
             score = (agree, -abs(shift_px), -abs(i - clamped))
             if best is None or score > best[0]:
                 best = (score, (i, shift_px, agree))
@@ -466,6 +582,20 @@ class FormApplierMixin:
                 logger.debug(f"Form applier live screenshot failed: {exc}")
         return None
 
+    async def _frame_bytes(self, shot: Any, state: Any) -> bytes | None:
+        """Screenshot bytes for a shot kept as bytes or as a file path; a live capture otherwise."""
+        if isinstance(shot, (bytes, bytearray)) and shot:
+            return bytes(shot)
+        if isinstance(shot, str) and shot:
+            try:
+                with open(shot, "rb") as fh:
+                    data = fh.read()
+                if data:
+                    return data
+            except OSError:
+                pass
+        return await self._capture_live_shot_bytes(state)
+
     async def _refresh_live_state(self, state: Any) -> None:
         obs, _ = await observe(self.ctx, self.controller, settle_ms=350)
         if getattr(obs, "ok", False):
@@ -524,6 +654,7 @@ class FormApplierMixin:
 
         probe_screens: list[dict[str, Any]] = pmap["screens"]
         pinned: set[str] = set(pmap.get("pinned_keys") or ())
+        pinned_boxes: list[tuple[int, int, int, int]] = list(pmap.get("pinned_boxes") or ())
         group_titles: list[str] = list(pmap.get("group_titles") or [])
         group_title_folds = [fold_choice_label(t) for t in group_titles]
         start_els = pmap.get("start_els")
@@ -565,6 +696,9 @@ class FormApplierMixin:
             )
 
         curr_idx = len(probe_screens) - 1 if bottom_up else 0
+        last_motion: dict[str, Any] | None = None  # the last drag, to reject twin-list matches
+        page_pos: tuple[float, int] | None = None
+        screen_offsets, screen_segments = probe_screen_segments(probe_screens, dev_h)
         max_swipes = max(14, int(pmap.get("scrolled") or 0) + 4)
         swipes_done = 0
         taps_done = 0
@@ -581,12 +715,19 @@ class FormApplierMixin:
 
                 raw_els = getattr(state, "indexed_elements", None) or []
                 curr_els = drop_pinned(raw_els, pinned, dev_h)
-                loc = locate_on_probe_map(curr_els, probe_screens, curr_idx, dev_h)
+                if pinned_boxes:
+                    from artemis.agents.flash.form_stitcher import drop_geometric_pinned
+
+                    curr_els = drop_geometric_pinned(curr_els, pinned_boxes, dev_h)
+                loc = locate_on_probe_map(curr_els, probe_screens, curr_idx, dev_h, motion=last_motion)
+                if loc is None and last_motion is not None:
+                    loc = locate_on_probe_map(curr_els, probe_screens, curr_idx, dev_h)
                 if loc is None:
                     stop_reason = "relocalize_failed"
                     break
                 matched_idx, shift_px, agree = loc
                 curr_idx = matched_idx
+                page_pos = (screen_offsets[matched_idx] + shift_px, screen_segments[matched_idx])
                 rows = match_screen_rows(curr_els, probe_screens, matched_idx, shift_px, dev_w, dev_h)
 
                 # Order visible rows along the traversal direction.
@@ -649,6 +790,12 @@ class FormApplierMixin:
 
                     if pre_shot is None:
                         pre_shot = await self._capture_live_shot_bytes(state)
+                    # The gate compares the target box with the executor's "observed" frame. That frame is
+                    # still the one from before the probe scrolled the page, so every tick looked like
+                    # "target changed" and was refused (run acd1d347). Hand it the frame these rows come from.
+                    gate_frame = await self._frame_bytes(pre_shot, state)
+                    if gate_frame and hasattr(executor, "pre_screenshot_bytes"):
+                        executor.pre_screenshot_bytes = gate_frame
 
                     # Trusted form-choice tap (only skips Prompt-2 under pure_no_commitment=True).
                     trusted_flag = row["kind"] in _TRUSTED_KINDS
@@ -804,11 +951,27 @@ class FormApplierMixin:
                 if direction == "up" and start_els and same_scroll_position(start_els, raw_els, dev_h):
                     stop_reason = "reached_top"
                     break
+                # Nothing was mapped above the first probe screen, so no pick can be there. Dragging down
+                # at the top of a scroll view is "pull to refresh" in browsers and many lists: it reloaded
+                # the page and cleared every tick (run 1ad2dd24, a lost applier still searching upward).
+                if direction == "up" and curr_idx == 0 and shift_px <= 0.1 * dev_h:
+                    stop_reason = "reached_top"
+                    break
+
+                # one long drag over saved screens holding no pick (L-172 speed-up)
+                ahead = [sc_i for sc_i in cand_screens if (sc_i < curr_idx if direction == "up" else sc_i > curr_idx)]
+                target_idx = (max(ahead) if direction == "up" else min(ahead)) if ahead else (
+                    curr_idx - 1 if direction == "up" else curr_idx + 1
+                )
+                step_span, landing_idx = stride_span_norm(
+                    screen_offsets, curr_idx, target_idx, span, dev_h, segments=screen_segments
+                )
 
                 pre_swipe_shot = getattr(state, "latest_screenshot", None)
                 if self.ctx is not None:
                     self.ctx._form_probe_swipe_override = {
-                        "max_span_norm": span,
+                        "max_span_norm": step_span,
+                        **({"travel": STRIDE_TRAVEL} if step_span > span else {}),
                         "duration": 700,
                         "hold_ms": 150,
                     }
@@ -854,10 +1017,20 @@ class FormApplierMixin:
                         "event": "swipe",
                         "direction": direction,
                         "from_idx": curr_idx,
+                        "to_idx": landing_idx,
+                        "span": step_span,
                         "moved": moved,
                         "agree": agree,
                     }
                 )
+                last_motion = None if page_pos is None else {
+                    "offsets": screen_offsets,
+                    "segments": screen_segments,
+                    "prev_pos": page_pos[0],
+                    "prev_seg": page_pos[1],
+                    "direction": direction,
+                    "max_px": (step_span * dev_h / 1000.0) if moved else 0.0,
+                }
                 if not moved:
                     stale_swipes += 1
                     if stale_swipes >= 2:
@@ -865,7 +1038,7 @@ class FormApplierMixin:
                         break
                 else:
                     stale_swipes = 0
-                    curr_idx = max(0, curr_idx - 1) if direction == "up" else min(len(probe_screens) - 1, curr_idx + 1)
+                    curr_idx = max(0, min(len(probe_screens) - 1, landing_idx))
 
         except (asyncio.CancelledError, DeviceOfflineError):
             raise

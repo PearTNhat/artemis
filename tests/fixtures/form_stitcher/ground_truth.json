@@ -1,0 +1,705 @@
+{
+  "edb5cbab": {
+    "description": "promo_form full probe (14 screens, passed run)",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Lựu Đỏ Thạch Dừa L",
+          "Triple Luck Matcha M",
+          "Trà Sữa Kem Trứng Khè L"
+        ],
+        "n_options": 9
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 10,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Trà Sữa Trân Châu Hồ Phách L",
+          "Trà Lựu Đỏ Thạch Dừa M",
+          "Trà Sữa Trân Châu Phô Mai M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Mức đá",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Mức đường",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      }
+    ]
+  },
+  "e4a75bfa": {
+    "description": "promo_form full probe (15 screens, passed run)",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Lựu Đỏ Thạch Dừa L",
+          "Triple Luck Matcha M",
+          "Trà Sữa Kem Trứng Khè L"
+        ],
+        "n_options": 9
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 10,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Trà Sữa Trân Châu Hồ Phách L",
+          "Trà Lựu Đỏ Thạch Dừa M",
+          "Trà Sữa Trân Châu Phô Mai M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Mức đá",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Mức đường",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      }
+    ]
+  },
+  "6e5b39b7": {
+    "description": "promo_form (16 screens, OCR misread 'Chọn Ly Mua' as 'Chọn Ly viua' on one screen)",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Lựu Đỏ Thạch Dừa L",
+          "Triple Luck Matcha M",
+          "Trà Sữa Kem Trứng Khè L"
+        ],
+        "n_options": 9
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 10,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Trà Sữa Trân Châu Hồ Phách L",
+          "Trà Lựu Đỏ Thạch Dừa M",
+          "Trà Sữa Trân Châu Phô Mai M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Mức đá",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Mức đường",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      }
+    ]
+  },
+  "37481589": {
+    "description": "promo_form (10 screens, had 'Đã hết' & 'nasuarring' junk headings in legacy)",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Lựu Đỏ Thạch Dừa L",
+          "Triple Luck Matcha M",
+          "Trà Sữa Kem Trứng Khè L"
+        ],
+        "n_options": 9
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 10,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Trà Sữa Trân Châu Hồ Phách L",
+          "Trà Lựu Đỏ Thạch Dừa M",
+          "Trà Sữa Trân Châu Phô Mai M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 10,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa"
+        ],
+        "n_options": 10
+      }
+    ]
+  },
+  "37eac4da": {
+    "description": "promo_form (15 screens, had 'Hau nong...' junk heading in legacy)",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Lựu Đỏ Thạch Dừa L",
+          "Triple Luck Matcha M",
+          "Trà Sữa Kem Trứng Khè L"
+        ],
+        "n_options": 9
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 10,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Trà Sữa Trân Châu Hồ Phách L",
+          "Trà Lựu Đỏ Thạch Dừa M",
+          "Trà Sữa Trân Châu Phô Mai M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Mức đá",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Mức đường",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      }
+    ]
+  },
+  "7dafe7fe": {
+    "description": "Real Grab food combo form (7 screens)",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 5,
+        "must_include": [
+          "Choco Mint The-Mát L",
+          "Triple Luck Choco L"
+        ],
+        "n_options": 6
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Trân Châu Trắng"
+        ],
+        "n_options": 22
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Choco Mint The Mát M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê"
+        ],
+        "n_options": 22
+      }
+    ]
+  },
+  "80dbe8d5": {
+    "description": "Real Grab 3-cup combo form (7 screens)",
+    "groups": [
+      {
+        "title": "Chọn Ly 1",
+        "multi_select": false,
+        "min_options": 6,
+        "must_include": [
+          "Triple Luck Matcha M",
+          "Oreo Mint (Đá Đập) The Mát M",
+          "Choco Mint The Mát M",
+          "Choco Mint The Mát L"
+        ],
+        "n_options": 8
+      },
+      {
+        "title": "Chọn Ly 2",
+        "multi_select": false,
+        "min_options": 6,
+        "must_include": [
+          "Triple Luck Matcha M",
+          "Oreo Mint (Đá Đập) The Mát M",
+          "Choco Mint The Mát M",
+          "Choco Mint The Mát L"
+        ],
+        "n_options": 8
+      },
+      {
+        "title": "Chọn Ly 3",
+        "multi_select": false,
+        "min_options": 6,
+        "must_include": [
+          "Triple Luck Matcha M",
+          "Oreo Mint (Đá Đập) The Mát M",
+          "Choco Mint The Mát M",
+          "Choco Mint The Mát L"
+        ],
+        "n_options": 8
+      },
+      {
+        "title": "Chọn topping",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê"
+        ],
+        "n_options": 22
+      }
+    ]
+  },
+  "919b0a3d": {
+    "description": "form.html (7 screens, horizontal S/M/L chips + radio + checkbox; legacy split Sữa yến mạch & Thạch dừa)",
+    "groups": [
+      {
+        "title": "Kích cỡ",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Size S",
+          "Size M",
+          "Size L"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Lượng đá",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Lượng đường",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Loại sữa",
+        "multi_select": false,
+        "min_options": 4,
+        "must_include": [
+          "Sữa tươi",
+          "Sữa yến mạch"
+        ],
+        "n_options": 4
+      },
+      {
+        "title": "Topping",
+        "multi_select": true,
+        "min_options": 4,
+        "must_include": [
+          "Trân châu đen",
+          "Thạch dừa"
+        ],
+        "n_options": 7
+      },
+      {
+        "title": "Lớp kem phủ",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Ghi chú thêm",
+        "multi_select": true,
+        "min_options": 3,
+        "must_include": [
+          "Ống hút giấy",
+          "Không lấy túi",
+          "Thêm ly đá riêng"
+        ],
+        "n_options": 3
+      }
+    ]
+  },
+  "70babe43": {
+    "description": "promo_form probe on the emulator, stitch path; page end where the pinned title bar leaves ~820 px of content (run 70babe43)",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Lựu Đỏ Thạch Dừa L",
+          "Triple Luck Matcha M",
+          "Trà Sữa Kem Trứng Khè L"
+        ],
+        "n_options": 9
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 10,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Trà Sữa Trân Châu Hồ Phách L",
+          "Trà Lựu Đỏ Thạch Dừa M",
+          "Trà Sữa Trân Châu Phô Mai M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Mức đá",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Mức đường",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      }
+    ]
+  },
+  "fc0fc166": {
+    "description": "Grab combo on the real phone (1280x2772), rebuilt from probe screenshots; sold-out items listed last by the app",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 8,
+        "n_options": 8,
+        "must_include": [
+          "Choco Mint The Mát L",
+          "Oreo Mint (Đá Đập) The Mát L",
+          "Triple Luck Matcha M"
+        ]
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 22,
+        "n_options": 22,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Kem Trứng Khè",
+          "Viên Matcha Tươi"
+        ]
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 11,
+        "n_options": 11,
+        "must_include": [
+          "Choco Mint The Mát M",
+          "Trà Sữa Trân Châu Hồ Phách L"
+        ]
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 22,
+        "n_options": 22,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Kem Trứng Khè",
+          "Viên Matcha Tươi"
+        ]
+      }
+    ]
+  },
+  "caa16367": {
+    "description": "promo_form on the emulator (run caa16367): the last swipe at the page end moved only 204 px; a 4-point short-shift penalty picked a wrong 1-label shift and duplicated \"Mức đường\"",
+    "groups": [
+      {
+        "title": "Chọn Ly Mua",
+        "multi_select": false,
+        "min_options": 9,
+        "must_include": [
+          "Trà Lựu Đỏ Thạch Dừa L",
+          "Triple Luck Matcha M",
+          "Trà Sữa Kem Trứng Khè L"
+        ],
+        "n_options": 9
+      },
+      {
+        "title": "Chọn Topping ly 1",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Chọn Ly Tặng",
+        "multi_select": false,
+        "min_options": 10,
+        "must_include": [
+          "Trà Sữa Trân Châu Hoàng Kim L",
+          "Trà Sữa Trân Châu Hồ Phách L",
+          "Trà Lựu Đỏ Thạch Dừa M",
+          "Trà Sữa Trân Châu Phô Mai M"
+        ],
+        "n_options": 10
+      },
+      {
+        "title": "Chọn Topping ly 2",
+        "multi_select": true,
+        "min_options": 15,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Thạch Dừa",
+          "Kem Trứng Khè"
+        ],
+        "n_options": 16
+      },
+      {
+        "title": "Mức đá",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      },
+      {
+        "title": "Mức đường",
+        "multi_select": false,
+        "min_options": 3,
+        "must_include": [
+          "Bình thường",
+          "Ít",
+          "Không"
+        ],
+        "n_options": 3
+      }
+    ]
+  }
+}

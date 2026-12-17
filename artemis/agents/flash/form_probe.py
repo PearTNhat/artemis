@@ -15,6 +15,7 @@
 """Scroll-probing mixin for collecting multi-screen ``form_options`` groups."""
 
 import json
+from difflib import SequenceMatcher
 from pathlib import Path
 import re
 from typing import Any
@@ -44,6 +45,93 @@ from artemis.utils.ai_io_logger import log_diagnostic_event
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+def _title_y(els: Any, title: str) -> float | None:
+    """Centre y of the text element that reads ``title`` (folded, ratio >= 0.8; a trailing "*" mark ignored)."""
+    want = fold_choice_label(title)
+    best: tuple[float, float] | None = None
+    for e in els or []:
+        b = e.get("bounds") if isinstance(e, dict) else None
+        text = fold_choice_label(str(e.get("text") or "").rstrip(" *")) if isinstance(e, dict) else ""
+        if not want or not text or not isinstance(b, (list, tuple)) or len(b) != 4:
+            continue
+        r = SequenceMatcher(None, want, text).ratio()
+        if r >= 0.8 and (best is None or r > best[0]):
+            best = (r, (b[1] + b[3]) / 2.0)
+    return best[1] if best else None
+
+
+def _label_y(els: Any, label: str) -> float | None:
+    """Centre y of the one text element whose folded text is ``label`` (or starts with it: a row's detail
+    glued to its name); None when absent or ambiguous (two rows read the same)."""
+    want = fold_choice_label(label)
+    ys = []
+    for e in els or []:
+        b = e.get("bounds") if isinstance(e, dict) else None
+        text = fold_choice_label(str(e.get("text") or "")) if isinstance(e, dict) else ""
+        if want and text and isinstance(b, (list, tuple)) and len(b) == 4 and (text == want or text.startswith(want)):
+            ys.append((b[1] + b[3]) / 2.0)
+    return ys[0] if len(ys) == 1 else None
+
+
+def overlap_group(
+    labels: list[str], where: dict[str, Any] | None
+) -> tuple[int | None, bool]:
+    """``(group_idx, all_overlap)`` for a headerless cluster at the top of a screen: its rows that the
+    previous screen showed at ``y + shift`` (the same rows, moved by the scroll) give the group they were
+    attached to there (``where["prev_assign"]``: folded label -> group index on the previous screen). By
+    position, not by name: twin groups list the same names ("Topping ly 1" / "Topping ly 2"), and the
+    newest group is not the one these rows continue (run fc0fc166: the end of "Topping ly 1" above the
+    heading "Chọn Ly Tặng" was merged into "Chọn Ly Tặng")."""
+    if not where or where.get("shift") is None or not labels:
+        return None, False
+    shift = float(where["shift"])
+    tol = max(12.0, 0.02 * float(where.get("height") or 1000))
+    assign = where.get("prev_assign") or {}
+    idx: int | None = None
+    n_overlap = 0
+    for lb in labels:
+        y = _label_y(where.get("els"), lb)
+        y_prev = _label_y(where.get("prev_els"), lb)
+        if y is None or y_prev is None or abs((y_prev - shift) - y) > tol:
+            continue
+        n_overlap += 1
+        if idx is None and fold_choice_label(lb) in assign:
+            idx = assign[fold_choice_label(lb)]
+    return idx, idx is not None and n_overlap == len(labels)
+
+
+def _misread_twin(
+    g: dict[str, Any], accum: list[dict[str, Any]], where: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
+    """The last group again, its heading misread on this screen ("Chọn Ly Mua" / "Chọn Ly viua", run 6e5b39b7):
+    the folded titles are close (ratio >= 0.8), carry the same digits, this group repeats at least two of the
+    last group's options (the rows both screens show), and its heading sits where the last group's heading
+    moved to (``where``: the previous screen's and this screen's elements plus the scroll shift between them,
+    from the anchors). Numbered twins ("Topping ly 1" / "Topping ly 2") differ in a digit; "Mức đá" / "Mức
+    đường" are further apart (0.67); lettered twins ("Size A" / "Size B") are close in text but sit lower on
+    the page. Without a measured shift nothing is merged."""
+    if not accum or not where or where.get("shift") is None:
+        return None
+    prev = accum[-1]
+    a, b = fold_choice_label(str(g.get("title") or "")), fold_choice_label(str(prev.get("title") or ""))
+    if not a or not b or a == b or re.findall(r"\d", a) != re.findall(r"\d", b):
+        return None
+    if SequenceMatcher(None, a, b).ratio() < 0.8:
+        return None
+
+    def labels(grp: dict[str, Any]) -> set[str]:
+        return {normalize_choice_label(o.get("label", "")) for o in (grp.get("options") or []) if o.get("label")}
+
+    if len(labels(g) & labels(prev)) < 2:
+        return None
+    y_prev = _title_y(where.get("prev_els"), str(prev.get("title") or ""))
+    y_cur = _title_y(where.get("els"), str(g.get("title") or ""))
+    if y_prev is None or y_cur is None:
+        return None
+    tol = max(12.0, 0.02 * float(where.get("height") or 1000))
+    return prev if abs((y_prev - float(where["shift"])) - y_cur) <= tol else None
 
 
 def _stem_twin(g: dict[str, Any], accum: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -82,7 +170,10 @@ class FormProbeMixin:
         norm_args: dict[str, Any],
         tc_id: str,
         *,
-        max_swipes: int = 14,
+        # a real customization form on a tall phone took 14 swipes and did not reach its end (run fc0fc166,
+        # ~22% of the screen per no-fling drag); the probe still stops on 2 swipes without a new option or
+        # on a page that does not move, so a short form does not pay for the cap
+        max_swipes: int = 40,
         keep_at_bottom: bool = False,
     ) -> None:
         """Swipe down a scrollable option sheet up to ``max_swipes`` times to collect all groups.
@@ -130,6 +221,7 @@ class FormProbeMixin:
             batch: list[dict[str, Any]],
             decisions: list[dict[str, Any]] | None = None,
             group_idxs_out: list[int] | None = None,
+            where: dict[str, Any] | None = None,
         ) -> int:
             added = 0
             all_headerless_prefix = True
@@ -156,6 +248,11 @@ class FormProbeMixin:
                         target = stem_twin
                         decision = "merged_mark_read_as_digit"
                 if target is None and nt and accum:
+                    misread = _misread_twin(g, accum, where)
+                    if misread is not None:
+                        target = misread
+                        decision = "merged_misread_title"
+                if target is None and nt and accum:
                     # Merge same-titled groups when one side scrolled/clipped its rule text
                     # (e.g. "Đá" with "Optional, max 1" then "Đá" with empty rule).
                     if normalize_choice_label(accum[-1].get("title")) == nt:
@@ -179,6 +276,22 @@ class FormProbeMixin:
                     if o.get("label")
                 ]
                 cand_labels_set = set(cand_labels_list)
+                if target is None and all_headerless_prefix and not nt and not nr and accum and cand_labels_set:
+                    raw_labels = [str(o.get("label") or "") for o in (g.get("options") or []) if o.get("label")]
+                    cont_idx, all_seen = overlap_group(raw_labels, where)
+                    if cont_idx is not None and 0 <= cont_idx < len(accum):
+                        if all_seen:
+                            # rows the previous screen showed, moved by the scroll: already counted
+                            if group_idxs_out is not None:
+                                group_idxs_out.append(cont_idx)
+                            if decisions is not None:
+                                decisions.append({"title": title, "opts": len(cand_labels_list),
+                                                  "action": "dropped_overlap_rows",
+                                                  "target_title": str(accum[cont_idx].get("title") or ""),
+                                                  "added": 0})
+                            continue
+                        target = accum[cont_idx]
+                        decision = "continued_prev_screen_group"
                 if target is None and all_headerless_prefix and not nt and not nr and accum and cand_labels_set:
                     # For headerless top-of-screen clusters, compare only against the
                     # latest group accum[-1]: if every option is already in accum[-1] it
@@ -665,40 +778,101 @@ class FormProbeMixin:
 
         from artemis.agents.flash.form_applier import extract_probe_screen_rows
 
+        grouping_mode = str(getattr(self, "_form_grouping", "stitch") or "stitch")
         probe_steps: list[dict[str, Any]] = []
         probe_map_screens: list[dict[str, Any]] = []
-        prev_screen_labels.clear()
-        for idx, s in enumerate(screens):
-            probe_els = drop_pinned(s["els"], final_pinned, sh_eff)
-            if idx > 0:
-                probe_els = [e for e in probe_els if not _exact_chrome(e)]
-            batch = extract_form_groups(probe_els, width=dev_w, height=dev_h)
-            for g in batch:
-                if g.get("title") and title_is_option_text(g.get("title"), g.get("options")):
-                    g["title"] = ""  # a row's badge read before its label, not a header
-            dimmed = flag_dimmed_options(probe_els, batch, s.get("shot"), width=dev_w, height=dev_h)
-            decisions: list[dict[str, Any]] = []
-            batch_group_idxs: list[int] = []
-            added = _merge_batch(batch, decisions, batch_group_idxs)
-            rows = extract_probe_screen_rows(
-                probe_els, batch, batch_group_idxs, width=dev_w or 1000, height=sh_eff
-            )
-            probe_map_screens.append({"screen_idx": idx, "els": probe_els, "rows": rows})
+        pinned_boxes: list[tuple[int, int, int, int]] = []
+
+        stitched: dict[str, Any] | None = None
+        if grouping_mode == "stitch":
+            from artemis.agents.flash.form_stitcher import stitch_and_group
+
+            try:
+                stitched = stitch_and_group(
+                    [s["els"] for s in screens],
+                    width=dev_w or 1000,
+                    height=sh_eff,
+                )
+            except Exception as exc:  # a layout the stitcher cannot read must not cost the card
+                logger.warning(f"[FormProbe] stitch grouping failed, using legacy merge: {exc}")
+                stitched = None
+            if not stitched or not stitched.get("groups"):
+                logger.info("[FormProbe] stitch grouping found no group, using legacy merge")
+                stitched = None
+
+        if stitched is not None:
+            accum.extend(stitched["groups"])
+            final_pinned = set(stitched["pinned_keys"])
+            pinned_boxes = list(stitched.get("pinned_boxes") or [])
+            probe_map_screens = list(stitched["probe_screens"])
+            for s in screens:
+                flag_dimmed_options(
+                    s["els"], accum, s.get("shot"), width=dev_w, height=dev_h
+                )
+                step = {k: v for k, v in s.items() if k not in ("els", "shot")}
+                step.update(
+                    {
+                        "groups": _batch_summary(accum),
+                        "merge_decisions": [{"action": "stitch", "added": 0}],
+                        "added_options": 0,
+                        "elements": _compact_els(s["els"]),
+                    }
+                )
+                probe_steps.append(step)
+            if probe_steps:
+                total_opts = sum(len(g.get("options") or []) for g in accum)
+                probe_steps[-1]["added_options"] = total_opts
+                probe_steps[-1]["merge_decisions"][0]["added"] = total_opts
+        else:
             prev_screen_labels.clear()
-            prev_screen_labels.update(
-                normalize_choice_label(o.get("label", "")) for g in batch for o in g.get("options") or []
-            )
-            step = {k: v for k, v in s.items() if k not in ("els", "shot")}
-            step.update(
-                {
-                    "groups": _batch_summary(batch),
-                    **({"dimmed": [list(d) for d in dimmed]} if dimmed else {}),
-                    "merge_decisions": decisions,
-                    "added_options": added,
-                    "elements": _compact_els(s["els"]),
+            prev_probe_els: list[dict[str, Any]] | None = None
+            prev_assign: dict[str, int] = {}
+            for idx, s in enumerate(screens):
+                probe_els = drop_pinned(s["els"], final_pinned, sh_eff)
+                if idx > 0:
+                    probe_els = [e for e in probe_els if not _exact_chrome(e)]
+                # where this screen sits against the previous one (a misread heading must be the moved one)
+                where = None
+                if prev_probe_els is not None:
+                    shift, n_agree = scroll_shift(prev_probe_els, probe_els, sh_eff)
+                    # one anchor may pair two rows of twin groups that share a name: trust 2 or more
+                    where = {"prev_els": prev_probe_els, "els": probe_els,
+                             "shift": shift if n_agree >= 2 else None, "height": sh_eff,
+                             "prev_assign": prev_assign}
+                prev_probe_els = probe_els
+                batch = extract_form_groups(probe_els, width=dev_w, height=dev_h)
+                for g in batch:
+                    if g.get("title") and title_is_option_text(g.get("title"), g.get("options")):
+                        g["title"] = ""  # a row's badge read before its label, not a header
+                dimmed = flag_dimmed_options(probe_els, batch, s.get("shot"), width=dev_w, height=dev_h)
+                decisions: list[dict[str, Any]] = []
+                batch_group_idxs: list[int] = []
+                added = _merge_batch(batch, decisions, batch_group_idxs, where)
+                prev_assign = {
+                    fold_choice_label(str(o.get("label") or "")): gi
+                    for bg, gi in zip(batch, batch_group_idxs)
+                    for o in bg.get("options") or []
+                    if o.get("label")
                 }
-            )
-            probe_steps.append(step)
+                rows = extract_probe_screen_rows(
+                    probe_els, batch, batch_group_idxs, width=dev_w or 1000, height=sh_eff
+                )
+                probe_map_screens.append({"screen_idx": idx, "els": probe_els, "rows": rows})
+                prev_screen_labels.clear()
+                prev_screen_labels.update(
+                    normalize_choice_label(o.get("label", "")) for g in batch for o in g.get("options") or []
+                )
+                step = {k: v for k, v in s.items() if k not in ("els", "shot")}
+                step.update(
+                    {
+                        "groups": _batch_summary(batch),
+                        **({"dimmed": [list(d) for d in dimmed]} if dimmed else {}),
+                        "merge_decisions": decisions,
+                        "added_options": added,
+                        "elements": _compact_els(s["els"]),
+                    }
+                )
+                probe_steps.append(step)
         for s in side_steps + end_steps:
             step = {k: v for k, v in s.items() if k not in ("els", "shot")}
             step.update({"groups": [], "merge_decisions": [], "elements": _compact_els(s["els"])})
@@ -729,6 +903,7 @@ class FormProbeMixin:
             self._form_probe_map = {
                 "start_els": init_els,
                 "pinned_keys": set(final_pinned),
+                "pinned_boxes": pinned_boxes,
                 "scrolled": scrolled,
                 "span": span,
                 "at_bottom": at_bottom,
@@ -818,7 +993,7 @@ class FormProbeMixin:
 
         if not accum:
             return
-        max_form = getattr(self, "_user_choice_max_form_options", 60)
+        max_form = getattr(self, "_user_choice_max_form_options", 100)
         ai_base_snapshot = [
             {
                 "id": o.get("id"),

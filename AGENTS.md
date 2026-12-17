@@ -141,12 +141,15 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
 | `flash/choice_handler.py` | `ChoiceHandlerMixin`: xử lý `ask_user_choice`, định dạng câu trả lời, ghi bước user choice |
 | `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ, lưu bản đồ màn `_form_probe_map` |
+| `flash/form_stitcher.py` | Ghép cặp màn hình theo toạ độ cuộn + khử trùng Union-Find + gom nhóm 1 lần trên toàn trang theo tín hiệu thị giác (`bold`, `box`, lề trái, chip luật) (L-175) |
 | `flash/form_applier.py` | `FormApplierMixin` + hàm thuần: tự áp dụng lựa chọn `form_options` ngược từ đáy theo bản đồ màn đã lưu, kiểm `tick_pixels` + dịch dọc 1D row-profile (L-172) |
 | `flash/scroll_anchor.py` | Hàm thuần: neo cuộn (quãng cuộn thật giữa 2 màn), chrome ghim chịu rung px, tiêu đề là nhãn món (L-167) |
 | `flash/dimmed_options.py` | Hàm thuần: nhận lựa chọn vẽ mờ (hết hàng) từ ảnh, gắn cờ `unavailable` (L-107) |
 | `flash/completion_evidence.py` | `CompletionEvidenceMixin`: bằng chứng hệ thống tự ghi (nhãn đã bấm, màn đã thao tác, lựa chọn form đã áp) cho kiểm PHẢI LÀM (L-109) |
 | `flash/tick_pixels.py` | Hàm thuần: tick của ô chọn không có `checked`, đo độ lấp trên ảnh trước/sau cú bấm (L-111) |
 | `flash/user_choice.py` | Kiểm tra/chuẩn hoá `ask_user_choice`, thẻ chờ người dùng, trích nhóm form, tìm danh sách món |
+| `flash/typed_field_guard.py` | Hàm thuần: chặn 1 lần cú bấm vào ô nhập đang chứa chữ agent đã gõ (L-174) và hàng gợi ý/kết quả thiếu chữ đã gõ (L-176) |
+| `flash/permission_guard.py` | `PermissionGuardMixin`: hộp thoại quyền hệ thống (theo gói cửa sổ focus) phải hỏi người dùng trước khi bấm (L-176) |
 | `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
 | `flash/loop_guard.py` | Chốt chặn vòng lặp |
 | `flash/workflow_hook.py` | Nối app workflow vào Flash |

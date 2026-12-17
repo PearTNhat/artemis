@@ -371,3 +371,37 @@ def test_small_svg_icon_label_is_not_refused_by_unseen_target_tap():
     # Wide element with mismatched unseen description is still refused once.
     note = r._mis_aimed_tap("click", {"target": 43, "target_description": "nút thêm món vào giỏ hàng"}, listed, st)
     assert note and "(add icon)" in note
+
+
+def test_icon_tile_with_caption_under_it_is_not_refused():
+    """Run acd1d347: the home grid draws a picture [8] with its name "Đồ ăn" [10] under it. Tapping the
+    picture by that name was refused as an unlabeled control; picture and caption are one tile."""
+    r = _runner()
+    grid = [
+        {"index": 8, "text": "", "data_kind": "image", "bounds": [85, 427, 228, 569]},
+        {"index": 9, "text": "", "data_kind": "image", "bounds": [341, 427, 484, 569]},
+        {"index": 10, "text": "Đồ ăn", "bounds": [82, 585, 190, 628]},
+        {"index": 11, "text": "Xe máy", "bounds": [347, 588, 470, 632]},
+    ]
+    assert r._mis_aimed_tap("click", {"target": 8, "target_description": "Đồ ăn"}, grid, None) is None
+    # the NEXT tile's caption still counts as a mis-aim: [9] is over "Xe máy", not "Đồ ăn"
+    note = r._mis_aimed_tap("click", {"target": 9, "target_description": "Đồ ăn"}, grid, None)
+    assert note and "'Đồ ăn' is [10]" in note
+
+
+def test_unlabeled_top_bar_icon_is_not_named_by_the_title_beside_it():
+    """A back arrow with the screen title on the same row: the title is not the arrow's name."""
+    from types import SimpleNamespace
+
+    r = _runner()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400))
+    bar = [
+        {"index": 1, "text": "", "data_kind": "icon", "bounds": [20, 90, 110, 170]},
+        {"index": 2, "text": "Đồ ăn", "bounds": [140, 100, 400, 160]},
+        {"index": 5, "text": "", "data_kind": "icon", "bounds": [960, 900, 1040, 980]},
+        {"index": 6, "text": "Trà Sữa Maycha", "bounds": [40, 910, 600, 970]},
+    ]
+    note = r._mis_aimed_tap("click", {"target": 1, "target_description": "Đồ ăn"}, bar, None)
+    assert note and "'Đồ ăn' is [2]" in note
+    # a list row keeps working: "+" button named by its item on the same row
+    assert r._mis_aimed_tap("click", {"target": 5, "target_description": "Trà Sữa Maycha"}, bar, None) is None

@@ -55,12 +55,29 @@ logger = get_logger(__name__)
 ImagePartGetter = Callable[[str], Awaitable[types.Part]]
 
 
-async def _generate_content_with_reliability(operation, *, label: str = "Explorer model call"):
+_NON_KEY_EXPLORER_FAILURES = frozenset(
+    {
+        FailureCategory.CANCELLED,
+        FailureCategory.BAD_REQUEST,
+        FailureCategory.MALFORMED_OUTPUT,
+    }
+)
+
+
+async def _generate_content_with_reliability(
+    operation,
+    *,
+    label: str = "Explorer model call",
+    on_rotate: Callable[[str], None] | None = None,
+    current_key_getter: Callable[[], str | None] | None = None,
+):
     """Run one native google-genai model call under the shared reliability layer.
 
-    ``operation`` must return a fresh awaitable on each call. Non-retryable
-    failures raise ``LLMPermanentError``; exhausted retries raise
-    ``LLMExhaustedError`` according to the shared category policy.
+    ``operation`` must return a fresh awaitable on each call. When a Gemini key
+    pool is configured, any key/provider/network failure locks the failing key
+    for the current session and switches immediately to the next key without
+    retrying on the failed key. Non-retryable failures (or an exhausted pool)
+    raise ``LLMPermanentError`` immediately.
     """
     from artemis.llm.google.key_pool import get_key_pool
 
@@ -78,15 +95,48 @@ async def _generate_content_with_reliability(operation, *, label: str = "Explore
         except Exception as call_err:
             attempt += 1
             failure = classify_failure(call_err)
-            if not failure.retryable:
-                if pool.has_keys() and (
-                    failure.category is FailureCategory.AUTHENTICATION
-                    or is_daily_quota_message(str(call_err))
-                ):
-                    pool.rotate_key(
-                        reason=f"{failure.category.value}: {str(call_err)[:100]}",
-                        permanent=True,
+            if (
+                pool.has_keys()
+                and failure.category not in _NON_KEY_EXPLORER_FAILURES
+            ):
+                cur_key = current_key_getter() if current_key_getter else None
+                next_k = pool.rotate_key(
+                    current_key=cur_key,
+                    reason=f"{failure.category.value}: {str(call_err)[:100]}",
+                    permanent=True,
+                )
+                if next_k and on_rotate is not None:
+                    on_rotate(next_k)
+                    logger.warning(
+                        f"{label} failed [{failure.category.value}]; switched to key "
+                        f"{pool.mask_key(next_k)} and retrying immediately."
                     )
+                    continue
+                if pool.all_keys_permanently_blocked():
+                    logger.error(
+                        f"{label} permanently failed [{failure.category.value}]: "
+                        f"all Gemini keys locked for this session ({call_err})"
+                    )
+                    _record_llm_event(
+                        "llm_gave_up",
+                        {
+                            "source": "explorer",
+                            "error": str(call_err)[:1000],
+                            "category": failure.category.value,
+                            "retryable": False,
+                        },
+                        status="failed",
+                    )
+                    raise LLMPermanentError(
+                        f"{label} failed [{failure.category.value}]: all Gemini keys locked "
+                        f"for this session ({call_err})",
+                        failure=Failure(
+                            failure.category, retryable=False, should_fallback=True
+                        ),
+                        cause=call_err,
+                    ) from call_err
+
+            if not failure.retryable:
                 logger.error(f"{label} permanently failed [{failure.category.value}]: {call_err}")
                 _record_llm_event(
                     "llm_gave_up",
@@ -520,15 +570,23 @@ Initial marked UI elements list (corresponding to numbers ①, ②... in the ima
                 thinking_level=thinking_level,
             )
 
+            active_client = client
+
+            def _on_key_rotate(new_key: str) -> None:
+                nonlocal active_client
+                active_client = self._swap_genai_client(new_key)
+
             response = await _generate_content_with_reliability(
                 lambda: asyncio.wait_for(
-                    client.aio.models.generate_content(
+                    active_client.aio.models.generate_content(
                         model=model_name,
                         contents=contents,
                         config=generate_config,
                     ),
                     timeout=180,
                 ),
+                on_rotate=_on_key_rotate,
+                current_key_getter=lambda: getattr(self.ctx, "_genai_api_key", None),
             )
             end_turn = time.perf_counter()
             turn_dur = end_turn - start_turn

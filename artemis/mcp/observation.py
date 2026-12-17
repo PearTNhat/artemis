@@ -41,13 +41,15 @@ __all__ = ["observe"]
 
 
 
-async def _capture(controller: Any) -> Any:
+async def _capture(controller: Any, reuse_recent_frame: bool = False) -> Any:
     """Screen data without the driver's built-in settle delay when supported."""
     try:
-        accepts = "skip_settling" in inspect.signature(controller.get_screen_data).parameters
+        params = inspect.signature(controller.get_screen_data).parameters
     except (TypeError, ValueError):
-        accepts = False
-    if accepts:
+        params = {}
+    if "skip_settling" in params:
+        if reuse_recent_frame and "reuse_recent_frame" in params:
+            return await controller.get_screen_data(skip_settling=True, reuse_recent_frame=True)
         return await controller.get_screen_data(skip_settling=True)
     return await controller.get_screen_data()
 
@@ -130,6 +132,7 @@ async def observe(
     settle_ms: int = 400,
     ocr_results: list | None = None,
     persist: bool = True,
+    reuse_recent_frame: bool = False,
 ) -> tuple[ObserveResult, bytes | None]:
     """Captures and indexes the current screen.
 
@@ -153,7 +156,7 @@ async def observe(
         timings["settle"] = round(time.monotonic() - phase_start, 3)
         phase_start = time.monotonic()
         # settle_ms above is the only settle: the driver's own delay is skipped.
-        device_data = await _capture(controller)
+        device_data = await _capture(controller, reuse_recent_frame=reuse_recent_frame and settle_ms <= 0)
         timings["capture"] = round(time.monotonic() - phase_start, 3)
         screenshot_bytes = base64.b64decode(device_data.base64)
     except DeviceOfflineError as e:

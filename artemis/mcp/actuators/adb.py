@@ -618,7 +618,9 @@ class AdbActuator:
 
     # --- Internal observation primitives ---------------------------------------------
 
-    async def take_screenshot(self) -> str:
+    async def take_screenshot(self, skip_settling: bool = False) -> str:
+        if skip_settling:
+            return await self.controller.take_screenshot(skip_settling=True)
         return await self.controller.take_screenshot()
 
     async def get_ui_elements(self) -> Any:

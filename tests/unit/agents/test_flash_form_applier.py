@@ -552,3 +552,370 @@ def test_renamed_reask_over_answered_twin_groups_is_not_shown():
     ]}
     how, msg = r._form_reask_decision(args, [])
     assert how == "auto" and "Do not tap them again" in msg
+
+
+def test_reask_with_rule_in_title_and_price_in_labels_is_not_shown():
+    """Run e39bed2f: after 10/10 applied, the model re-asked with the heading plus its rule
+    ("Chọn Topping ly 1 (Không bắt buộc, tối đa 20)"), the price in each name ("Hạt Nổ Củ Năng (+7.000)")
+    and the pinned page title as a group name; exact matching took it for a new question and the card
+    was shown and applied a second time."""
+    from artemis.agents.flash.runner import FlashRunner
+
+    r = object.__new__(FlashRunner)
+    tops = ["Sợi Pha Lê", "Hạt Nổ Củ Năng", "Trân Châu Trắng", "Pudding Trứng Sữa", "Sương Sáo"]
+    r._form_memory = {"groups": [
+        {"title": "Chọn Ly Mua", "options": ["Oreo Mint Đá Đập L", "Triple Luck Matcha M"],
+         "chosen": ["Triple Luck Matcha M"]},
+        {"title": "Chon Topping ly 1", "options": tops, "chosen": ["Sợi Pha Lê"]},
+        {"title": "Chon Topping ly 2", "options": tops, "chosen": ["Sương Sáo"]},
+    ]}
+    r._pending_form_selections = [
+        {"group": "Chọn Ly Mua", "label": "Triple Luck Matcha M", "verified": True},
+        {"group": "Chon Topping ly 1", "label": "Sợi Pha Lê", "verified": True},
+        {"group": "Chon Topping ly 2", "label": "Sương Sáo", "verified": True},
+    ]
+    rule_title = "Chọn Topping ly 1 (Không bắt buộc, tối đa 20)"
+    args = {"kind": "form_options", "options": [
+        {"group": "MUA 1 MÓN MỚI - TẶNG 1 BE.", "label": "Triple Luck Matcha M"},
+        {"group": "MUA 1 MÓN MỚI - TẶNG 1 BE.", "label": "Oreo Mint Đá Đập L"},
+        {"group": rule_title, "label": "Sợi Pha Lê"},
+        {"group": rule_title, "label": "Hạt Nổ Củ Năng (+7.000)"},
+        {"group": rule_title, "label": "Trân Châu Trăng (+7.000)"},
+    ]}
+    how, msg = r._form_reask_decision(args, [])
+    assert how == "auto" and "Do not tap them again" in msg
+    # a heading that only starts like an answered one is a different group
+    other = {"kind": "form_options", "options": [
+        {"group": "Chọn Topping ly 10", "label": "Kem"}, {"group": "Chọn Topping ly 10", "label": "Đường"}]}
+    assert r._form_reask_decision(other, [])[0] == "new"
+
+
+@pytest.mark.asyncio
+async def test_applier_long_strides_skip_screens_without_picks():
+    """Speed-up: one long drag over saved screens holding no pick, relocalized on the whole map."""
+    d = json.loads((FIX_DIR / "promo_form_probe_3.json").read_text(encoding="utf-8"))
+    screens, w, h = d["screens"], d["width"], d["height"]
+
+    class _Exec:
+        session = None
+
+        def __init__(self):
+            self.pos = 0
+            self.spans: list[int] = []
+            self.clicks: list[int] = []
+
+        async def execute(self, name, args, tc_id, state, *, skip_observe=False, **kw):
+            if name == "swipe":
+                ov = getattr(runner.ctx, "_form_probe_swipe_override", None) or {}
+                span = int(ov.get("max_span_norm") or base)
+                self.spans.append(span)
+                # the replay moves one recorded screen per probe stride: a longer drag moves more
+                hops = max(1, round(span / base))
+                new = self.pos + (hops if args["direction"] == "down" else -hops)
+                new = max(0, min(len(screens) - 1, new))
+                if new != self.pos:
+                    self.pos = new
+                    state.indexed_elements = screens[new]
+                    return SimpleNamespace(status="success", text_summary="Scrolled.", metadata={})
+                return SimpleNamespace(status="success", text_summary="No visible change.", metadata={})
+            if name == "click":
+                self.clicks.append(self.pos)
+            return SimpleNamespace(status="success", text_summary="Tapped.", metadata={})
+
+    base = 10**6  # probe drags: one screen each, whatever their span
+    ex = _Exec()
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"))
+    runner.executor = ex
+    runner.controller = MagicMock()
+    runner._user_choice_max_form_options = 80
+    state = SimpleNamespace(screen_scrollable=True, indexed_elements=screens[0], latest_screenshot=b"img")
+    args = {"kind": "form_options", "question": "?",
+            "options": [{"id": "1", "label": "Trà Lựu Đỏ Thạch Dừa L", "group": "Chọn Ly Mua"}]}
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_stride", keep_at_bottom=True)
+    base = int(runner._form_probe_map["span"])
+    titles = runner._form_probe_map["group_titles"]
+    # only the first group (top) and the last (bottom): everything between holds no pick
+    runner._pending_form_selections = [
+        {"group": titles[0], "label": "Trà Lựu Đỏ Thạch Dừa L", "verified": False, "seen": False},
+        {"group": titles[5], "label": "Ít", "verified": False, "seen": False},
+    ]
+    ex.spans.clear()
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=0.0),
+    ):
+        summary = await runner._apply_form_selections(state, "tc_stride", skip_final_observe=True)
+
+    assert summary["applied_count"] == 2 and summary["stop_reason"] == "completed"
+    assert any(sp > base for sp in ex.spans)  # at least one long stride
+    assert len(ex.spans) < len(screens) - 2  # fewer drags than one per saved screen
+
+
+def test_stride_span_norm_goes_straight_to_the_target_screen():
+    from artemis.agents.flash.form_applier import stride_span_norm
+
+    offs = [0.0, 500.0, 1000.0, 1500.0, 2000.0]
+    # height 2400: screen 3 is 1500 px away = 625 per mille, landing on it
+    assert stride_span_norm(offs, 0, 3, 520, 2400) == (625, 3)
+    assert stride_span_norm(offs, 4, 1, 520, 2400) == (625, 1)
+    # screen 4 is 2000 px away = 833: capped at 800, landing nearest saved screen (1920 px -> 4)
+    assert stride_span_norm(offs, 0, 4, 520, 2400) == (800, 4)
+    # the next screen: the measured gap (500 px = 208), not the probe stride, which would fly past it
+    assert stride_span_norm(offs, 0, 1, 520, 2400) == (208, 1)
+    assert stride_span_norm([0.0, None, None], 0, 2, 520, 2400) == (520, 1)  # no offsets: one screen
+
+
+@pytest.mark.asyncio
+async def test_probe_merges_a_heading_misread_on_one_screen():
+    """Run 6e5b39b7: 'Chọn Ly Mua' read 'Chọn Ly viua' on one screen made a second group repeating 9 options;
+    the card's 60-option cap then cut the last group ('Mức đường')."""
+    d = json.loads((FIX_DIR / "promo_form_probe_5.json").read_text(encoding="utf-8"))
+    screens, w, h = d["screens"], d["width"], d["height"]
+
+    class _Exec:
+        session = None
+        pos = 0
+
+        async def execute(self, name, args, tc_id, state, *, skip_observe=False, **kw):
+            if name == "swipe":
+                new = self.pos + (1 if args["direction"] == "down" else -1)
+                if 0 <= new < len(screens):
+                    self.pos = new
+                    state.indexed_elements = screens[new]
+                    return SimpleNamespace(status="success", text_summary="Scrolled.", metadata={})
+                return SimpleNamespace(status="success", text_summary="No visible change.", metadata={})
+            return SimpleNamespace(status="success", text_summary="OK.", metadata={})
+
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"))
+    runner.executor = _Exec()
+    runner.controller = MagicMock()
+    runner._user_choice_max_form_options = 60
+    state = SimpleNamespace(screen_scrollable=True, indexed_elements=screens[0], latest_screenshot=b"img")
+    args = {"kind": "form_options", "question": "?",
+            "options": [{"id": "1", "label": "Trà Lựu Đỏ Thạch Dừa L", "group": "Chọn Ly Mua"}]}
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_misread", keep_at_bottom=True)
+    titles = runner._form_probe_map["group_titles"]
+    assert sum(1 for t in titles if "ly" in t.lower() and ("mua" in t.lower() or "viua" in t.lower())) == 1
+    labels = {(o.get("group"), o.get("label")) for o in args["options"]}
+    assert any(lb == "Triple Luck Matcha M" for _, lb in labels)
+    assert any(g and "đường" in g and lb == "Không" for g, lb in labels)
+    # twin groups with the same names stay apart
+    assert sum(1 for t in titles if "topping" in t.lower()) == 2
+
+
+def test_misread_twin_needs_the_moved_heading_position():
+    """Lettered twins ('Size cup A' / 'Size cup B', same S/M/L) are close in text: only the heading's page
+    position tells a misread of the same heading from the next group."""
+    from artemis.agents.flash.form_probe import _misread_twin
+
+    def grp(title):
+        return {"title": title, "options": [{"label": x} for x in ("S", "M", "L")]}
+
+    def row(text, y):
+        return {"text": text, "bounds": [40, y - 15, 400, y + 15], "data_kind": "text"}
+
+    prev_els = [row("Size cup A", 700), row("S", 780), row("M", 860), row("L", 940)]
+    # scrolled 500 px: A's heading is now at y=200, B's heading at 520
+    els = [row("Size cup A", 200), row("S", 280), row("M", 360), row("L", 440),
+           row("Size cup B", 520), row("S", 600), row("M", 680), row("L", 760)]
+    where = {"prev_els": prev_els, "els": els, "shift": 500.0, "height": 1280}
+    accum = [grp("Size cup A")]
+    assert _misread_twin(grp("Size cup B"), accum, where) is None  # lower on the page: the next group
+    misread = [row("Size cup 4", 200)] + els[1:4]  # A's own heading misread where A's heading moved to
+    where_m = {**where, "els": misread}
+    assert _misread_twin(grp("Size cup 4"), accum, where_m) is None  # a digit appeared: never merged
+    where_m["els"] = [row("Size cvp A", 200)] + els[1:4]
+    assert _misread_twin(grp("Size cvp A"), accum, where_m) is accum[0]
+    assert _misread_twin(grp("Size cvp A"), accum, {**where_m, "shift": None}) is None  # no shift: no merge
+
+
+@pytest.mark.asyncio
+async def test_grab_combo_probe_groups_rows_by_position():
+    """Real Grab run fc0fc166: the pinned title read with and without its dash must stay chrome, and the end
+    of 'Topping ly 1' above the 'Chọn Ly Tặng' heading must stay in 'Topping ly 1'."""
+    d = json.loads((FIX_DIR / "grab_combo_probe.json").read_text(encoding="utf-8"))
+    screens, w, h = d["screens"], d["width"], d["height"]
+
+    class _Exec:
+        session = None
+        pos = 0
+
+        async def execute(self, name, args, tc_id, state, *, skip_observe=False, **kw):
+            if name == "swipe":
+                new = self.pos + (1 if args["direction"] == "down" else -1)
+                if 0 <= new < len(screens):
+                    self.pos = new
+                    state.indexed_elements = screens[new]
+                    return SimpleNamespace(status="success", text_summary="Scrolled.", metadata={})
+                return SimpleNamespace(status="success", text_summary="No visible change.", metadata={})
+            return SimpleNamespace(status="success", text_summary="OK.", metadata={})
+
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"))
+    runner.executor = _Exec()
+    runner.controller = MagicMock()
+    runner._user_choice_max_form_options = 100
+    state = SimpleNamespace(screen_scrollable=True, indexed_elements=screens[0], latest_screenshot=b"img")
+    args = {"kind": "form_options", "question": "?",
+            "options": [{"id": "1", "label": "Trà Lựu Đỏ Thạch Dừa L", "group": "Chọn Ly Mua"}]}
+    await runner._collect_form_groups_across_scrolls(state, args, "tc_grab", keep_at_bottom=True)
+    by_group: dict[str, list[str]] = {}
+    for o in args["options"]:
+        by_group.setdefault(str(o.get("group")), []).append(o["label"])
+    assert not any("MUA 1" in g.upper() for g in by_group), list(by_group)
+    gift = next(v for g, v in by_group.items() if "tặng" in g.lower())
+    for topping in ("Kem Trứng Khè", "Triple Cheese", "Full Topping", "Viên Matcha Tươi"):
+        assert topping not in gift, gift
+    t1 = next(v for g, v in by_group.items() if "topping" in g.lower() and "1" in g)
+    assert {"Triple Cheese", "Viên Matcha Tươi"} <= set(t1)
+
+
+def test_page_end_stride_uses_measured_gap_not_probe_stride():
+    """Run 70babe43 (emulator, promo_form): at the page end the last probe swipe moved only ~190 px. The
+    applier dragged a full 520 stride from the bottom toward that screen, flew past it, and "Mức đá -> Ít"
+    stayed under the bottom bar (9/10 applied; the model then tapped the twin "Ít" of "Mức đường").
+    A lost anchor higher up also erased every later offset."""
+    from artemis.agents.flash.form_applier import probe_screen_offsets, probe_screen_segments, stride_span_norm
+    from artemis.agents.flash.form_stitcher import stitch_and_group
+
+    d = json.loads((Path(__file__).resolve().parents[2] / "fixtures" / "form_stitcher" / "70babe43.json")
+                   .read_text(encoding="utf-8"))
+    res = stitch_and_group([s["els"] for s in d["screens"]], width=d["width"], height=d["height"])
+    ps, h = res["probe_screens"], d["height"]
+    ice = [r["screen_idx"] for r in (dict(r, screen_idx=p["screen_idx"]) for p in ps for r in p["rows"])
+           if r.get("group_idx") == 4 and r.get("label") == "ít"]
+    assert ice == [11]
+    assert probe_screen_offsets(ps, h)[11] is None  # the old chain: lost after the 9 -> 10 gap
+    offs, segs = probe_screen_segments(ps, h)
+    assert segs[11] == segs[12] == segs[13]  # the bottom screens keep their own offsets
+    for curr in (12, 13):
+        span, landing = stride_span_norm(offs, curr, 11, 520, h, segments=segs)
+        assert span < 200 and landing == 11, (curr, span, landing)
+    # across a lost anchor there is no distance: the probe stride, one screen
+    assert stride_span_norm(offs, 11, 9, 520, h, segments=segs) == (520, 10)
+
+
+def test_applier_reads_split_labels_like_the_stitcher():
+    """fc0fc166 replay (Grab, real phone): the stitcher names the row "Choco Mint The Mát L" (OCR split it into
+    "Choco Mint The" + "Mát L"); the applier read the live row as "Choco Mint The", never matched the map row,
+    and swiped until max_swipes. The live controls must join the split the same way."""
+    from artemis.agents.flash.form_applier import _all_controls
+
+    d = json.loads((Path(__file__).resolve().parents[2] / "fixtures" / "form_stitcher" / "fc0fc166.json")
+                   .read_text(encoding="utf-8"))
+    labels = [c["label"] for c in _all_controls(d["screens"][1]["els"], d["width"], d["height"])]
+    assert "Choco Mint The Mát L" in labels
+    assert "Choco Mint The" not in labels
+
+
+def test_relocalize_rejects_twin_list_that_contradicts_the_drag():
+    """Run 1ad2dd24: two topping lists with the same names. After dragging up ~500 px from the second
+    list, the live screen also matches the second list (inside the local window) better than the first,
+    so the applier stayed on "Topping ly 2" and never found the "Topping ly 1" picks. The drag says the
+    page moved up ~500 px: only the first list fits."""
+    from artemis.agents.flash.form_applier import locate_on_probe_map
+
+    h = 1280
+    names = ["Sợi Pha Lê", "Hạt Nổ Củ Năng", "Trân Châu Trắng", "Pudding Trứng Sữa", "Sương Sáo"]
+
+    def screen(head, y0):
+        els = [{"index": 1, "data_kind": "text", "text": head, "bounds": [30, y0 - 80, 400, y0 - 40]}] if head else []
+        els += [{"index": i + 2, "data_kind": "checkbox", "text": n, "bounds": [40, y0 + 100 * i, 80, y0 + 100 * i + 40]}
+                for i, n in enumerate(names)]
+        return els
+
+    # saved screens: 0 = list 1, 1 = list 2 (600 px lower on the page); same names, same layout
+    probe = [{"els": screen(None, 800)}, {"els": screen(None, 800)}]
+    offsets, segments = [0.0, 600.0], [0, 0]
+    live = screen(None, 300)  # both lists fit with shift 500: list 1 -> page 500, list 2 -> page 1100
+    # without the drag the local window keeps the twin it stands on (list 2)
+    assert locate_on_probe_map(live, probe, 1, h)[0] == 1
+    # the drag went UP from page 900: list 2 would mean the page moved down 200 px
+    motion = {"offsets": offsets, "segments": segments, "prev_pos": 900.0, "prev_seg": 0,
+              "direction": "up", "max_px": 520.0}
+    idx, shift, _agree = locate_on_probe_map(live, probe, 1, h, motion=motion)
+    assert idx == 0 and offsets[idx] + shift == 500.0
+
+
+@pytest.mark.asyncio
+async def test_applier_never_drags_up_past_the_first_probe_screen():
+    """Run 1ad2dd24: picks not found, the applier kept searching upward from the top screen; in Chrome that
+    drag is pull-to-refresh, which reloaded the page and cleared every tick. Above screen 0 nothing was
+    mapped, so it stops there instead."""
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Group A", "bounds": [40, 120, 420, 160]},
+        {"index": 2, "data_kind": "radio", "text": "Alpha", "bounds": [40, 220, 80, 260]},
+        {"index": 3, "data_kind": "radio", "text": "Beta", "bounds": [40, 320, 80, 360]},
+    ]
+    rows = [
+        {"label": "Alpha", "label_fold": "alpha", "y": 240.0, "group_idx": 0, "unavailable": False},
+        {"label": "Beta", "label_fold": "beta", "y": 340.0, "group_idx": 0, "unavailable": False},
+    ]
+    swipes: list[dict] = []
+
+    class _Exec:
+        session = None
+
+        async def execute(self, name, args, tc_id, state, *, skip_observe=False, **kw):
+            if name == "swipe":
+                swipes.append(dict(args))
+            return SimpleNamespace(status="success", text_summary="Tapped.", metadata={})
+
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400, device_id="t"))
+    runner.executor = _Exec()
+    runner.controller = MagicMock()
+    runner._form_probe_map = {
+        "start_els": None, "pinned_keys": set(), "scrolled": 0, "span": 520, "at_bottom": True,
+        "group_titles": ["Group A"], "screens": [{"screen_idx": 0, "els": els, "rows": rows}],
+    }
+    runner._pending_form_selections = [{"group": "Group A", "label": "Gamma", "verified": False, "seen": False}]
+    state = SimpleNamespace(indexed_elements=els, latest_screenshot=b"pre")
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=0.0),
+    ):
+        summary = await runner._apply_form_selections(state, "tc_top", skip_final_observe=True)
+    assert summary is not None and summary["stop_reason"] == "reached_top"
+    assert not [s for s in swipes if s.get("direction") == "up"]
+
+
+@pytest.mark.asyncio
+async def test_applier_hands_the_gate_the_frame_its_rows_come_from():
+    """Run acd1d347: with a run note the commitment gate checks each tick against the executor's
+    "observed" frame, still the one from before the probe scrolled; every tick was refused as "target
+    changed". The applier now sets that frame to the screen it is tapping on."""
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Group A", "bounds": [40, 120, 420, 160]},
+        {"index": 2, "data_kind": "checkbox", "text": "Alpha", "bounds": [40, 220, 80, 260]},
+    ]
+    rows = [{"label": "Alpha", "label_fold": "alpha", "y": 240.0, "group_idx": 0, "unavailable": False}]
+    seen_frames: list = []
+
+    class _Exec:
+        session = None
+        pre_screenshot_bytes = b"stale-before-probe"
+
+        async def execute(self, name, args, tc_id, state, *, skip_observe=False, **kw):
+            if name == "click":
+                seen_frames.append(self.pre_screenshot_bytes)
+            return SimpleNamespace(status="success", text_summary="Tapped.", metadata={})
+
+    runner = object.__new__(FlashRunner)
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400, device_id="t"))
+    runner.executor = _Exec()
+    runner.controller = MagicMock()
+    runner._form_probe_map = {
+        "start_els": None, "pinned_keys": set(), "scrolled": 0, "span": 520, "at_bottom": True,
+        "group_titles": ["Group A"], "screens": [{"screen_idx": 0, "els": els, "rows": rows}],
+    }
+    runner._pending_form_selections = [{"group": "Group A", "label": "Alpha", "verified": False, "seen": False}]
+    state = SimpleNamespace(indexed_elements=els, latest_screenshot=b"frame-of-these-rows")
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=0.0),
+    ):
+        await runner._apply_form_selections(state, "tc_frame", skip_final_observe=True)
+    assert seen_frames == [b"frame-of-these-rows"]

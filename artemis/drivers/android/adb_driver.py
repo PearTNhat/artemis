@@ -15,6 +15,7 @@
 """Concrete Android Device Driver implementation using ADB and UIAutomator2."""
 
 import asyncio
+import time
 import base64
 from io import BytesIO
 from pathlib import Path
@@ -147,8 +148,19 @@ class AndroidAdbDriver(BaseDeviceDriver):
         if self._ui_adb_client and hasattr(self._ui_adb_client, "disconnect"):
             await asyncio.to_thread(self._ui_adb_client.disconnect)
 
-    async def get_screen_data(self, skip_settling: bool = False) -> ScreenData:
+    # A frame this fresh, with no input since, is the screen now: the settle check's last still frame is
+    # handed to the observation that follows it instead of capturing the same screen again (~0.15-0.4 s).
+    _REUSE_FRAME_S = 0.25
+
+    def _forget_frame(self) -> None:
+        self._last_frame = None
+
+    async def get_screen_data(self, skip_settling: bool = False, reuse_recent_frame: bool = False) -> ScreenData:
         """Captures screenshot and XML hierarchy concurrently."""
+        last = getattr(self, "_last_frame", None)
+        if reuse_recent_frame and skip_settling and last is not None and time.monotonic() - last[0] <= self._REUSE_FRAME_S:
+            logger.debug(f"Screen data: reusing the frame captured {(time.monotonic() - last[0]) * 1000:.0f} ms ago")
+            return last[1]
         if not skip_settling:
             await asyncio.sleep(0.3)
 
@@ -200,6 +212,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
                 logger.warning(f"Device screenshot capture failed on {self._device_id}: {e}")
                 await asyncio.to_thread(self._raise_if_device_offline, e)
 
+        captured = bool(screenshot_base64) and isinstance(screenshot_base64, str)
         if not screenshot_base64 or not isinstance(screenshot_base64, str):
             # Fallback for headless testing environments
             screenshot_base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
@@ -234,7 +247,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
             else base64.b64decode(clean_b64)
         )
 
-        return ScreenData(
+        data = ScreenData(
             screenshot_bytes=clean_bytes,
             screenshot_base64=clean_b64,
             ui_hierarchy_xml=ui_hierarchy_xml,
@@ -243,6 +256,8 @@ class AndroidAdbDriver(BaseDeviceDriver):
             height=h,
             platform="android",
         )
+        self._last_frame = (time.monotonic(), data) if captured else None  # never keep the placeholder
+        return data
 
     async def get_ui_elements(self) -> list[dict[str, Any]]:
         """UI elements from the hierarchy alone: no screenshot, no settle delay.
@@ -260,6 +275,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
         times: int = 1,
         delay_ms: int = 100,
     ) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         try:
             if duration_ms >= 500:
                 cmd = f"input swipe {x} {y} {x} {y} {duration_ms}"
@@ -281,6 +297,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
             return False
 
     async def long_press(self, x: int, y: int, duration_ms: int = 1000) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         return await self.tap(x=x, y=y, duration_ms=duration_ms)
 
     async def swipe(
@@ -292,6 +309,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
         duration_ms: int = 800,
         hold_ms: int = 0,
     ) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         if hold_ms > 0 and await self._drag_without_fling(start_x, start_y, end_x, end_y, duration_ms, hold_ms):
             return True
         try:
@@ -316,8 +334,9 @@ class AndroidAdbDriver(BaseDeviceDriver):
         (Android 11+); returns False so the caller falls back to ``input swipe``."""
         if getattr(self, "_motionevent_ok", None) is False:
             return False
-        # each `input` call costs ~0.1-0.3 s on the device: few MOVEs, the pause does the work
-        steps = max(2, min(4, duration_ms // 200))
+        # each `input` call starts a process on the device: two MOVEs, the pause does the work (4 vs 2 MOVEs
+        # measured on the emulator: same landing, content still after the lift, ~50 ms less per drag)
+        steps = 2
         cmds = [f"input motionevent DOWN {x1} {y1}"]
         for i in range(1, steps + 1):
             x = round(x1 + (x2 - x1) * i / steps)
@@ -352,6 +371,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
         direction: SwipeDirection | Literal["up", "down", "left", "right"],
         duration_ms: int = 800,
     ) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         dir_str = str(direction).lower()
         mid_x = int(
             self._width * 0.6
@@ -524,6 +544,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
         return False
 
     async def input_text(self, text: str, clear_existing: bool = True) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         try:
             # Normalize literal escaped newlines from LLM / tool call serialization
             norm_text = text.replace(r"\r\n", "\n").replace(r"\n", "\n").replace(r"\r", "\n")
@@ -620,6 +641,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
             return False
 
     async def press_key(self, key: KeyCode | str | int) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         try:
             keycode_val = key
             if isinstance(key, (KeyCode, str)):
@@ -636,6 +658,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
             return False
 
     async def launch_app(self, package_name: str) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         try:
             # --pct-syskeys 0: on devices without physical keys (emulators, head units) monkey otherwise warns
             # "SYS_KEYS has no physical keys" and can spend its single event on a key instead of the launch,
@@ -648,6 +671,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
             return False
 
     async def stop_app(self, package_name: str) -> bool:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         try:
             await asyncio.to_thread(self.device.shell, f"am force-stop {package_name}")
             return True
@@ -683,6 +707,7 @@ class AndroidAdbDriver(BaseDeviceDriver):
         return None
 
     async def execute_shell(self, command: str, timeout_seconds: float = 15.0) -> str:
+        self._forget_frame()  # input changes the screen: no frame reuse after it
         try:
             return await asyncio.wait_for(
                 asyncio.to_thread(self.device.shell, command),

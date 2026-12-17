@@ -112,8 +112,8 @@ class Actuator(Protocol):
 
     # --- Internal observation primitives ---------------------------------------------
 
-    async def take_screenshot(self) -> str:
-        """Returns the current screen as a base64-encoded JPEG/PNG string."""
+    async def take_screenshot(self, skip_settling: bool = False) -> str:
+        """Returns the current screen as a base64-encoded JPEG/PNG string (``skip_settling``: no driver delay)."""
         ...
 
     async def get_ui_elements(self) -> Any:

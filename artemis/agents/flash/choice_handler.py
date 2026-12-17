@@ -448,7 +448,7 @@ class ChoiceHandlerMixin:
         ok, val_err, norm_args = validate_ask_user_choice_args(
             args,
             max_options=getattr(self, "_user_choice_max_options", 8),
-            max_form_options=getattr(self, "_user_choice_max_form_options", 60),
+            max_form_options=getattr(self, "_user_choice_max_form_options", 100),
         )
         if not ok:
             messages.append(ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=val_err, status="error"))

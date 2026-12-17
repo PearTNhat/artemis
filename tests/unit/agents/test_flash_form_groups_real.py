@@ -200,6 +200,7 @@ async def test_probe_collects_below_fold_groups_continues_cut_group_and_swipes_b
     state = SimpleNamespace(screen_scrollable=True, indexed_elements=None)
     runner.executor = _ProbeExecutor(state, [screen_a, screen_b])
     runner._user_choice_max_form_options = 60
+    runner._form_grouping = "legacy"  # synthetic 1-anchor XML screen tests legacy cut-group continuation
 
     args = {
         "kind": "form_options",
