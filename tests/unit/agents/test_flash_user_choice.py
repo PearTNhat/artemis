@@ -1061,7 +1061,8 @@ def test_comparable_items_notice_mentions_tool_and_examples():
 
     text = comparable_items_notice(["Item one long name", "Item two long name", "Item three long name", "x" * 80])
     assert "ask_user_choice" in text and "pick_item" in text
-    assert "(4," in text and "'Item one long name'" in text
+    assert "(4:" in text and "'Item one long name'" in text
+    assert "'" + "x" * 60 + "'" in text  # every candidate is listed, not only a few examples (L-179)
 
 
 def test_comparable_items_notice_never_quotes_developer_ids():

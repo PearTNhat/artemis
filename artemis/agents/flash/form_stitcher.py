@@ -54,6 +54,7 @@ from artemis.agents.flash.svg_choice import (
     _same_row,
     _split_mark,
     _text,
+    without_overlay,
 )
 from artemis.agents.flash.user_choice import fold_choice_label, normalize_choice_label
 
@@ -153,11 +154,19 @@ def _shift_conflict_count(
     badge) when the label itself already matches at that ``y``.
     """
     conflicts = 0
+    prev_keys = [(k, y - shift) for k, y in prev_rows]
     for kp, yp in prev_rows:
         target_y = yp - shift
         # the row lands on a reading of itself (OCR variation or a cut label): other text on that line
         # (a price misread as letters, a badge) is not a collision
-        if any(abs(target_y - yc) <= tol and _same_line_reading(kp, kc) for kc, yc in curr_rows):
+        # A line that another row of ``prev`` lands on exactly is that row, not a reading of this one: the badge
+        # "Pick 1" on the heading's line hid the collision "Cup 1" / "Cup 2" (run f40ea603, L-183).
+        if any(
+            abs(target_y - yc) <= tol
+            and _same_line_reading(kp, kc)
+            and (kp == kc or not any(k2 == kc and abs(y2 - yc) <= tol for k2, y2 in prev_keys))
+            for kc, yc in curr_rows
+        ):
             continue
         for kc, yc in curr_rows:
             if abs(target_y - yc) <= tol and kp != kc:
@@ -169,25 +178,30 @@ def _shift_conflict_count(
     return conflicts
 
 
+def _label_rows(els: Any) -> list[tuple[str, float]]:
+    """Folded labels with their vertical centre, without icons, prices and very short texts."""
+    out: list[tuple[str, float]] = []
+    for el in els or []:
+        if not isinstance(el, dict) or (eb := _bounds(el)) is None:
+            continue
+        raw = _split_mark(str(el.get("text") or ""))[0]
+        k = fold_choice_label(raw)
+        if len(k) < 3 or k.startswith("(") or _PRICE_RE.match(k):
+            continue
+        out.append((k, (eb[1] + eb[3]) / 2.0))
+    return out
+
+
 def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float, int] | None:
     """``(shift_px, n_agree)`` requiring >= 2 agreeing anchors (``y_prev ≈ y_curr + shift_px``).
 
     Strips trailing required marks (``*``) when matching anchors, rejects candidate shifts
     that collide distinct labels (group aliasing), and treats a bottomed-out swipe as
     ``(0.0, n_still)``.
-    """
-    def _rows(els: Any) -> list[tuple[str, float]]:
-        out: list[tuple[str, float]] = []
-        for el in els or []:
-            if not isinstance(el, dict) or (eb := _bounds(el)) is None:
-                continue
-            raw = _split_mark(str(el.get("text") or ""))[0]
-            k = fold_choice_label(raw)
-            if len(k) < 3 or k.startswith("(") or _PRICE_RE.match(k):
-                continue
-            out.append((k, (eb[1] + eb[3]) / 2.0))
-        return out
 
+    The screens come in page order, so the page never moved back: a negative shift is two groups that list the
+    same options matched onto each other ("Cup 1" onto "Cup 2", run f40ea603, L-183).
+    """
     def _unique_map(rows: list[tuple[str, float]]) -> dict[str, float]:
         counts: dict[str, int] = {}
         pos: dict[str, float] = {}
@@ -196,8 +210,8 @@ def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float,
             pos[k] = y
         return {k: y for k, y in pos.items() if counts[k] == 1}
 
-    rows_a = _rows(prev_els)
-    rows_b = _rows(curr_els)
+    rows_a = _label_rows(prev_els)
+    rows_b = _label_rows(curr_els)
     a, b = _unique_map(rows_a), _unique_map(rows_b)
     tol = max(6.0, 0.006 * height)
 
@@ -205,7 +219,7 @@ def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float,
     #    like 'Chọn 1' + 'Bình thường' cannot alias two different groups).
     ua = a.keys() & b.keys()
     if ua:
-        u_shifts = [a[k] - b[k] for k in ua]
+        u_shifts = [s for k in ua if (s := a[k] - b[k]) >= -3 * tol]
         best_u_shift: float | None = None
         best_u_count = 0
         for s in u_shifts:
@@ -236,6 +250,7 @@ def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float,
             for ya in by_a[k]:
                 for yb in by_b[k]:
                     cands.append(ya - yb)
+    cands = [c for c in cands if c >= -3 * tol]
     if not cands:
         return None
 
@@ -613,6 +628,28 @@ def _dedup_and_order(
 # --------------------------------------------------------------------------- single-pass visual grouping
 
 
+def _settle_twin_headings(items: list[dict[str, Any]], idxs: list[int], tol_y: float) -> list[int]:
+    """One heading read two ways on two screens ("Cup 3" / "Cup 2") stays two items on one page line, because
+    differently numbered texts are never merged. Keep one: the reading no other heading has, then the one seen
+    on more screens (L-183)."""
+    runs: list[list[int]] = []
+    for i in idxs:
+        near = runs and abs(items[i]["y_page"] - items[runs[-1][-1]]["y_page"]) <= tol_y
+        between = runs and any(items[k]["item_type"] == "option" for k in range(runs[-1][-1], i))
+        if near and not between and abs(items[i]["x_left"] - items[runs[-1][-1]]["x_left"]) <= tol_y:
+            runs[-1].append(i)
+        else:
+            runs.append([i])
+    out = []
+    for run in runs:
+        others = {items[i]["fold"] for i in idxs if i not in run}
+        keep = max(run, key=lambda i: (items[i]["fold"] not in others, len(items[i].get("screen_refs") or [])))
+        items[keep]["rule"] = items[keep].get("rule") or next((items[i]["rule"] for i in run if items[i].get("rule")), "")
+        items[run[-1]], items[keep] = items[keep], items[run[-1]]  # the last one is followed by the options
+        out.append(run[-1])
+    return out
+
+
 def stitch_and_group(
     screens: list[list[dict[str, Any]]],
     *,
@@ -626,6 +663,7 @@ def stitch_and_group(
     """
     if not screens:
         return {"groups": [], "pinned_keys": set(), "pinned_boxes": [], "probe_screens": []}
+    screens = [without_overlay(s) for s in screens]
 
     p_keys = pinned_keys(screens, height)
     p_boxes = geometric_pinned_boxes(screens, height)
@@ -696,6 +734,8 @@ def stitch_and_group(
 
         if score >= 2.0:
             heading_idxs.append(idx)
+
+    heading_idxs = _settle_twin_headings(stitched, heading_idxs, max(20.0, 0.018 * height))
 
     # Partition options under their nearest preceding accepted heading.
     groups: list[dict[str, Any]] = []

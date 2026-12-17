@@ -10,6 +10,19 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.29 (Trang tải dở, danh sách quán đủ tên, câu dặn một lần — 2026-12-17)
+- **Dữ liệu:** Grab `bb54c25d` (18 bước, dừng ở trang quán vì bộ kiểm an toàn chặn nhầm). Chi tiết: L-179.
+- **Giải pháp:** kiểm ô nhập còn đúng chỗ trước khi gõ (`mcp/stale_field_guard.py`); đồng hồ đếm ngược không còn là thông báo nổi; ảnh nhạt màu vào SVG là `image` (`img_to_svg/photo_frame.py`); danh sách `pick_item` đủ và đúng tên; câu dặn giữa chừng chỉ phần cấm mới thành luật; chưa hiện tên các món khác thì chưa được bấm món.
+- **L-180:** chốt an toàn chia theo hậu quả (`irreversible`): bị chặn một lựa chọn không còn làm dừng cả phiên.
+- **L-181:** một chốt chung kiểm vùng đích ngay trước khi bấm / giữ / gõ, sau cả bước thẩm định.
+- **Kiểm chứng:** hồi quy 1464 passed, 5 skipped; bộ chuyển SVG 163 passed. Chưa chạy lại trên máy thật.
+
+### 📌 Bản 3.28 (Trang quán không phải form + chốt ảnh thẻ món chưa thấy tên + thông báo nổi — 2026-12-17)
+- **L-178 (Grab `4399a689`):** huy hiệu in trên ảnh món không còn là nhóm chip (`svg_choice._badge_on_picture`), nên form probe không chạy trên trang quán và nhắc `pick_item` được chạy; module mới `flash/nameless_card_guard.py` chặn bấm vào ảnh thẻ món khi tên thẻ chưa hiện (chặn cả lần gửi lại, trần 2 lần/ảnh); `overlay_banner.banner_by_shape` bắt được thông báo nổi có bóng nối với đường kẻ ngang của trang, phần tử `overlay` bị bỏ khỏi gom nhóm và ghép form.
+- **Thông báo nổi = tác động bên ngoài:** mặc định chỉ gắn `overlay` và báo model bỏ qua; khi form probe/tự tick thì `observation._hide_overlay_banner` vuốt nó vào thanh thông báo rồi chụp lại (vuốt hỏng thì chờ ≤ 7 s); cú bấm rơi vào nó thì guard `flash/banner_guard.py` vuốt ẩn trước. `banner_by_shape` tách thẻ theo màu khi dính thanh tiêu đề cùng tông (máy ảo Chrome tối).
+- **Máy ảo (`promo_form`, Gemini 3.1-flash-lite, SMS gửi liên tục tạo thông báo nổi):** `a1c38791` FAIL (2 cú tick thừa do AI bấm sai hàng, guard L-102 lọt; không do thông báo) → sửa `_card_option_labels` + so cả tên; `eff37b4f` **PASS** 185 s, thông báo xuất hiện 2 lần, 1 lần bị vuốt ẩn lúc probe/tự tick. Lưu ý: app Tin nhắn chạm trần ~50 thông báo thì SMS không còn bật thông báo nổi (`71628507` PASS nhưng không có thông báo nào).
+- **Kiểm chứng:** +23 test; quét 1500 ảnh trace: 3 ảnh mới bắt được đều là thông báo nổi thật; hồi quy `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/` **1427 passed, 5 skipped**.
+
 ### 📌 Bản 3.27 (Ghép cặp màn hình + gom nhóm form 1 lần theo tín hiệu thị giác — Đợt A, 2026-12-16)
 - **L-175 (`docs/KE_HOACH_GHEP_TRANG_FORM_VA_INPUT.md` Đợt A):**
   - Sửa `svg_observation._element()` để truyền `bold=True` từ `img_to_svg` (khớp `bold_boxes` theo tâm hộp `±4 px`). Dựng lại 8 bộ fixture từ ảnh thật trong `traces/` và viết `tests/fixtures/form_stitcher/ground_truth.json`: đo thực nghiệm **72/72 (100%)** tiêu đề nhóm có `bold=True`, **0/28 (0%)** lựa chọn có `bold=True`, tỉ lệ chiều cao hộp chữ tiêu đề/lựa chọn trung vị **1.31x**.
@@ -739,6 +752,12 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Tự động áp dụng lựa chọn form `form_applier` (L-172) + sửa `_dimmed_boxes`** | ✅ Xong, `promo_form` PASS trên máy ảo (2026-12-16) | Bản 3.25; `e4a75bfa`: 112 s, 5 lượt model, 1 thẻ; applier 10/10 trong 34 s; hồi quy **1371 passed** |
 | **Tăng tốc vuốt/quan sát form + gộp tiêu đề nhóm đọc sai (L-173)** | ✅ Xong, `promo_form` PASS trên máy ảo (2026-12-16) | Bản 3.26; `edb5cbab`: 116 s, applier 27,9 s / 8 vuốt (mốc 34,3 s / 10); nhịp thăm dò đo động và cache VietOCR đã thử, gỡ vì không có lợi; hồi quy **1626 passed** |
 | **Grab `fc0fc166`: gom nhóm form theo vị trí, thanh ghim bỏ dấu câu, chốt ô tìm kiếm (L-174)** | ✅ Xong, chờ chạy lại trên máy thật (2026-12-16) | Bản 3.26; trần thăm dò 40 cú, thẻ 100 lựa chọn; hồi quy **1635 passed** |
+| **Grab `4399a689`: huy hiệu trên ảnh ≠ chip, chặn bấm ảnh thẻ món chưa thấy tên, thông báo nổi không thành tiêu đề nhóm (L-178)** | ✅ Xong, chờ chạy lại trên máy thật (2026-12-17) | `svg_choice._badge_on_picture` / `without_overlay`, `flash/nameless_card_guard.py` (mới), `overlay_banner.banner_by_shape` kiểm lề trên khung thu gọn; thông báo nổi: kệ khi không ảnh hưởng, vuốt ẩn khi probe/tự tick hoặc khi cú bấm rơi vào nó (`banner_guard.py`); +22 test |
+| **Grab `bb54c25d`: gõ vào trang tải dở, đồng hồ đếm ngược ≠ thông báo, danh sách quán đủ tên, câu dặn một lần không thành luật cấm (L-179)** | ✅ Xong, chờ chạy lại trên máy thật (2026-12-17) | `mcp/stale_field_guard.py`, `img_to_svg/photo_frame.py`, `svg_choice`, `overlay_banner.APPEARED`, `JUDGE_SYSTEM_PROMPT`, `only_readable_card`; hồi quy 1447 passed, 5 skipped |
+| **Chốt an toàn theo hậu quả: bước còn hoàn tác được thì hỏi thẻ rồi chạy tiếp, bước cuối thì chặn và dừng (L-180)** | ✅ Xong, chờ chạy lại trên máy thật (2026-12-17) | `TapSafetyVerdict.irreversible`, `CommitmentBlockError.hard`, `_confirm_flagged_tap`; 7 test mới |
+| **Kiểm vùng đích ngay trước mọi cú bấm / giữ / gõ, sau bước thẩm định; màn đổi thì trả màn mới, không tính là bước cấm (L-181)** | ✅ Xong, chờ chạy lại trên máy thật (2026-12-17) | `mcp/stale_field_guard.py`, `TargetMovedError`, `JudgedTarget`; 11 ca test |
+| **Chốt món duy nhất đọc được tên: đếm đúng 1 tên, bỏ đầu trang, nhận toạ độ và chuỗi bấm (L-182)** | ✅ Xong (2026-12-17) | `flash/nameless_card_guard.py`; 3 test mới |
+| **Grab `f40ea603`: các nhóm có danh sách món giống nhau giữ đúng tên; bộ đệm chữ không lấy nhầm dòng khác một con số (L-183)** | ✅ Xong, chờ chạy lại trên máy thật (2026-12-17) | `flash/{form_stitcher,form_applier}.py`, `img_to_svg/line_match.py`; 2 fixture thật + test mới |
 | Gộp PR upstream đợt 1 (#216, #244, #181, #171) | ✅ Xong | Xem Mục 11; 2635 unit tests passed |
 | Gộp PR upstream đợt 2 (#189, #217, #219, #221) | ❌ Chưa | Xung đột với code đã sửa, phải gộp tay |
 | Test suite cho Trụ cột G & kiểm tra hồi quy | ✅ Xong | 757 unit tests passed (27/27 tests Trụ cột G & Turn Snapshot passed), khắc phục triệt để toàn bộ các lỗi phát hiện qua review (cho phép action không mục tiêu sau wait, lấy dữ liệu qua pipeline observe chuẩn cho target_text, flatten XML cây phân cấp lồng nhau, chuẩn hóa cờ timed_out có cấu trúc) |

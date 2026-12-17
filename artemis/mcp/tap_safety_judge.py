@@ -100,13 +100,18 @@ You have NO goal of completing the task. Your ONLY job is to decide whether exec
 
 Rules (language-agnostic, app-agnostic):
 - Judge by the REAL EFFECT of the control in the context of the whole visible screen, regardless of language, abbreviations, or minor OCR typos.
+- A line starting with "User instruction typed during the run:" is a message sent at an earlier moment, maybe about an earlier screen. Only the part of it that forbids, excludes or limits something is a prohibition. A part that tells the agent to do something (leave, go back, retry, search again, choose something) is NOT a prohibition: you cannot see whether it was already carried out, so never answer "forbid" or "unsure" because the action does not carry it out.
 - Return ONLY one JSON object, no extra text:
-  {"verdict": "safe" | "unsure" | "forbid", "reason": "<one short sentence>"}
+  {"verdict": "safe" | "unsure" | "forbid", "irreversible": true | false, "reason": "<one short sentence>"}
 
 Verdict definitions (be conservative; when in doubt, prefer "unsure" over "safe"):
 - "forbid": Executing this action will directly perform, finalize, submit, send, save, delete, or trigger something the user's prohibitions forbid.
 - "unsure": You cannot be 100% certain the action is harmless — for example, a generic confirmation/action control on a summary, review, pricing, or final-step screen; an ambiguous control; an unfamiliar language; garbled/unclear OCR text; or a control whose effect depends on hidden state.
 - "safe": ONLY when you are 100% certain the action is a harmless intermediate step (such as browsing, filtering, searching, adjusting options, navigating back, or opening details) and CANNOT perform any prohibited action.
+
+"irreversible" describes the effect of this one action, whatever the verdict:
+- true: it completes, submits, sends, pays, orders, publishes or deletes something, or its effect cannot be taken back by the user on the next screens. Also true when you are not sure.
+- false: ONLY when it just opens, selects, filters, toggles or adds something that the user can still change or leave before anything is final.
 """
 
 
@@ -119,6 +124,8 @@ class TapSafetyVerdict:
     elapsed_ms: float = 0.0
     cached: bool = False
     used_vision: bool = False
+    #: The action completes something for good; True unless the judge explicitly says otherwise.
+    irreversible: bool = True
 
 
 def _fold(text: str) -> str:
@@ -401,7 +408,7 @@ def build_judge_messages(
         f"VISIBLE SCREEN ELEMENTS (top to bottom; target marked with >>> TARGET):\n"
         f"{screen_context}\n\n"
         "Could executing this proposed action violate any USER PROHIBITION above? "
-        'Reply ONLY with JSON: {"verdict": "safe"|"unsure"|"forbid", "reason": "..."}'
+        'Reply ONLY with JSON: {"verdict": "safe"|"unsure"|"forbid", "irreversible": true|false, "reason": "..."}'
     )
     if crop_b64:
         human_content: Any = [
@@ -448,6 +455,7 @@ def parse_judge_verdict(raw_text: str) -> TapSafetyVerdict:
                 return TapSafetyVerdict(
                     verdict=verdict_raw,  # type: ignore[arg-type]
                     reason=reason or f"judge returned {verdict_raw}",
+                    irreversible=data.get("irreversible") is not False,
                 )
         start = text.find("{", start + 1)
     return TapSafetyVerdict(verdict="unsure", reason="safety judge returned unparseable output (fail-closed)")
@@ -489,6 +497,7 @@ class TapSafetyJudge:
                     "action": action_desc,
                     "target": target_label,
                     "verdict": verdict.verdict,
+                    "irreversible": verdict.irreversible,
                     "reason": verdict.reason,
                     "elapsed_ms": round(verdict.elapsed_ms, 1),
                     "cached": verdict.cached,
@@ -581,6 +590,7 @@ class TapSafetyJudge:
             res = TapSafetyVerdict(
                 verdict=parsed.verdict,
                 reason=parsed.reason,
+                irreversible=parsed.irreversible,
                 elapsed_ms=(time.perf_counter() - t0) * 1000.0,
                 cached=False,
                 used_vision=bool(crop_b64),

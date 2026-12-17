@@ -200,3 +200,39 @@ async def test_form_probe_falls_back_to_legacy_when_stitch_fails(monkeypatch) ->
         await runner._collect_form_groups_across_scrolls(state, args, "tc_fb", keep_at_bottom=True)
         assert runner._form_probe_map is not None
         assert len(runner._form_probe_map["group_titles"]) >= 4
+
+
+def _cups_run(name="f40ea603"):
+    d = json.loads((FIX_DIR / f"{name}.json").read_text(encoding="utf-8"))
+    return [s["els"] for s in d["screens"]], d["width"], d["height"]
+
+
+@pytest.mark.parametrize("name", ["f40ea603", "f40ea603_misread"])
+def test_cups_with_the_same_drinks_keep_their_own_exact_titles(name) -> None:
+    """Run f40ea603 (L-183): "Cup 1" lost its title and two groups were both called "Cup 2"."""
+    screens, w, h = _cups_run(name)
+    groups = stitch_and_group(screens, width=w, height=h)["groups"]
+    assert [g["title"] for g in groups] == ["Chọn Ly 1", "Chọn Ly 2", "Chọn Ly 3", "Chọn topping"]
+
+
+def test_screens_in_page_order_never_shift_back() -> None:
+    screens, _w, h = _cups_run()
+    for a, b in zip(screens, screens[1:]):
+        shift = pair_scroll_shift(a, b, h)
+        assert shift is None or shift[0] >= 0
+
+
+def test_applier_finds_the_right_cup_from_any_screen_it_believes_it_is_on() -> None:
+    """The twin cups matched each other, so a pick for one cup could be ticked in the next one."""
+    from artemis.agents.flash.form_applier import locate_on_probe_map, match_screen_rows, probe_screen_segments
+
+    screens, w, h = _cups_run()
+    probe = stitch_and_group(screens, width=w, height=h)["probe_screens"]
+    offsets, segments = probe_screen_segments(probe, h)
+    assert offsets == sorted(offsets) and set(segments) == {0}
+    for i, els in enumerate(screens):
+        for belief in range(len(probe)):
+            idx, shift, _ = locate_on_probe_map(els, probe, belief, h)
+            assert abs(offsets[idx] + shift - offsets[i]) < 60, (i, belief, idx)
+    rows = match_screen_rows(screens[2], probe, 2, 0.0, w, h)
+    assert [r["group_idx"] for r in rows] == [0] * 4 + [1] * 8  # four rows left of cup 1, then cup 2

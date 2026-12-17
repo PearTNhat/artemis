@@ -20,7 +20,8 @@ import asyncio
 import base64
 from io import BytesIO
 import os
-from typing import Any
+import time
+from typing import Any, NamedTuple
 
 from artemis.agents.flash.user_rules import NO_COMMITMENT_RULE
 from artemis.mcp.tap_safety_judge import (
@@ -36,11 +37,22 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 _LIVE_RETRY_DELAY_S = 0.25
+_MOVED_RATIO = 0.22  # share of a field's box drawn anew
 
 
 def commitment_block_enabled() -> bool:
     """``ARTEMIS_BLOCK_COMMITMENT_TAPS``: hard-forbid flagged taps (unattended test runs)."""
     return os.environ.get("ARTEMIS_BLOCK_COMMITMENT_TAPS", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+#: Marks a message typed mid-run in the judge's rule list (explained in JUDGE_SYSTEM_PROMPT).
+TYPED_NOTE_PREFIX = "User instruction typed during the run:"
+
+
+_GO_ON = (
+    "Do not tap it again. This does not end the task: pick something else that fits the user's request and go on; "
+    "report failed only when nothing else on the way to the goal is possible."
+)
 
 
 def run_notes(notes: Any) -> list[str]:
@@ -68,7 +80,36 @@ def run_notes(notes: Any) -> list[str]:
 
 
 class CommitmentBlockError(ValueError):
-    """Action refusal from the commitment / prohibition gate."""
+    """Action refusal from the commitment / prohibition gate.
+
+    ``hard=False``: a refused step the user could still have undone (a choice, a page). The run goes on
+    another way, so it does not count as a blocked final commitment."""
+
+    def __init__(self, message: str, *, hard: bool = True) -> None:
+        super().__init__(message)
+        self.hard = hard
+
+
+class TargetMovedError(CommitmentBlockError):
+    """The target's box changed on the live screen: nothing sent, and no rule was about to be broken (L-181)."""
+
+    def __init__(self, point: Any) -> None:
+        where = list(point) if isinstance(point, (list, tuple)) else point
+        super().__init__(
+            f"Not sent: the target at {where} changed on the live screen before the action (content finished "
+            "loading, or something opened over it). Nothing was tapped or typed. The current screen follows: find "
+            "the target on it and act there; if a popup or ad covers the page, close it first.",
+            hard=False,
+        )
+
+
+class JudgedTarget(NamedTuple):
+    """A target the safety judge ruled on, with the live frame it was shown."""
+
+    point: Any
+    bounds: Any
+    frame: bytes
+    at: float  # time.monotonic() of the frame
 
 
 def _decode_image_array(raw: bytes) -> Any:
@@ -413,7 +454,7 @@ class CommitmentGateMixin:
                 must_not = [NO_COMMITMENT_RULE]
             # Notes typed during the run go to the judge too: they are the user's latest
             # instructions and may forbid something the confirmed rules did not.
-            must_not.extend(f"User instruction typed during the run: {text}" for text in notes)
+            must_not.extend(f"{TYPED_NOTE_PREFIX} {text}" for text in notes)
             if must_not:
                 return must_not, stop_when, no_commit, notes
         return [NO_COMMITMENT_RULE], [], True, []
@@ -489,46 +530,36 @@ class CommitmentGateMixin:
         point: Any,
         width: int,
         height: int,
+        *,
+        baseline: bytes | None = None,
+        whole_box: bool = False,
     ) -> bytes:
-        """Verifies pixels inside ``bounds`` did not change since the observed frame.
+        """Verifies pixels inside ``bounds`` did not change since the observed frame (or ``baseline``).
+
+        ``whole_box`` (typing): only a box that is drawn anew counts, not a hint that rotates in the same field.
 
         Retries once after a short settle pause to absorb transient animations.
         Fails closed when the live screen cannot be captured.
         """
         live_bytes = await self._capture_live_bytes(session)
-        pre_bytes = getattr(self, "pre_screenshot_bytes", None)
+        pre_bytes = baseline or getattr(self, "pre_screenshot_bytes", None)
         if not pre_bytes:
             return live_bytes
+
+        def changed(live: bytes) -> bool:
+            if whole_box:
+                diff = analyze_region_pixel_change(pre_bytes, live, check_bounds, width, height)
+                return diff["box_ratio"] >= _MOVED_RATIO
+            return region_pixels_changed(pre_bytes, live, check_bounds, width, height)
+
         check_bounds = bounds or _point_fallback_bounds(point, width, height)
-        if not region_pixels_changed(pre_bytes, live_bytes, check_bounds, width, height):
+        if not changed(live_bytes):
             return live_bytes
         await asyncio.sleep(_LIVE_RETRY_DELAY_S)
         live_retry = await self._capture_live_bytes(session)
-        if not region_pixels_changed(pre_bytes, live_retry, check_bounds, width, height):
+        if not changed(live_retry):
             return live_retry
-        raise CommitmentBlockError(
-            f"Commitment gate: the target region at {list(point) if isinstance(point, (list, tuple)) else point} "
-            "changed on the live screen before the tap. Re-observe the updated screen before acting."
-        )
-
-    async def _guard_morphed_target(
-        self,
-        session: Any,
-        point: Any,
-        state: Any,
-        index_elements: list[dict[str, Any]] | None,
-        args: dict[str, Any] | None = None,
-    ) -> None:
-        """Mid-burst morphed-target guard using live target-box pixel diff (no XML)."""
-        pre_bytes = getattr(self, "pre_screenshot_bytes", None)
-        if not pre_bytes or session is None or not hasattr(session, "screenshot_b64"):
-            return
-        width, height = self._screen_size()
-        seen = self._index_elements(state, index_elements)
-        t_idx = (args or {}).get("target") if isinstance((args or {}).get("target"), int) else None
-        target_el = self._resolve_element_for_point(seen, point, width, height, target_index=t_idx)
-        bounds = robust_parse_bounds(target_el.get("bounds")) if isinstance(target_el, dict) else None
-        await self._verify_live_target_unchanged(session, bounds, point, width, height)
+        raise TargetMovedError(point)
 
     async def _handle_flagged_verdict(
         self,
@@ -540,8 +571,12 @@ class CommitmentGateMixin:
         reason: str,
         screen_sig: str,
         state: Any,
+        irreversible: bool = True,
     ) -> None:
-        """Applies minimal-card refusal / ask policy for ``forbid`` and ``unsure``."""
+        """Applies the refusal / ask policy for ``forbid`` and ``unsure``, by consequence (L-180).
+
+        A forbidden step that completes something for good is refused and ends the run; a forbidden step that
+        can still be undone is the user's call: ask once, then go on with the answer."""
         if not isinstance(getattr(self, "_judge_forbid_refusals", None), dict):
             self._judge_forbid_refusals = {}
 
@@ -550,7 +585,8 @@ class CommitmentGateMixin:
 
         # Review Point 5: on clear 'forbid', refuse immediately without a card on 1st try;
         # only escalate to a user card in 'ask' mode if the AI insists on a 2nd attempt.
-        if verdict == "forbid":
+        soft = verdict == "forbid" and not irreversible
+        if verdict == "forbid" and not soft:
             count = self._judge_forbid_refusals.get(refusal_key, 0) + 1
             self._judge_forbid_refusals[refusal_key] = count
             if mode == "forbid" or count == 1 or getattr(self, "confirm_tap_handler", None) is None:
@@ -559,7 +595,7 @@ class CommitmentGateMixin:
                     f"({reason}). Do not execute this step; stop and report the task status to the user."
                 )
 
-        # 'unsure' (or 2nd attempt after 'forbid' in ask mode)
+        # 'unsure', a forbidden but undoable step, or the 2nd attempt after a hard 'forbid' in ask mode
         handler = getattr(self, "confirm_tap_handler", None)
         if mode == "ask" and handler is not None:
             allowed, custom_note = await handler(
@@ -569,16 +605,24 @@ class CommitmentGateMixin:
                 reason=reason,
                 state=state,
                 screen_sig=screen_sig,
+                irreversible=irreversible,
             )
             if allowed:
                 return
             if custom_note:
-                raise CommitmentBlockError(custom_note)
+                raise CommitmentBlockError(custom_note, hard=not soft)
+            if soft:
+                raise CommitmentBlockError(
+                    f"Tap not sent: the user said no to '{shown}' ({reason}). {_GO_ON}", hard=False
+                )
             raise CommitmentBlockError(
                 f"Commitment block: the user refused action '{raw_name}' on '{shown}' ({reason}). "
                 "Do not repeat it; continue another way or stop and report the task status."
             )
 
+        if soft:
+            raise CommitmentBlockError(f"Tap not sent: '{shown}' goes against the user's rules ({reason}). {_GO_ON}",
+                                       hard=False)
         raise CommitmentBlockError(
             f"Commitment block: action '{raw_name}' on '{shown}' is '{verdict}' ({reason}) "
             "and cannot be confirmed with the user (fail-closed). Stop and report the task status."
@@ -592,13 +636,15 @@ class CommitmentGateMixin:
         points: list[Any],
         state: Any,
         index_elements: list[dict[str, Any]] | None,
-        *,
-        verify_live_target: bool = False,
-    ) -> None:
-        """Runs the SVG-only prohibition / commitment gate for an upcoming device action."""
+    ) -> list[JudgedTarget]:
+        """Runs the SVG-only prohibition / commitment gate for an upcoming device action.
+
+        Returns the targets the judge ruled on: judging takes seconds, so the caller compares them once more right
+        before the tap (``stale_field_guard.ensure_target_in_place``)."""
+        judged: list[JudgedTarget] = []
         mode = self._effective_commitment_mode()
         if mode == "allow":
-            return
+            return judged
 
         must_not, stop_when, no_commit, notes = self._active_safety_rules()
         pure_no_commitment = is_pure_no_commitment_rules(must_not, no_commit, notes)
@@ -611,7 +657,7 @@ class CommitmentGateMixin:
         # Non-point actions (press_key, input_text, open_app, manage_app, etc.)
         if not points:
             if is_harmless_action(raw_name, args, None, pure_no_commitment=pure_no_commitment):
-                return
+                return judged
             action_target = ""
             if raw_name == "press_key":
                 action_target = f"key '{args.get('key')}'"
@@ -646,8 +692,9 @@ class CommitmentGateMixin:
                     reason=verdict.reason,
                     screen_sig=screen_sig,
                     state=state,
+                    irreversible=verdict.irreversible,
                 )
-            return
+            return judged
 
         # Point actions (click, long_press, click_sequence, L-093 field-open tap, targeted input_text)
         skip_pre_diff = bool(args.get("target_text"))
@@ -662,9 +709,6 @@ class CommitmentGateMixin:
             target_el = self._resolve_element_for_point(seen, point, width, height, target_index=target_idx)
 
             if is_harmless_action(raw_name, args, target_el, pure_no_commitment=pure_no_commitment):
-                if verify_live_target and not skip_pre_diff:
-                    bounds = robust_parse_bounds(target_el.get("bounds")) if isinstance(target_el, dict) else None
-                    await self._verify_live_target_unchanged(session, bounds, point, width, height)
                 continue
 
             # Live pixel check strictly inside target bounds (no XML).
@@ -672,7 +716,10 @@ class CommitmentGateMixin:
             if skip_pre_diff:
                 live_shot = await self._capture_live_bytes(session)
             else:
-                live_shot = await self._verify_live_target_unchanged(session, bounds, point, width, height)
+                live_shot = await self._verify_live_target_unchanged(
+                    session, bounds, point, width, height, whole_box=raw_name == "input_text"
+                )
+            live_at = time.monotonic()
 
             # Trusted tap issued by FormApplierMixin on a probed form choice explicitly picked by
             # the user on the choice card: pixel check above still guards against shifted/morphed
@@ -715,4 +762,7 @@ class CommitmentGateMixin:
                     reason=verdict.reason,
                     screen_sig=screen_sig,
                     state=state,
+                    irreversible=verdict.irreversible,
                 )
+            judged.append(JudgedTarget(point, bounds, live_shot, live_at))
+        return judged

@@ -701,5 +701,101 @@
         "n_options": 3
       }
     ]
+  },
+  "f40ea603": {
+    "description": "three cups that list the same nine drinks (L-183)",
+    "groups": [
+      {
+        "title": "Chọn Ly 1",
+        "multi_select": false,
+        "min_options": 9,
+        "n_options": 9,
+        "must_include": [
+          "Hồng Trà Sủi Bọt XL",
+          "Trà Olong Tứ Quý Mía Tươi XL",
+          "Lục Trà Chanh Dây XL"
+        ]
+      },
+      {
+        "title": "Chọn Ly 2",
+        "multi_select": false,
+        "min_options": 9,
+        "n_options": 9,
+        "must_include": [
+          "Hồng Trà Sủi Bọt XL",
+          "Trà Olong Tứ Quý Mía Tươi XL",
+          "Lục Trà Chanh Dây XL"
+        ]
+      },
+      {
+        "title": "Chọn Ly 3",
+        "multi_select": false,
+        "min_options": 9,
+        "n_options": 9,
+        "must_include": [
+          "Hồng Trà Sủi Bọt XL",
+          "Trà Olong Tứ Quý Mía Tươi XL",
+          "Lục Trà Chanh Dây XL"
+        ]
+      },
+      {
+        "title": "Chọn topping",
+        "multi_select": true,
+        "min_options": 22,
+        "n_options": 22,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Full Topping"
+        ]
+      }
+    ]
+  },
+  "f40ea603_misread": {
+    "description": "same run as recorded: \"Chọn Ly 3\" read as \"Chọn Ly 2\" on two screens",
+    "groups": [
+      {
+        "title": "Chọn Ly 1",
+        "multi_select": false,
+        "min_options": 9,
+        "n_options": 9,
+        "must_include": [
+          "Hồng Trà Sủi Bọt XL",
+          "Trà Olong Tứ Quý Mía Tươi XL",
+          "Lục Trà Chanh Dây XL"
+        ]
+      },
+      {
+        "title": "Chọn Ly 2",
+        "multi_select": false,
+        "min_options": 9,
+        "n_options": 9,
+        "must_include": [
+          "Hồng Trà Sủi Bọt XL",
+          "Trà Olong Tứ Quý Mía Tươi XL",
+          "Lục Trà Chanh Dây XL"
+        ]
+      },
+      {
+        "title": "Chọn Ly 3",
+        "multi_select": false,
+        "min_options": 9,
+        "n_options": 9,
+        "must_include": [
+          "Hồng Trà Sủi Bọt XL",
+          "Trà Olong Tứ Quý Mía Tươi XL",
+          "Lục Trà Chanh Dây XL"
+        ]
+      },
+      {
+        "title": "Chọn topping",
+        "multi_select": true,
+        "min_options": 22,
+        "n_options": 22,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Full Topping"
+        ]
+      }
+    ]
   }
 }

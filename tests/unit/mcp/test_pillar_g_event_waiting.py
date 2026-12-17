@@ -977,7 +977,7 @@ async def test_burst_tap_on_control_that_morphed_on_live_pixels_is_refused(monke
 
     res = await executor.execute(
         "click", {"target": [500, 920], "target_description": "Review address"}, "c1", state,
-        index_elements=seen, verify_live_target=True,
+        index_elements=seen,
     )
 
     assert res.status == "error"
@@ -991,7 +991,7 @@ async def test_burst_tap_on_the_commitment_the_model_saw_is_allowed():
     executor, session = _morph_executor(_button("Place Order"))
     res = await executor.execute(
         "click", {"target": [500, 920], "target_description": "Place Order"}, "c1", _indexed_state(),
-        index_elements=_button("Place Order"), verify_live_target=True,
+        index_elements=_button("Place Order"),
     )
     assert res.status == "success"
     session.call.assert_called_once()
@@ -1002,13 +1002,13 @@ async def test_burst_tap_on_ordinary_control_is_allowed():
     executor, session = _morph_executor(_button("Next"))
     res = await executor.execute(
         "click", {"target": [500, 920], "target_description": "Continue"}, "c1", _indexed_state(),
-        index_elements=_button("Continue"), verify_live_target=True,
+        index_elements=_button("Continue"),
     )
     assert res.status == "success"
 
 
 @pytest.mark.asyncio
-async def test_first_action_of_a_turn_skips_the_live_check():
+async def test_tap_never_reads_the_xml_tree():
     executor, session = _morph_executor(_button("Place Order"))
     await executor.execute(
         "click", {"target": [500, 920], "target_description": "Review address"}, "c1", _indexed_state(),

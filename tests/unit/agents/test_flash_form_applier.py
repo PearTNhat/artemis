@@ -356,7 +356,7 @@ async def test_commitment_gate_trusted_applier_tap_policy():
 
     chip_els = [{"index": 5, "data_kind": "block", "text": "Size M", "bounds": [100, 400, 260, 470]}]
     fake_judge = SimpleNamespace(
-        evaluate=AsyncMock(return_value=SimpleNamespace(verdict="forbid", reason="forbidden dairy"))
+        evaluate=AsyncMock(return_value=SimpleNamespace(verdict="forbid", irreversible=True, reason="forbidden dairy"))
     )
 
     # 1. Custom MUST NOT + user-picked applier tap + unchanged pixels -> pixel check runs, Prompt-2 skipped

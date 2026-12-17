@@ -314,7 +314,7 @@ def test_flash_runner_frozen_mode_prefix_invariant_across_special_branches(tmp_p
     # Fake executor responding deterministically per tool call.
     call_idx = 0
 
-    async def fake_execute(name, args, tc_id, state, index_elements=None, skip_observe=False, verify_live_target=False):
+    async def fake_execute(name, args, tc_id, state, index_elements=None, skip_observe=False):
         nonlocal call_idx
         call_idx += 1
         if name == "click" and args.get("target") == 3:

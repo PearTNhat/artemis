@@ -483,21 +483,3 @@ async def test_no_effect_wait_aborts_the_rest_of_the_burst(mock_context):
     assert "[NO_EFFECT]" in tool_msgs[1].content
     assert tool_msgs[2].status == "error"
     assert "no visible effect" in tool_msgs[2].content
-
-
-@pytest.mark.asyncio
-async def test_only_point_taps_after_the_first_device_action_verify_the_live_target(mock_context):
-    runner = _runner(mock_context, observations=[ORIGINAL] * 4)
-    seen: list[bool] = []
-    real_execute = runner.executor.execute
-
-    async def spy(name, args, tc_id, state, **kwargs):
-        seen.append(kwargs.get("verify_live_target", False))
-        return await real_execute(name, args, tc_id, state, **kwargs)
-
-    runner.executor.execute = spy
-    await runner._process_tool_calls(
-        [_click(2, "tc-1"), _click(3, "tc-2")],
-        _state(ORIGINAL), [], "thought", {}, b"pre", "xml", 0, _TurnRecord(),
-    )
-    assert seen == [False, True]

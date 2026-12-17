@@ -405,3 +405,21 @@ def test_unlabeled_top_bar_icon_is_not_named_by_the_title_beside_it():
     assert note and "'Đồ ăn' is [2]" in note
     # a list row keeps working: "+" button named by its item on the same row
     assert r._mis_aimed_tap("click", {"target": 5, "target_description": "Trà Sữa Maycha"}, bar, None) is None
+
+
+def test_option_offered_on_a_card_answered_by_typing_is_refused_on_another_row():
+    """L-178 (promo_form, run a1c38791 steps 42-43): the card was answered with typed text, so no picks
+    were tracked, and "Thạch Dừa" / "Kem Trứng Khè" were not on screen: the boxes of the "Hạt Nổ Củ Năng"
+    / "Pudding Trứng Sữa" rows were ticked. A name the card offered still names an option."""
+    r, st = _topping_runner()
+    assert r._mis_aimed_tap("click", {"target": 44, "target_description": "Kem Trứng Khè checkbox"},
+                            _TOPPINGS, st) is None  # before any card: not judged
+    r._card_option_labels = {"kem trung khe", "thach dua", "pudding trung sua"}
+    note = r._mis_aimed_tap("click", {"target": 44, "target_description": "Kem Trứng Khè checkbox"}, _TOPPINGS, st)
+    assert note and "row 'Pudding Trứng Sữa'" in note
+    assert r._mis_aimed_tap("click", {"target": 44, "target_description": "Pudding Trứng Sữa checkbox"},
+                            _TOPPINGS, st) is None  # the row's own option
+    r2, st2 = _topping_runner()
+    r2._card_option_labels = {"thach dua"}
+    note = r2._mis_aimed_tap("click", {"target": 41, "target_description": "Thạch Dừa checkbox"}, _TOPPINGS, st2)
+    assert note and "row 'Sợi Pha Lê'" in note  # step 42: no shared word, not on screen

@@ -113,14 +113,19 @@ class CommitmentGateRunnerMixin:
         reason: str,
         state: Any,
         screen_sig: str = "",
+        irreversible: bool = True,
     ) -> tuple[bool, str | None]:
         """Shows a 2-button ``confirm_tap`` card (one-shot allow or refuse)."""
         if not isinstance(getattr(self, "_rule_tap_answers", None), dict):
             self._rule_tap_answers = {}
+        # forbidden but undoable (a choice, a page): the run goes on after a "no" (L-180)
+        soft = verdict == "forbid" and not irreversible
         # A refusal holds for this control on this screen: the same label on a
         # different screen ("Continue" on the next step) is judged afresh.
         refuse_key = f"judge|{action_name}|{target_label.casefold()}|{screen_sig}"
         if self._rule_tap_answers.get(refuse_key) is False:
+            if soft:
+                return False, None
             self._forbidden_tap_blocked = True
             return (
                 False,
@@ -129,6 +134,11 @@ class CommitmentGateRunnerMixin:
             )
 
         if not getattr(self, "user_choice_enabled", False):
+            if soft:
+                return False, (
+                    f"Tap not sent: '{target_label}' goes against the user's rules ({reason}) and the user cannot "
+                    "be asked in this run. Choose something else that fits the request and go on."
+                )
             self._forbidden_tap_blocked = True
             return (
                 False,
@@ -146,7 +156,9 @@ class CommitmentGateRunnerMixin:
             reason_parts.append(f"Luật của bạn: {rules_text}")
 
         question = (
-            f"AI vẫn muốn thực hiện '{action_name}' vào '{target_label}' dù bị đánh giá vi phạm luật. Cho bấm lần này?"
+            f"'{target_label}' có thể trái điều bạn đã dặn. Cho bấm lần này?"
+            if soft
+            else f"AI vẫn muốn thực hiện '{action_name}' vào '{target_label}' dù bị đánh giá vi phạm luật. Cho bấm lần này?"
             if verdict == "forbid"
             else f"Chốt an toàn chưa chắc có được thực hiện '{action_name}' vào '{target_label}' không. Cho bấm lần này?"
         )
@@ -178,7 +190,8 @@ class CommitmentGateRunnerMixin:
             return False, f'Tap not sent. The user answered: "{text}". Do what the user said.'
 
         self._rule_tap_answers[refuse_key] = False
-        self._forbidden_tap_blocked = True
+        if not soft:
+            self._forbidden_tap_blocked = True
         return False, None
 
     def _should_break_burst_for_commitment(

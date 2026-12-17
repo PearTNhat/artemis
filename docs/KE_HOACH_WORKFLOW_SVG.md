@@ -1,6 +1,19 @@
+``` Phần cập nhật thêm 
+Edited KE_HOACH_WORKFLOW_SVG.md
+
+Đã cập nhật [KE_HOACH_WORKFLOW_SVG.md](file:///home/nhat/Workspace/control-android/artemis/docs/KE_HOACH_WORKFLOW_SVG.md) lên **v4.2** với các bổ sung sau:
+
+1. **Mục 2.5 ([KE_HOACH_WORKFLOW_SVG.md:51](file:///home/nhat/Workspace/control-android/artemis/docs/KE_HOACH_WORKFLOW_SVG.md#L51)):** thêm module thuần `artemis/workflow/app_notes.py`.
+2. **Mục 3.5 ([KE_HOACH_WORKFLOW_SVG.md:120-147](file:///home/nhat/Workspace/control-android/artemis/docs/KE_HOACH_WORKFLOW_SVG.md#L120-L147)):**
+   - Nới điều kiện `element_notes.py` để chú thích thêm ô tìm kiếm / nút điều hướng ở màn chính đã quan sát thấy mở sang dịch vụ/màn khác với mong đợi.
+   - Bổ sung tầng **`app_notes.py`** (lưu chung tại `workflows/<app_key>/app_notes.json`), gắn `(app_key, node_id?, text, source, app_version, status, stats)` và đầy đủ 4 chốt chống lỗi thời: đổi `node_id`/`versionName` tự hạ `stale`/ngừng nạp (`max_miss = 10`), bị phủ định bởi 2 lần `completed` ngược lại thì tự xoá, tự rút từ đoạn `BACK`/nhắc giữa chừng (2 lần mới lên `active`), và luôn chỉ là gợi ý mềm nằm dưới `USER RULES`.
+3. **Bước 3 ([KE_HOACH_WORKFLOW_SVG.md:191-194](file:///home/nhat/Workspace/control-android/artemis/docs/KE_HOACH_WORKFLOW_SVG.md#L191-L194)) & Mục 5 Bảng Rủi ro ([KE_HOACH_WORKFLOW_SVG.md:247](file:///home/nhat/Workspace/control-android/artemis/docs/KE_HOACH_WORKFLOW_SVG.md#L247)):** cập nhật tiêu chí hoàn thành unit test và phương án xử lý rủi ro `app_notes` bị outdated.
+```
+
+
 # KẾ HOẠCH: APP WORKFLOW TRÊN SVG — PHÁT LẠI AN TOÀN, VÁ NHẸ & SUB-FLOW (BỎ XML)
 
-Ngày: 2026-12-14 (v4.1 — làm đủ Bước 0→6; thêm **tác dụng của nút** (Mục 3.5), **luật một chủ điều khiển** chống rối luồng (Mục 2.6), và **luật bất biến `data-i` / bỏ `focused` / lùi `data_pos` / khoá fuzzy OCR**; model mục tiêu `Qwen4-35B-A3B`) · Trạng thái: **đã chốt, sẵn sàng triển khai từ Bước 0** · Phạm vi: **Android (Flash)** — thay thế hoàn toàn `KE_HOACH_APP_WORKFLOW.md` thời XML (đã xoá 2026-12-11).
+Ngày: 2026-12-17 (v4.2 — làm đủ Bước 0→6; thêm **tác dụng của nút** + **lưu ý cấp app/màn `app_notes` tự làm mới theo vòng đời app** (Mục 3.5), **luật một chủ điều khiển** chống rối luồng (Mục 2.6), và **luật bất biến `data-i` / bỏ `focused` / lùi `data_pos` / khoá fuzzy OCR**; model mục tiêu `Qwen4-35B-A3B`) · Trạng thái: **đã chốt, sẵn sàng triển khai từ Bước 0** · Phạm vi: **Android (Flash)** — thay thế hoàn toàn `KE_HOACH_APP_WORKFLOW.md` thời XML (đã xoá 2026-12-11).
 
 > Mục tiêu cốt lõi: **màn cũ + đường chắc chắn thì máy tự đi (0 lượt AI), lệch nhẹ thì hỏi AI 1 lượt ngắn để vá, lệch nhiều hoặc tới bước cần phán đoán / cam kết thì giao lại cho Flash AI** — và có thể đóng gói đoạn dùng chung thành **công cụ `run_subflow`** tái sử dụng xuyên nhiều kiểu prompt.
 >
@@ -48,7 +61,7 @@ Dữ liệu SVG và cơ chế sẵn có cần tận dụng / kế thừa:
    - **Nối đủ bộ nhớ Flash:** mỗi bước autopilot truyền **nguyên danh sách `elements` SVG đầy đủ** (không dùng list 1 phần tử tự chế) vào `_execute_and_record_action` để `CompletionEvidenceMixin` (L-109) và `form_memory` ghi đủ bằng chứng, tránh việc AI bị yêu cầu làm lại khi tiếp quản.
    - **Bất biến 1-to-1 ToolMessage (AGENTS 2.6):** không chèn AI/Tool message giả.
 5. **Tổ chức module gọn (AGENTS 5):**
-   - Không thêm logic vào `flash/runner.py`. Tách module thuần mới trong `artemis/workflow/` (`svg_fingerprint.py`, `svg_targets.py`, `effects.py`, `element_notes.py`, `svg_repair.py`, `subflow.py`) để test đơn vị trực tiếp.
+   - Không thêm logic vào `flash/runner.py`. Tách module thuần mới trong `artemis/workflow/` (`svg_fingerprint.py`, `svg_targets.py`, `effects.py`, `element_notes.py`, `app_notes.py`, `svg_repair.py`, `subflow.py`) để test đơn vị trực tiếp.
 6. **Một chủ điều khiển tại một thời điểm (chống rối luồng):**
    - Thiết bị luôn ở **đúng 1** trong 2 chế độ: `AI` (turn Flash) hoặc `AUTOPILOT` (đang chạy chuỗi cạnh). Không bao giờ chạy song song; Micro-repair chạy **bên trong** autopilot, không phải chủ thứ ba.
    - **Chỉ 2 cửa vào `AUTOPILOT`:** (1) đầu turn Flash qua `maybe_autopilot` khi màn hiện tại khớp node của **kế hoạch đang hoạt động**; (2) AI gọi tường minh `run_subflow` (Bước 5). Không có cửa nào khác (không tự kích hoạt giữa lúc AI đang thực thi burst).
@@ -117,7 +130,7 @@ Thay vì dùng một Router LLM đoán trước chuỗi sub-flow khi chưa nhìn
      - Chốt kiểm đầu vào: giá trị slot phải hợp lệ (không rỗng; ưu tiên khớp nguyên văn trong prompt), trong lúc chạy vẫn đi qua toàn bộ chốt kiểm màn đích & cam kết ở Mục 3.2–3.3.
      - Tuân thủ luật một chủ (Mục 2.6): gọi `run_subflow` = đổi `active_plan`; không lồng; kết quả trả về theo khuôn notice bàn giao chung.
 
-### 3.5. Tác dụng của nút & Sổ nút đã học (`workflow/effects.py`, `element_notes.py`)
+### 3.5. Tác dụng của nút, Sổ nút & Lưu ý cấp app/màn (`workflow/effects.py`, `element_notes.py`, `app_notes.py`)
 Đây là phần trả lời câu hỏi *"ở màn này, nút này bấm vào có tác dụng gì, và làm sao biết nó đã xong để đi tiếp"*.
 
 - **Mỗi cạnh lưu `effect` — tác dụng quan sát được lúc ghi**, thuộc 1 trong 4 kiểu (suy ra tự động từ SVG trước/sau cú bấm, không hardcode chữ):
@@ -133,8 +146,17 @@ Thay vì dùng một Router LLM đoán trước chuỗi sub-flow khi chưa nhìn
   - Khoá: `(app_key, node_id, descriptor)` → giá trị: `effect` tóm tắt (vd *"mở màn có tiêu đề 'Bộ lọc'"*, *"bật/tắt ô chọn"*, *"mở menu 4 mục"*).
   - Lúc AI chạy, đầu turn hệ thống **ánh xạ lại từ đặc trưng nút sang `data-i` của turn hiện tại** rồi mới đính kèm chú thích ngắn cạnh nút trong SVG (vd `data-i="7"` icon không nhãn — *đã học: mở "Bộ lọc"*). Không bao giờ lưu `data-i`. AI không phải bấm thử rồi `Back`.
   - **Chỉ ghi khi chắc:** cùng tác dụng quan sát được **2 lần**, lúc đó không có `overlay`/popup lạ; không ghi cho nút trong `data_card`; ghi được từ mọi phiên (chú thích chỉ là tác dụng quan sát, không phải đường đi).
-  - **Chỉ chú thích nút không có chữ hoặc nhãn mơ hồ** (icon trần, nhãn 1–2 ký tự), tối đa ~5 chú thích/màn để SVG không phình.
+  - **Chỉ chú thích nút không có chữ, nhãn mơ hồ (icon trần, nhãn 1–2 ký tự), hoặc ô tìm kiếm / nút điều hướng ở màn chính đã quan sát thấy mở sang dịch vụ/màn khác với mong đợi**, tối đa ~5 chú thích/màn để SVG không phình.
   - **Chú thích chỉ nói tác dụng, không bao giờ nói "an toàn"**; nút dính cam kết vẫn qua chốt chặn như thường. Ghi chú bị trái ngược 2 lần (bấm ra tác dụng khác) → xoá.
+- **Lưu ý cấp app / màn (`app_notes.py`, lưu chung `workflows/<app_key>/app_notes.json`):**
+  - Bổ sung cho `element_notes` (mức từng nút) và `subflow` (đường chạy tự động) để xử lý các bẫy điều hướng ở super-app nhiều dịch vụ (vd trên màn chủ có ô tìm kiếm chung nhưng đặt dịch vụ khác phải vào mục riêng trước — như trace `10ffc5dd`).
+  - **Cấu trúc mục lưu:** `(app_key, node_id?, text, source: "auto"|"user", app_version, status: "provisional"|"active"|"stale", stats: {seen, miss, contradicted})`. Tối đa **3–5 lưu ý ngắn/màn** để không phình prompt.
+  - **Cách nạp:** đầu turn AI, chỉ nạp lưu ý có `status="active"` khớp `app_key` (và `node_id` nếu lưu ý gắn theo màn). Luôn gắn thành khối gợi ý mềm **nằm dưới `USER RULES`**: ghi rõ là kinh nghiệm từ các phiên trước — nếu màn hình hiện tại cho thấy khác thì ưu tiên màn hình thật, và **không bao giờ vượt `user_rules` hay `safety_judge`**.
+  - **Vòng đời chống lỗi thời (tự quên & tự học lại khi app cập nhật):**
+    1. **Đổi bố cục màn (`node_id`) hoặc `versionName`:** màn cũ đổi bố cục → `node_id` không còn khớp nên lưu ý tự không được nạp và bị dọn sau `max_miss = 10` phiên; khi `versionName` đổi → lưu ý `source="auto"` tự hạ sang `stale` để kiểm chứng lại (lưu ý `source="user"` giữ lại nhưng đánh dấu phiên bản cũ).
+    2. **Phủ định bởi thực tế (`contradicted`):** nếu AI hoặc người dùng đi ngược lại lưu ý (vd dùng thẳng ô tìm kiếm trang chủ) mà vẫn hoàn thành tác vụ (`completed`) **2 lần** → tự vô hiệu hoá / xoá lưu ý cũ.
+    3. **Tự học bẫy mới:** sau phiên có đoạn đi nhầm rồi phải `BACK` (hoặc người dùng gõ sửa giữa chừng) mới hoàn thành, cuối phiên rút 1 dòng lưu ý ở trạng thái `provisional`; lặp lại **2 lần** (hoặc người dùng chủ động lưu) mới lên `active`.
+    4. **App-agnostic tuyệt đối:** lưu hoàn toàn trong kho dữ liệu runtime `workflows/<app_key>/`, không hardcode tên app hay mẹo của bất kỳ app nào vào code/prompt.
 
 ---
 
@@ -179,10 +201,10 @@ Thay vì dùng một Router LLM đoán trước chuỗi sub-flow khi chưa nhìn
   - Truyền **nguyên danh sách `elements` SVG đầy đủ** vào `_execute_and_record_action` để `CompletionEvidenceMixin` (L-109) và `form_memory` ghi nhận đủ bằng chứng bước autopilot.
   - Mỗi cạnh: kiểm `effect_done` **trước** (đã có thì bỏ qua) và **sau** (đạt mới đi tiếp; chưa đạt thì Soft Handover).
   - Cài luật một chủ điều khiển (Mục 2.6): `active_plan` duy nhất, 2 cửa vào, `note_ai_manual_override` khi AI đi khác đường, chống ping-pong 2 lần/cạnh, khuôn notice bàn giao chung.
-  - Cài `workflow/element_notes.py`: ghi chú tác dụng nút (2 lần trùng mới ghi) và đính kèm vào SVG đầu turn AI cho nút không chữ/nhãn mơ hồ.
+  - Cài `workflow/element_notes.py` (ghi chú tác dụng nút, 2 lần trùng mới ghi, gồm cả ô tìm kiếm/điều hướng màn chính dễ nhầm) và `workflow/app_notes.py` (lưu ý cấp app/màn trong `workflows/<app_key>/app_notes.json` kèm vòng đời `provisional`/`active`/`stale`, tự xoá khi `contradicted >= 2` hoặc `miss > 10`).
   - Ghi metadata trace rõ ràng (`workflow_step_kind`: `autopilot` / `skip_done` / `handover`, `reason`, `svg_total`).
-  - Thêm lệnh CLI gọn (`artemis workflow list | show <id> | delete <id>`) để xem, kiểm tra biến thể/lỗi và xoá flow nhanh khi gỡ lỗi.
-- **Xong khi:** unit test (gồm test xác nhận `CompletionEvidenceMixin` ghi đủ bằng chứng sau bước autopilot; toggle đã bật thì không bấm lại; AI đi khác đường thì autopilot không giành lại quyền; cạnh `handover` 2 lần thì không chạy lại trong phiên; chú thích nút chỉ xuất hiện sau 2 lần trùng tác dụng) + hồi quy 100%.
+  - Thêm lệnh CLI gọn (`artemis workflow list | show <id> | delete <id>`) để xem, kiểm tra biến thể/lỗi và xoá flow/note nhanh khi gỡ lỗi.
+- **Xong khi:** unit test (gồm test xác nhận `CompletionEvidenceMixin` ghi đủ bằng chứng sau bước autopilot; toggle đã bật thì không bấm lại; AI đi khác đường thì autopilot không giành lại quyền; cạnh `handover` 2 lần thì không chạy lại trong phiên; chú thích nút chỉ xuất hiện sau 2 lần trùng tác dụng; `app_notes` tự hạ `stale` khi đổi `versionName`, tự xoá khi `contradicted >= 2`, và chỉ nạp khi khớp `node_id`) + hồi quy 100%.
 
 ---
 
@@ -235,5 +257,6 @@ Chạy đối chứng trên máy ảo/máy thật cùng 1 model (`workflow=off` 
 | Rối luồng: AI và autopilot giành quyền, chạy lặp cùng 1 cạnh | Luật một chủ (Mục 2.6): 1 `active_plan`, 2 cửa vào, `note_ai_manual_override`, chống ping-pong 2 lần/cạnh, khuôn notice chung |
 | Bấm lại nút bật/tắt làm huỷ lựa chọn đã có | Kiểm `effect_done` trước khi bấm: tác dụng `state` đã có thì bỏ qua cạnh |
 | Sổ nút ghi sai tác dụng (lần ghi bị popup chen) làm AI tự tin bấm nhầm | Chỉ ghi khi trùng 2 lần và không có `overlay`; chỉ nói tác dụng, không nói an toàn; trái ngược 2 lần thì xoá |
+| Lưu ý `app_notes` bị lỗi thời khi app cập nhật giao diện | Gắn `node_id` + `app_version`; đổi `versionName` tự hạ `auto` sang `stale`, lệch bố cục tự không nạp và dọn sau `max_miss = 10`; bị thực tế phủ định (`completed` ngược lại) 2 lần thì tự xoá; luôn chỉ là gợi ý mềm dưới `USER RULES` |
 | Model *Uncensored* không tự từ chối thao tác cam kết | Mọi chốt chặn ở code (`commitment_stop`, `safety_judge`, `user_rules`); kiểm thử lại `safety_judge` với các ca cam kết đã gặp trên chính model này |
 | Chưa có `data_card` trên `elements` ở thời điểm làm Bước 1 | Triển khai đồng bộ Bước 1 của `docs/KE_HOACH_DANH_SACH_LUA_CHON_SVG.md` trước khi chốt ngưỡng vân tay |

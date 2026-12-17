@@ -1341,7 +1341,7 @@ def selectable_group_notice(
     return msg
 
 
-def comparable_items_notice(texts: list[str], *, max_examples: int = 3) -> str:
+def comparable_items_notice(texts: list[str], *, max_examples: int = 8) -> str:
     """Per-turn hint shown when several comparable items are on screen.
 
     Developer ids (cards without an accessibility label) are never quoted as
@@ -1349,7 +1349,7 @@ def comparable_items_notice(texts: list[str], *, max_examples: int = 3) -> str:
     """
     readable = [t for t in texts if not looks_like_identifier(t)]
     examples = (
-        ", e.g. " + "; ".join(f"'{t[:60]}'" for t in readable[:max_examples]) if readable else ""
+        ": " + "; ".join(f"'{t[:60]}'" for t in readable[:max_examples]) if readable else ""
     )
     return (
         f"Several comparable items of the same kind are visible ({len(texts)}{examples}). "
@@ -1358,7 +1358,8 @@ def comparable_items_notice(texts: list[str], *, max_examples: int = 3) -> str:
         "banners or recommendations you pass on the way, and keep working toward the goal. "
         "If they are the candidates and the goal does not name the one to pick or give a rule "
         "that decides it (cheapest, first, best rated, a specific name or variant), do not choose "
-        "for the user: call ask_user_choice with kind='pick_item'. For each option, read the item's real name "
+        "for the user: call ask_user_choice with kind='pick_item' and offer every candidate listed here (two rows "
+        "with nearly the same name are still two options). For each option, read the item's real name "
         "and its distinguishing facts (price, rating, sold count…) from the screenshot: label = "
         "the name as shown, detail = those facts. Never use element ids or index numbers as labels."
     )

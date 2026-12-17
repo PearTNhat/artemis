@@ -24,6 +24,7 @@ import asyncio
 import base64
 import inspect
 import time
+from contextlib import contextmanager
 from typing import Any
 
 from artemis.clients.screen_client_factory import DeviceOfflineError
@@ -84,6 +85,81 @@ def _mark_overlay_banner(ctx: Any, screenshot_bytes: bytes, elements: list[dict]
     except (AttributeError, TypeError, ValueError):
         pass
     return note, out
+
+
+@contextmanager
+def overlay_banners_hidden(ctx: Any):
+    """While the system itself reads the page (form probe, auto-tick), a banner over the app is flicked away
+    before the screen is used (L-178). Elsewhere a banner is left alone: it is flagged ``overlay`` and the
+    model is told to ignore it; a tap that lands on it hides it first (``flash/banner_guard.py``)."""
+    prev = getattr(ctx, "overlay_banner_policy", None)
+    try:
+        ctx.overlay_banner_policy = "hide"
+    except (AttributeError, TypeError):
+        yield
+        return
+    try:
+        yield
+    finally:
+        ctx.overlay_banner_policy = prev
+
+
+async def _hide_overlay_banner(
+    ctx: Any, controller: Any, screenshot_bytes: bytes, svg_obs: dict, kb_top: int | None, timings: dict[str, float]
+) -> tuple[bytes, dict, str]:
+    """SVG mode, only under :func:`overlay_banners_hidden`: a banner over the top of the app (a heads-up
+    notification: outside the app) is flicked up into the shade, and the screen captured again; when the flick
+    does not move it, it is waited out (a few seconds). A banner that stays is remembered by its box so later
+    observations neither flick nor wait for it again; ``_mark_overlay_banner`` then flags it.
+
+    Returns (screenshot, svg observation, note); unchanged with an empty note when there is nothing to do."""
+    if getattr(ctx, "overlay_banner_policy", None) != "hide":
+        return screenshot_bytes, svg_obs, ""
+    from artemis.vision import overlay_banner as ob
+    from artemis.vision.svg_observation import build_svg_observation
+    from artemis.vision.transient_message import _region, gone
+
+    driver = getattr(controller, "_driver", None)
+    client = getattr(driver, "_ui_adb_client", None)
+    if client is None or not hasattr(client, "get_screenshot") or not hasattr(driver, "swipe"):
+        return screenshot_bytes, svg_obs, ""
+    start = time.monotonic()
+    how = ""
+    try:
+        import cv2
+        import numpy as np
+
+        cur = cv2.imdecode(np.frombuffer(screenshot_bytes, np.uint8), cv2.IMREAD_COLOR)
+        prev_bytes = getattr(ctx, "last_svg_screenshot", None)
+        prev = cv2.imdecode(np.frombuffer(prev_bytes, np.uint8), cv2.IMREAD_COLOR) if prev_bytes else None
+        found = ob.find_banner(prev, cur)
+        if found is None:
+            ctx.persistent_svg_banner = None
+            return screenshot_bytes, svg_obs, ""
+        box = found[0]
+        if ob.same_box(box, getattr(ctx, "persistent_svg_banner", None)):
+            return screenshot_bytes, svg_obs, ""  # tried before: it stays
+        rgb = cur[:, :, ::-1]
+        await driver.swipe(*ob.hide_gesture(box), duration_ms=200)
+        await asyncio.sleep(ob.HIDE_SETTLE_S)
+        after = await asyncio.to_thread(client.get_screenshot)
+        if gone(_region(rgb, box), _region(after, box)):
+            how = "hidden"
+        elif await ob.wait_banner_gone(lambda: asyncio.to_thread(client.get_screenshot), rgb, box):
+            how = "waited"
+        else:
+            ctx.persistent_svg_banner = box
+            return screenshot_bytes, svg_obs, ""
+        data = await _capture(controller)
+        fresh = base64.b64decode(data.base64)
+        fresh_obs = await asyncio.to_thread(build_svg_observation, fresh, kb_top)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.debug(f"Overlay banner hide failed: {e}")
+        return screenshot_bytes, svg_obs, ""
+    finally:
+        timings["banner_hide"] = round(time.monotonic() - start, 3)
+    logger.info(f"Banner over the app {how} after {timings['banner_hide']:.1f}s; re-captured the screen.")
+    return fresh, fresh_obs, ob.cleared_note(how)
 
 
 async def _wait_out_transient_message(
@@ -208,6 +284,11 @@ async def observe(
         screenshot_bytes, svg_obs, message = await _wait_out_transient_message(
             controller, screenshot_bytes, svg_obs, kb_top, timings
         )
+        screenshot_bytes, svg_obs, banner_waited = await _hide_overlay_banner(
+            ctx, controller, screenshot_bytes, svg_obs, kb_top, timings
+        )
+        if banner_waited:
+            message = f"{message}\n{banner_waited}" if message else banner_waited
         xml_hierarchy = None
         width, height = svg_obs["w"], svg_obs["h"]
         if ctx.device:

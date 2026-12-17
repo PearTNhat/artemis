@@ -60,6 +60,8 @@ from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_chan
 from artemis.agents.flash.form_applier import FormApplierMixin
 from artemis.agents.flash.form_memory import FormMemoryMixin
 from artemis.agents.flash.form_probe import FormProbeMixin
+from artemis.agents.flash.banner_guard import BannerGuardMixin
+from artemis.agents.flash.nameless_card_guard import NamelessCardGuardMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
 from artemis.agents.flash.history_context import (
     PrefixStabilityTracker,
@@ -366,6 +368,8 @@ class FlashRunner(
     FormApplierMixin,
     FormMemoryMixin,
     TapGuardsMixin,
+    NamelessCardGuardMixin,
+    BannerGuardMixin,
     FormProbeMixin,
     CompletionEvidenceMixin,
 ):
@@ -1373,7 +1377,6 @@ class FlashRunner(
         native_text: str | None = None,
         index_elements: list[dict] | None = None,
         skip_observe: bool = False,
-        verify_live_target: bool = False,
     ):
         """Executes one tool call, records it, and updates loop state.
 
@@ -1415,6 +1418,10 @@ class FlashRunner(
             if declined_note:
                 declined_guard_name = "rule_check_tap"
             if not declined_note:
+                declined_note = await self._tap_under_banner(name, args, index_elements, state, str(tc_id))
+                if declined_note:
+                    declined_guard_name = "tap_under_banner"
+            if not declined_note:
                 declined_note = await self._system_permission_tap(name, args, state)
                 if declined_note:
                     declined_guard_name = "system_permission_tap"
@@ -1445,6 +1452,14 @@ class FlashRunner(
                 declined_note = self._declined_option_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "declined_option_tap"
+            if not declined_note:
+                declined_note = self._nameless_card_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "nameless_card_tap"
+            if not declined_note:
+                declined_note = self._only_readable_card_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "only_readable_card"
             if not declined_note:
                 self._pick_escape_request = None
                 declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
@@ -1490,7 +1505,6 @@ class FlashRunner(
                 try:
                     exec_result = await self.executor.execute(
                         name, args, tc_id, state, index_elements=index_elements, skip_observe=skip_observe,
-                        verify_live_target=verify_live_target,
                     )
                 finally:
                     if form_swipe:
@@ -1866,7 +1880,6 @@ class FlashRunner(
         has_waited = False
         # Device actions dispatched so far in this burst (point actions after the
         # first are re-checked against the live screen by the executor).
-        actions_executed_in_burst = 0
 
         for idx, tc in enumerate(tool_calls):
             name = tc["name"].split(":")[-1] if ":" in tc["name"] else tc["name"]
@@ -2315,14 +2328,10 @@ class FlashRunner(
                 native_text=native_text,
                 index_elements=index_elements,
                 skip_observe=skip_observe,
-                # Point taps after the burst's first device action re-check the live
-                # target: the screen may have changed under the turn's screenshot.
-                verify_live_target=actions_executed_in_burst > 0,
             )
             if is_wait_tool:
                 has_waited = True
                 index_elements = getattr(state, "indexed_elements", None) or index_elements
-                actions_executed_in_burst = 0
                 last_wait_text = str(turn.actions[-1][2]) if turn.actions else ""
                 timed_out_signal = "[TIMEOUT_REACHED]" in last_wait_text
                 # The shared action server skipped the wait because this turn's own
@@ -2349,7 +2358,6 @@ class FlashRunner(
                         )
                     break
             elif name in action_names:
-                actions_executed_in_burst += 1
                 wf_hook = getattr(self, "_wf", None)
                 if wf_hook is not None and hasattr(wf_hook, "note_ai_manual_override"):
                     wf_hook.note_ai_manual_override()

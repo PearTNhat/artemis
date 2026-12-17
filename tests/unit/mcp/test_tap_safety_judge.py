@@ -251,3 +251,13 @@ async def test_safe_cache_is_scoped_to_the_rules():
     v2 = await judge.evaluate(must_not=["không lưu liên hệ", "User instruction typed during the run: đừng bấm yêu thích"], **kw)
     assert (v1.verdict, v2.verdict, v2.cached) == ("safe", "forbid", False)
     assert len(llm.calls) == 2
+
+
+def test_judge_is_told_a_typed_command_is_not_a_prohibition():
+    """Run bb54c25d (L-179): "exit and search again", already done 2 minutes before, made the judge forbid the
+    tap on a dish. The prompt must explain the same prefix the gate puts before typed notes."""
+    from artemis.mcp.commitment_gate import TYPED_NOTE_PREFIX
+    from artemis.mcp.tap_safety_judge import JUDGE_SYSTEM_PROMPT
+
+    line = next(x for x in JUDGE_SYSTEM_PROMPT.splitlines() if TYPED_NOTE_PREFIX in x)
+    assert "NOT a prohibition" in line and "forbids" in line

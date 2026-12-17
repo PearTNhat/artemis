@@ -62,7 +62,7 @@ CLASSIFY_NOTE_PROMPT = """You classify one mid-run message typed by the user dur
 Return ONLY one JSON object, no other text:
 {{"has_prohibition_or_stop": true/false}}
 
-- Return false ONLY when the message is purely an operational command or guidance telling the agent what to do next (e.g. granting a permission, choosing an option, navigating, retrying) and contains NO prohibition, restriction, exclusion, or stop condition.
+- Return false ONLY when the message is purely an operational command or guidance telling the agent what to do next (e.g. granting a permission, choosing an option, navigating, leaving or closing the current screen, going back, retrying, searching again), even when it also says what is wrong with the current screen, and contains NO prohibition, restriction, exclusion, or stop condition.
 - Return true whenever the message forbids any action or choice, sets a restriction/exclusion, or adds a condition to stop/not proceed — or if you are unsure.
 
 User message:
@@ -347,7 +347,7 @@ def render_rules_block(rules: UserRules | None) -> str:
     if rules.notes:
         lines.append(
             "USER INSTRUCTIONS DURING THE RUN (the latest one wins; carry it out before "
-            "continuing the goal):"
+            "continuing the goal. A one-time command you already carried out is done: do not repeat it):"
         )
         for note in rules.notes:
             label, text, _ = unpack_note(note)

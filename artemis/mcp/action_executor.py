@@ -85,9 +85,11 @@ AGENT_TOOL_NAMES: frozenset[str] = (
     frozenset({"read_note", "list_notes", "ask_explorer", "video_analyzer"}) | HISTORY_TOOL_NAMES
 )
 
+from artemis.mcp.stale_field_guard import ensure_target_in_place, observe_after_move
 from artemis.mcp.commitment_gate import (
     CommitmentBlockError,
     CommitmentGateMixin,
+    TargetMovedError,
     commitment_block_enabled,
 )
 
@@ -803,7 +805,6 @@ class McpActionExecutor(CommitmentGateMixin):
         *,
         index_elements: list[dict[str, Any]] | None = None,
         skip_observe: bool = False,
-        verify_live_target: bool = False,
     ) -> ToolExecutionResult:
         """Executes the named tool and wraps the outcome for the calling agent.
 
@@ -830,7 +831,6 @@ class McpActionExecutor(CommitmentGateMixin):
                 state,
                 index_elements=index_elements,
                 skip_observe=skip_observe,
-                verify_live_target=verify_live_target,
             )
             if self._is_fresh_top_noop_swipe(raw_name, args, result, skip_observe, was_fresh):
                 result = await self._reverse_top_edge_swipe(
@@ -910,7 +910,6 @@ class McpActionExecutor(CommitmentGateMixin):
         *,
         index_elements: list[dict[str, Any]] | None = None,
         skip_observe: bool = False,
-        verify_live_target: bool = False,
     ) -> ToolExecutionResult:
         span = TraceSpan(name=raw_name, trace_type="action", ctx=self.ctx)
         span.payload = {"args": args}
@@ -1159,14 +1158,6 @@ class McpActionExecutor(CommitmentGateMixin):
                         self._check_edge_peek_target(
                             raw_name, target_coordinates, state, index_elements
                         )
-
-                        # 4. Morphed-target guard (SVG-only, no XML): later in a burst
-                        # the screen may have changed under a point chosen on the turn's
-                        # screenshot. Compare live pixels inside the target element's box.
-                        if verify_live_target and not args.get("target_text"):
-                            await self._guard_morphed_target(
-                                session, target_coordinates, state, index_elements, args=args
-                            )
                 if raw_name == "click_sequence" and target_sequence:
                     if self._last_point_action and self._last_point_action.get("screen_unchanged", False):
                         prev_raw = self._last_point_action.get("raw_name")
@@ -1189,20 +1180,15 @@ class McpActionExecutor(CommitmentGateMixin):
                             f"Repeated tap rejected: Every point in sequence {target_sequence} was already "
                             "tapped on this screen without effect, and nothing else changed since."
                         )
+                judged_targets = None
                 if self._commitment_gate_armed():
                     block_points: list[Any] = []
                     if raw_name in _POINT_TARGET_ACTIONS and wire_args.get("target"):
                         block_points = [wire_args.get("target")]
                     elif raw_name == "click_sequence":
                         block_points = list(wire_args.get("sequence") or [])
-                    await self._guard_commitment_action(
-                        session,
-                        raw_name,
-                        args,
-                        block_points,
-                        state,
-                        index_elements,
-                        verify_live_target=verify_live_target,
+                    judged_targets = await self._guard_commitment_action(
+                        session, raw_name, args, block_points, state, index_elements
                     )
                 extension = raw_name not in (REQUIRED_ACTIONS | OPTIONAL_ACTIONS)
                 pre_input_field = (
@@ -1236,6 +1222,16 @@ class McpActionExecutor(CommitmentGateMixin):
                     if raw_pre_text and not (raw_pre_hint and raw_pre_text.casefold() == raw_pre_hint.casefold()):
                         pre_input_text = raw_pre_text
 
+                # Last thing before the device call: a page can finish loading, or an ad can open, while the
+                # model or the safety judge is thinking (L-181).
+                await ensure_target_in_place(
+                    self, session, raw_name, target_coordinates, args.get("target"), state, index_elements,
+                    judged_targets,
+                    ordinary=raw_name in _POINT_TARGET_ACTIONS
+                    and not args.get("target_text")
+                    and not recovered_screen_changed
+                    and not getattr(self, "applier_tap", False),
+                )
                 action_started = time.monotonic()
                 if extension:
                     raw_result = await session.call_raw(wire_name, wire_args)
@@ -1643,8 +1639,32 @@ class McpActionExecutor(CommitmentGateMixin):
                     "point": target_coordinates,
                     "sequence": target_sequence,
                 }
+            except TargetMovedError as e:
+                res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
+                message = str(e)
+                target_semantics = dict(target_semantics or {}) if isinstance(target_semantics, dict) else {}
+                target_semantics["_executor_guard"] = {
+                    "guard": "target_moved",
+                    "raw_name": raw_name,
+                    "point": target_coordinates,
+                    "sequence": target_sequence,
+                }
+                # the form applier works from its own map of the page and looks again by itself
+                if not getattr(self, "applier_tap", False):
+                    recovered_screen_changed = True
+                    try:
+                        fresh, fresh_bytes = await observe_after_move(self, session, state)
+                        device_offline = device_offline or is_device_offline_result(fresh)
+                        if getattr(fresh, "ok", False):
+                            shot_path = getattr(fresh, "screenshot_path", None) or shot_path
+                            xml_list = getattr(fresh, "elements_text", None) or xml_list
+                            img_bytes = fresh_bytes or img_bytes
+                    except DeviceOfflineError:
+                        device_offline = True
+                    except Exception as err:  # pylint: disable=broad-exception-caught
+                        logger.warning(f"Could not observe the screen after a moved target: {err}")
             except _CommitmentBlockError as e:
-                commitment_blocked = True
+                commitment_blocked = e.hard
                 res = ActionResult.failure(raw_name, str(e), code=ActionCode.INVALID_ARGS)
                 message = str(e)
                 target_semantics = dict(target_semantics or {}) if isinstance(target_semantics, dict) else {}
@@ -2312,10 +2332,14 @@ class McpActionExecutor(CommitmentGateMixin):
         label = str(el.get("text") or "").strip()
         entry = f"[{idx}] {label!r}" if label else f"[{idx}]"
 
+        judged = None
         if self._commitment_gate_armed():
-            await self._guard_commitment_action(
+            judged = await self._guard_commitment_action(
                 session, "click", {"target": idx}, [list(target_point)], state, index_elements
             )
+        await ensure_target_in_place(
+            self, session, "input_text", target_point, idx, state, index_elements, judged
+        )
         logger.info(f"L-093: {entry} is not an input field; tapping it once to open one")
         tap_res = await session.call("click", {"target": list(target_point)})
         if not getattr(tap_res, "ok", False):

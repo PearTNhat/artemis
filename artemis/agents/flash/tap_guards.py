@@ -734,6 +734,21 @@ class TapGuardsMixin:
             )
         return None
 
+    def _named_option(self, aimed: str) -> str:
+        """The longest user pick / name offered on the last form card that the folded description contains
+        (or that contains it); empty when it names none. Card names are kept past the next action, so a typed
+        answer still counts (run a1c38791, L-178)."""
+        from artemis.mcp.action_executor import _fold
+
+        picks = [
+            _fold(str(sel.get("label") or "")).strip()
+            for sel in (getattr(self, "_pending_form_selections", None) or [])
+            if isinstance(sel, dict)
+        ]
+        picks += list(getattr(self, "_card_option_labels", None) or ())
+        hits = [p for p in picks if p and len(p) >= 3 and (p in aimed or aimed in p)]
+        return max(hits, key=len) if hits else ""
+
     def _row_label_mismatch(
         self,
         desc: str,
@@ -772,7 +787,14 @@ class TapGuardsMixin:
         row_words = set()
         for lab in row_labels:
             row_words |= set(re.findall(r"[^\W\d_]{3,}", _fold(lab)))
-        if aimed_words & row_words:
+        # a description naming an option the card offered / the user picked is compared by the whole name:
+        # one shared word is not the same option ("Kem Trứng Khè" vs the row "Pudding Trứng Sữa", run a1c38791)
+        named = self._named_option(aimed)
+        if named:
+            row_folds = [_fold(self._strip_price_suffix(lab)).strip() for lab in row_labels]
+            if any(named in rf or rf in named for rf in row_folds if len(rf) >= 3):
+                return None
+        elif aimed_words & row_words:
             return None
         # Only a description that names an option is judged: it shares a word
         # with another label on screen, or it is one of the user's form picks.
@@ -782,13 +804,7 @@ class TapGuardsMixin:
         for el in listed:
             if isinstance(el, dict) and el is not target_el and not el.get("is_keyboard"):
                 other_words |= set(re.findall(r"[^\W\d_]{3,}", _fold(label_fn(el))))
-        picks = [
-            _fold(str(sel.get("label") or ""))
-            for sel in (getattr(self, "_pending_form_selections", None) or [])
-            if isinstance(sel, dict)
-        ]
-        names_pick = any(p and len(p) >= 3 and (p in aimed or aimed in p) for p in picks)
-        if not names_pick and len(aimed_words & other_words) < 2:
+        if not named and len(aimed_words & other_words) < 2:
             return None
         refused = getattr(self, "_mis_aim_refused", None)
         if not isinstance(refused, set):

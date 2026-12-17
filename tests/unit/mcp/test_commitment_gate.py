@@ -492,3 +492,71 @@ async def test_mid_run_note_classification_instruction_vs_prohibition_and_fail_c
     err_kind = await classify_user_note(object(), "bấm nút tiếp theo")
     assert err_kind == NOTE_KIND_PROHIBITION
     assert await classify_user_note(None, "bấm nút tiếp theo") == NOTE_KIND_PROHIBITION
+
+
+_MILK = {"index": 1, "data_kind": "block", "text": "Milk foam", "bounds": [20, 320, 180, 380], "center": [100, 350]}
+
+
+def _judged(mode, *replies):
+    screen = _make_screen(box=(20, 320, 180, 380))
+    ex, session = _make_executor([screen, screen])
+    ex.commitment_mode = mode
+    ex.safety_judge_rules = UserRules(must_not=["không chọn topping có sữa"], confirmed=True)
+    ex.safety_judge_llm = _FakeJudgeLLM(list(replies))
+    return ex, session
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("allowed", [True, False])
+async def test_forbidden_but_undoable_step_asks_the_user_at_once_and_the_run_goes_on(monkeypatch, allowed):
+    """L-180 (run bb54c25d step 17): the first refusal said "stop and report", so a wrong block ended the run."""
+    monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
+    ex, session = _judged("ask", '{"verdict": "forbid", "irreversible": false, "reason": "has milk"}')
+    asked = []
+
+    async def confirm(**kw):
+        asked.append(kw)
+        return allowed, None
+
+    ex.confirm_tap_handler = confirm
+    r = await ex.execute("click", {"target": 1}, "c1", _state([_MILK]), index_elements=[_MILK])
+    assert len(asked) == 1 and asked[0]["irreversible"] is False
+    assert (r.status == "success") is allowed and session.call.await_count == int(allowed)
+    if not allowed:
+        assert "does not end the task" in r.text_summary and "stop and report" not in r.text_summary
+        assert not r.metadata.get("commitment_blocked")
+
+
+@pytest.mark.asyncio
+async def test_forbidden_undoable_step_is_still_refused_when_nobody_can_be_asked(monkeypatch):
+    monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
+    ex, session = _judged("forbid", '{"verdict": "forbid", "irreversible": false, "reason": "has milk"}')
+    r = await ex.execute("click", {"target": 1}, "c1", _state([_MILK]), index_elements=[_MILK])
+    assert r.status == "error" and "does not end the task" in r.text_summary
+    session.call.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("extra", ['"irreversible": true, ', '"irreversible": "no idea", ', ""])
+async def test_final_or_unclear_forbidden_step_is_refused_without_a_card(monkeypatch, extra):
+    monkeypatch.delenv("ARTEMIS_BLOCK_COMMITMENT_TAPS", raising=False)
+    ex, session = _judged("ask", '{"verdict": "forbid", ' + extra + '"reason": "places the order"}')
+
+    async def confirm(**kw):
+        raise AssertionError("no card on the first hard refusal")
+
+    ex.confirm_tap_handler = confirm
+    r = await ex.execute("click", {"target": 1}, "c1", _state([_MILK]), index_elements=[_MILK])
+    assert r.status == "error" and "Commitment block" in r.text_summary and r.metadata.get("commitment_blocked")
+    session.call.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_confirm_handler_without_user_tells_an_undoable_step_to_go_on():
+    runner = _bare_runner(user_choice_enabled=False)
+    allowed, note = await runner._confirm_flagged_tap(
+        action_name="click", target_label="Milk foam", verdict="forbid", reason="has milk", state=None,
+        screen_sig="s1", irreversible=False,
+    )
+    assert allowed is False and "go on" in note
+    assert not getattr(runner, "_forbidden_tap_blocked", False)

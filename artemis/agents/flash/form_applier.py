@@ -263,6 +263,15 @@ def _anchor_match(saved_els: Any, curr_els: Any, height: int) -> tuple[float, in
     return m, agree
 
 
+def _anchor_collisions(saved_els: Any, curr_els: Any, shift_px: float, height: int) -> int:
+    """Rows that ``shift_px`` puts on a different label: "Cup 1" on "Cup 2" when two groups list the same options
+    (run f40ea603, L-183). Pinned bars of the live screen do not count: every row passes under them."""
+    from artemis.agents.flash.form_stitcher import _label_rows, _shift_conflict_count
+
+    live = [(k, y) for k, y in _label_rows(curr_els) if 0.16 * height <= y <= 0.83 * height]
+    return _shift_conflict_count(_label_rows(saved_els), live, shift_px, 2 * max(6.0, 0.006 * height))
+
+
 def probe_screen_offsets(probe_screens: list[dict[str, Any]], height: int) -> list[float | None]:
     """Page offset (px from the first saved screen) of every saved probe screen, from the anchors two
     neighbours share; None after a pair with no common anchor (the stride planner then falls back)."""
@@ -284,7 +293,8 @@ def probe_screen_segments(probe_screens: list[dict[str, Any]], height: int) -> t
     for i in range(1, len(probe_screens)):
         a, b = probe_screens[i - 1].get("els"), probe_screens[i].get("els")
         res = _anchor_match(a, b, height)
-        if res is None:
+        # the saved screens are in page order: a step back or a collision is a twin group, not this one
+        if res is None or res[0] < -0.018 * height or _anchor_collisions(a, b, res[0], height):
             ps = pair_scroll_shift(a or [], b or [], height)
             res = ps if ps is not None and ps[1] >= 2 else None
         if res is None:
@@ -372,8 +382,9 @@ def locate_on_probe_map(
         moved = (prev - implied) if motion.get("direction") == "up" else (implied - prev)
         return -0.08 * height <= moved <= float(motion.get("max_px") or height) + 0.15 * height
 
-    def _best_in(indices: list[int]) -> tuple[int, float, int] | None:
-        best: tuple[tuple[int, float, int], tuple[int, float, int]] | None = None
+    def _best_in(indices: list[int]) -> tuple[tuple[int, float, int] | None, int]:
+        """The best match and its collisions with differently named rows (a twin group has at least one)."""
+        best: tuple[tuple[int, int, float, int], tuple[int, float, int]] | None = None
         for i in indices:
             res = _anchor_match(probe_screens[i].get("els"), curr_els, height)
             if res is None:
@@ -381,16 +392,17 @@ def locate_on_probe_map(
             shift_px, agree = res
             if not _fits_motion(i, shift_px):
                 continue
-            score = (agree, -abs(shift_px), -abs(i - clamped))
+            clash = _anchor_collisions(probe_screens[i].get("els"), curr_els, shift_px, height)
+            score = (-clash, agree, -abs(shift_px), -abs(i - clamped))
             if best is None or score > best[0]:
                 best = (score, (i, shift_px, agree))
-        return best[1] if best is not None else None
+        return (best[1], -best[0][0]) if best is not None else (None, 0)
 
     lo, hi = max(0, clamped - 2), min(n - 1, clamped + 1)
-    local = _best_in(list(range(lo, hi + 1)))
-    if local is not None and local[2] >= 2:
+    local, clash = _best_in(list(range(lo, hi + 1)))
+    if local is not None and local[2] >= 2 and not clash:
         return local
-    full = _best_in(list(range(n)))
+    full, _ = _best_in(list(range(n)))
     return full if full is not None else local
 
 
@@ -422,7 +434,9 @@ def match_screen_rows(
     for nb in (matched_idx - 1, matched_idx + 1):
         if 0 <= nb < len(probe_screens):
             nb_match = _anchor_match(probe_screens[nb].get("els"), curr_els, height)
-            if nb_match is not None:
+            if nb_match is not None and not _anchor_collisions(
+                probe_screens[nb].get("els"), curr_els, nb_match[0], height
+            ):
                 ref_sources.append((probe_screens[nb].get("rows") or [], nb_match[0]))
 
     y_tol = max(40.0, 0.045 * height)
@@ -836,6 +850,7 @@ class FormApplierMixin:
                     trusted_flag = (row["kind"] in _TRUSTED_KINDS) and not mid_apply_note_arrived
                     if self.ctx is not None and trusted_flag:
                         self.ctx._form_applier_trusted_tap = True
+                    executor.applier_tap = True
                     try:
                         res = await executor.execute(
                             "click",
@@ -845,6 +860,7 @@ class FormApplierMixin:
                             skip_observe=True,
                         )
                     finally:
+                        executor.applier_tap = False
                         if self.ctx is not None:
                             self.ctx._form_applier_trusted_tap = False
 
@@ -892,6 +908,7 @@ class FormApplierMixin:
                         restore_trusted = (row["kind"] in _TRUSTED_KINDS) and not mid_apply_note_arrived
                         if self.ctx is not None and restore_trusted:
                             self.ctx._form_applier_trusted_tap = True
+                        executor.applier_tap = True
                         try:
                             await executor.execute(
                                 "click",
@@ -901,6 +918,7 @@ class FormApplierMixin:
                                 skip_observe=True,
                             )
                         finally:
+                            executor.applier_tap = False
                             if self.ctx is not None:
                                 self.ctx._form_applier_trusted_tap = False
                         taps_done += 1

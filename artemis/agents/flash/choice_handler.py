@@ -22,6 +22,7 @@ import uuid
 
 from langchain_core.messages import BaseMessage, ToolMessage
 
+from artemis.mcp.observation import overlay_banners_hidden
 from artemis.agents.flash.user_choice import (
     choice_signature,
     comparable_items_notice,
@@ -522,9 +523,10 @@ class ChoiceHandlerMixin:
             # the screen the user is asked about, before the probe scrolls it: its heading is what the goal
             # quotes ("'MUA 1 MÓN MỚI…'"); later screens show it cut short on a pinned bar (run f932fa37)
             record_titles(getattr(state, "indexed_elements", None))
-        await self._collect_form_groups_across_scrolls(
-            state, norm_args, str(tc_id), keep_at_bottom=(norm_args["kind"] == "form_options")
-        )
+        with overlay_banners_hidden(self.ctx):
+            await self._collect_form_groups_across_scrolls(
+                state, norm_args, str(tc_id), keep_at_bottom=(norm_args["kind"] == "form_options")
+            )
         if norm_args["kind"] == "pick_item":
             from artemis.mcp.action_executor import _fold
 
@@ -598,11 +600,13 @@ class ChoiceHandlerMixin:
             self._form_exit_refused = set()
             self._remember_form_answer(norm_args, answer)
             if tracked and hasattr(self, "_apply_form_selections"):
-                apply_summary = await self._apply_form_selections(
-                    state, str(tc_id), skip_final_observe=True
-                )
+                with overlay_banners_hidden(self.ctx):
+                    apply_summary = await self._apply_form_selections(
+                        state, str(tc_id), skip_final_observe=True
+                    )
         elif hasattr(self, "_restore_probe_top_if_at_bottom"):
-            await self._restore_probe_top_if_at_bottom(state, str(tc_id))
+            with overlay_banners_hidden(self.ctx):
+                await self._restore_probe_top_if_at_bottom(state, str(tc_id))
 
         new_img_bytes, new_xml_list = await self._reobserve_after_resume(state)
         self._force_image = True
@@ -697,6 +701,16 @@ class ChoiceHandlerMixin:
 
         self._last_answered_choice_summary = short_summary
         self._declined_choice = None
+        if norm_args["kind"] == "form_options":
+            # names the card offered, kept past the next action: a later tap described by one of them
+            # names an option, even when that option is not on screen (run a1c38791, L-178)
+            from artemis.mcp.action_executor import _fold
+
+            self._card_option_labels = {
+                _fold(str(o.get("label") or "")).strip()
+                for o in (norm_args.get("options") or [])
+                if len(str(o.get("label") or "").strip()) >= 3
+            }
         if answer.get("type") == "custom" and matched_custom_pick is None:
             ledger_ = getattr(self.ctx, "transcript_ledger", None)
             label = ledger_.elapsed_label() if ledger_ is not None else ""

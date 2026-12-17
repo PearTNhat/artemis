@@ -42,6 +42,13 @@ def _text(el: dict[str, Any]) -> str:
     return re.sub(r"\s+", " ", t)
 
 
+def without_overlay(elements: Any) -> list[dict[str, Any]]:
+    """The page's own elements: drop those of a banner drawn over the app (a heads-up notification,
+    flagged ``overlay`` by ``observation._mark_overlay_banner``). Its text is not a heading or an option
+    of the page (run 4399a689: "Reply / Mark as read" became a group title, L-178)."""
+    return [e for e in (elements or []) if isinstance(e, dict) and not _flag(e, "overlay")]
+
+
 def _letters(t: str) -> int:
     return sum(ch.isalpha() for ch in t)
 
@@ -77,6 +84,13 @@ def _chip_candidate(el: dict[str, Any], b: tuple[int, int, int, int], w: int, h:
     return "error" not in state and "focused" not in state  # a text field, not a chip
 
 
+def _badge_on_picture(b: tuple[int, int, int, int], pictures: list[tuple[int, int, int, int]]) -> bool:
+    """A pill drawn inside a much larger picture is a label printed on it (a "best seller" badge on a
+    product photo), not a chip the user can pick (Grab store page, run 4399a689, L-178)."""
+    area = max(1, (b[2] - b[0]) * (b[3] - b[1]))
+    return any(_inside(b, p) and (p[2] - p[0]) * (p[3] - p[1]) >= 4 * area for p in pictures)
+
+
 _SHAPE_ICON = re.compile(r"^\((?:square|circle)\b[^)]*icon\)$")
 
 
@@ -108,6 +122,7 @@ def _controls(elements: list[dict[str, Any]], w: int, h: int) -> list[dict[str, 
     out: list[dict[str, Any]] = []
     used_text: set[int] = set()
     dimmed_ids = {id(e) for e in _dimmed_boxes(elements)}
+    pictures = [b for e in elements if _kind(e) == "image" and (b := _box(e))]
     for e in elements:
         b = _box(e)
         if not b:
@@ -137,7 +152,7 @@ def _controls(elements: list[dict[str, Any]], w: int, h: int) -> list[dict[str, 
             lb = _box(label_el) if label_el is not None else b
             out.append({"el": e, "box": b, "type": k, "label": label, "detail": ", ".join(detail),
                         "label_left": min(b[0], lb[0]), "label_el": label_el})
-        elif _chip_candidate(e, b, w, h):
+        elif _chip_candidate(e, b, w, h) and not _badge_on_picture(b, pictures):
             out.append({"el": e, "box": b, "type": "chip", "label": _text(e), "detail": ""})
     out.sort(key=lambda c: (c["box"][1], c["box"][0]))
     return out
@@ -318,7 +333,7 @@ def svg_form_groups(
 ) -> list[dict[str, Any]]:
     """Option groups on screen, top to bottom: ``{"title", "rule", "multi_select", "max_select",
     "options": [{"label", "detail"?, "selected"?, "unavailable"?}]}`` (same shape as before)."""
-    els = [e for e in (elements or []) if isinstance(e, dict)]
+    els = without_overlay(elements)
     if not els:
         return []
     boxes = [b for b in (_box(e) for e in els) if b]
@@ -418,7 +433,7 @@ def svg_comparable_items(
 ) -> list[str]:
     """Titles of >= 2 comparable items: thumbnails of about the same size repeated in a column or a
     grid, each with a text title beside or below it. Empty when there is no such list."""
-    els = [e for e in (elements or []) if isinstance(e, dict)]
+    els = without_overlay(elements)
     boxes = [b for b in (_box(e) for e in els) if b]
     if not boxes:
         return []
@@ -442,8 +457,8 @@ def svg_comparable_items(
             if name:
                 thumbs.append(b)
                 own[b] = name
-    texts = [(e, b) for e in els if _kind(e) in ("text", "block") and _letters(_text(e)) >= 3
-             for b in [_box(e)] if b]
+    texts = [(e, b) for e in els if _kind(e) in ("text", "block") and _letters(_text(e)) >= 1
+             for b in [_box(e)] if b]  # short tags too ("Ad"): the name may stand right after one
     best: list[tuple[tuple[int, int, int, int], str]] = []
     for t in thumbs:
         tw = t[2] - t[0]
@@ -451,13 +466,26 @@ def svg_comparable_items(
         same = [o for o in thumbs if 0.75 <= (o[2] - o[0]) / tw <= 1.33 and 0.5 <= (o[3] - o[1]) / max(1, t[3] - t[1]) <= 2.0]
         if len(same) < 2:
             continue
-        items = []
+        # one list has one layout: names beside the pictures (rows) or under them (cards). A page may show both
+        # (shops, each with a strip of dishes): they are not choices of the same kind.
+        rows, cards = [], []
         for o in sorted(same, key=lambda b: (b[1], b[0])):
-            title = own.get(o) or _title_for(o, texts, w, h)
+            # a list row whose picture was read as a framed box: the words in the box are printed on the
+            # picture (a logo), the item's name is the line beside it (run bb54c25d, L-179). In a grid of
+            # framed cards the line beside belongs to the next card: the box's own label is the name.
+            beside = texts if o not in own else [(e, b) for e, b in texts if not any(_holds(x, b) for x in thumbs)]
+            title = _right_title(o, beside, w, h)
             if title:
-                items.append((o, title))
-        if len({it[1] for it in items}) >= 2 and len(items) > len(best):
-            best = items
+                rows.append((o, title))
+            elif title := own.get(o) or _below_title(o, texts, w, h):
+                cards.append((o, title))
+        if min(len({t for _, t in part}) for part in (rows, cards)) >= 2:
+            lists = [rows, cards]
+        else:  # a lone odd one is a misread neighbour, not a second layout
+            lists = [sorted(rows + cards, key=lambda it: (it[0][1], it[0][0]))]
+        for items in (_without_page_header(part, texts) for part in lists):
+            if len({it[1] for it in items}) >= 2 and len(items) > len(best):
+                best = items
     out, seen = [], set()
     for _, title in best:
         if title not in seen:
@@ -478,21 +506,61 @@ def _card_name(label: str) -> str:
     return name if _letters(name) >= max(3, len(name) * 0.5) and not name.startswith("(") else ""
 
 
+def _without_page_header(items, texts):
+    """Drop the first item when it is the page's own header (a shop's logo and name above its dishes), not one
+    of the list: a section heading stands between it and the next item, and its name is bold while theirs is
+    not (run bb54c25d: the logo has the size of the dish pictures)."""
+    if len(items) < 2:
+        return items
+    (a, name_a), (b, name_b) = items[0], items[1]
+    bold = {_text(e): _flag(e, "bold") for e, _ in texts}
+    if b[1] < a[3] or not bold.get(name_a) or bold.get(name_b):
+        return items
+    heading = any(_flag(e, "bold") and a[3] <= tb[1] and tb[3] <= b[1] and tb[0] <= b[0] for e, tb in texts)
+    return items[1:] if heading else items
+
+
+def _holds(outer: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
+    return outer[0] <= (b[0] + b[2]) / 2 <= outer[2] and outer[1] <= (b[1] + b[3]) / 2 <= outer[3]
+
+
+def _beside(t: tuple[int, int, int, int], texts, w: int, h: int) -> list[tuple[tuple[int, int, int, int], str]]:
+    """Lines in the top half of the row right of the thumbnail. A short tag may stand before the name on its
+    line ("Ad  Name of the shop"): the name then starts further right, just after the tag."""
+    near, far = t[2] - w * 0.01, t[2] + w * 0.08
+    rows = [(b, _text(e)) for e, b in texts
+            if b[0] >= near and b[1] >= t[1] - h * 0.01 and b[1] <= t[1] + (t[3] - t[1]) * 0.5]
+    heads = [b for b, _ in rows if b[0] <= far]
+    return [(b, s) for b, s in rows
+            if b[0] <= far or any(_same_row(b, a) and 0 <= b[0] - a[2] <= w * 0.04 and a[2] - a[0] <= w * 0.15
+                                  for a in heads)]
+
+
+def _named_line(cands: list[tuple[tuple[int, int, int, int], str]]) -> str:
+    named = [(b, s) for b, s in cands if _letters(s) >= max(3, len(s) * 0.4)]
+    if not named:
+        return ""
+    # the name is the tallest (largest type) of the first lines; a tag or a rating line above
+    # or below it is set smaller. Ties: the top one.
+    first = sorted(named, key=lambda bs: bs[0][1])[:3]
+    tallest = max(b[3] - b[1] for b, _ in first)
+    return next(s for b, s in first if (b[3] - b[1]) >= tallest * 0.85)
+
+
+def _right_title(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:
+    return _named_line(_beside(t, texts, w, h))
+
+
+def _below_title(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:
+    """The name under the thumbnail (grid card): the line with the largest type among the nearest ones."""
+    return _named_line([(b, _text(e)) for e, b in texts
+                        if t[3] - h * 0.005 <= b[1] <= t[3] + h * 0.09
+                        and t[0] - w * 0.03 <= b[0] <= t[0] + (t[2] - t[0]) * 0.5
+                        # a name stays in its card; a line running past it is a bar pinned over the page
+                        and b[2] <= t[2] + w * 0.05])
+
+
 def _title_for(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:
     """The item's name: the first text line right of the thumbnail (list row) or below it (grid
     card), the one with most letters among the nearest lines; prices and counts lose."""
-    right = [(b, _text(e)) for e, b in texts
-             if b[0] >= t[2] - w * 0.01 and b[0] <= t[2] + w * 0.08 and b[1] >= t[1] - h * 0.01 and b[1] <= t[3]]
-    below = [(b, _text(e)) for e, b in texts
-             if b[1] >= t[3] - h * 0.005 and b[1] <= t[3] + h * 0.09 and b[0] >= t[0] - w * 0.03 and b[0] <= t[0] + (t[2] - t[0]) * 0.5]
-    th = t[3] - t[1]
-    right = [(b, s) for b, s in right if b[1] <= t[1] + th * 0.5]  # the name is in the row's top half
-    for cands in (right, below):
-        named = [(b, s) for b, s in cands if _letters(s) >= max(3, len(s) * 0.4)]
-        if named:
-            # the name is the tallest (largest type) of the first lines; a tag or a rating line above
-            # or below it is set smaller. Ties: the top one.
-            first = sorted(named, key=lambda bs: bs[0][1])[:3]
-            tallest = max(b[3] - b[1] for b, _ in first)
-            return next(s for b, s in first if (b[3] - b[1]) >= tallest * 0.85)
-    return ""
+    return _right_title(t, texts, w, h) or _below_title(t, texts, w, h)

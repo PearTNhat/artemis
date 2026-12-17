@@ -52,6 +52,7 @@ from glyph_icons import clean_block_labels, strip_text_from_icons, merge_split_i
 from thick_slider import thick_sliders  # noqa: E402
 from block_extend import drop_split_fills, extend_cut_blocks  # noqa: E402
 from photo_grow import grow_photos, photo_bands, snap_to_backdrop, snap_to_screen_edges  # noqa: E402
+from photo_frame import textured_frame  # noqa: E402
 from tinted_icons import tinted_icons  # noqa: E402
 from toolbar_icons import toolbar_icons  # noqa: E402
 from key_labels import normalize_key_rows, read_blank_keys  # noqa: E402
@@ -62,6 +63,7 @@ from lead_color import colored_lead_icon  # noqa: E402
 from bottom_bar import clip_under_bottom_bar  # noqa: E402
 from tab_bar import bottom_tab_bar  # noqa: E402
 from line_glyphs import fix_range_dash, merge_line_glyphs  # noqa: E402
+from line_match import ink_of, same_line  # noqa: E402
 
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
 
@@ -151,7 +153,7 @@ def _dist(c1, c2) -> float:
 # 1. Chữ (OCR của ARTEMIS)
 # --------------------------------------------------------------------------- #
 
-_LINE_CACHE: list = []  # [(vector ảnh dòng, w, h, chữ)]: màn sau (chờ, cuộn) không phải đọc lại dòng đã gặp
+_LINE_CACHE: list = []  # [(vector ảnh dòng, w, h, chữ, nét mực)]: màn sau (chờ, cuộn) không phải đọc lại dòng đã gặp
 _CACHE_MAX = 600
 
 
@@ -165,15 +167,17 @@ def _line_vec(crop):
     return g.ravel() / n if n > 1e-3 else None
 
 
-def _cache_lookup(vec, w, h) -> str | None:
-    best, text = 0.0, None
-    for v2, w2, h2, t2 in _LINE_CACHE:
+def _cache_lookup(vec, w, h, ink) -> str | None:
+    """Chữ của dòng đã đọc có cùng hình: tương quan cả dòng để lọc nhanh, rồi so từng ký tự (line_match)."""
+    near = []
+    for v2, w2, h2, t2, ink2 in _LINE_CACHE:
         if abs(w2 - w) > 0.06 * w + 3 or abs(h2 - h) > 0.12 * h + 2:
             continue
         c = float(vec @ v2)
-        if c > best:
-            best, text = c, t2
-    return text if best >= 0.95 else None
+        if c >= 0.95:
+            near.append((c, t2, ink2))
+    near.sort(key=lambda n: -n[0])
+    return next((t2 for _, t2, ink2 in near[:6] if same_line(ink, ink2)), None)
 
 
 def _split_line(img, r) -> list[dict]:
@@ -370,20 +374,23 @@ def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recogn
             if r.get("unread"):
                 xs, ys = [p["x"] for p in r["position"]], [p["y"] for p in r["position"]]
                 w, h = max(xs) - min(xs), max(ys) - min(ys)
-                vec = _line_vec(img[max(0, min(ys)):max(ys), max(0, min(xs)):max(xs)])
+                crop = img[max(0, min(ys)):max(ys), max(0, min(xs)):max(xs)]
+                vec = _line_vec(crop)
                 if vec is None:
                     continue
-                vecs[n] = (vec, w, h)
-                hit = _cache_lookup(vec, w, h)
+                ink = ink_of(crop)
+                hit = _cache_lookup(vec, w, h, ink)
+                if hit is None:  # dòng đã có trong bộ đệm thì không cần ghi thêm
+                    vecs[n] = (vec, w, h, ink)
                 if hit is not None:
                     r["text"] = hit
                     r.pop("unread", None)
     read_unread(img_bytes, res, cfg)
     if img is not None:
         reattach_symbols(res)
-    for n, (vec, w, h) in vecs.items():
+    for n, (vec, w, h, ink) in vecs.items():
         if res[n].get("text") and not res[n].get("unread"):
-            _LINE_CACHE.append((vec, w, h, res[n]["text"]))
+            _LINE_CACHE.append((vec, w, h, res[n]["text"], ink))
     del _LINE_CACHE[:-_CACHE_MAX]
     out = []
     for r in res:
@@ -2633,7 +2640,9 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
         if o.kind != "outline" or o.label:
             continue
         hit = [im for im in images if _iou(im.box, o.box) > 0.2 or _inside(o.box, im.box, 0.6)]
-        if hit and _photo_inside(work, o.box) and not _text_tag(o.box, wtexts, wunit):
+        # ảnh nhạt màu mà bộ dò ảnh bỏ sót (không có hit): nhận theo vân, đo trên ảnh gốc
+        pale = textured_frame(img, tuple(v * k for v in o.box))
+        if (pale or hit and _photo_inside(work, o.box)) and not _text_tag(o.box, wtexts, wunit):
             for im in hit:
                 images.remove(im)
             images.append(El("image", o.box))

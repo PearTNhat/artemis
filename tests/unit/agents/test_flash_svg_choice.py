@@ -160,3 +160,55 @@ def test_product_cards_read_as_framed_boxes_count_as_comparable_items():
     assert svg_comparable_items(els, 720, 1280) == ["Áo thun trắng", "Quần jean xanh", "Giày thể thao"]
     # one framed box alone is not a list
     assert svg_comparable_items(els[:1], 720, 1280) == []
+
+
+def test_badges_printed_on_product_photos_are_not_a_chip_group():
+    """L-178 (Grab store page, run 4399a689): two pills drawn on the product photos under a section
+    heading were read as a chip group, so the form probe ran on a store page. A pill inside a picture
+    is a badge; the same pills off the pictures still form a group."""
+    def screen(on_photo: bool):
+        els = [{"data_kind": "text", "text": "For you", "bounds": [52, 2040, 450, 2110]}]
+        for x in (52, 683):
+            if on_photo:
+                els.append({"data_kind": "image", "text": "", "bounds": [x, 2133, x + 597, 2503]})
+            els.append({"data_kind": "block", "text": "Badge " + str(x), "bounds": [x + 30, 2185, x + 320, 2254]})
+        return els
+    assert svg_form_groups(screen(True), width=1280, height=2772) == []
+    assert [o["label"] for g in svg_form_groups(screen(False), width=1280, height=2772) for o in g["options"]] == [
+        "Badge 52", "Badge 683"]
+
+
+def test_text_of_a_banner_over_the_app_is_neither_heading_nor_option():
+    """L-178 (run 4399a689 step 28): a heads-up notification over a radio sheet gave the group a title
+    made of its "Reply / Mark as read" text. Elements flagged ``overlay`` are left out."""
+    els = [{"data_kind": "text", "text": "Reply Mark as read", "bounds": [40, 200, 700, 260], "overlay": True},
+           {"data_kind": "text", "text": "Pick a cup", "bounds": [40, 300, 500, 360]}]
+    for i, lab in enumerate(("Small", "Large")):
+        y = 400 + 120 * i
+        els.append({"data_kind": "radio", "data_state": "unchecked", "text": "", "bounds": [40, y, 100, y + 60]})
+        els.append({"data_kind": "text", "text": lab, "bounds": [140, y, 500, y + 60]})
+    els[1]["overlay"] = False
+    assert [g["title"] for g in svg_form_groups(els, width=1080, height=2400)] == ["Pick a cup"]
+    els.insert(2, {"data_kind": "text", "text": "Notification", "bounds": [40, 330, 500, 380], "overlay": True})
+    assert [g["title"] for g in svg_form_groups(els, width=1080, height=2400)] == ["Pick a cup"]
+
+
+def test_every_shop_of_a_result_list_is_offered_with_its_name_not_the_logo():
+    """Run bb54c25d step 15 (L-179): three shops on screen, two offered, one named after its logo ("MAYCHA
+    Muying"). The first row has a short ad tag before the name."""
+    els, w, h = _screen("shops_pale_photos_ad_tag")
+    assert svg_comparable_items(els, w, h) == [
+        "Trà sữa MayCha - Nguyễn D..", "Trà sữa MayCha - Nguyễn Duy Tr..", "Trà sữa Sunday Basic - Nguyễn D.."]
+
+
+def test_row_picture_read_as_a_framed_box_takes_the_name_beside_it():
+    els, w, h = _screen("shops_pale_photos_ad_tag")
+    for e in els:
+        if e["data_kind"] == "image" and e["bounds"][0] < 60 and e["bounds"][1] < 1000:
+            e.update(data_kind="outline", text="MAYCHA Muying")
+    assert svg_comparable_items(els, w, h)[0] == "Trà sữa MayCha - Nguyễn D.."
+
+
+def test_shop_header_and_one_dish_are_not_a_list():
+    els, w, h = _screen("shop_header_over_dishes")
+    assert svg_comparable_items(els, w, h) == []
