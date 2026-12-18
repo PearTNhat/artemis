@@ -144,7 +144,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/choice_handler.py` | `ChoiceHandlerMixin`: xử lý `ask_user_choice`, định dạng câu trả lời, ghi bước user choice |
 | `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ, lưu bản đồ màn `_form_probe_map` |
 | `flash/form_stitcher.py` | Ghép cặp màn hình theo toạ độ cuộn + khử trùng Union-Find + gom nhóm 1 lần trên toàn trang theo tín hiệu thị giác (`bold`, `box`, lề trái, chip luật) (L-175) |
-| `flash/form_applier.py` | `FormApplierMixin` + hàm thuần: tự áp dụng lựa chọn `form_options` ngược từ đáy theo bản đồ màn đã lưu, kiểm `tick_pixels` + dịch dọc 1D row-profile (L-172) |
+| `flash/form_applier.py` | `FormApplierMixin` + hàm thuần: tự áp dụng lựa chọn `form_options` ngược từ đáy theo bản đồ màn đã lưu, kiểm `tick_pixels` + dịch dọc 1D row-profile (L-172); đo tick ở chỗ hàng đã trôi tới (L-206) |
 | `flash/scroll_anchor.py` | Hàm thuần: neo cuộn (quãng cuộn thật giữa 2 màn), chrome ghim chịu rung px, tiêu đề là nhãn món (L-167) |
 | `flash/dimmed_options.py` | Hàm thuần: nhận lựa chọn vẽ mờ (hết hàng) từ ảnh, gắn cờ `unavailable` (L-107) |
 | `flash/completion_evidence.py` | `CompletionEvidenceMixin`: bằng chứng hệ thống tự ghi (nhãn đã bấm, màn đã thao tác, lựa chọn form đã áp) cho kiểm PHẢI LÀM (L-109) |

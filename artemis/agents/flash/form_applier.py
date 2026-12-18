@@ -573,6 +573,34 @@ def vertical_layout_shift(
         return 0.0
 
 
+def tick_after_layout_shift(
+    pre_shot: Any,
+    post_shot: Any,
+    box: tuple[int, int, int, int],
+    shift_dy: float,
+    screen_w: int,
+    screen_h: int,
+    t_change: str | None,
+) -> tuple[str | None, bool]:
+    """The tick reading of a tap after which the page moved by ``shift_dy`` px (L-206).
+
+    Run a97e3859: the tap ticked 'Phô Mai Cheddar', then the page jumped 351 px up (a focused note box kept
+    in view as the price bar changed). Read at the row's old place the tick looked "cleared", the pick
+    stayed unverified, and the model went to tick it again. The row is read again where the shift carried
+    it; a "filled" there wins. Returns ``(reading, measured_at_moved_place)``.
+    """
+    if not shift_dy or t_change == "filled" or pre_shot is None or post_shot is None:
+        return t_change, False
+    moved = (box[0], round(box[1] + shift_dy), box[2], round(box[3] + shift_dy))
+    if moved[1] < 0 or moved[3] > screen_h:
+        return t_change, False  # the row left the screen: nothing to read
+    t_moved = tick_change(post_shot=post_shot, pre_shot=pre_shot, boxes=[moved], screen_w=screen_w,
+                          pre_boxes=[box])
+    if t_moved == "filled":
+        return "filled", True
+    return t_change, False
+
+
 # --------------------------------------------------------------------------- mixin
 
 
@@ -974,6 +1002,9 @@ class FormApplierMixin:
                         if pre_shot is not None and post_shot is not None
                         else None
                     )
+                    t_change, read_moved = tick_after_layout_shift(
+                        pre_shot, post_shot, box, shift_dy, dev_w, dev_h, t_change
+                    )
                     recovered_toggle = False
                     if t_change == "cleared" and row["kind"] in ("checkbox", "switch") and shift_dy == 0.0:
                         if not mid_apply_note_arrived:
@@ -1044,6 +1075,7 @@ class FormApplierMixin:
                             "tick": t_change,
                             "recovered_toggle": recovered_toggle,
                             "layout_dy": round(shift_dy, 1),
+                            "tick_read_moved": read_moved,
                         }
                     )
                     if post_shot is not None:

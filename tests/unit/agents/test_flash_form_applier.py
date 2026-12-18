@@ -1100,3 +1100,28 @@ def test_user_note_survives_copy_and_pickle():
     n = UserNote("T+1:00", "cho phép bật vị trí", kind="instruction")
     for m in (copy.copy(n), copy.deepcopy(n), pickle.loads(pickle.dumps(n))):
         assert tuple(m) == ("T+1:00", "cho phép bật vị trí") and m.kind == "instruction"
+
+
+def test_tick_is_read_where_the_page_jump_carried_the_row():
+    """Run a97e3859 step 28 (L-206): the tap ticked 'Phô Mai Cheddar' (66.000 -> 82.000), then the page jumped
+    351 px up to keep the focused note box in view. Read at the old place the tick looked cleared."""
+    from pathlib import Path
+
+    from PIL import Image
+
+    from artemis.agents.flash.form_applier import tick_after_layout_shift, vertical_layout_shift
+    from artemis.agents.flash.tick_pixels import tick_change
+
+    fx = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
+    pre = Image.open(fx / "grab_tick_page_jump_pre.jpg")
+    post = Image.open(fx / "grab_tick_page_jump_post.jpg")
+    box = (86, 790, 149, 853)  # the Cheddar checkbox before the tap
+    dy = vertical_layout_shift(pre, post, below_y=box[3], screen_w=1280, screen_h=2772, above_y=box[1])
+    assert dy == -351.0
+    old_reading = tick_change(pre, post, [box], 1280)
+    assert old_reading == "cleared"  # the false alarm of the run
+    assert tick_after_layout_shift(pre, post, box, dy, 1280, 2772, old_reading) == ("filled", True)
+    # no shift, or the row carried off the screen: the reading stays as it was
+    assert tick_after_layout_shift(pre, post, box, 0.0, 1280, 2772, "cleared") == ("cleared", False)
+    assert tick_after_layout_shift(pre, post, box, -900.0, 1280, 2772, "cleared") == ("cleared", False)
+    assert tick_after_layout_shift(pre, post, box, dy, 1280, 2772, "filled") == ("filled", False)
