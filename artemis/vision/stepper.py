@@ -34,8 +34,29 @@ def _ink(img: np.ndarray, box: tuple[int, int, int, int], inset: float) -> np.nd
     crop = img[Y1:Y2, X1:X2].astype(np.int16)
     if crop.ndim == 2:
         crop = crop[..., None]
-    bg = np.median(crop.reshape(-1, crop.shape[-1]), axis=0)
-    return (np.linalg.norm(crop - bg, axis=-1) > 60).astype(np.uint8)
+    ch, cw = crop.shape[:2]
+    # Sample background from the inner disc so a filled circular button inside a wider box
+    # still takes its own dark fill as the background (corners outside the circle are dropped
+    # by _without_edge_strokes).
+    yy, xx = np.ogrid[:ch, :cw]
+    r2 = (0.38 * min(ch, cw)) ** 2
+    inner = (yy - ch / 2.0) ** 2 + (xx - cw / 2.0) ** 2 <= r2
+    sample = crop[inner] if inner.any() else crop.reshape(-1, crop.shape[-1])
+    bg = np.median(sample, axis=0)
+    dist = np.linalg.norm(crop - bg, axis=-1)
+    # Filled dark button (light sign on dark fill, e.g. white "+" on dark green/black circle):
+    # invert luminance so light strokes on a dark fill are detected like dark strokes on light.
+    if crop.shape[-1] >= 3:
+        gray = 0.114 * crop[..., 0] + 0.587 * crop[..., 1] + 0.299 * crop[..., 2]
+        bg_luma = float(0.114 * bg[0] + 0.587 * bg[1] + 0.299 * bg[2])
+    else:
+        gray = crop[..., 0].astype(float)
+        bg_luma = float(bg[0])
+    if bg_luma < 175.0:
+        inv_bg = 255.0 - bg_luma
+        inv_gray = 255.0 - gray
+        return ((dist > 55) | ((inv_bg - inv_gray) > 40)).astype(np.uint8)
+    return (dist > 60).astype(np.uint8)
 
 
 def _without_edge_strokes(ink: np.ndarray) -> np.ndarray:
@@ -99,13 +120,42 @@ def _ocr():
     return _engine or None
 
 
+def _tight_ink_box(img: np.ndarray, box: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
+    """Tight bounding box around the ink inside ``box`` (a narrow digit like '1' sitting inside
+    a wide blank gap between '−' and '+' is missed by OCR unless cropped closer to the ink)."""
+    h_img, w_img = img.shape[:2]
+    x1, y1, x2, y2 = max(0, box[0]), max(0, box[1]), min(w_img, box[2]), min(h_img, box[3])
+    if x2 - x1 < 8 or y2 - y1 < 8:
+        return None
+    crop = img[y1:y2, x1:x2].astype(np.int16)
+    if crop.ndim == 2:
+        crop = crop[..., None]
+    bg = np.median(crop.reshape(-1, crop.shape[-1]), axis=0)
+    mask = np.linalg.norm(crop - bg, axis=-1) > 45
+    ys, xs = np.nonzero(mask)
+    if xs.size < 6:
+        return None
+    bh = max(8, int(ys.max() - ys.min()) + 1)
+    pad = max(6, int(0.35 * bh))
+    return (
+        max(x1, x1 + int(xs.min()) - pad),
+        max(y1, y1 + int(ys.min()) - pad),
+        min(x2, x1 + int(xs.max()) + 1 + pad),
+        min(y2, y1 + int(ys.max()) + 1 + pad),
+    )
+
+
 def read_value(img: np.ndarray, box: tuple[int, int, int, int]) -> str:
     """Digits shown in ``box`` (the gap between the two buttons), "" when none is read confidently."""
     eng = _ocr()
     if eng is None:
         return ""
-    x1, y1, x2, y2 = box
-    for f in (0.12, 0.05):
+    tight = _tight_ink_box(img, box)
+    candidates: list[tuple[tuple[int, int, int, int], float]] = []
+    if tight is not None:
+        candidates.append((tight, 0.0))
+    candidates.extend([(box, 0.12), (box, 0.05)])
+    for (x1, y1, x2, y2), f in candidates:
         dx, dy = int(f * (x2 - x1)), int(f * (y2 - y1))
         c = img[y1 + dy:y2 - dy, x1 + dx:x2 - dx]
         if c.size == 0:
@@ -124,7 +174,7 @@ def read_value(img: np.ndarray, box: tuple[int, int, int, int]) -> str:
 
 
 def find_steppers(img: np.ndarray | None, els: list[dict[str, Any]], width: int) -> list[dict[str, Any]]:
-    """[{minus, plus, value_el, gap}] for each "−" / "+" pair on one row (els use the converter's ``bounds``)."""
+    """[{minus, plus, value_el, gap_icons, gap}] for each "−" / "+" pair on one row (els use the converter's ``bounds``)."""
     signs = [(e, glyph_sign(img, e.get("bounds"), width)) for e in els if e.get("bounds")]
     minus = [e for e, s in signs if s == "−"]
     plus = [e for e, s in signs if s == "+"]
@@ -137,7 +187,20 @@ def find_steppers(img: np.ndarray | None, els: list[dict[str, Any]], width: int)
             pb = p["bounds"]
             if id(p) in used or pb[0] <= mb[2] or abs((pb[1] + pb[3]) - (mb[1] + mb[3])) / 2 > 0.3 * mh:
                 continue
-            if pb[0] - mb[2] > 4 * mw:
+            if pb[0] - mb[2] > 6 * mw:
+                continue
+            gap_cand = (mb[2], min(mb[1], pb[1]), pb[0], max(mb[3], pb[3]))
+            mid_els = [
+                e for e in els
+                if e is not m and e is not p and e.get("bounds")
+                and gap_cand[0] - 2 <= (e["bounds"][0] + e["bounds"][2]) / 2 <= gap_cand[2] + 2
+                and gap_cand[1] - 2 <= (e["bounds"][1] + e["bounds"][3]) / 2 <= gap_cand[3] + 2
+            ]
+            # A wide gap with non-digit text labels between the two signs is two separate controls, not a stepper.
+            if any(
+                str(e.get("label") or "").strip() and not re.fullmatch(r"\d{1,4}", str(e.get("label") or "").strip())
+                for e in mid_els
+            ):
                 continue
             if best is None or pb[0] < best["bounds"][0]:
                 best = p
@@ -145,11 +208,21 @@ def find_steppers(img: np.ndarray | None, els: list[dict[str, Any]], width: int)
             continue
         used.add(id(best))
         gap = (mb[2], min(mb[1], best["bounds"][1]), best["bounds"][0], max(mb[3], best["bounds"][3]))
-        inside = [e for e in els if e is not m and e is not best and e.get("bounds")
-                  and str(e.get("label") or "").strip()
-                  and gap[0] - 2 <= (e["bounds"][0] + e["bounds"][2]) / 2 <= gap[2] + 2
-                  and gap[1] - 2 <= (e["bounds"][1] + e["bounds"][3]) / 2 <= gap[3] + 2]
-        out.append({"minus": m, "plus": best, "value_el": inside[0] if inside else None, "gap": gap})
+        mid = [
+            e for e in els
+            if e is not m and e is not best and e.get("bounds")
+            and gap[0] - 2 <= (e["bounds"][0] + e["bounds"][2]) / 2 <= gap[2] + 2
+            and gap[1] - 2 <= (e["bounds"][1] + e["bounds"][3]) / 2 <= gap[3] + 2
+        ]
+        inside = [e for e in mid if re.fullmatch(r"\d{1,4}", str(e.get("label") or "").strip())]
+        gap_icons = [e for e in mid if e not in inside and e.get("kind") == "icon"]
+        out.append({
+            "minus": m,
+            "plus": best,
+            "value_el": inside[0] if inside else None,
+            "gap_icons": gap_icons,
+            "gap": gap,
+        })
     return out
 
 
@@ -185,6 +258,7 @@ def apply_steppers(svgs: tuple[str, str], els: list[dict[str, Any]], img: np.nda
                    f'{sign}</text></g>')
             trimmed, full = (_replace_line(t, int(e["index"]), tag) for t in (trimmed, full))
             e.update(kind="block", label=sign, state="")
+            e.pop("icon", None)
         x1, y1, x2, y2 = st["gap"]
         # an unnamed icon drawn over the whole stepper (the three frames as one path) says nothing: drop it
         for e in list(els):
@@ -194,13 +268,31 @@ def apply_steppers(svgs: tuple[str, str], els: list[dict[str, Any]], img: np.nda
                     and abs(b[1] - y1) <= 6 and abs(b[3] - y2) <= 6):
                 trimmed, full = (_drop_line(t, int(e["index"])) for t in (trimmed, full))
                 els.remove(e)
+        gap_icons = [e for e in (st.get("gap_icons") or []) if e in els]
         if st["value_el"] is None and img is not None:
             value = read_value(img, (x1, y1, x2, y2))
             if value:
                 cx = (x1 + x2) // 2
-                text = (f'<text data-i="{nxt}" x="{cx}" y="{(y1 + y2) // 2 + int(8 * unit)}"'
-                        f' font-size="{int(16 * unit)}" text-anchor="middle" fill="#000">{escape(value)}</text>')
-                trimmed, full = (t.replace("</svg>", text + "</svg>", 1) for t in (trimmed, full))
-                els.append({"index": nxt, "kind": "text", "label": value, "bounds": [x1, y1, x2, y2], "state": ""})
-                nxt += 1
+                if gap_icons:
+                    # Replace a digit mis-classified as an icon (e.g. "(one icon)") with plain text.
+                    target_icon = gap_icons[0]
+                    idx_val = int(target_icon["index"])
+                    text = (f'<text data-i="{idx_val}" x="{cx}" y="{(y1 + y2) // 2 + int(8 * unit)}"'
+                            f' font-size="{int(16 * unit)}" text-anchor="middle" fill="#000">{escape(value)}</text>')
+                    trimmed, full = (_replace_line(t, idx_val, text) for t in (trimmed, full))
+                    target_icon.update(kind="text", label=value, state="")
+                    target_icon.pop("icon", None)
+                    for extra_ic in gap_icons[1:]:
+                        trimmed, full = (_drop_line(t, int(extra_ic["index"])) for t in (trimmed, full))
+                        els.remove(extra_ic)
+                else:
+                    text = (f'<text data-i="{nxt}" x="{cx}" y="{(y1 + y2) // 2 + int(8 * unit)}"'
+                            f' font-size="{int(16 * unit)}" text-anchor="middle" fill="#000">{escape(value)}</text>')
+                    trimmed, full = (t.replace("</svg>", text + "</svg>", 1) for t in (trimmed, full))
+                    els.append({"index": nxt, "kind": "text", "label": value, "bounds": [x1, y1, x2, y2], "state": ""})
+                    nxt += 1
+        elif st["value_el"] is not None:
+            for extra_ic in gap_icons:
+                trimmed, full = (_drop_line(t, int(extra_ic["index"])) for t in (trimmed, full))
+                els.remove(extra_ic)
     return trimmed, full

@@ -2023,3 +2023,14 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Cách sửa:** Trong `_unseen_target_tap` (`artemis/agents/flash/tap_guards.py`), khi `action_name == "input_text"` và `is_text_box(target_el)` (`form_extras.py`), bỏ kiểm `words_not_on_screen`. Giữ nguyên kiểm cho `click` và giữ nguyên kiểm lệch tên khi màn hình có sẵn ô nhập khác trùng tên (`_mis_aimed_tap`).
 - **Test:** `tests/unit/agents/test_flash_mis_aim.py::test_input_text_on_editable_box_with_english_description_passes_while_click_refused` (cập nhật 2 test cũ `test_unseen_target_on_labeled_field_is_refused_once` và `test_input_text_on_a_text_search_entry_is_left_to_the_executor` theo hành vi mới).
 
+### [L-195] Nút tròn tô đặc của bộ đếm số lượng trên Grab đọc thành `badge 'E'` và `(one icon)` (`06fb4b07` mục 6) — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên Grab `06fb4b07` màn cuối thăm dò (`92e9ed10...jpg`, 1280×2772): hàng bộ đếm "− 1 +" có nút "−" đọc thành `(remove icon)`, số "1" thành `(one icon)`, nút "+" (tròn xanh đậm, dấu trắng) thành `badge 'E'`.
+- **Nguyên nhân gốc:**
+  - `artemis/vision/stepper.py`: `_ink` đo màu nền trên cả vùng cắt mà không ưu tiên lõi nút / đảo sáng cho nền đậm (nếu khung rộng hơn hình tròn tô đặc, góc sáng làm lệch nền); `find_steppers` giới hạn khoảng cách `4 * mw` trong khi khoảng cách thực trên Grab là `~4,6 * mw`; `read_value` đọc OCR trên cả khoảng trống rộng `380 px` nên không đọc nổi chữ số `"1"` hẹp ở giữa; và `apply_steppers` không thay thế phần tử `kind="icon"` (như `(one icon)`) nằm trong khoảng trống thành `<text>`.
+- **Cách sửa:**
+  - `_ink`: lấy màu nền từ đĩa tròn trong lõi nút và đảo độ sáng khi nền đậm (`bg_luma < 175`) để đọc dấu trắng trên nền tô đặc.
+  - `find_steppers`: nới khoảng cách tối đa lên `6 * mw` kèm điều kiện không có nhãn chữ không phải số nằm xen giữa; thu gom `gap_icons`.
+  - `read_value`: thêm `_tight_ink_box` thu gọn khung về sát mực chữ số trước khi chạy OCR.
+  - `apply_steppers`: thay thế icon nằm trong khoảng trống (như `(one icon)`) bằng `<text>{value}</text>` (bỏ `icon`) và bỏ `icon` thừa trên hai nút `−`/`+`.
+- **Test:** `tests/unit/mcp/test_svg_stepper_mark.py` (`test_filled_circle_buttons_with_white_sign_are_recognised`, `test_real_grab_filled_stepper_fixture_has_plus_and_minus_labels` kèm fixture `tests/fixtures/svg_regression/grab_filled_stepper.jpg`).
+
