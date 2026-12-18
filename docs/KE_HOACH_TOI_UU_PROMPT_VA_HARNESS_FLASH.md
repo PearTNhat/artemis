@@ -1,6 +1,6 @@
 # KẾ HOẠCH: LÀM SẠCH NGỮ CẢNH PROMPT & SỬA LỖI STATE CHO FLASH AGENT (v3)
 
-Ngày: 2026-12-18 · Trạng thái: **Bản thiết kế v3 — đã kiểm chứng lại số dòng & rà soát rủi ro trên codebase thực tế** · Dựa trên trace `bb54c25d-7450-4ea2-9a30-a79cbeca8c57`
+Ngày: 2026-12-18 · Trạng thái: **Nhóm A đã hoàn thành ✅ (L-189..L-192 trên nhánh `gemini/prompt-harness`); Nhóm B chờ đo A/B** · Dựa trên trace `bb54c25d-7450-4ea2-9a30-a79cbeca8c57`
 
 > [!NOTE]
 > **Phạm vi, model mục tiêu & nguyên tắc triển khai:**
@@ -32,9 +32,9 @@ Ngày: 2026-12-18 · Trạng thái: **Bản thiết kế v3 — đã kiểm ch�
 
 ---
 
-### Nhóm A — Làm ngay (Bug thật, lợi ích rõ, rủi ro cực thấp)
+### Nhóm A — Làm ngay (Bug thật, lợi ích rõ, rủi ro cực thấp) — ✅ ĐÃ XONG
 
-#### A.1. Tách `raw_goal` khỏi `[Chat context]` & sửa tách số hàng nghìn trong `extract_requested_literals`
+#### ✅ A.1. Tách `raw_goal` khỏi `[Chat context]` & sửa tách số hàng nghìn trong `extract_requested_literals` (`L-189`, commit `de0a4be0`)
 - **Tách `raw_goal` dùng chung:**
   - Định nghĩa hàm thuần `split_goal_and_chat_context(text: str) -> tuple[str, str]` (khớp `CONTEXT_MARKER = "[Chat context: earlier tasks in this conversation]"` từ `apps/admin_console/services/conversation_context.py:16`), dùng thống nhất tại `FlashRunner`, `typed_source_guard.py:102`, `stop_point_guard.py:100`.
   - `extract_requested_literals` và bộ trích `user_rules` chỉ đọc `raw_goal`, không đọc khối lịch sử chat.
@@ -43,7 +43,7 @@ Ngày: 2026-12-18 · Trạng thái: **Bản thiết kế v3 — đã kiểm ch�
   - Đảm bảo không tách nhầm đơn vị tiền tệ dính liền (như `120.000đ`, `120.000d`, `120.000₫`) thành nửa số đầu, và không ghép sai địa chỉ IP (`192.168.1.120`) hay số phiên bản (`1.2.3`).
   - Kiểm tra đồng bộ `_THOUSANDS_NUM_RE` trong `normalize_field_value` (`targets.py:92-94`) để so khớp nhất quán giữa `120.000` và `120000`.
 
-#### A.2. Sửa triệt để bug `[Typed so far]` ở cả 2 vị trí (`runner.py`)
+#### ✅ A.2. Sửa triệt để bug `[Typed so far]` ở cả 2 vị trí (`runner.py`) (`L-190`, commit `c74b0fc2`)
 1. **`_record_typed_field_entry` (`runner.py:2558`, sửa đoạn `2627-2641`):**
    - Tách rõ `post_node = _locate_in_raw(post_raw)` và `pre_node = _locate_in_raw(pre_raw)`.
    - Khi `post_node is None`, chỉ dùng `pre_node` để lấy metadata (`label`, `resource-id`, `hint`, `password`, `bounds`) — **tuyệt đối không dùng `live_txt` của `pre_node` để ghi đè `stored_text`**.
@@ -52,13 +52,13 @@ Ngày: 2026-12-18 · Trạng thái: **Bản thiết kế v3 — đã kiểm ch�
    - Khi đồng bộ `live_by_key[fk]`: không ghi đè `item["text"]` nếu `fold(live_by_key[fk]) == fold(item.get("label") or "")`.
    - Khử trùng các mục lặp `(fold(label), fold(text))` khi format chuỗi hiển thị.
 
-#### A.3. Đưa `SVG_LEGEND` cố định vào `flash_runner.md`, chỉ giữ `_EXTRA_LEGEND` có điều kiện
+#### ✅ A.3. Đưa `SVG_LEGEND` cố định vào `flash_runner.md`, chỉ giữ `_EXTRA_LEGEND` có điều kiện (`L-191`, commit `1aaa6854`)
 - **`artemis/agents/flash/flash_runner.md`:** Gộp các quy ước tĩnh trong `SVG_LEGEND` (`svg_observation.py:28-41`) vào mục `# 2. THE SCREEN (SVG)` (gộp các ý trùng lặp, giữ gọn).
 - **`artemis/vision/svg_observation.py:113-115`:**
   - Giữ nguyên hằng `SVG_LEGEND` và hành vi mặc định của `legend_for(svg)` cho mọi caller khác đang dùng (như `explorer/svg_locate.py` hoặc script benchmark).
   - Thêm tuỳ chọn `include_base: bool = True` cho `legend_for(svg, include_base=...)` (hoặc hàm `extra_legend_for(svg)`); nhánh Flash truyền `include_base=False` để chỉ gắn `_EXTRA_LEGEND` khi tag tương ứng (`card`, `drag-handle`, `input`, `keyboard`, `cut-off`, `covered`, `nav-bar`…) thực sự có mặt trong SVG.
 
-#### A.4. Lọc chuỗi OCR lặp từ vô nghĩa ngay trong bộ chuyển `benchmarks/img_to_svg/`
+#### ✅ A.4. Lọc chuỗi OCR lặp từ vô nghĩa ngay trong bộ chuyển `benchmarks/img_to_svg/` (`L-192`, commit `ba11f0ee`)
 - Đặt bộ lọc trong pipeline tạo text của `benchmarks/img_to_svg/` (trước khi xuất `<text>` vào SVG) để **cả SVG gửi AI và `indexed_elements` cho các guard cùng nhận một chuỗi sạch nhất quán**.
 - Quy tắc an toàn: chỉ rút gọn chuỗi có **cùng một từ chữ cái lặp liên tiếp ≥ 4 lần** (ví dụ `"thí thí thí thí thí"`), **loại trừ hoàn toàn chữ số và ký tự đơn** để không bao giờ cắt nhầm OTP, số điện thoại, giá tiền.
 
@@ -107,18 +107,18 @@ Ngày: 2026-12-18 · Trạng thái: **Bản thiết kế v3 — đã kiểm ch�
 ## 4. Tiêu chí nghiệm thu & Kiểm thử
 
 ### 4.1. Unit Tests bắt buộc cho Nhóm A
-1. `test_extract_requested_literals_thousands_dot_and_currency`:
+1. [x] `test_extract_requested_literals_thousands_dot_and_currency`:
    - `"giá dưới 120.000đ, giao tới 137 Lê Lợi"` → không sinh `"120"` bị cắt cụt; giữ đúng `"120.000"` và `"137"`.
-   - `"137.000"` → `["137.000"]` (không tách thành `["137", "000"]`).
+   - `"137.000"` → `["137.000"]` (không tách thành `["137", "000"]`), `"1.250.000"` → `["1.250.000"]`.
    - `"192.168.1.120"` không bị gộp sai thành số hàng nghìn; `normalize_field_value("120.000") == normalize_field_value("120000")`.
-2. `test_split_goal_and_chat_context_no_literal_leak`:
+2. [x] `test_split_goal_and_chat_context_no_literal_leak`:
    - `goal` kèm `[Chat context: earlier tasks in this conversation]` có `"137.000"` / `"120.000"` → `[Requested values]` không chứa các số của task cũ.
-3. `test_typed_so_far_no_pre_raw_or_placeholder_overwrite`:
+3. [x] `test_typed_so_far_no_pre_raw_or_placeholder_overwrite`:
    - Sau `input_text("trà sữa maycha")`, khi `post_raw` không còn ô nhập (fallback `pre_raw`) → `stored_text` giữ `"trà sữa maycha"`, không bị ghi đè thành `"Bạn đang thèm gì nào?"`.
    - Khi quay lại màn hình thấy ô reset về placeholder → `[Typed so far]` giữ `"trà sữa maycha"` và không in lặp 2 lần.
-4. `test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers`:
+4. [x] `test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers`:
    - `legend_for(svg)` mặc định vẫn có `SVG_LEGEND`; `legend_for(svg, include_base=False)` chỉ trả `_EXTRA_LEGEND` tương ứng các tag có mặt trong `svg`.
-5. `test_img_to_svg_ocr_repeated_word_filter`:
+5. [x] `test_img_to_svg_ocr_repeated_word_filter_in_detect_text` & `test_clean_repeated_ocr_words_preserves_numbers_and_single_chars`:
    - Rút gọn `"thí thí thí thí thí"` nhưng giữ nguyên `"0000"`, `"1111 1111"`, `"120.000"`, và SVG + `indexed_elements` nhận cùng một text.
 
 ### 4.2. Kiểm thử hồi quy & Đánh giá hành vi
