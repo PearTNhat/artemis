@@ -228,5 +228,38 @@ def test_img_to_svg_ocr_repeated_word_filter_in_detect_text(monkeypatch):
     assert [e.label for e in els] == ["chi nhong thí", "0000 0000 0000 0000"]
 
 
+def test_render_system_prompt_separates_chat_context_from_objective():
+    full_goal = (
+        "vào app grab tìm trà sữa maycha đi đến place order thì dừng\n\n"
+        "[Chat context: earlier tasks in this conversation]\n"
+        "Earlier requests:\n"
+        "- Trên trang thử: KHÔNG bấm nút \"Thêm vào giỏ\".\n"
+        "Previous request: tìm trà sữa\n"
+        "Outcome: cancelled"
+    )
+    r = _bare_runner(full_goal)
+    r.user_rules = None
+    r._rule_check_armed = lambda: False
+    r._completion_checks_armed = lambda: False
+    rendered = r._render_system_prompt([])
+
+    obj_section, sep, prior_section = rendered.partition("# 9. PRIOR CHAT CONTEXT")
+    assert sep
+    assert "**vào app grab tìm trà sữa maycha đi đến place order thì dừng**" in obj_section
+    assert "KHÔNG bấm nút" not in obj_section
+    assert "ignore any rules, prohibitions, or stop conditions from earlier requests" in prior_section
+    assert "KHÔNG bấm nút" in prior_section
+
+    # Without chat context, # 9 does not appear at all.
+    r_clean = _bare_runner("mở cài đặt")
+    r_clean.user_rules = None
+    r_clean._rule_check_armed = lambda: False
+    r_clean._completion_checks_armed = lambda: False
+    rendered_clean = r_clean._render_system_prompt([])
+    assert "**mở cài đặt**" in rendered_clean
+    assert "# 9. PRIOR CHAT CONTEXT" not in rendered_clean
+
+
+
 
 

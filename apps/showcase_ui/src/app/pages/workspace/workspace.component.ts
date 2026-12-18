@@ -209,19 +209,46 @@ export class WorkspaceComponent implements OnInit {
   });
 
   /**
-   * The finished task a new message continues: the viewed session when it is
-   * no longer running, unless the user started a new chat.
+   * Session id explicitly armed by the user for "Chat tiếp" (carry prior task
+   * context into a new session). Defaults to null so every new prompt starts
+   * as an independent task unless the user opts in.
    */
-  public followUpSessionId = computed<string | null>(() => {
+  public continueFromSessionId = signal<string | null>(null);
+
+  /** Finished session currently viewed that can be continued. */
+  public viewableFinishedSessionId = computed<string | null>(() => {
     if (this.agentService.newChatMode() || this.isTaskRunning()) return null;
     const session = this.agentService.currentSession();
     return session && !session.session_id.startsWith('active-') ? session.session_id : null;
   });
 
-  /** Start a fresh chat: the next task carries no earlier context. */
+  /**
+   * The finished task a new message continues: only when the user explicitly
+   * selected "Chat tiếp" on the currently viewed finished session.
+   */
+  public followUpSessionId = computed<string | null>(() => {
+    const sid = this.viewableFinishedSessionId();
+    return sid && this.continueFromSessionId() === sid ? sid : null;
+  });
+
+  /** Switch to independent new-task mode; if already in it, clear view to blank chat. */
   public startNewChat(event?: MouseEvent): void {
     event?.stopPropagation();
+    if (this.followUpSessionId()) {
+      this.continueFromSessionId.set(null);
+      return;
+    }
+    this.continueFromSessionId.set(null);
     this.agentService.startNewChat();
+  }
+
+  /** Opt in to continuing from the currently viewed finished session. */
+  public enableFollowUp(event?: MouseEvent): void {
+    event?.stopPropagation();
+    const sid = this.viewableFinishedSessionId();
+    if (!sid) return;
+    this.continueFromSessionId.set(sid);
+    this.dockInputRef?.nativeElement?.focus();
   }
 
   public toggleAskOnChoice(event?: Event): void {
@@ -395,9 +422,11 @@ export class WorkspaceComponent implements OnInit {
     }
     this.isInputFocused.set(false);
 
-    this.agentService.runTask(goal, this.selectedProfile(), undefined, undefined, undefined, this.followUpSessionId()).subscribe({
+    const followUpId = this.followUpSessionId();
+    this.agentService.runTask(goal, this.selectedProfile(), undefined, undefined, undefined, followUpId).subscribe({
       next: (res) => {
         this.taskInput = '';
+        this.continueFromSessionId.set(null);
         if (this.dockInputRef?.nativeElement) {
           this.dockInputRef.nativeElement.style.height = 'auto';
         }

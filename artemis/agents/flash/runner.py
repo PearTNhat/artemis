@@ -729,11 +729,15 @@ class FlashRunner(
         tool leaves no trace in the prompt; until an actuator is wired in, the
         full manifest set reproduces the historical prompt.
         """
+        from artemis.workflow.targets import split_goal_and_chat_context
+
         prompt_path = Path(__file__).parent / "flash_runner.md"
         prompt_template = prompt_path.read_text(encoding="utf-8")
         available_tools = frozenset(t.name for t in tools_declaration)
+        raw_goal, chat_context = split_goal_and_chat_context(self.goal or "")
         return Template(prompt_template).render(
-            goal=self.goal,
+            goal=raw_goal,
+            chat_context=chat_context,
             available_tools=available_tools,
             compact_list=getattr(self, "compact_list", False),
             has_user_rules=bool(render_rules_block(getattr(self, "user_rules", None))),

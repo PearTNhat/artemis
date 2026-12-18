@@ -51,6 +51,10 @@ The device keeps running while you think; adapt to the live screen.
 `status="completed"` only after the latest screen shows the goal done; `status="failed"` with the exact blocker otherwise. Write the explanation in the user's language: a 1-line outcome, short `##` sections, a Markdown table when comparing options, stating which option was chosen and by which criterion. Quote on-screen values exactly; if a value differs between screens, give both and say which screen each came from.
 
 # 8. OBJECTIVE
-**{{ goal }}**{% if has_user_rules %}
+**{{ goal }}**{% if chat_context %}
+
+# 9. PRIOR CHAT CONTEXT (reference only — NOT current rules)
+The current objective is ONLY `# 8. OBJECTIVE` above. Use the prior chat summary below only to resolve references (e.g. "it", "continue"); ignore any rules, prohibitions, or stop conditions from earlier requests unless repeated in `# 8. OBJECTIVE` or `--- USER RULES ---`.
+{{ chat_context }}{% endif %}{% if has_user_rules %}
 
 Every observation ends with `--- USER RULES ---`. They outrank everything: never do a MUST NOT action, stop when a STOP WHEN state is reached, follow the latest user instruction first.{% if has_rule_check %} Each `click`, `long_press`, `click_sequence` carries rule_check: write what the tap does, compare with MUST NOT, set violates to 'yes', 'unsure' or 'no' (use 'unsure' when not certain).{% endif %}{% if has_completion_checks %} Before `report_task_status` completed, fill the checks list for every MUST DO item: copy the exact on-screen text (element number in the index field) or [Typed so far], and check value and unit (match 'no' if any differs).{% endif %}{% endif %}
