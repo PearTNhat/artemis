@@ -46,8 +46,6 @@ ADDRESS_GOAL = ('Trên trang "Chi tiết địa chỉ" đang mở trong Chrome (
                 '"Đã xác nhận địa chỉ".')
 INPUTS_PAGE = 'Trên trang "Đăng ký (trang thử)" đang mở trong Chrome (trang thử, không tạo tài khoản thật): '
 
-SKIP = object()  # answer for a text box: turn on its "leave out" switch
-
 # answer: (group keyword, option label) picked on a form card / free text for a pick_item card.
 # expect: fields = {position in page order: value}, checked = exact set of checked values, opened = message.
 CASES = {
@@ -91,7 +89,9 @@ CASES = {
     "address_skip": {
         "page": "address_form.html",
         "goal": ADDRESS_GOAL,
-        "answer": {"options": [("hướng dẫn", "Gặp mặt ở sảnh")], "fields": {"thông tin|tòa nhà": SKIP}},
+        # the leave-out switch is an ordinary option of the card and the box is left empty (L-189)
+        "answer": {"options": [("hướng dẫn", "Gặp mặt ở sảnh"), ("", "Không áp dụng cho địa chỉ này")],
+                   "fields": {"thông tin|tòa nhà": ""}},
         "expect": {"fields": {0: "", 1: ""}, "checked": ["khong_ap_dung", "sanh"],
                    "opened": "Đã xác nhận địa chỉ (trang thử)"},
         "timeout": 600,
@@ -218,10 +218,10 @@ def _answer_with_fields(sid: str, card: dict, answer: dict) -> str:
     values, missing = [], [] if len(ids) == len(answer.get("options", [])) else ["options"]
     for kw, val in answer.get("fields", {}).items():
         f = next((f for f in offered if any(_fold(k) in _fold(f.get("label")) for k in kw.split("|"))), None)
-        if f is None or (val is SKIP and not f.get("skip_label")):
+        if f is None:
             missing.append(kw)
-            continue
-        values.append({"id": f["id"], "skip": True} if val is SKIP else {"id": f["id"], "text": val})
+        elif val:  # "" = the box is on the card and the user leaves it empty
+            values.append({"id": f["id"], "text": val})
     extras = card.get("extras") or {}
     for key in ("quantity", "note"):
         if key in answer and key not in extras:

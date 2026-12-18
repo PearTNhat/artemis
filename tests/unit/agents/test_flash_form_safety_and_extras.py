@@ -358,28 +358,26 @@ def test_card_answer_keeps_only_what_the_card_offered():
     assert "quantity" not in validate_choice_selection(ans, offered)[0]  # unchanged
     for bad in ({"quantity": 0}, {"quantity": 100}, {"note": "x" * 201}):
         assert validate_choice_selection({**ans, **bad}, offered)[0] is None
-    # text boxes (L-186): required one filled or left out with its switch, optional one left empty
+    # text boxes (L-186): typed text kept; any box may stay empty, even a required one (L-189)
     ok, err, norm = validate_ask_user_choice_args({
         "kind": "form_options", "question": "Điền giúp mình",
         "options": [{"label": "Gặp mặt ở sảnh", "group": "Hướng dẫn giao đơn *"},
-                    {"label": "Khác", "group": "Hướng dẫn giao đơn *"}],
+                    {"label": "Khác", "group": "Hướng dẫn giao đơn *"},
+                    {"label": "Không áp dụng cho địa chỉ này"}],
         "text_fields": [{"label": "Thông tin khác", "required": True, "skip_label": "Không áp dụng cho địa chỉ này"},
                         {"label": "Thêm hướng dẫn cho tài xế"}],
     })
     assert ok, err
     fields, pending = norm["extras"]["fields"], {**norm, "choice_id": "c1"}
     assert [(f["id"], f["required"]) for f in fields] == [("f1", True), ("f2", False)]
-    bad, why = validate_choice_selection({"choice_id": "c1", "type": "options", "option_ids": ["1"]}, pending)
-    assert bad is None and "Thông tin khác" in why
-    good, why = validate_choice_selection(
-        {"choice_id": "c1", "type": "options", "option_ids": ["1"], "field_values": [{"id": "f1", "skip": True}]},
-        pending)
-    assert good["fields"] == [{"id": "f1", "label": "Thông tin khác", "skip": True,
-                               "skip_label": "Không áp dụng cho địa chỉ này"}]
-    text = fields_instruction(good["fields"], fields)
-    assert "turn on 'Không áp dụng cho địa chỉ này'" in text and "'Thêm hướng dẫn cho tài xế' -> leave it empty" in text
+    assert "skip_label" not in fields[0] and len(norm["options"]) == 3  # the switch stays an option
+    empty, why = validate_choice_selection({"choice_id": "c1", "type": "options", "option_ids": ["1", "3"]}, pending)
+    assert empty and "fields" not in empty, why
+    text = fields_instruction([], fields)
+    assert "'Thông tin khác' -> leave it empty" in text and "'Thêm hướng dẫn cho tài xế' -> leave it empty" in text
     typed, err = clean_extras_answer({"field_values": [{"id": "f1", "text": "  Toa B   tang 5 "}]}, pending)
-    assert not err and typed["fields"][0]["text"] == "Toa B tang 5"
+    assert not err and typed["fields"] == [{"id": "f1", "label": "Thông tin khác", "text": "Toa B tang 5"}]
+    assert "type exactly 'Toa B tang 5'" in fields_instruction(typed["fields"], fields)
     ok, err, _ = validate_ask_user_choice_args({"kind": "form_options", "question": "Số tầng?", "options": [],
                                                "text_fields": [{"label": "Thông tin khác", "required": True}]})
     assert ok, err  # a card of text boxes only
@@ -466,7 +464,7 @@ async def test_made_up_text_and_the_box_example_are_refused():
     g = _Guard("hãy điền thông tin cần thiết rồi xác nhận địa chỉ", verdict=False)
     made_up = "Giao đến sảnh chung cư, gọi điện khi đến nơi."
     msg = await g._unsourced_text("input_text", {"text": made_up}, _st("Thông tin khác *"))
-    assert msg and "text_fields" in msg and "skip_label" in msg and g._last_guard_event["guard"] == "unsourced_text"
+    assert msg and "text_fields" in msg and "as an option" in msg and g._last_guard_event["guard"] == "unsourced_text"
     assert await g._unsourced_text("input_text", {"text": made_up}, _st()) and g.calls == 1  # asked once
     hint = SimpleNamespace(indexed_elements=[
         {"index": 14, "text": "VD: Tòa A, tầng 3, phòng 302", "data_kind": "block", "editable": True,
@@ -504,20 +502,14 @@ ADDRESS_ELS = [
 ]
 
 
-def test_card_keeps_only_real_text_boxes_and_puts_the_leave_out_switch_in_its_box():
-    """Device runs ba513660 / 7f6fc0f6 ('Số lượng', 'Mức đá (ví dụ…)' named from the goal), 43c57a29 / 3fbff01e (the
-    leave-out switch listed as a loose option, then as its own one-option group)."""
+def test_card_keeps_only_real_text_boxes():
+    """Device runs ba513660 / 7f6fc0f6: 'Số lượng' (a − 1 + stepper), 'Mức đá (ví dụ…)' (a radio group) and the
+    note box again were put on the card as text boxes. A switch under a box is left alone (L-189)."""
     note = {"note": {"title": "Lưu ý cho quán", "hint": "x"}}
     made_up = [{"id": "f1", "label": "Số lượng", "required": True}, {"id": "f2", "label": "Lưu ý cho quán"},
-               {"id": "f3", "label": "Hướng dẫn giao đơn (ví dụ: gặp ở sảnh)"}]
-    assert verify_text_fields(made_up, [ADDRESS_ELS], note, []) == ([], set())
-    for group in (None, "Thông tin khác"):
-        switch = {"id": "1", "label": "Không áp dụng cho địa chỉ này", **({"group": group} if group else {})}
-        options = [switch, {"id": "2", "label": "Gặp mặt ở sảnh", "group": "Hướng dẫn giao đơn"},
-                   {"id": "3", "label": "Khác", "group": "Hướng dẫn giao đơn"}]
-        kept, moved = verify_text_fields([{"id": "f1", "label": "Tòa nhà, số tầng, số phòng", "required": True}],
-                                         [ADDRESS_ELS], {}, options)
-        assert kept[0]["skip_label"] == "Không áp dụng cho địa chỉ này" and moved == {"Không áp dụng cho địa chỉ này"}
+               {"id": "f3", "label": "Hướng dẫn giao đơn (ví dụ: gặp ở sảnh)"},
+               {"id": "f4", "label": "Tòa nhà, số tầng, số phòng", "required": True}]
+    assert [f["id"] for f in verify_text_fields(made_up, [ADDRESS_ELS], note)] == ["f4"]
 
 
 # --- page stitching on short pages and near-threshold headings ---

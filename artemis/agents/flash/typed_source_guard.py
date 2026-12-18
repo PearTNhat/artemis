@@ -166,9 +166,9 @@ class TypedSourceGuardMixin:
             )
         return (
             f"Typing not sent: the user never gave '{text}' for {where}. Never make up text for the user. Ask the "
-            "user with ask_user_choice kind='form_options': put this box in text_fields (with skip_label when the "
-            "form has a switch or tick box to leave it out), together with the form's option groups the user has "
-            "not chosen yet."
+            "user with ask_user_choice kind='form_options': put this box in text_fields, and any switch or tick box of the form "
+            "(such as one that leaves the box out) as an option, together with the form's option groups the user "
+            "has not chosen yet."
         )
 
     async def _ask_from_user(self, text: str, sources: list[str]) -> bool:

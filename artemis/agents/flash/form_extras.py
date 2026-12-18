@@ -223,34 +223,6 @@ def _fold_text(text: str) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", _fold(str(text or ""))).split())
 
 
-def _skip_toggle_under(spots: list[tuple], els: list[tuple], loose: set[str]) -> str:
-    """A loose option's text just under the box, on the row of a switch / tick box."""
-    toggles = [b for e, b in els if _kind(e) in ("switch", "checkbox")]
-    for e, b in els:
-        t = _text(e)
-        if t not in loose:
-            continue
-        row = (b[1] + b[3]) / 2
-        under = any(0 <= b[1] - sp[3] <= 4 * (sp[3] - sp[1]) + 160 for sp in spots)
-        on_toggle = _kind(e) in ("switch", "checkbox") or any(tb[1] <= row <= tb[3] for tb in toggles)
-        if under and on_toggle:
-            return t
-    return ""
-
-
-def lone_toggle_labels(options: list[dict[str, Any]]) -> set[str]:
-    """Labels of options standing alone: no group, or the only option of their group (device run 3fbff01e:
-    the leave-out switch listed as group 'Thông tin khác' with one option)."""
-    sizes: dict[str, int] = {}
-    for o in options:
-        if isinstance(o, dict) and o.get("group"):
-            sizes[str(o["group"])] = sizes.get(str(o["group"]), 0) + 1
-    return {
-        str(o.get("label") or "") for o in options
-        if isinstance(o, dict) and (not o.get("group") or sizes.get(str(o["group"])) == 1)
-    }
-
-
 def is_text_box(el: dict) -> bool:
     """A text box in the element list: ``data_kind='input'`` in the SVG, ``editable`` in the indexed list."""
     return (
@@ -276,31 +248,22 @@ def box_label_spots(label: str, els: list[tuple]) -> list[tuple]:
 
 
 def verify_text_fields(
-    fields: list[dict[str, Any]], screens_els: list[Any], extras: dict[str, Any], options: list[dict[str, Any]]
-) -> tuple[list[dict[str, Any]], set[str]]:
+    fields: list[dict[str, Any]], screens_els: list[Any], extras: dict[str, Any]
+) -> list[dict[str, Any]]:
     """The model's ``text_fields`` that exist on the probed screens (L-186): a box named from the goal's wording
     but not on the page ("Số lượng" for a "− 1 +" stepper) is dropped, so is the box the system already offers as
-    the note. A switch / tick box that the model listed as a separate option and that sits just under a box
-    becomes that box's ``skip_label``. Returns the kept fields and the option labels moved into them."""
+    the note. A switch next to a box ("not applicable", "save this address") stays an ordinary option of the card:
+    the system does not guess what it means (L-189)."""
     els = [(e, b) for page in screens_els for e in page or [] if isinstance(e, dict) and (b := _box(e))]
     note = extras.get("note") or {}
-    loose = lone_toggle_labels(options)
-    kept, moved = [], set()
+    kept = []
     for f in fields:
         label = str(f.get("label") or "")
         if note and any(_matches(label, str(note.get(k) or "")) for k in ("title", "hint")):
             continue
-        spots = box_label_spots(label, els)
-        if not spots:
-            continue
-        f = dict(f)
-        if not f.get("skip_label"):
-            skip = _skip_toggle_under(spots, els, loose - moved)
-            if skip:
-                f["skip_label"] = skip
-                moved.add(skip)
-        kept.append(f)
-    return kept, moved
+        if box_label_spots(label, els):
+            kept.append(dict(f))
+    return kept
 
 
 def clean_extras_answer(answer: dict[str, Any], pending: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
@@ -321,13 +284,10 @@ def clean_extras_answer(answer: dict[str, Any], pending: dict[str, Any]) -> tupl
             text = " ".join(str(v.get("text") or "").split())
             if len(text) > NOTE_MAX_CHARS:
                 return {}, f"'{f['label']}' dài quá {NOTE_MAX_CHARS} ký tự."
-            skip = bool(v.get("skip")) and bool(f.get("skip_label")) and not text
-            if f.get("required") and not text and not skip:
-                hint = f" hoặc chọn '{f['skip_label']}'" if f.get("skip_label") else ""
-                return {}, f"Vui lòng điền '{f['label']}'{hint}."
-            if text or skip:
-                filled.append({"id": f["id"], "label": f["label"], **({"text": text} if text else
-                              {"skip": True, "skip_label": f["skip_label"]})})
+            # a box may stay empty, even a required one: the form may offer a switch to leave it out (an
+            # option of the card), and if not, the app marks it on submit and the user is asked again (L-189)
+            if text:
+                filled.append({"id": f["id"], "label": f["label"], "text": text})
         if filled:
             out["fields"] = filled
     qty = answer.get("quantity")
@@ -347,18 +307,16 @@ def extras_summary(answer: dict[str, Any]) -> str:
     if answer.get("note"):
         parts.append(f"Ghi chú -> \"{answer['note']}\"")
     for f in answer.get("fields") or []:
-        parts.append(f"{f['label']} -> " + (f"\"{f['text']}\"" if f.get("text") else f["skip_label"]))
+        parts.append(f"{f['label']} -> \"{f['text']}\"")
     return "; ".join(parts)
 
 
 def fields_instruction(fields: list[dict[str, Any]], offered: list[dict[str, Any]]) -> str:
     """What the model must do with the text boxes the user answered on the card."""
     done = {f["id"] for f in fields}
-    parts = [
-        f"'{f['label']}' -> type exactly '{f['text']}'" if f.get("text")
-        else f"'{f['label']}' -> turn on '{f['skip_label']}' instead of typing"
-        for f in fields
-    ] + [f"'{f['label']}' -> leave it empty" for f in offered if f["id"] not in done]
+    parts = [f"'{f['label']}' -> type exactly '{f['text']}'" for f in fields] + [
+        f"'{f['label']}' -> leave it empty" for f in offered if f["id"] not in done
+    ]
     return " Text boxes the user answered: " + "; ".join(parts) + ". Type nothing else into this form." if parts else ""
 
 

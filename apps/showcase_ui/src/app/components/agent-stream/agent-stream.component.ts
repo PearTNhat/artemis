@@ -2082,7 +2082,7 @@ export class AgentStreamComponent implements AfterViewInit {
     for (const f of Array.isArray(extras.fields) ? extras.fields : []) {
       const a = answered ? given.find((g: any) => String(g?.id) === String(f?.id)) : null;
       const label = `${f?.label || 'Ô nhập'}${f?.required ? ' *' : ''}`;
-      if (a?.skip) {
+      if (a?.skip) { // answers saved before L-189
         rows.push({ label, value: `Bỏ qua: ${a.skip_label || f.skip_label || 'không áp dụng'}`, empty: false });
       } else {
         const text = String(a?.text || '').trim();

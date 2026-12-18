@@ -160,13 +160,6 @@ ASK_USER_CHOICE_TOOL = ToolDeclaration(
                         "label": {"type": "string", "description": "The box's title or hint, as on screen."},
                         "index": {"type": "integer", "description": "Element index of the box, if visible."},
                         "required": {"type": "boolean", "description": "The form marks it as required."},
-                        "skip_label": {
-                            "type": "string",
-                            "description": (
-                                "Label of the switch / tick box on screen that leaves this box out, if any "
-                                "(e.g. 'not applicable'), verbatim."
-                            ),
-                        },
                     },
                     "required": ["label"],
                 },
@@ -435,7 +428,7 @@ def validate_ask_user_choice_args(
 
 
 def clean_text_fields(raw: Any) -> list[dict[str, Any]]:
-    """``text_fields`` of ``ask_user_choice``: ids ``f1``…, label, required, optional index and skip label."""
+    """``text_fields`` of ``ask_user_choice``: ids ``f1``…, label, required and optional index."""
     out: list[dict[str, Any]] = []
     for item in raw if isinstance(raw, list) else []:
         label = str(item.get("label") or "").strip() if isinstance(item, dict) else ""
@@ -444,9 +437,6 @@ def clean_text_fields(raw: Any) -> list[dict[str, Any]]:
         field: dict[str, Any] = {"id": f"f{len(out) + 1}", "label": label[:80], "required": item.get("required") is True}
         if isinstance(item.get("index"), int) and not isinstance(item.get("index"), bool):
             field["index"] = item["index"]
-        skip = str(item.get("skip_label") or "").strip()
-        if skip:
-            field["skip_label"] = skip[:80]
         out.append(field)
     return out
 

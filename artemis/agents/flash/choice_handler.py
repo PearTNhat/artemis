@@ -379,17 +379,14 @@ class ChoiceHandlerMixin:
             return None
 
     def _verify_card_text_fields(self, norm_args: dict[str, Any], state: Any) -> None:
-        """Keep only the text boxes the probed screens show; a leave-out switch listed as an option moves into
-        its box (L-186)."""
+        """Keep only the text boxes the probed screens show (L-186). Switches stay options (L-189)."""
         from artemis.agents.flash.form_extras import verify_text_fields
-        from artemis.agents.flash.user_choice import build_option_groups
 
         probe = getattr(self, "_form_probe_map", None) or {}
         pages = [s.get("els") for s in probe.get("screens") or [] if isinstance(s, dict)]
         pages.append(getattr(state, "indexed_elements", None) or [])
         extras = dict(norm_args.get("extras") or {})
-        options = [o for o in norm_args.get("options") or [] if isinstance(o, dict)]
-        kept, moved = verify_text_fields(extras.get("fields") or [], pages, extras, options)
+        kept = verify_text_fields(extras.get("fields") or [], pages, extras)
         dropped = [f.get("label") for f in extras.get("fields") or [] if f.get("label") not in {k["label"] for k in kept}]
         if dropped:
             logger.info(f"[CardFields] not on the page or already the note box, dropped: {dropped}")
@@ -400,18 +397,6 @@ class ChoiceHandlerMixin:
         norm_args["extras"] = extras
         if not extras:
             norm_args.pop("extras")
-        if moved:
-            from artemis.agents.flash.form_extras import lone_toggle_labels
-
-            lone = lone_toggle_labels(options)
-            rest = [dict(o) for o in options if str(o.get("label") or "") not in moved & lone]
-            for i, o in enumerate(rest, start=1):
-                o["id"] = str(i)
-            norm_args["options"] = rest
-            groups = build_option_groups(rest, fallback_multi=None, fallback_max=None)
-            if groups:
-                norm_args["groups"] = groups
-            logger.info(f"[CardFields] leave-out switch moved into its box: {sorted(moved)}")
 
     async def _handle_ask_user_choice(
         self,

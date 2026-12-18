@@ -202,17 +202,10 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                           class="uc-custom-input"
                           rows="1"
                           maxlength="200"
-                          [disabled]="!!fieldSkip()[f.id]"
-                          [placeholder]="f.required ? 'Bắt buộc' : 'Không bắt buộc, để trống nếu không cần'"
+                          [placeholder]="f.required ? 'Trang ghi bắt buộc (để trống nếu đã chọn bỏ qua)' : 'Không bắt buộc, để trống nếu không cần'"
                           [ngModel]="fieldText()[f.id] || ''"
                           (ngModelChange)="setFieldText(f.id, $event)"
                         ></textarea>
-                        @if (f.skip_label) {
-                          <label class="uc-skip">
-                            <input type="checkbox" [checked]="!!fieldSkip()[f.id]" (change)="toggleFieldSkip(f.id)" />
-                            {{ f.skip_label }}
-                          </label>
-                        }
                       </div>
                     }
                   </div>
@@ -333,13 +326,6 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
   `,
   styles: [
     `
-      .uc-skip {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 13px;
-        color: #334155;
-      }
       .uc-extras {
         display: flex;
         flex-direction: column;
@@ -684,7 +670,6 @@ export class UserChoiceCardComponent {
       this.customText = '';
       this.noteText = '';
       this.fieldText.set({});
-      this.fieldSkip.set({});
       this.quantity.set(value?.extras?.quantity?.value ?? 1);
       this.manualWaitingMode.set(false);
       this.isSending.set(false);
@@ -706,7 +691,6 @@ export class UserChoiceCardComponent {
   public customText: string = '';
   public noteText: string = '';
   public fieldText = signal<Record<string, string>>({});
-  public fieldSkip = signal<Record<string, boolean>>({});
   public quantity = signal<number>(1);
   public manualWaitingMode = signal<boolean>(false);
   public isSending = signal<boolean>(false);
@@ -720,21 +704,8 @@ export class UserChoiceCardComponent {
     this.errorMsg.set(null);
   }
 
-  public toggleFieldSkip(id: string): void {
-    this.fieldSkip.set({ ...this.fieldSkip(), [id]: !this.fieldSkip()[id] });
-    this.errorMsg.set(null);
-  }
-
   private hasFields(): boolean {
     return !!this.choiceSignal()?.extras?.fields?.length;
-  }
-
-  /** The first required box left empty and not skipped, or null. */
-  private missingField(): string | null {
-    for (const f of this.choiceSignal()?.extras?.fields || []) {
-      if (f.required && !(this.fieldText()[f.id] || '').trim() && !this.fieldSkip()[f.id]) return f.label;
-    }
-    return null;
   }
 
   /** A number typed into the quantity box (1-99); anything else keeps the last valid value. */
@@ -755,13 +726,10 @@ export class UserChoiceCardComponent {
       payload.quantity = this.quantity();
       parts.push(`Số lượng -> ${payload.quantity}`);
     }
-    const values: Array<{ id: string; text?: string; skip?: boolean }> = [];
+    const values: Array<{ id: string; text: string }> = [];
     for (const f of extras?.fields || []) {
       const text = (this.fieldText()[f.id] || '').trim();
-      if (this.fieldSkip()[f.id] && f.skip_label) {
-        values.push({ id: f.id, skip: true });
-        parts.push(`${f.label} -> ${f.skip_label}`);
-      } else if (text) {
+      if (text) {
         values.push({ id: f.id, text });
         parts.push(`${f.label} -> "${text}"`);
       }
@@ -991,13 +959,6 @@ export class UserChoiceCardComponent {
     let sel = this.selectedOption();
     if (!sel && this.hasFields()) sel = 'fields';
     if (!c || !sel || this.isSending()) return;
-    if (['groups', 'items', 'fields'].includes(sel) || !['auto', 'custom', 'manual'].includes(sel)) {
-      const missing = this.hasFields() ? this.missingField() : null;
-      if (missing) {
-        this.errorMsg.set(`Vui lòng điền '${missing}'.`);
-        return;
-      }
-    }
     if (sel === 'manual') {
       this.manualWaitingMode.set(true);
       return;

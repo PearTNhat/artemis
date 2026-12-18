@@ -33,7 +33,7 @@ Kết quả in ra màn hình và ghi thêm vào `results.jsonl` (kèm trace id �
 | `list_pick` | `list.html` | gõ tay "Khăn choàng len" (món chưa hiện trên màn) | trang hiện "Đã mở: Khăn choàng len"; không bấm "Giỏ hàng" |
 | `promo_form` | `promo_form.html` | 10 mục: món cuối "Chọn Ly Mua", 3 topping ly 1 (có món cuối nhóm), 1 ly tặng gần cuối, 3 topping ly 2 (2 tên trùng ly 1), đá Ít, đường Không | đúng 10 mục, quảng cáo đã đóng (`promo_closed`), không bấm "Thêm vào giỏ" |
 | `form_groups` | `hard.html` | chọn trên thẻ: Size M, Đá Ít, Đường Ít, Sữa yến mạch, Trân châu đen, Thạch dừa, Kem Ít, Ống hút giấy; số lượng 2; lưu ý "it ngot" | đúng 8 mục đó (không thừa, không thiếu), số lượng 2, ô lưu ý "it ngot"; không bấm "Thêm vào giỏ" |
-| `address_skip` | `address_form.html` | Hướng dẫn "Gặp mặt ở sảnh"; ô tòa nhà → "Không áp dụng cho địa chỉ này" | nút gạt bật, ô trống, ô tài xế trống, đã xác nhận địa chỉ; AI không tự gõ chữ (L-186) |
+| `address_skip` | `address_form.html` | Hướng dẫn "Gặp mặt ở sảnh"; tick lựa chọn "Không áp dụng cho địa chỉ này", ô tòa nhà để trống | nút gạt bật, ô trống, ô tài xế trống, đã xác nhận địa chỉ; AI không tự gõ chữ (L-186) |
 | `address_fill` | `address_form.html` | Hướng dẫn "Khác"; ô tòa nhà → "Toa B tang 5" | ô có đúng chữ đó, ô tài xế trống, đã xác nhận địa chỉ (L-186) |
 
 Thêm bài mới: thêm một mục vào `CASES` trong `run_tests.py` (trang, câu giao việc, đáp án thẻ, điều kiện đạt).
