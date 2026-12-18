@@ -60,10 +60,11 @@ _EXTRA_LEGEND = (
     ('data-state="focused"', '- data-state="focused" = the text cursor is in this field: typing goes here. The'
                              ' cursor blinks, so a field without the mark may still be focused.'),
     ('data-kind="input"', '- data-kind="input" = a text field (a search box, a form field): type into it with input_text'
-                          ' (target = its data-i). data-label is its hint or current text; while the keyboard types'
-                          ' into it, data-value is the text typed so far. It is not a result, an item or a button: what'
-                          ' the typing found is shown elsewhere on the page (often under the keyboard:'
-                          ' press_key("back") hides it).'),
+                          ' (target = its data-i). data-label is its hint or current text; data-state="empty" means'
+                          ' the field is empty and data-label is only grey placeholder example text (not entered data;'
+                          ' never copy it as input); while the keyboard types into it, data-value is the text typed so'
+                          ' far. It is not a result, an item or a button: what the typing found is shown elsewhere on'
+                          ' the page (often under the keyboard: press_key("back") hides it).'),
     ('data-kind="keyboard"', '- data-kind="keyboard" = the on-screen keyboard is open over that area; its keys are'
                              " not listed. Type with input_text (the field's data-i, or no target to type into the"
                              ' focused field), delete characters with press_key("delete"), confirm / go to the next'
@@ -487,8 +488,11 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     from artemis.vision.input_fields import find_input_fields, mark_input_kind
 
     shaped: list[int] = []
-    fields = set(find_input_fields(els, trimmed, img, w, shaped)) | {renum_new for renum_new in
-                                                                    (int(renum[str(i)]) for i in new_fields["indexes"])}
+    placeholder_list: list[int] = []
+    fields = set(find_input_fields(els, trimmed, img, w, shaped, placeholders=placeholder_list)) | {
+        renum_new for renum_new in (int(renum[str(i)]) for i in new_fields["indexes"])
+    }
+    placeholders = set(placeholder_list)
     # a form read as a column: fields holding a value, fields drawn without a box (L-164)
     from artemis.vision.form_fields import column_fields, column_text_fields, set_state
 
@@ -507,6 +511,11 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
             continue
         # a hint is pale on purpose: inside a field "low-contrast" is not a disabled mark; the column decides
         tokens = [t for t in str(e.get("state") or "").split() if t not in ("low-contrast", "disabled")]
+        if i in placeholders and "focused" not in tokens and str(e.get("label") or "").strip():
+            if "empty" not in tokens:
+                tokens.append("empty")
+        else:
+            placeholders.discard(i)
         state = " ".join(tokens)
         if state != str(e.get("state") or ""):
             e["state"] = state
@@ -520,8 +529,15 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
                 continue
             typed = next((t for t in reversed(history) if typed_read_matches(old, t)), None)
             if typed:
+                i_e = int(e["index"])
                 e["label"] = typed
-                trimmed, full_drawing = (_relabel_any(t, int(e["index"]), old, typed) for t in (trimmed, full_drawing))
+                trimmed, full_drawing = (_relabel_any(t, i_e, old, typed) for t in (trimmed, full_drawing))
+                if i_e in placeholders:
+                    placeholders.discard(i_e)
+                    tokens = [t for t in str(e.get("state") or "").split() if t != "empty"]
+                    state = " ".join(tokens)
+                    e["state"] = state
+                    trimmed, full_drawing = (set_state(t, i_e, state) for t in (trimmed, full_drawing))
     # a password field shows mask dots that OCR reads as garbage: write the dots instead (count = length typed).
     # An element that is not an input yet (the dot row read as a "keyboard" icon, run 4ffb4be2) counts when a
     # form label sits right above it (that keeps a banner's page dots out).
@@ -547,9 +563,16 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
             fields.add(int(e["index"]))
             trimmed, full_drawing = (mark_input_kind(t, int(e["index"])) for t in (trimmed, full_drawing))
         if is_input and e.get("bounds") and (n := masked_dots(img, e["bounds"])):
-            masked[int(e["index"])] = n
+            i_m = int(e["index"])
+            masked[i_m] = n
+            if i_m in placeholders:
+                placeholders.discard(i_m)
+                tokens = [t for t in str(e.get("state") or "").split() if t != "empty"]
+                state = " ".join(tokens)
+                e["state"] = state
+                trimmed, full_drawing = (set_state(t, i_m, state) for t in (trimmed, full_drawing))
             name = _label_above(tuple(e["bounds"]), els, max(1.0, w / 360.0))
-            trimmed, full_drawing = (_set_value(t, int(e["index"]), "•" * n, name) for t in (trimmed, full_drawing))
+            trimmed, full_drawing = (_set_value(t, i_m, "•" * n, name) for t in (trimmed, full_drawing))
             e["label"] = name or ""
     # half hidden under a pinned bar: a tap there hits the bar, so no number; the AI scrolls it into view (L-165)
     from artemis.vision.cut_off import cut_off_elements, hide
@@ -564,6 +587,7 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
             e["index"] = int(renum[str(e["index"])])
         trimmed, full_drawing = (_renumber_data_i(t, renum) for t in (trimmed, full_drawing))
         fields = {int(renum[str(i)]) for i in fields if str(i) in renum}
+        placeholders = {int(renum[str(i)]) for i in placeholders if str(i) in renum}
         masked = {int(renum[str(i)]): n for i, n in masked.items() if str(i) in renum}
     # the grab bar of a bottom sheet: numbered, so the AI can drag the sheet closed (L-168)
     from artemis.vision.drag_handle import mark_drag_handles
@@ -573,6 +597,8 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     for el in elements:
         if el.get("index") in fields:
             el["editable"] = True
+        if el.get("index") in placeholders and el.get("text"):
+            el["hint"] = el["text"]
         if el.get("index") in masked:
             el["editable"] = True
             el["value"] = "•" * masked[el["index"]]

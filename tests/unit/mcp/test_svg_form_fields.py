@@ -84,3 +84,36 @@ def test_real_form_fields_filled_and_hint_states(name, locked, free):
         assert "disabled" not in (e.get("data_state") or ""), label  # locked fields are not marked (L-164)
         assert "low-contrast" not in (e.get("data_state") or ""), label
 
+
+@pytest.mark.parametrize("name,empty_labels,filled_labels", [
+    ("form_fields_bootstrap.png", {"Nhập mã giới thiệu"}, {"an@example.com", "Hà Nội"}),
+    ("form_fields_pill_undrawn_disabled.png", {"Nhập họ tên"}, {"an@example.com", "Hà Nội"}),
+])
+def test_real_form_fields_mark_placeholder_as_empty_and_hint(name, empty_labels, filled_labels):
+    """L-197: pale placeholder text marks the input with data-state='empty' (keeping data-label)
+    and populates el['hint']; filled fields (even locked ones like 'Hà Nội') are never marked empty."""
+    cv2 = pytest.importorskip("cv2")
+    from difflib import SequenceMatcher
+    from artemis.vision.svg_observation import build_svg_observation
+
+    img = cv2.imread(str(FIX / name))
+    obs = build_svg_observation(cv2.imencode(".png", img)[1].tobytes())
+    els = obs["elements"]
+    svg = obs["svg"]
+
+    def find(label):
+        return max(els, key=lambda e: SequenceMatcher(None, e.get("text") or "", label).ratio())
+
+    for label in empty_labels:
+        e = find(label)
+        assert "empty" in (e.get("data_state") or "").split(), label
+        assert e.get("hint") == e.get("text"), label
+        assert f'data-i="{e["index"]}"' in svg and 'data-state="empty"' in svg
+        assert f'data-label="{e["text"]}"' in svg
+
+    for label in filled_labels:
+        e = find(label)
+        assert "empty" not in (e.get("data_state") or "").split(), label
+        assert not e.get("hint"), label
+
+

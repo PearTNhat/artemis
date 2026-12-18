@@ -128,3 +128,41 @@ def test_input_text_on_a_label_whose_field_is_under_the_keyboard_is_refused():
     ex.ctx.last_svg_keyboard_top = 682
     top = {"index": 8, "text": "Email", "data_kind": "text", "bounds": [29, 310, 112, 345]}
     assert ex._label_field_under_keyboard(top, [top, email, label]) is None  # its field is visible below it
+
+
+def test_find_input_fields_collects_placeholder_fields_only_for_pale_grey_ink():
+    """L-197: pale neutral-grey placeholder text (< 160 contrast) is flagged in placeholders,
+    including inside a search box with a search icon; dark typed text is not."""
+    import cv2
+
+    img = _page()
+    # Field 1: pale grey placeholder inside a search bar with search icon
+    img[100:180, 30:690] = 248
+    cv2.putText(img, "Search food here", (100, 150), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (135, 135, 135), 2)
+    # Field 2: dark typed text inside a search bar with search icon
+    img[220:300, 30:690] = 248
+    cv2.putText(img, "tra sua maycha", (100, 270), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (20, 20, 20), 2)
+    # Field 3: pale grey placeholder without icon
+    img[340:410, 30:690] = 250
+    cv2.putText(img, "VD: Toa A, tang 3", (54, 386), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (117, 117, 117), 2)
+
+    els = [
+        _box(1, (30, 100, 690, 180)),
+        {"index": 2, "kind": "icon", "icon": "search", "label": "", "bounds": [50, 125, 80, 155]},
+        _box(3, (30, 220, 690, 300)),
+        {"index": 4, "kind": "icon", "icon": "search", "label": "", "bounds": [50, 245, 80, 275]},
+        _box(5, (30, 340, 690, 410), kind="outline"),
+    ]
+    svg = (
+        '<rect data-kind="block" data-i="1" x="30" y="100" width="660" height="80" rx="40"/>'
+        '<text x="100" y="150" font-size="28">Search food here</text>'
+        '<rect data-kind="block" data-i="3" x="30" y="220" width="660" height="80" rx="40"/>'
+        '<text x="100" y="270" font-size="28">tra sua maycha</text>'
+        '<rect data-kind="outline" data-i="5" x="30" y="340" width="660" height="70"/>'
+        '<text x="54" y="386" font-size="28">VD: Toa A, tang 3</text>'
+    )
+    placeholders: list[int] = []
+    found = find_input_fields(els, svg, img, W, placeholders=placeholders)
+    assert found == [1, 3, 5]
+    assert placeholders == [1, 5]  # field 3 holds dark typed text -> NOT a placeholder
+
