@@ -136,16 +136,23 @@ def _floating(b: tuple[int, int, int, int], elements: list[dict[str, Any]], heig
 
 
 def _on_small_control(x: int, y: int, elements: list[dict[str, Any]] | None, width: int, height: int) -> bool:
-    els = elements or []
-    pad = int(height * 0.02)  # a finger is not a point: keep clear of a floating button's edge
-    for el in els:
+    for el in elements or []:
         b = _bounds(el)
         if not b:
             continue
         l, t, r, btm = b
         if (r - l) < width * SMALL_W and (btm - t) < height * SMALL_H and l <= x <= r and t <= y <= btm:
             return True
-        if l - pad <= x <= r + pad and t - pad <= y <= btm + pad and _floating(b, els, height):
+    return False
+
+
+def _on_floating(x: int, y: int, elements: list[dict[str, Any]] | None, height: int) -> bool:
+    """On (or within a finger's width of) a button drawn over the list."""
+    els = elements or []
+    pad = int(height * 0.02)
+    for el in els:
+        b = _bounds(el)
+        if b and b[0] - pad <= x <= b[2] + pad and b[1] - pad <= y <= b[3] + pad and _floating(b, els, height):
             return True
     return False
 
@@ -161,6 +168,7 @@ def safe_swipe(
     max_span_norm: int | float | None = None,
     travel: float | None = None,
     retry: bool = False,
+    still_zones: list[tuple[int, int, int, int]] | None = None,
 ) -> tuple[int, int, int, int] | None:
     """Start/end px of a scroll swipe that stays off the keyboard, pinned bars and small controls.
 
@@ -171,6 +179,13 @@ def safe_swipe(
     relocalizes the landing itself and needs no anchor left on screen (the form applier's long strides).
     ``retry``: the first swipe did not move the page (something at its start caught the touch): start from the
     middle of the band with a shorter stroke, away from the bottom where floating buttons and bars sit (L-201).
+    ``still_zones``: boxes seen standing still while the page scrolled (drawn over the list, L-201): no touch-down.
+
+    Only the touch-down point matters: Android gives the drag to the list as soon as the finger moves, whatever
+    control lies under it inside the list (a card, a carousel, a button); only a control drawn over the list
+    from outside it keeps the drag. Checked on the phone: a start on the "Món ngon phải thử" carousel scrolled
+    the Grab shop page, a start next to the floating "GrabMore" pill did not. So the end point is free, and a
+    clear start is preferred, with floating buttons and still zones never used.
     """
     d = str(finger_direction or "").strip().lower()
     top, bottom = scroll_band(elements, width, height, kb_top, container)
@@ -191,17 +206,21 @@ def safe_swipe(
         xs = [0.5, 0.35, 0.65, 0.2, 0.8]
         if avoid_x is not None:
             xs.sort(key=lambda f: -abs(left + (right - left) * f - avoid_x))
-        for f in xs:
+        pad = int(height * 0.02)
+        zones = [z for z in still_zones or () if len(z) == 4]
+
+        def blocked(x: int) -> bool:  # never: a floating button or a still zone under the touch-down point
+            if any(z[0] - pad <= x <= z[2] + pad and z[1] - pad <= y1 <= z[3] + pad for z in zones):
+                return True
+            return _on_floating(x, y1, elements, height)
+
+        for f in xs:  # best: nothing small under the finger either
             x = int(left + (right - left) * f)
-            if not _on_small_control(x, y1, elements, width, height) and not _on_small_control(
-                x, y2, elements, width, height
-            ):
+            if not blocked(x) and not _on_small_control(x, y1, elements, width, height):
                 return x, y1, x, y2
-        # no column is clear at both ends: the touch-down point matters most (a control under it catches the
-        # drag; lifting the finger on one after a drag taps nothing), so take a column whose start is clear
-        for f in xs:
+        for f in xs:  # a control inside the list under the finger still scrolls the list
             x = int(left + (right - left) * f)
-            if not _on_small_control(x, y1, elements, width, height):
+            if not blocked(x):
                 return x, y1, x, y2
         x = int(left + (right - left) * xs[0])
         return x, y1, x, y2

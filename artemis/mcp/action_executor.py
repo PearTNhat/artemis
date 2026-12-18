@@ -111,6 +111,48 @@ def _timings(obs: Any) -> dict[str, float]:
     return value if isinstance(value, dict) else {}
 
 
+def still_zones_after_scroll(
+    pre: list[dict[str, Any]] | None,
+    post: list[dict[str, Any]] | None,
+    height: int,
+    known: list[tuple[str, tuple[int, int, int, int]]] | None = None,
+) -> list[tuple[str, tuple[int, int, int, int]]]:
+    """``(text, box)`` of elements that kept their place while the page really scrolled (>= 3 texts moved the
+    same way), below the top bar (15% of the height): a floating button or a pinned bottom bar. Kept from earlier
+    scrolls, at most 8."""
+    from artemis.agents.flash.scroll_anchor import _anchor_texts, _bounds, _key, scroll_shift
+
+    zones = list(known or [])
+    if not pre or not post or height <= 0:
+        return zones
+    shift, agree = scroll_shift(pre, post, height)
+    if shift is None or agree < 3:
+        return zones
+    tol = max(6, int(0.006 * height))
+    before = {_key(e.get("text")): b for e in pre if isinstance(e, dict) and (b := _bounds(e))}
+    once = _anchor_texts(post)
+    for e in post:
+        b = _bounds(e) if isinstance(e, dict) else None
+        k = _key(e.get("text")) if isinstance(e, dict) else ""
+        if not b or k not in once or k not in before or b[1] < 0.15 * height:
+            continue
+        if all(abs(u - v) <= tol for u, v in zip(b, before[k])) and (k, b) not in zones:
+            zones.append((k, b))
+    return zones[-8:]
+
+
+def live_still_zones(
+    zones: list[tuple[str, tuple[int, int, int, int]]] | None, elements: list[dict[str, Any]] | None, height: int
+) -> list[tuple[int, int, int, int]]:
+    """The remembered still zones whose element is on this screen, at the same place (a new page drops them)."""
+    from artemis.agents.flash.scroll_anchor import _bounds, _key
+
+    tol = max(6, int(0.006 * max(1, height)))
+    here = [(_key(e.get("text")), b) for e in elements or () if isinstance(e, dict) and (b := _bounds(e))]
+    return [b for k, b in zones or () if any(k == hk and all(abs(u - v) <= tol for u, v in zip(b, hb))
+                                             for hk, hb in here)]
+
+
 def _content_held_still(pre: list[dict[str, Any]] | None, post: list[dict[str, Any]] | None, height: int) -> bool:
     """A vertical scroll moved nothing: at least 5 texts found once on both screens, and none of them moved."""
     from artemis.agents.flash.scroll_anchor import _anchor_texts
@@ -1365,6 +1407,12 @@ class McpActionExecutor(CommitmentGateMixin):
                             return (xml_same and img_same), sig, img_h
 
                         screen_unchanged, curr_sig, curr_hash = _calc_unchanged(obs, img_bytes)
+                        if raw_name == "swipe" and pre_swipe_direction in ("up", "down") and not screen_unchanged:
+                            # what stood still while the page scrolled is drawn over it: later swipes start
+                            # elsewhere (L-201, the Grab "GrabMore" pill)
+                            self._still_zones = still_zones_after_scroll(
+                                pre_swipe_elements, obs.elements, obs.height or 0, getattr(self, "_still_zones", None)
+                            )
 
                         # Retry observation if screen is unchanged immediately after a tap (permits page transition / bottom sheet to finish animation)
                         already_waited = bool(
@@ -3414,6 +3462,7 @@ class McpActionExecutor(CommitmentGateMixin):
             max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
             travel=probe_ov.get("travel"),
             retry=retry_mid,
+            still_zones=live_still_zones(getattr(self, "_still_zones", None), elements, height),
         )
 
     def _banner_swipe(

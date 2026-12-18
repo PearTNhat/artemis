@@ -152,3 +152,31 @@ def test_real_grab_shop_screen_swipe_starts_clear_of_grabmore():
     assert not (pill[0] - pad <= x1 <= pill[2] + pad and pill[1] - pad <= y1 <= pill[3] + pad)
     rx, ry, _, _ = safe_swipe("up", els, w, h, avoid_x=x1, retry=True)
     assert rx != x1 and ry < y1
+
+
+def test_what_stood_still_while_the_page_scrolled_is_kept_out_of_later_swipes():
+    """Phone check on the Grab shop page: after a real scroll only the top bar, "GrabMore" and the bottom bar kept
+    their place. They are remembered (below the top bar) and the next swipe does not start on them (L-201)."""
+    from artemis.mcp.action_executor import live_still_zones, still_zones_after_scroll
+    from artemis.vision.svg_swipe import safe_swipe
+
+    w, h = 1280, 2772
+    pill = {"text": "GrabMore", "bounds": [428, 2252, 857, 2382]}
+    bar = {"text": "Thêm món để mở khoá ưu đãi 7.000", "bounds": [78, 2544, 881, 2598]}
+    title = {"text": "Trà sữa MayCh...", "bounds": [200, 200, 700, 260]}
+    menu = ["Trà Sữa Trân Châu Phô Mai", "COMBO 5 LY BEST SELLER", "COMBO 3 LY TRÁI CÂY", "Milo Dầm Trân Châu"]
+    pre = [title, pill, bar] + [{"text": t, "bounds": [50, 900 + 400 * i, 600, 960 + 400 * i]} for i, t in enumerate(menu)]
+    post = [title, pill, bar] + [{"text": t, "bounds": [50, 500 + 400 * i, 600, 560 + 400 * i]} for i, t in enumerate(menu)]
+    zones = still_zones_after_scroll(pre, post, h)
+    assert len(zones) == 2 and zones[0][1] == (428, 2252, 857, 2382)  # the pill and the bottom bar, not the title
+    assert all(z[1][1] >= 0.15 * h for z in zones)
+    assert still_zones_after_scroll(pre, pre, h) == []  # nothing scrolled: nothing learned
+    live = live_still_zones(zones, post, h)
+    assert len(live) == 2 and live_still_zones(zones, post[3:], h) == []  # gone from the screen: dropped
+    # a lone pill crossing nothing is not "floating" by shape; the memory still keeps the swipe off it
+    x1, y1, _, _ = safe_swipe("up", [pill], w, h)
+    pad = int(h * 0.02)
+    on_pill = lambda x, y: 428 - pad <= x <= 857 + pad and 2252 - pad <= y <= 2382 + pad  # noqa: E731
+    assert on_pill(x1, y1)
+    x1, y1, _, _ = safe_swipe("up", [pill], w, h, still_zones=live)
+    assert not on_pill(x1, y1)
