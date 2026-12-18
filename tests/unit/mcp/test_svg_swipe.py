@@ -180,3 +180,25 @@ def test_what_stood_still_while_the_page_scrolled_is_kept_out_of_later_swipes():
     assert on_pill(x1, y1)
     x1, y1, _, _ = safe_swipe("up", [pill], w, h, still_zones=live)
     assert not on_pill(x1, y1)
+
+
+def test_page_end_is_stated_once_the_page_scrolled_that_way_before():
+    """After real scrolls down, two swipes far apart that move nothing mean the end of the page, said plainly so
+    the model stops scrolling; on a page never scrolled that way the answer stays open (L-201)."""
+    from unittest.mock import Mock
+
+    from artemis.mcp.action_executor import McpActionExecutor
+
+    ctx = Mock()
+    ctx.device.device_width, ctx.device.device_height = 720, 1280
+    actuator = Mock()
+    actuator.extensions.return_value = []
+    ex = McpActionExecutor(ctx, actuator=actuator)
+    kw = dict(base_message="Scrolled", pre_elements=[], post_elements=[], direction="down", screen_unchanged=True,
+              scrollable=None, curr_sig="s", tried_starts=[[256, 2241], [448, 1866]])
+    msg = ex._apply_swipe_outcome_feedback(**kw)
+    assert "Either the end of the page" in msg and ex._scroll_edge_hint is None
+    ex._scrolled_dirs = {"down"}
+    msg = ex._apply_swipe_outcome_feedback(**kw)
+    assert msg.startswith("End of the page reached") and ex._scroll_edge_hint == ("bottom", "s")
+    assert "Either" in ex._apply_swipe_outcome_feedback(**{**kw, "tried_starts": [[256, 2241]]})  # one try only

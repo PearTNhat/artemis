@@ -1407,6 +1407,12 @@ class McpActionExecutor(CommitmentGateMixin):
                             return (xml_same and img_same), sig, img_h
 
                         screen_unchanged, curr_sig, curr_hash = _calc_unchanged(obs, img_bytes)
+                        if not screen_unchanged:
+                            if raw_name == "swipe" and pre_swipe_direction in ("up", "down"):
+                                self._scrolled_dirs = {*(getattr(self, "_scrolled_dirs", None) or ()),
+                                                       pre_swipe_direction}
+                            elif raw_name != "swipe":
+                                self._scrolled_dirs = set()  # another page: what scrolled before says nothing
                         if raw_name == "swipe" and pre_swipe_direction in ("up", "down") and not screen_unchanged:
                             # what stood still while the page scrolled is drawn over it: later swipes start
                             # elsewhere (L-201, the Grab "GrabMore" pill)
@@ -2096,6 +2102,18 @@ class McpActionExecutor(CommitmentGateMixin):
                     " that way (no scroll container reported, and the swipe changed nothing)."
                 )
             self._scroll_edge_hint = None
+            if (
+                tried_starts and len(tried_starts) >= 2 and direction in ("up", "down")
+                and direction in (getattr(self, "_scrolled_dirs", None) or ())
+            ):
+                # this page scrolled this way before, and two swipes far apart now move nothing: its end
+                edge = {"down": "bottom", "up": "top"}[direction]
+                self._scroll_edge_hint = (edge, curr_sig)
+                return (
+                    f"End of the page reached: it scrolled {direction} before, and now swipes from two places"
+                    f" ([{tried_starts[0][0]},{tried_starts[0][1]}] and [{tried_starts[1][0]},{tried_starts[1][1]}])"
+                    f" moved nothing. Do not scroll {direction} again here."
+                )
             if tried_starts and len(tried_starts) >= 2:
                 p1, p2 = tried_starts[0], tried_starts[1]
                 return (
