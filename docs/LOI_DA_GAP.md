@@ -1982,3 +1982,55 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Test:** `test_applier_reads_the_screen_again_when_a_tick_shifts_the_rows_and_ticks_every_pick` (code cũ: 1/6), `test_unticked_picks_are_ticked_by_the_system_before_the_model_is_told_to`, `test_go_on_is_asked_once_per_screen`; sửa `test_applier_stops_on_timeout_offline_cancel_and_dynamic_layout` theo hành vi mới (đọc lại màn trước cú tick thứ 2).
 - **Chưa làm:** chạy lại trên Grab thật. Lỗi 4–6 của `docs/VIEC_SUA_LOI_06fb4b07.md` giao Gemini.
 
+### [L-189] `[Chat context]` rò số task cũ vào `[Requested values]` & tách số hàng nghìn dấu chấm làm cụt giá tiền — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên nối tiếp chat `bb54c25d`: mọi lượt đều hiện `[Requested values: "137" ✗ not entered yet · "000" ✗ not entered yet · "120" ✓ on screen]` lấy từ `Outcome` của task trước (`137.000`, `120.000`). Đề bài có giá tiền Việt Nam (`"1.250.000"`, `"120.000đ"`) bị `extract_requested_literals` xé thành `['250', '000']` và `['120']`.
+- **Nguyên nhân gốc:**
+  - `FlashRunner` truyền nguyên chuỗi `self.goal` (đã nối `[Chat context: ...]`) vào `extract_requested_literals` và `build_extract_prompt`; hai guard `typed_source_guard` / `stop_point_guard` tự cắt chuỗi thủ công.
+  - `_NUMBER_LITERAL_RE` (`artemis/workflow/targets.py:100`) chỉ nhận dấu `,` hàng nghìn và dùng `(?!\w)`, nên số có dấu `.` hàng nghìn (`1.250.000`, `120.000đ`) bị xé mảnh; `%\b` cũng không chặn `"100%"`.
+- **Cách sửa:**
+  - Thêm hàm thuần `split_goal_and_chat_context` trong `artemis/workflow/targets.py`; `extract_requested_literals` tự bỏ phần `[Chat context...]`, đồng thời `FlashRunner`, `typed_source_guard` và `stop_point_guard` dùng chung hàm này (bộ trích `user_rules` cũng chỉ đọc `raw_goal`).
+  - Cập nhật `_NUMBER_LITERAL_RE` hỗ trợ `\d{1,3}(?:\.\d{3})+` và `\d{1,3}(?:,\d{3})+`, chấp nhận đơn vị tiền dính liền (`đ`, `₫`, `d`, `vnd`, `usd`, `eur`), không xé mảnh IP/version (`(?<!\d[.,])`, `(?![.,]\d)`), và chặn đúng `%`.
+- **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py` (`test_extract_requested_literals_thousands_dot_and_currency`, `test_split_goal_and_chat_context_no_literal_leak`, `test_extract_user_rules_reads_only_current_goal`).
+
+### [L-190] `[Typed so far]` bị ghi đè bằng placeholder của ô nhập — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên `bb54c25d`: sau khi gõ `"trà sữa maycha"`, ngay từ lượt 7 (và lặp 2 lần ở lượt 15) dòng tiến độ in `[Typed so far: 'Bạn đang thèm gì nào?' → Bạn đang thèm gì nào?]`, mất hoàn toàn chữ đã gõ.
+- **Nguyên nhân gốc:**
+  - Chế độ chỉ SVG (`svg_observation._element`) đặt placeholder vào `text` và để `hint == ""`.
+  - `_record_typed_field_entry` (`runner.py:2558`, đoạn `2627-2641`) lấy `live_node = _locate_in_raw(post_raw) or _locate_in_raw(pre_raw)`: khi màn sau không còn ô nhập, code fallback về `pre_raw` (trước khi gõ, đang chứa placeholder) và ghi đè `stored_text = live_txt`.
+  - `_typed_progress_line` (`runner.py:2812`) ghi đè `item["text"]` khi quay lại màn có ô reset về placeholder, và không khử trùng các mục trùng `(label, text)`.
+- **Cách sửa:** Tách `post_node` và `meta_node = post_node or _locate_in_raw(pre_raw)` trong `_record_typed_field_entry` (chỉ đọc `live_txt` từ `post_node` và bỏ qua nếu trùng `label`/`hint`); trong `_typed_progress_line` bỏ qua cập nhật nếu `live_val` trùng `label`, và khử trùng các cặp `(label, text)` trùng nhau khi hiển thị.
+- **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_typed_so_far_no_pre_raw_or_placeholder_overwrite`.
+
+### [L-191] Bảng chú giải `SVG_LEGEND` cố định lặp lại ở mọi lượt quan sát của Flash — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Mỗi `# CURRENT OBSERVATION` gửi lên LLM đều lặp lại 6 dòng `SVG_LEGEND` (~1.277 ký tự) dù phần lớn đã giải thích trong `# 2. THE SCREEN (SVG)` của `flash_runner.md`.
+- **Cách sửa:** Gộp đầy đủ các quy ước cố định của `SVG_LEGEND` vào `# 2. THE SCREEN (SVG)` trong `artemis/agents/flash/flash_runner.md`; thêm `include_base: bool = True` cho `legend_for()` (giữ tương thích mọi caller cũ) và `strip_base_svg_legend()` trong `artemis/vision/svg_observation.py`; nhánh Flash bỏ `SVG_LEGEND` cố định khi đóng gói `# CURRENT OBSERVATION` và vẫn giữ các dòng `_EXTRA_LEGEND` có điều kiện (`card`, `input`, `keyboard`, `nav-bar`…).
+- **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers`.
+
+### [L-192] Chuỗi OCR bị lặp từ vô nghĩa trong SVG & danh sách phần tử — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên `bb54c25d` lượt 2: một dòng OCR lỗi sinh ra `"chi nhong này nhần này thí thí thí thí thí thi thi thi thi thi t"` lọt thẳng vào `<text>` SVG và `indexed_elements`.
+- **Cách sửa:** Thêm hàm thuần `clean_repeated_ocr_words` trong `benchmarks/img_to_svg/ocr_symbols.py` và gọi ngay trong `benchmarks/img_to_svg/img_to_svg.py:detect_text` (trước khi ghi `_LINE_CACHE` và dựng `El("text")`) để cả SVG gửi AI lẫn `indexed_elements` của các guard có cùng chữ sạch. Chỉ rút gọn dãy ≥ 4 từ chữ cái liên tiếp giống nhau (bỏ dấu/hoa thường, dài ≥ 2, loại trừ chữ số và ký tự đơn để không cắt nhầm OTP/số điện thoại/giá tiền).
+- **Test:** `benchmarks/img_to_svg/test_ocr_symbols.py::test_clean_repeated_ocr_words_preserves_numbers_and_single_chars`, `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_img_to_svg_ocr_repeated_word_filter_in_detect_text`.
+
+### [L-193] Thăm dò form cuộn hộp thoại quyền hệ thống (`06fb4b07` mục 4) — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên Grab `06fb4b07` bước 3–6: trên hộp thoại "Độ chính xác của vị trí" (`com.google.android.gms`), thẻ `form_options` kích hoạt thăm dò form cuộn xuống 2 lần rồi cuộn lên trước khi bấm "Bật".
+- **Nguyên nhân gốc:** `form_probe._collect_form_groups_across_scrolls` không kiểm tra xem cửa sổ đang focus có thuộc `SYSTEM_PERMISSION_PACKAGES` (`permission_guard.py`, L-176) hay không.
+- **Cách sửa:** Trong `artemis/agents/flash/form_probe.py`, kiểm tra `_focused_package_for_screen(state) in SYSTEM_PERMISSION_PACKAGES`; nếu đúng thì bỏ `_undo_own_scroll`, không vuốt thăm dò (`effective_max_swipes = 0`, `stop_reason = "system_permission_dialog"`), bỏ `detect_form_extras` và không gắn cảnh báo không cuộn được, nhưng vẫn dựng `_form_probe_map` 1 màn để `FormApplierMixin` tự bấm trên màn hiện tại mà không vuốt.
+- **Test:** `tests/unit/agents/test_flash_permission_guard.py::test_form_probe_does_not_scroll_system_permission_dialog`.
+
+### [L-194] Chặn nhầm `input_text` vào ô nhập khi AI mô tả bằng tiếng Anh (`06fb4b07` mục 5) — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên Grab `06fb4b07` bước 11: AI gọi `input_text` vào ô tìm kiếm [7] (có chữ gợi ý `"Bạn có muốn ăn gì không?"`) với mô tả `"search box for food"` → `unseen_target_tap` (`words_not_on_screen`) chặn nhầm, mất thêm 2 lượt.
+- **Nguyên nhân gốc:** `_unseen_target_tap` (`tap_guards.py:866`) chỉ miễn `input_text` cho phần tử không phải ô nhập (L-093), nhưng lại áp kiểm `words_not_on_screen` cho chính ô nhập (`editable` / `EditText` / `data_kind='input'`). Khi gọi `input_text` vào ô nhập, `target_description` là vai trò của ô chứ không phải chữ nguyên văn trên màn.
+- **Cách sửa:** Trong `_unseen_target_tap` (`artemis/agents/flash/tap_guards.py`), khi `action_name == "input_text"` và `is_text_box(target_el)` (`form_extras.py`), bỏ kiểm `words_not_on_screen`. Giữ nguyên kiểm cho `click` và giữ nguyên kiểm lệch tên khi màn hình có sẵn ô nhập khác trùng tên (`_mis_aimed_tap`).
+- **Test:** `tests/unit/agents/test_flash_mis_aim.py::test_input_text_on_editable_box_with_english_description_passes_while_click_refused` (cập nhật 2 test cũ `test_unseen_target_on_labeled_field_is_refused_once` và `test_input_text_on_a_text_search_entry_is_left_to_the_executor` theo hành vi mới).
+
+### [L-195] Nút tròn tô đặc của bộ đếm số lượng trên Grab đọc thành `badge 'E'` và `(one icon)` (`06fb4b07` mục 6) — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên Grab `06fb4b07` màn cuối thăm dò (`92e9ed10...jpg`, 1280×2772): hàng bộ đếm "− 1 +" có nút "−" đọc thành `(remove icon)`, số "1" thành `(one icon)`, nút "+" (tròn xanh đậm, dấu trắng) thành `badge 'E'`.
+- **Nguyên nhân gốc:**
+  - `artemis/vision/stepper.py`: `_ink` đo màu nền trên cả vùng cắt mà không ưu tiên lõi nút / đảo sáng cho nền đậm (nếu khung rộng hơn hình tròn tô đặc, góc sáng làm lệch nền); `find_steppers` giới hạn khoảng cách `4 * mw` trong khi khoảng cách thực trên Grab là `~4,6 * mw`; `read_value` đọc OCR trên cả khoảng trống rộng `380 px` nên không đọc nổi chữ số `"1"` hẹp ở giữa; và `apply_steppers` không thay thế phần tử `kind="icon"` (như `(one icon)`) nằm trong khoảng trống thành `<text>`.
+- **Cách sửa:**
+  - `_ink`: lấy màu nền từ đĩa tròn trong lõi nút và đảo độ sáng khi nền đậm (`bg_luma < 175`) để đọc dấu trắng trên nền tô đặc.
+  - `find_steppers`: nới khoảng cách tối đa lên `6 * mw` kèm điều kiện không có nhãn chữ không phải số nằm xen giữa; thu gom `gap_icons`.
+  - `read_value`: thêm `_tight_ink_box` thu gọn khung về sát mực chữ số trước khi chạy OCR.
+  - `apply_steppers`: thay thế icon nằm trong khoảng trống (như `(one icon)`) bằng `<text>{value}</text>` (bỏ `icon`) và bỏ `icon` thừa trên hai nút `−`/`+`.
+- **Test:** `tests/unit/mcp/test_svg_stepper_mark.py` (`test_filled_circle_buttons_with_white_sign_are_recognised`, `test_real_grab_filled_stepper_fixture_has_plus_and_minus_labels` kèm fixture `tests/fixtures/svg_regression/grab_filled_stepper.jpg`).
+

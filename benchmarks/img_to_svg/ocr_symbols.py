@@ -146,3 +146,48 @@ def reattach(items: list[dict]) -> None:
             nx2 = full[1]
         it["text"] = text
         _set_box(it, nx1, b[1], nx2, b[3])
+
+
+def _fold_alpha_word(tok: str) -> str:
+    import unicodedata
+
+    if len(tok) < 2 or not tok.isalpha():
+        return ""
+    s = unicodedata.normalize("NFKD", tok.replace("đ", "d").replace("Đ", "D"))
+    return "".join(c for c in s if not unicodedata.combining(c)).casefold()
+
+
+def clean_repeated_ocr_words(text: str, min_run: int = 4) -> str:
+    """Collapses OCR hallucination runs of >=min_run consecutive identical
+    alphabetic words (length >= 2, accent/case-insensitive), preserving digits
+    and single-character tokens (L-192)."""
+    if not text or " " not in text:
+        return text
+    tokens = text.split()
+    if len(tokens) < min_run:
+        return text
+    import unicodedata
+
+    out: list[str] = []
+    i = 0
+    n = len(tokens)
+    while i < n:
+        key = _fold_alpha_word(tokens[i])
+        if not key:
+            out.append(tokens[i])
+            i += 1
+            continue
+        j = i + 1
+        while j < n and _fold_alpha_word(tokens[j]) == key:
+            j += 1
+        if j - i >= min_run:
+            out.append(tokens[i])
+            if j == n - 1 and len(tokens[j]) == 1 and tokens[j].isalpha():
+                tail = unicodedata.normalize("NFKD", tokens[j].replace("đ", "d").replace("Đ", "D")).casefold()
+                if key.startswith(tail):
+                    j += 1
+            i = j
+        else:
+            out.extend(tokens[i:j])
+            i = j
+    return " ".join(out)

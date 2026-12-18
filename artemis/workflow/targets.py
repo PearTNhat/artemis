@@ -94,11 +94,29 @@ def normalize_field_value(text: str) -> str:
     return _FIELD_NOISE_RE.sub("", nfc).casefold()
 
 
+CHAT_CONTEXT_PREFIX = "[Chat context"
+
+
+def split_goal_and_chat_context(goal: str, *, strip: bool = True) -> tuple[str, str]:
+    """Splits a task goal into ``(current_request, chat_context_block)``."""
+    text = str(goal or "")
+    head, sep, rest = text.partition(CHAT_CONTEXT_PREFIX)
+    if not sep:
+        return (text.strip() if strip else text), ""
+    if strip:
+        return head.strip(), (sep + rest).strip()
+    return head, sep + rest
+
+
 _DOUBLE_QUOTED_RE = re.compile(r'"([^"\n]{2,80})"|“([^”\n]{2,80})”')
 _SINGLE_QUOTED_RE = re.compile(r"(?<!\w)'([^'\n]{2,80})'(?!\w)")
 _EMAIL_LITERAL_RE = re.compile(r"(?<!\w)([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})(?!\w)")
 _NUMBER_LITERAL_RE = re.compile(
-    r"(?<!\w)(\d[\d,]{1,}\d|\d{3,})(?!\w)(?!\s*(?:ms|s|sec|secs|second|seconds|m|min|mins|minute|minutes|h|hr|hrs|hour|hours|giay|giây|phut|phút|gio|giờ|px|dp|%)\b)",
+    r"(?<!\w)(?<!\d[.,])"
+    r"(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{3,})"
+    r"(?![.,]\d)"
+    r"(?!\s*(?:(?:ms|s|sec|secs|second|seconds|m|min|mins|minute|minutes|h|hr|hrs|hour|hours|giay|giây|phut|phút|gio|giờ|px|dp)\b|%))"
+    r"(?=(?:đ|₫|d|vnd|usd|eur)\b|[^\w]|$)",
     re.IGNORECASE,
 )
 
@@ -108,12 +126,14 @@ def extract_requested_literals(goal: str, *, include_quoted: bool = False) -> li
     duration/size units; quoted strings only with ``include_quoted``) from a task
     goal, in order of appearance (L-057, L-058, L-059).
 
+    Chat context appended from earlier tasks is stripped first (L-189) so values
+    from previous outcomes are never treated as requirements of the current task.
     Quoted strings are excluded by default (L-061): goals quote UI labels and
     instructions as often as data ("do not tap 'Place Order'", confirm "Yes"),
     so requiring them on the final screen would push the model toward the very
     control the task forbids. Quoted values the run actually types are tracked
     from the typing history instead."""
-    text = str(goal or "").strip()
+    text, _ = split_goal_and_chat_context(goal)
     if not text:
         return []
     candidates: list[tuple[int, str]] = []

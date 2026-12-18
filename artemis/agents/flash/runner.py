@@ -848,7 +848,10 @@ class FlashRunner(
         # The model reads only the SVG wireframe, never the screenshot.
         missed_tap_pt = getattr(self, "_pending_missed_tap", None)
         if xml_list:
-            blocks.append({"type": "text", "text": f"{PRO_UI_LIST_MARKER}\n{xml_list}"})
+            from artemis.vision.svg_observation import strip_base_svg_legend
+
+            display_ui = strip_base_svg_legend(xml_list)
+            blocks.append({"type": "text", "text": f"{PRO_UI_LIST_MARKER}\n{display_ui}"})
         ephemeral: list[int] = []
         # (text, ephemeral) in tail order.
         per_turn: list[tuple[str, bool]] = [(text, True) for text in (notices or [])]
@@ -2625,19 +2628,24 @@ class FlashRunner(
             return focused[0] if len(focused) == 1 else (fields[0] if len(fields) == 1 else None)
 
         post_raw = getattr(getattr(self, "ctx", None), "last_raw_observation", None)
-        live_node = _locate_in_raw(post_raw) or _locate_in_raw(pre_raw)
-        is_pw = bool(live_node and live_node.get("password"))
+        post_node = _locate_in_raw(post_raw)
+        meta_node = post_node or _locate_in_raw(pre_raw)
+        is_pw = bool(meta_node and meta_node.get("password"))
         stored_text = raw_val
-        if live_node is not None:
-            rid = str(live_node.get("resource-id") or "").strip()
-            hint = str(live_node.get("hint") or "").strip()
-            nl = str(node_label(live_node) or "").strip()
+        if meta_node is not None:
+            rid = str(meta_node.get("resource-id") or "").strip()
+            hint = str(meta_node.get("hint") or "").strip()
+            nl = str(node_label(meta_node) or "").strip()
             if not label:
                 label = hint or (nl if fold(nl) != fold(raw_val) else "") or (rid.rsplit("/", 1)[-1] if rid else "")
-            field_key = f"rid:{rid}|hint:{hint}" if (rid or hint) else f"bounds:{tuple(live_node.get('bounds') or ())}"
-            if not is_pw:
-                live_txt = str(live_node.get("text") or "").strip()
-                if live_txt and (not hint or fold(live_txt) != fold(hint)):
+            field_key = f"rid:{rid}|hint:{hint}" if (rid or hint) else f"bounds:{tuple(meta_node.get('bounds') or ())}"
+            if post_node is not None and not is_pw:
+                live_txt = str(post_node.get("text") or "").strip()
+                if (
+                    live_txt
+                    and (not hint or fold(live_txt) != fold(hint))
+                    and (not label or fold(live_txt) != fold(label))
+                ):
                     stored_text = live_txt
         elif target_el is not None:
             rid = str(target_el.get("resource_id") or "").strip()
@@ -2721,9 +2729,14 @@ class FlashRunner(
         flag = "_reminded_missing_quoted" if quoted else "_reminded_missing_literals"
         if getattr(self, flag, False):
             return []
-        from artemis.workflow.targets import extract_requested_literals, normalize_field_value, resolve_slot_value
+        from artemis.workflow.targets import (
+            extract_requested_literals,
+            normalize_field_value,
+            resolve_slot_value,
+            split_goal_and_chat_context,
+        )
 
-        goal_text = getattr(self, "goal", "") or ""
+        goal_text, _ = split_goal_and_chat_context(getattr(self, "goal", "") or "")
         literals = extract_requested_literals(goal_text)
         all_norms = [normalize_field_value(v) for v in extract_requested_literals(goal_text, include_quoted=True)]
         if quoted:
@@ -2812,9 +2825,15 @@ class FlashRunner(
     def _typed_progress_line(self, elements: list[dict] | None = None) -> str:
         """Builds a compact status line of typed fields and requested literals
         for the current turn's observation header (L-059)."""
-        from artemis.workflow.targets import extract_requested_literals, fold, normalize_field_value
+        from artemis.workflow.targets import (
+            extract_requested_literals,
+            fold,
+            normalize_field_value,
+            split_goal_and_chat_context,
+        )
 
-        literals = extract_requested_literals(getattr(self, "goal", "") or "")
+        raw_goal, _ = split_goal_and_chat_context(getattr(self, "goal", "") or "")
+        literals = extract_requested_literals(raw_goal)
         history = list(getattr(self, "_typed_field_history", None) or ())
         if not literals and not history:
             return ""
@@ -2846,9 +2865,12 @@ class FlashRunner(
             fk = entry.get("key") or ""
             item = dict(entry)
             if fk in live_by_key and not item.get("password"):
-                if not live_by_key[fk]:
+                live_val = live_by_key[fk]
+                if not live_val:
                     continue  # field on current form was cleared
-                item["text"] = live_by_key[fk]
+                lbl = item.get("label") or ""
+                if not (lbl and fold(live_val) == fold(lbl)):
+                    item["text"] = live_val
             active_entries.append(item)
 
         if not literals and not active_entries:
@@ -2856,9 +2878,21 @@ class FlashRunner(
 
         sections: list[str] = []
         if active_entries:
+            dedup_entries: list[dict[str, str]] = []
+            seen_pairs: set[tuple[str, str]] = set()
+            for e in reversed(active_entries):
+                sig = (
+                    fold(e.get("label") or "input"),
+                    "__pw__" if e.get("password") else fold(e.get("text") or ""),
+                )
+                if sig in seen_pairs:
+                    continue
+                seen_pairs.add(sig)
+                dedup_entries.append(e)
+            dedup_entries.reverse()
             typed_parts = [
                 f"{'\"••••\"' if e.get('password') else repr(e['text'])} → {e.get('label') or 'input'}"
-                for e in active_entries[-6:]
+                for e in dedup_entries[-6:]
             ]
             sections.append("Typed so far: " + " · ".join(typed_parts))
 
@@ -3398,9 +3432,12 @@ class FlashRunner(
         rules = await self._extract_user_rules_once(llm, corrections)
         if rules is None:
             return None
+        from artemis.workflow.targets import split_goal_and_chat_context
+
+        raw_goal, _ = split_goal_and_chat_context(self.goal or "")
         # Reference text: the request plus the user's own corrections on the rules card
         # (a shop name in another script typed there is not a language slip).
-        reference = " ".join([self.goal or "", *corrections])
+        reference = " ".join([raw_goal, *corrections])
         foreign = foreign_scripts(rules_text(rules), reference)
         if not foreign:
             return rules
@@ -3418,7 +3455,10 @@ class FlashRunner(
         return rules
 
     async def _extract_user_rules_once(self, llm: Any, corrections: list[str]) -> UserRules | None:
-        prompt = build_extract_prompt(self.goal, corrections)
+        from artemis.workflow.targets import split_goal_and_chat_context
+
+        raw_goal, _ = split_goal_and_chat_context(self.goal or "")
+        prompt = build_extract_prompt(raw_goal, corrections)
         try:
             resp = await asyncio.wait_for(llm.ainvoke([HumanMessage(content=prompt)]), timeout=120)
         except asyncio.CancelledError:

@@ -45,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from captioned_icons import detect_pictorial, find_captioned_icons  # noqa: E402
 from icon_vector import paths_svg, vectorize  # noqa: E402
 from icon_vector import compact_path  # noqa: E402
-from ocr_symbols import reattach as reattach_symbols, split_symbols  # noqa: E402
+from ocr_symbols import clean_repeated_ocr_words, reattach as reattach_symbols, split_symbols  # noqa: E402
 from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
 from svg_compact import compact_svg, prune_dividers  # noqa: E402
 from glyph_icons import clean_block_labels, strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
@@ -388,6 +388,9 @@ def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recogn
     read_unread(img_bytes, res, cfg)
     if img is not None:
         reattach_symbols(res)
+    for r in res:
+        if r.get("text"):
+            r["text"] = clean_repeated_ocr_words(str(r["text"]).strip())
     for n, (vec, w, h, ink) in vecs.items():
         if res[n].get("text") and not res[n].get("unread"):
             _LINE_CACHE.append((vec, w, h, res[n]["text"], ink))

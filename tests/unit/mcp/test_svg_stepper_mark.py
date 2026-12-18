@@ -122,3 +122,56 @@ def test_a_longer_line_holding_the_typed_text_is_not_rewritten():
     caret.sticky.note_typed((360, 340), "Khăn choàng len")
     o = build_svg_observation((_FIX / "chrome_toast_contains_typed.jpg").read_bytes())
     assert any("Đã mở" in e["text"] for e in o["elements"])
+
+
+def test_filled_circle_buttons_with_white_sign_are_recognised():
+    """Run 06fb4b07 item 6 (L-195): solid dark filled circles with white −/+ signs."""
+    img = np.full((160, 1280, 3), 255, np.uint8)
+    # Dark green filled circle with white "−" inside a slightly wider box
+    cv2.circle(img, (407, 80), 34, (80, 175, 92), -1)
+    cv2.line(img, (391, 80), (423, 80), (255, 255, 255), 5)
+    # Dark charcoal filled circle with white "+" inside a wider box
+    cv2.circle(img, (872, 80), 34, (40, 40, 40), -1)
+    cv2.line(img, (856, 80), (888, 80), (255, 255, 255), 5)
+    cv2.line(img, (872, 64), (872, 96), (255, 255, 255), 5)
+    # Digit "1" in the middle (wide gap ~4.6x button width)
+    cv2.putText(img, "1", (630, 96), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (20, 20, 20), 4)
+
+    assert glyph_sign(img, [366, 39, 448, 121], 1280) == "−"
+    assert glyph_sign(img, [828, 36, 916, 124], 1280) == "+"
+    # Even when the element box is noticeably larger than the filled disc (corners show white page bg)
+    assert glyph_sign(img, [357, 30, 457, 130], 1280) == "−"
+    assert glyph_sign(img, [822, 30, 922, 130], 1280) == "+"
+
+    # Replacing a digit mis-classified as "(one icon)" in the gap with plain text "1".
+    els = [
+        {"index": 23, "kind": "icon", "icon": "remove", "label": "", "bounds": [366, 39, 448, 121], "state": ""},
+        {"index": 24, "kind": "icon", "icon": "one", "label": "", "bounds": [625, 52, 655, 102], "state": ""},
+        {"index": 25, "kind": "badge", "label": "E", "bounds": [828, 36, 916, 124], "state": ""},
+    ]
+    svg = (
+        '<svg>\n'
+        '<rect data-kind="icon" data-i="23" data-icon="remove"/>\n'
+        '<rect data-kind="icon" data-i="24" data-icon="one"/>\n'
+        '<g data-kind="badge" data-i="25" data-label="E"></g>\n'
+        '</svg>'
+    )
+    trimmed, _ = apply_steppers((svg, svg), els, img, 1280)
+    by_idx = {e["index"]: e for e in els}
+    assert by_idx[23]["kind"] == "block" and by_idx[23]["label"] == "−" and "icon" not in by_idx[23]
+    assert by_idx[25]["kind"] == "block" and by_idx[25]["label"] == "+"
+    assert by_idx[24]["kind"] == "text" and by_idx[24]["label"] == "1" and "icon" not in by_idx[24]
+    assert 'data-label="−"' in trimmed and 'data-label="+"' in trimmed and 'data-icon="one"' not in trimmed
+
+
+def test_real_grab_filled_stepper_fixture_has_plus_and_minus_labels():
+    """Run 06fb4b07 item 6 (L-195): cropped real Grab stepper row produces data-label='+' and '−'."""
+    from artemis.vision.svg_observation import build_svg_observation
+
+    o = build_svg_observation((_FIX / "grab_filled_stepper.jpg").read_bytes())
+    assert 'data-label="−"' in o["svg"]
+    assert 'data-label="+"' in o["svg"]
+    assert 'data-icon="one"' not in o["svg"]
+    texts = {e["text"] for e in o["elements"]}
+    assert {"−", "+", "1"}.issubset(texts)
+

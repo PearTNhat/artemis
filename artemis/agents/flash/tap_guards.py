@@ -889,6 +889,14 @@ class TapGuardsMixin:
         )
         if not keyboard_open and getattr(state, "screen_scrollable", None) is not True:
             return None
+        if action_name == "input_text":
+            from artemis.agents.flash.form_extras import is_text_box
+
+            # For input_text aimed at a real text box (editable / data_kind='input' / EditText),
+            # target_description describes the box's role (e.g. "search box for food") rather
+            # than verbatim on-screen text (L-194, run 06fb4b07 step 11). Click stays checked.
+            if is_text_box(target_el):
+                return None
         words = {w for w in re.findall(r"\w{3,}", aimed)}
         if not words:
             return None

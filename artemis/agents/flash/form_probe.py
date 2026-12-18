@@ -212,7 +212,19 @@ class FormProbeMixin:
                 apply_unavailable_to_options(norm_args.get("options") or [], dimmed)
             return
 
-        await self._undo_own_scroll(state, tc_id)
+        is_permission_dialog = False
+        focus_fn = getattr(self, "_focused_package_for_screen", None)
+        if callable(focus_fn):
+            from artemis.agents.flash.permission_guard import SYSTEM_PERMISSION_PACKAGES
+
+            try:
+                focused_pkg = await focus_fn(state)
+            except Exception:  # pylint: disable=broad-exception-caught
+                focused_pkg = ""
+            is_permission_dialog = focused_pkg in SYSTEM_PERMISSION_PACKAGES
+
+        if not is_permission_dialog:
+            await self._undo_own_scroll(state, tc_id)
         accum: list[dict[str, Any]] = []
         seen_by_key: dict[tuple[str, str], dict[str, Any]] = {}
         prev_screen_labels: set[str] = set()  # option labels of the screen merged just before
@@ -602,11 +614,12 @@ class FormProbeMixin:
         scrolled = 0  # net swipes down, undone afterwards
         span = 520  # ~40% of the screen per swipe; the anchor check catches a skipped stretch
         gaps = 0
-        stop_reason = "max_swipes"
+        stop_reason = "system_permission_dialog" if is_permission_dialog else "max_swipes"
         end_steps: list[dict[str, Any]] = []
         side_steps: list[dict[str, Any]] = []  # revisits: logged, not merged
         recorded_sigs = {prev_sig}
-        for step_idx in range(1, max_swipes + 1):
+        effective_max_swipes = 0 if is_permission_dialog else max_swipes
+        for step_idx in range(1, effective_max_swipes + 1):
             try:
                 res = await _probe_swipe("down", span, str(step_idx))
             except DeviceOfflineError:
@@ -900,7 +913,7 @@ class FormProbeMixin:
             )
         elif scrolled and keep_at_bottom:
             at_bottom = True
-        else:
+        elif not is_permission_dialog:
             self._form_probe_note = (
                 " Note: the form could not be scrolled; groups below may be missing from this card."
             )
@@ -997,7 +1010,7 @@ class FormProbeMixin:
             session_id=sid,
         )
 
-        if norm_args.get("kind") == "form_options":
+        if norm_args.get("kind") == "form_options" and not is_permission_dialog:
             from artemis.agents.flash.form_extras import detect_form_extras
 
             try:

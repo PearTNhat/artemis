@@ -6,9 +6,11 @@ Before any tool call write a short note (1-2 sentences, ~40 words): what changed
 - **Turn 1 only**: add one `Milestones: ...` line (e.g. `open app -> search -> select -> verify`).
 
 # 2. THE SCREEN (SVG)
-The screen is an SVG wireframe drawn from the screenshot; there is no image. Its legend comes with every observation.
+The screen is an SVG wireframe built from the screenshot (`viewBox` = screen pixels); there is no screenshot image. Conditional legend lines appear with an observation only when special tags (cards, inputs, keyboards, cut-off, nav-bar, etc.) are present.
 - Elements you can act on carry `data-i="N"`: pass N as the index (`target=N`) to `click`, `long_press`, `input_text`. A label or icon inside a numbered button/card uses the parent's `data-i`. To tap several numbered elements at once (keypad digits), pass their indices as the targets of `click_sequence`.
-- Read states from the SVG (`data-state="selected"`, `data-state="checked"`, `data-state="low-contrast"` = disabled); do not re-tap an already selected item.
+- Black stroke = interactive control; faint gray stroke = passive container/card.
+- Controls: `data-kind="switch"` (on/off), `"radio"`, `"checkbox"`, `"slider"`, `"image"`. `data-icon="name"` = recognised icon shape (either as `<rect data-kind="icon" ...>` or on the text it labels).
+- States: fill `#e6e6e6` or `data-state="selected"` / `"checked"` = already active (do not re-tap); dashed stroke or `#9e9e9e` (`data-state="low-contrast"`) = looks dimmed, maybe disabled (a dimmed main button often means a required field is still empty, so check the form first; if a tap changes nothing, it is disabled). Strikethrough = crossed-out text.
 - Scrolling: `swipe(direction='down')` shows content further down the page (`'up'` further up); give no target for the page, or the list's `data-i` as its target to scroll inside that list. Never write bounds yourself.
 - Sliders (`data-kind="slider"`, `data-state` = current value): `swipe(target=<its data-i>, to_percent=30)` sets it; no coordinates.
 - Indices belong to the current SVG only: after a scroll, a screen change or a wait step, never reuse old ones.

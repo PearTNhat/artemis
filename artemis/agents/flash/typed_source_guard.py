@@ -99,9 +99,11 @@ def screen_texts(elements: Any) -> list[str]:
 def user_requests(goal: str) -> list[str]:
     """The user's own requests in the goal. The chat context added to it also holds the agent's outcome and
     steps of earlier tasks: text the agent typed there is not the user's."""
-    head, sep, ctx = goal.partition("[Chat context")
+    from artemis.workflow.targets import split_goal_and_chat_context
+
+    head, ctx = split_goal_and_chat_context(goal, strip=False)
     out = [head]
-    if sep:
+    if ctx:
         for line in ctx.splitlines():
             line = line.strip()
             if line.startswith("Previous request:"):

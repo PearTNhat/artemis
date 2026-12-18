@@ -119,9 +119,12 @@ class StopPointGuardMixin:
         again = self._go_on_already_answered(elements)
         if again is not None or getattr(self, "_stop_point_settled", False):
             return again
+        from artemis.workflow.targets import split_goal_and_chat_context
+
         screen, _ = build_judge_screen_context(elements, None)
+        raw_goal, _ = split_goal_and_chat_context(getattr(self, "goal", "") or "")
         body = (
-            f"USER REQUEST: {str(getattr(self, 'goal', '') or '').split('[Chat context', 1)[0].strip()[:800]}\n"
+            f"USER REQUEST: {raw_goal[:800]}\n"
             "FORBIDDEN:\n" + "\n".join(f"- {s}" for s in getattr(rules, "must_not", None) or stop_when)
             + f"\n\nVISIBLE SCREEN ELEMENTS (top to bottom):\n{screen}"
         )
