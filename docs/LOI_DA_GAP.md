@@ -2034,3 +2034,13 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
   - `apply_steppers`: thay thế icon nằm trong khoảng trống (như `(one icon)`) bằng `<text>{value}</text>` (bỏ `icon`) và bỏ `icon` thừa trên hai nút `−`/`+`.
 - **Test:** `tests/unit/mcp/test_svg_stepper_mark.py` (`test_filled_circle_buttons_with_white_sign_are_recognised`, `test_real_grab_filled_stepper_fixture_has_plus_and_minus_labels` kèm fixture `tests/fixtures/svg_regression/grab_filled_stepper.jpg`).
 
+### [L-197] Ô nhập trống hiện chữ gợi ý xám không được phân biệt với ô đã điền chữ — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Trên SVG và danh sách phần tử (chế độ chỉ đọc ảnh), ô nhập đang trống hiện chữ gợi ý (`"VD: Tòa A, tầng 3, phòng 302"`, `"Bạn đang thèm gì nào?"`) giống hệt ô đã có chữ thật (`data-label="..."`, `hint` rỗng), khiến AI có lúc chép chữ ví dụ để gõ (`96cf7bf6`, `1645fda9`) và các chỗ đọc `el["hint"]` (như `action_executor.py:1221`) không có dữ liệu.
+- **Đo thực nghiệm trước khi sửa (`_ink_contrast`, ngưỡng 160):**
+  - Chữ gợi ý (placeholder): `79` (Pill), `94`–`145` (Grab thật `06fb4b07`, `bb54c25d`), `129`–`140` (máy ảo `1645fda9`, `a0ef07f2`), `149.7` (Bootstrap).
+  - Chữ đã điền / đã gõ: `199` (ô khóa `"Hà Nội"` Bootstrap), `214`–`218` (`an@example.com`), `221` (Grab `"trà sữa maycha"`), `254`–`255` (máy ảo `"Toa B tang 5"`, `"test@example.com"`). Tách rõ gần 50–76 điểm quanh ngưỡng 160, 0 nhận nhầm trên ô đã điền.
+- **Cách sửa:**
+  - `artemis/vision/input_fields.py`: `find_input_fields(..., placeholders=...)` giữ lại danh sách chỉ số ô có chữ gợi ý xám (`hint == True`, kể cả ô tìm kiếm có kính lúp).
+  - `artemis/vision/svg_observation.py`: giữ nguyên `data-label`, chỉ gắn `data-state="empty"` (khi không `focused`, không bị `typed_history` ghi đè, không phải mật khẩu `masked`), gán `el["hint"] = el["text"]` trên `elements`, và thêm 1 câu giải thích `data-state="empty"` trong `_EXTRA_LEGEND` của `data-kind="input"`. Không loại trừ `raw_state == "low-contrast"` vì trên ô tìm kiếm Grab chữ gợi ý nhạt (`c=94`) vốn tự bị gắn `low-contrast` trước bước dọn ở dòng 509.
+- **Test:** `tests/unit/mcp/test_input_fields.py::test_find_input_fields_collects_placeholder_fields_only_for_pale_grey_ink`, `tests/unit/mcp/test_svg_form_fields.py::test_real_form_fields_mark_placeholder_as_empty_and_hint`.
+

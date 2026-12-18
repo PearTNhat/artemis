@@ -96,9 +96,12 @@ def _crosses(ob: Any, box: tuple[int, int, int, int]) -> bool:
 
 
 def find_input_fields(elements: list[dict[str, Any]], svg: str, img: np.ndarray | None, width: int,
-                      shaped: list[int] | None = None) -> list[int]:
+                      shaped: list[int] | None = None,
+                      placeholders: list[int] | None = None) -> list[int]:
     """Indexes of block/outline elements that are text input fields (not typed into yet). ``shaped`` collects the
-    boxes that have a field's shape but no hint or field icon (a field holding a value: see form_fields, L-164)."""
+    boxes that have a field's shape but no hint or field icon (a field holding a value: see form_fields, L-164).
+    ``placeholders`` collects the subset of returned fields whose inside text was measured as pale neutral-grey
+    placeholder ink (``_ink_contrast < 160``)."""
     unit = max(1.0, width / 360.0)
     texts = svg_texts(svg)
     icons = [e for e in elements if e.get("kind") == "icon" and e.get("bounds")]
@@ -154,6 +157,8 @@ def find_input_fields(elements: list[dict[str, Any]], svg: str, img: np.ndarray 
             hint = reg.size > 0 and (float(np.median(reg)) >= 128 or _label_above((x1, y1, x2, y2), elements, unit) is not None)
         if field_icon or (hint and near_left):
             out.append(int(e["index"]))
+            if hint and placeholders is not None:
+                placeholders.append(int(e["index"]))
         elif shaped is not None and near_left:
             shaped.append(int(e["index"]))
     return out
