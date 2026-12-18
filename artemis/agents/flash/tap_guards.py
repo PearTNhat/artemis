@@ -457,6 +457,12 @@ class TapGuardsMixin:
         ]
         row.sort(key=lambda el: el["bounds"][0] if isinstance(el.get("bounds"), (list, tuple)) else 0)
         row_text = " ".join(str(el.get("text") or el.get("content_desc") or "") for el in row).strip()
+        # the user picked this row on a card: the search is done, the choice is theirs (Grab run 17c78cf3)
+        from artemis.mcp.action_executor import _fold
+
+        own = _fold(self._strip_price_suffix(str(target_el.get("text") or ""))).strip()
+        if own and any(c and (c in own or own in c) for c in getattr(self, "_chosen_pick_items", None) or ()):
+            return None
         refused = getattr(self, "_query_drift_refused", None)
         if not isinstance(refused, set):
             refused = self._query_drift_refused = set()

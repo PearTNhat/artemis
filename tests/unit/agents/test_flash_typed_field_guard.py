@@ -43,3 +43,9 @@ def test_suggestion_that_drops_a_typed_word_is_refused_once():
     # the app writes the shop name with a space: "maycha" typed, "May Cha" shown (run 17c78cf3)
     spaced = [listed[0], {"index": 39, "text": "Trà sữa May Cha - Nguyễn Duy Tr", "bounds": [210, 1150, 900, 1190]}]
     assert r._query_drift_tap("click", {"target": 39}, spaced, None) is None
+    # a row the user picked on a card is their choice, whatever its spelling (run 17c78cf3)
+    picked = [listed[0], {"index": 40, "text": "Trà Sữa Matcha", "bounds": [210, 1250, 900, 1290]}]
+    r._query_drift_refused = set()
+    assert r._query_drift_tap("click", {"target": 40}, picked, None)
+    r._query_drift_refused, r._chosen_pick_items = set(), {"tra sua matcha"}
+    assert r._query_drift_tap("click", {"target": 40}, picked, None) is None

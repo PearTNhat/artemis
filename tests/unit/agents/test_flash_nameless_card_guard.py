@@ -65,6 +65,15 @@ def test_guard_refuses_a_resend_too_but_never_traps_the_model():
     assert r._nameless_card_tap("click", args, els, None) is None
 
 
+def test_guard_steps_aside_when_the_page_did_not_scroll():
+    """Grab run 17c78cf3: the advice is "scroll until the name shows", but the page did not move on the last swipe."""
+    r, els = _Runner(), _store(with_names=False)
+    r.executor = SimpleNamespace(last_swipe_stalled=True)
+    assert r._nameless_card_tap("click", {"target": 3}, els, None) is None
+    r.executor.last_swipe_stalled = False
+    assert r._nameless_card_tap("click", {"target": 3}, els, None)
+
+
 def test_guard_checks_every_tap_of_a_sequence():
     r, els = _Runner(), _store(with_names=False)
     assert r._nameless_card_tap("click_sequence", {"targets": [1, 6]}, els, None)

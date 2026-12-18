@@ -2070,3 +2070,10 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Nguyên nhân gốc:** `typed_field_guard.query_drift_note` so từng từ đã gõ với từ của hàng; app viết tên tách ("May Cha") nên "maycha" không khớp từ nào.
 - **Cách sửa:** so thêm với chữ của hàng đã bỏ dấu cách.
 - **Test:** `test_suggestion_that_drops_a_typed_word_is_refused_once` (thêm ca "May Cha").
+
+### [L-200] Bộ chặn tìm kiếm và bộ chặn ảnh thẻ cản AI sau khi người dùng đã chọn / trang không cuộn — ĐÃ SỬA (18/12)
+- **Triệu chứng:** Grab thật 17c78cf3. Bước 11: người dùng chọn quán trên thẻ, AI bấm quán đó vẫn bị chặn "không chứa chữ đã gõ". Bước 13–17: bấm ảnh thẻ món bị chặn "cuộn xuống cho thấy tên", nhưng trang không cuộn được, AI đứng yên.
+- **Nguyên nhân gốc:** bộ chặn "hàng thiếu chữ đã gõ" chỉ nên giữ cho bước chọn gợi ý tìm kiếm, không phải món/quán người dùng đã chọn; bộ chặn ảnh thẻ khuyên cuộn mà không biết lần vuốt trước không làm trang nhúc nhích.
+- **Cách sửa:** `tap_guards._query_drift_tap` bỏ qua hàng trùng món người dùng đã chọn (`_chosen_pick_items`); `action_executor` ghi `last_swipe_stalled` khi vuốt có hướng mà màn không đổi, `nameless_card_guard` để cú bấm qua khi cờ này bật (mở thẻ thì trang chi tiết có tên món).
+- **Test:** `test_suggestion_that_drops_a_typed_word_is_refused_once` (ca đã chọn), `test_guard_steps_aside_when_the_page_did_not_scroll`.
+- **Còn mở:** trang quán Grab không cuộn khi vuốt từ dải thẻ ngang (cũng gặp ở 06fb4b07 bước 18), và nút nổi "GrabMore" vẽ như nút thường, không có dấu "nổi trên danh sách".

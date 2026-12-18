@@ -152,6 +152,10 @@ class NamelessCardGuardMixin:
         if not isinstance(refused, dict):
             refused = self._nameless_card_refusals = {}
         screen = screen_signature(listed)
+        if getattr(getattr(self, "executor", None), "last_swipe_stalled", False):
+            # the page did not scroll on the last swipe, so "scroll until the name shows" cannot be followed: let
+            # the tap open the card, whose own page names the item (Grab run 17c78cf3 stalled on this advice)
+            return None
         for t in tap_targets(name, args):
             el = tapped_element(t, listed, w, h)
             if el is None:

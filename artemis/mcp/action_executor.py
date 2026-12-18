@@ -2009,6 +2009,8 @@ class McpActionExecutor(CommitmentGateMixin):
     ) -> str:
         """Formats clear finger-vs-page swipe movement, New/Hidden elements, and
         neutral feedback when a directional swipe had no visible effect."""
+        # read by guards that tell the model to scroll: a page that does not move cannot follow that advice
+        self.last_swipe_stalled = bool(screen_unchanged and direction)
         if screen_unchanged:
             if not direction:
                 return f"{base_message} (no visible change)"
