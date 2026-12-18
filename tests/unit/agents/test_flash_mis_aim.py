@@ -92,10 +92,13 @@ def _form_runner(scrollable=True):
 
 def test_unseen_target_on_labeled_field_is_refused_once():
     r, st = _form_runner()
+    # L-194: input_text into a text box describes the box's role (often in English on a Vietnamese screen),
+    # so words_not_on_screen is skipped for input_text on editable fields; click stays refused once.
     args = {"target": 10, "target_description": "Phone field"}
-    note = r._mis_aimed_tap("input_text", args, _FORM, st)
-    assert note and "[10] is 'Company'" in note and "press_key BACK" in note
     assert r._mis_aimed_tap("input_text", args, _FORM, st) is None
+    note = r._mis_aimed_tap("click", args, _FORM, st)
+    assert note and "[10] is 'Company'" in note and "press_key BACK" in note
+    assert r._mis_aimed_tap("click", args, _FORM, st) is None
 
 
 def test_unseen_target_on_wide_unlabeled_control_is_refused():
@@ -256,9 +259,47 @@ def test_input_text_on_a_text_search_entry_is_left_to_the_executor():
     ]
     args = {"target": 1, "text": "trà sữa", "target_description": "search bar"}
     assert r._mis_aimed_tap("input_text", args, home, st) is None
-    # An input field with the same wording is still checked (561ca3db protection).
+    # L-194: input_text into an EditText with a role description also passes; click with unseen wording stays refused.
     field = [dict(home[0], **{"class": "android.widget.EditText"}), home[1]]
-    note = r._mis_aimed_tap("input_text", args, field, st)
+    assert r._mis_aimed_tap("input_text", args, field, st) is None
+    note = r._mis_aimed_tap("click", {"target": 1, "target_description": "search bar"}, home, st)
+    assert note is not None and "nothing on this screen is called that" in note
+
+
+def test_input_text_on_editable_box_with_english_description_passes_while_click_refused():
+    """Run 06fb4b07 step 11 (L-194): English role description for input_text on a Vietnamese search box."""
+    r, st = _topping_runner(scrollable=True)
+    screen = [
+        {
+            "index": 7,
+            "text": "Bạn có muốn ăn gì không?",
+            "editable": True,
+            "data_kind": "input",
+            "bounds": [40, 200, 1240, 320],
+        },
+        {
+            "index": 8,
+            "text": "Giao đồ ăn",
+            "data_kind": "block",
+            "bounds": [40, 400, 600, 520],
+        },
+    ]
+    assert (
+        r._mis_aimed_tap(
+            "input_text",
+            {"target": 7, "text": "trà sữa maycha", "target_description": "search box for food"},
+            screen,
+            st,
+        )
+        is None
+    )
+    # Same English description on a normal button with click is still refused once.
+    note = r._mis_aimed_tap(
+        "click",
+        {"target": 8, "target_description": "search box for food"},
+        screen,
+        st,
+    )
     assert note is not None and "nothing on this screen is called that" in note
 
 

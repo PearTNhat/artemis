@@ -2017,3 +2017,9 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Cách sửa:** Trong `artemis/agents/flash/form_probe.py`, kiểm tra `_focused_package_for_screen(state) in SYSTEM_PERMISSION_PACKAGES`; nếu đúng thì bỏ `_undo_own_scroll`, không vuốt thăm dò (`effective_max_swipes = 0`, `stop_reason = "system_permission_dialog"`), bỏ `detect_form_extras` và không gắn cảnh báo không cuộn được, nhưng vẫn dựng `_form_probe_map` 1 màn để `FormApplierMixin` tự bấm trên màn hiện tại mà không vuốt.
 - **Test:** `tests/unit/agents/test_flash_permission_guard.py::test_form_probe_does_not_scroll_system_permission_dialog`.
 
+### [L-194] Chặn nhầm `input_text` vào ô nhập khi AI mô tả bằng tiếng Anh (`06fb4b07` mục 5) — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên Grab `06fb4b07` bước 11: AI gọi `input_text` vào ô tìm kiếm [7] (có chữ gợi ý `"Bạn có muốn ăn gì không?"`) với mô tả `"search box for food"` → `unseen_target_tap` (`words_not_on_screen`) chặn nhầm, mất thêm 2 lượt.
+- **Nguyên nhân gốc:** `_unseen_target_tap` (`tap_guards.py:866`) chỉ miễn `input_text` cho phần tử không phải ô nhập (L-093), nhưng lại áp kiểm `words_not_on_screen` cho chính ô nhập (`editable` / `EditText` / `data_kind='input'`). Khi gọi `input_text` vào ô nhập, `target_description` là vai trò của ô chứ không phải chữ nguyên văn trên màn.
+- **Cách sửa:** Trong `_unseen_target_tap` (`artemis/agents/flash/tap_guards.py`), khi `action_name == "input_text"` và `is_text_box(target_el)` (`form_extras.py`), bỏ kiểm `words_not_on_screen`. Giữ nguyên kiểm cho `click` và giữ nguyên kiểm lệch tên khi màn hình có sẵn ô nhập khác trùng tên (`_mis_aimed_tap`).
+- **Test:** `tests/unit/agents/test_flash_mis_aim.py::test_input_text_on_editable_box_with_english_description_passes_while_click_refused` (cập nhật 2 test cũ `test_unseen_target_on_labeled_field_is_refused_once` và `test_input_text_on_a_text_search_entry_is_left_to_the_executor` theo hành vi mới).
+
