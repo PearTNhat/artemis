@@ -167,3 +167,38 @@ def test_typed_so_far_no_pre_raw_or_placeholder_overwrite():
     assert line2.count("'trà sữa maycha' → Bạn đang thèm gì nào?") == 1
 
 
+def test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers():
+    from pathlib import Path
+    from artemis.vision.svg_observation import SVG_LEGEND, legend_for, strip_base_svg_legend
+
+    svg_plain = '<svg width="100" height="200"><text data-i="1">Hi</text></svg>'
+    svg_card = '<svg width="100" height="200"><g data-kind="card"><text data-i="1">Item</text></g></svg>'
+
+    # Default legend_for keeps full SVG_LEGEND for all existing callers.
+    assert legend_for(svg_plain) == SVG_LEGEND
+    assert SVG_LEGEND in legend_for(svg_card)
+    assert '<g data-kind="card">' in legend_for(svg_card)
+
+    # include_base=False emits only conditional _EXTRA_LEGEND lines.
+    assert legend_for(svg_plain, include_base=False) == ""
+    extra_only = legend_for(svg_card, include_base=False)
+    assert SVG_LEGEND not in extra_only
+    assert '<g data-kind="card">' in extra_only
+
+    # strip_base_svg_legend removes base legend while keeping conditional lines and SVG body.
+    full_obs_text = f"{legend_for(svg_card)}\n{svg_card}"
+    stripped = strip_base_svg_legend(full_obs_text)
+    assert SVG_LEGEND not in stripped
+    assert '<g data-kind="card">' in stripped
+    assert stripped.endswith(svg_card)
+
+    # Flash system prompt now carries the base SVG conventions once.
+    prompt_text = (
+        Path(__file__).resolve().parents[3] / "artemis" / "agents" / "flash" / "flash_runner.md"
+    ).read_text(encoding="utf-8")
+    assert "Black stroke = interactive control" in prompt_text
+    assert 'data-icon="name"' in prompt_text
+    assert "Strikethrough = crossed-out text" in prompt_text
+
+
+

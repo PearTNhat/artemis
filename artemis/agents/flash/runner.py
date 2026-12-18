@@ -848,7 +848,10 @@ class FlashRunner(
         # The model reads only the SVG wireframe, never the screenshot.
         missed_tap_pt = getattr(self, "_pending_missed_tap", None)
         if xml_list:
-            blocks.append({"type": "text", "text": f"{PRO_UI_LIST_MARKER}\n{xml_list}"})
+            from artemis.vision.svg_observation import strip_base_svg_legend
+
+            display_ui = strip_base_svg_legend(xml_list)
+            blocks.append({"type": "text", "text": f"{PRO_UI_LIST_MARKER}\n{display_ui}"})
         ephemeral: list[int] = []
         # (text, ephemeral) in tail order.
         per_turn: list[tuple[str, bool]] = [(text, True) for text in (notices or [])]

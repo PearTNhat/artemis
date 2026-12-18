@@ -2001,3 +2001,8 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Cách sửa:** Tách `post_node` và `meta_node = post_node or _locate_in_raw(pre_raw)` trong `_record_typed_field_entry` (chỉ đọc `live_txt` từ `post_node` và bỏ qua nếu trùng `label`/`hint`); trong `_typed_progress_line` bỏ qua cập nhật nếu `live_val` trùng `label`, và khử trùng các cặp `(label, text)` trùng nhau khi hiển thị.
 - **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_typed_so_far_no_pre_raw_or_placeholder_overwrite`.
 
+### [L-191] Bảng chú giải `SVG_LEGEND` cố định lặp lại ở mọi lượt quan sát của Flash — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Mỗi `# CURRENT OBSERVATION` gửi lên LLM đều lặp lại 6 dòng `SVG_LEGEND` (~1.277 ký tự) dù phần lớn đã giải thích trong `# 2. THE SCREEN (SVG)` của `flash_runner.md`.
+- **Cách sửa:** Gộp đầy đủ các quy ước cố định của `SVG_LEGEND` vào `# 2. THE SCREEN (SVG)` trong `artemis/agents/flash/flash_runner.md`; thêm `include_base: bool = True` cho `legend_for()` (giữ tương thích mọi caller cũ) và `strip_base_svg_legend()` trong `artemis/vision/svg_observation.py`; nhánh Flash bỏ `SVG_LEGEND` cố định khi đóng gói `# CURRENT OBSERVATION` và vẫn giữ các dòng `_EXTRA_LEGEND` có điều kiện (`card`, `input`, `keyboard`, `nav-bar`…).
+- **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers`.
+

@@ -110,9 +110,24 @@ def _converter():
                 trim_wire_svg=trim_wire_svg)
 
 
-def legend_for(svg: str) -> str:
+def legend_for(svg: str, *, include_base: bool = True) -> str:
     extra = [line for key, line in _EXTRA_LEGEND if key in svg]
-    return "\n".join([SVG_LEGEND, *extra])
+    if include_base:
+        return "\n".join([SVG_LEGEND, *extra])
+    return "\n".join(extra)
+
+
+def strip_base_svg_legend(text: str) -> str:
+    """Strips the leading static ``SVG_LEGEND`` when already carried in the
+    system prompt, keeping conditional ``_EXTRA_LEGEND`` lines and the SVG."""
+    if not text:
+        return text
+    prefix = f"{SVG_LEGEND}\n"
+    if text.startswith(prefix):
+        return text[len(prefix) :]
+    if text == SVG_LEGEND:
+        return ""
+    return text
 
 
 def _element(e: dict[str, Any]) -> dict[str, Any]:
