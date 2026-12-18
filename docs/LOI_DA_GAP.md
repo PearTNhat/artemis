@@ -2011,3 +2011,9 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Cách sửa:** Thêm hàm thuần `clean_repeated_ocr_words` trong `benchmarks/img_to_svg/ocr_symbols.py` và gọi ngay trong `benchmarks/img_to_svg/img_to_svg.py:detect_text` (trước khi ghi `_LINE_CACHE` và dựng `El("text")`) để cả SVG gửi AI lẫn `indexed_elements` của các guard có cùng chữ sạch. Chỉ rút gọn dãy ≥ 4 từ chữ cái liên tiếp giống nhau (bỏ dấu/hoa thường, dài ≥ 2, loại trừ chữ số và ký tự đơn để không cắt nhầm OTP/số điện thoại/giá tiền).
 - **Test:** `benchmarks/img_to_svg/test_ocr_symbols.py::test_clean_repeated_ocr_words_preserves_numbers_and_single_chars`, `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_img_to_svg_ocr_repeated_word_filter_in_detect_text`.
 
+### [L-193] Thăm dò form cuộn hộp thoại quyền hệ thống (`06fb4b07` mục 4) — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên Grab `06fb4b07` bước 3–6: trên hộp thoại "Độ chính xác của vị trí" (`com.google.android.gms`), thẻ `form_options` kích hoạt thăm dò form cuộn xuống 2 lần rồi cuộn lên trước khi bấm "Bật".
+- **Nguyên nhân gốc:** `form_probe._collect_form_groups_across_scrolls` không kiểm tra xem cửa sổ đang focus có thuộc `SYSTEM_PERMISSION_PACKAGES` (`permission_guard.py`, L-176) hay không.
+- **Cách sửa:** Trong `artemis/agents/flash/form_probe.py`, kiểm tra `_focused_package_for_screen(state) in SYSTEM_PERMISSION_PACKAGES`; nếu đúng thì bỏ `_undo_own_scroll`, không vuốt thăm dò (`effective_max_swipes = 0`, `stop_reason = "system_permission_dialog"`), bỏ `detect_form_extras` và không gắn cảnh báo không cuộn được, nhưng vẫn dựng `_form_probe_map` 1 màn để `FormApplierMixin` tự bấm trên màn hiện tại mà không vuốt.
+- **Test:** `tests/unit/agents/test_flash_permission_guard.py::test_form_probe_does_not_scroll_system_permission_dialog`.
+

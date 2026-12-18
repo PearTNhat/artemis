@@ -63,3 +63,74 @@ async def test_app_windows_and_non_tap_actions_are_not_judged():
     assert await r._system_permission_tap("click", {"target": 3}, st) is None
     r2 = _Runner("com.google.android.gms")
     assert await r2._system_permission_tap("press_key", {"key": "BACK"}, st) is None
+
+
+@pytest.mark.asyncio
+async def test_form_probe_does_not_scroll_system_permission_dialog():
+    from artemis.agents.flash.form_probe import FormProbeMixin
+
+    class _ProbeRunner(FormProbeMixin, PermissionGuardMixin):
+        def __init__(self, focus: str):
+            self.focus = focus
+            self.ctx = SimpleNamespace(
+                device=SimpleNamespace(device_width=1280, device_height=2772),
+                data_engine=None,
+            )
+            self.swipes: list[tuple[str, dict]] = []
+
+            async def _exec(action, args, tc_id, state):
+                self.swipes.append((action, dict(args)))
+                raise AssertionError("swipe must not be called on a system permission dialog")
+
+            self.executor = SimpleNamespace(execute=_exec)
+            self._own_scroll_down = 2
+
+            async def _shell(cmd):
+                return f"  mCurrentFocus=Window{{1 u0 {self.focus}/com.google.android.gms.LocActivity}}"
+
+            self._wf = SimpleNamespace(_run_adb_shell=_shell)
+
+        def _diagnostic_log_target(self):
+            return None, None
+
+        def _raise_if_device_offline(self, **_kw):
+            return None
+
+    r = _ProbeRunner("com.google.android.gms")
+    st = SimpleNamespace(
+        screen_scrollable=None,
+        latest_screenshot=None,
+        indexed_elements=[
+            {
+                "index": 15,
+                "text": "Không, cảm ơn",
+                "bounds": [285, 2270, 768, 2403],
+                "data_kind": "outline",
+                "data_state": "unselected",
+            },
+            {
+                "index": 16,
+                "text": "Bật",
+                "bounds": [796, 2276, 1079, 2400],
+                "data_kind": "block",
+                "data_state": "selected",
+            },
+        ],
+    )
+    norm_args = {
+        "kind": "form_options",
+        "question": "Bật độ chính xác vị trí?",
+        "options": [
+            {"id": "1", "label": "Không, cảm ơn", "index": 15},
+            {"id": "2", "label": "Bật", "index": 16},
+        ],
+    }
+    await r._collect_form_groups_across_scrolls(st, norm_args, "tc_perm", keep_at_bottom=True)
+    assert r.swipes == []
+    assert r._last_form_probe_summary["scrolled"] == 0
+    assert r._last_form_probe_summary["stop_reason"] == "system_permission_dialog"
+    assert r._form_probe_note is None
+    assert "extras" not in norm_args
+    assert r._form_probe_map is not None
+    assert len(r._form_probe_map["screens"]) == 1
+
