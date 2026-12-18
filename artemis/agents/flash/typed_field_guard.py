@@ -78,7 +78,9 @@ def query_drift_note(
             continue
         if _fold(value) not in screen:
             return None
-        present = [w for w in words if w in row_words or w in row]
+        # spacing differs between what was typed and the app's name: "maycha" is "May Cha" (run 17c78cf3)
+        row_joined = row.replace(" ", "")
+        present = [w for w in words if w in row_words or w in row or w in row_joined]
         missing = [w for w in words if w not in present]
         if not present or not missing:
             return None

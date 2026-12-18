@@ -2064,3 +2064,9 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
   - `form_memory._check_pending_form_selections_guard`: lựa chọn đã bấm mà màn báo `checked` (nút gạt `data-state="on"`) tính là đã áp dụng, trước cả nhánh Back/thoát form.
 - **Test:** `test_made_up_text_and_the_box_example_are_refused` (ô để trống, lựa chọn đã chọn), `test_card_answer_keeps_only_what_the_card_offered` (chỉ dẫn xếp sau MUST DO), `test_pending_form_guard_counts_a_tapped_switch_the_screen_shows_on`. Máy ảo: `address_skip` 4/4, `address_fill` 2/2, `form_groups`, `inputs_fill` qua (8/8).
 - **Bài học:** Câu trả lời trên thẻ phải được ghim thành chỉ dẫn người dùng, nếu không luật tách từ đề bài sẽ kéo AI làm ngược lại. Trạng thái màn hình báo rõ (`checked`) là bằng chứng mạnh hơn so pixel.
+
+### [L-199] Bộ chặn "hàng thiếu chữ đã gõ" chặn nhầm tên viết tách — ĐÃ SỬA (18/12)
+- **Triệu chứng:** Grab thật, phiên 17c78cf3, bước 11: gõ "trà sữa maycha", bấm quán "Trà sữa May Cha - Nguyễn Duy Tr" bị chặn ("không chứa 'maycha'"), tốn 1 lượt.
+- **Nguyên nhân gốc:** `typed_field_guard.query_drift_note` so từng từ đã gõ với từ của hàng; app viết tên tách ("May Cha") nên "maycha" không khớp từ nào.
+- **Cách sửa:** so thêm với chữ của hàng đã bỏ dấu cách.
+- **Test:** `test_suggestion_that_drops_a_typed_word_is_refused_once` (thêm ca "May Cha").

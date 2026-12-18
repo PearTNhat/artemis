@@ -40,3 +40,6 @@ def test_suggestion_that_drops_a_typed_word_is_refused_once():
     # inside a shop the query is no longer on screen: menu rows are not judged
     shop = [{"index": 3, "text": "Trà Sữa Trân Châu", "bounds": [100, 900, 700, 950]}]
     assert r._query_drift_tap("click", {"target": 3}, shop, None) is None
+    # the app writes the shop name with a space: "maycha" typed, "May Cha" shown (run 17c78cf3)
+    spaced = [listed[0], {"index": 39, "text": "Trà sữa May Cha - Nguyễn Duy Tr", "bounds": [210, 1150, 900, 1190]}]
+    assert r._query_drift_tap("click", {"target": 39}, spaced, None) is None
