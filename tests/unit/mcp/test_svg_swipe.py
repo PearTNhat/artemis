@@ -87,3 +87,23 @@ def test_swipe_skips_an_edge_to_edge_bar_a_little_above_the_keyboard():
     els = [_el(0, 497, 720, 622, "block"), _el(556, 544, 595, 575, "icon"), _el(30, 200, 600, 300, "block")]
     x1, y1, x2, y2 = safe_swipe("down", els, W, H, kb_top=682)
     assert max(y1, y2) < 497
+
+
+def test_swipe_keeps_off_a_floating_button_drawn_across_two_cards():
+    """Grab run 17c78cf3: the scroll started next to the "GrabMore" pill floating over two cards (427 px wide, so
+    not a small control) and the page did not move."""
+    from artemis.vision.svg_swipe import safe_swipe
+
+    w, h = 1280, 2772
+    els = [
+        {"index": 39, "data_kind": "image", "bounds": [57, 2162, 597, 2503]},
+        {"index": 35, "data_kind": "block", "text": "Món ngon phải thử", "bounds": [82, 2185, 484, 2254]},
+        {"index": 38, "data_kind": "image", "bounds": [683, 2133, 1280, 2503]},
+        {"index": 36, "data_kind": "block", "text": "Được yêu thích", "bounds": [722, 2185, 1017, 2254]},
+        {"index": 37, "data_kind": "block", "text": "GrabMore", "bounds": [428, 2254, 855, 2382]},
+        {"index": 22, "data_kind": "text", "text": "Ưu đãi hôm nay", "bounds": [51, 1370, 600, 1430]},
+    ]
+    x1, y1, x2, y2 = safe_swipe("up", els, w, h)
+    pad = int(h * 0.02)
+    assert not (428 - pad <= x1 <= 855 + pad and 2254 - pad <= y1 <= 2382 + pad)
+    assert safe_swipe("up", [e for e in els if e["index"] != 37], w, h)[0] == 640  # no pill: the middle column

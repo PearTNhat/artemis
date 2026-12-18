@@ -766,6 +766,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Để trống ô trên thẻ được ghim thành chỉ dẫn người dùng; nút gạt `on` tính là đã áp; chữ trên màn không là nguồn gõ sau thẻ form (L-198)** | ✅ Xong (2026-12-18) | `flash/choice_handler.py`, `flash/typed_source_guard.py`, `flash/form_memory.py`, `flash/form_extras.py`; 3 test; máy ảo 8/8 |
 | **Chặn "hàng thiếu chữ đã gõ" không chặn nhầm tên viết tách (L-199)** | ✅ Xong (2026-12-18) | `flash/typed_field_guard.py`; 1 test |
 | **Chặn tìm kiếm bỏ qua món người dùng đã chọn; chặn ảnh thẻ không khuyên cuộn khi trang không cuộn (L-200)** | ✅ Xong (2026-12-18) | `flash/tap_guards.py`, `mcp/action_executor.py`, `flash/nameless_card_guard.py`; 2 test |
+| **Vuốt tránh nút nổi; thử lại cột khác ở chế độ ảnh (L-201)** | ✅ Xong (2026-12-18) | `vision/svg_swipe.py`, `mcp/action_executor.py`; 1 test |
 | Gộp PR upstream đợt 1 (#216, #244, #181, #171) | ✅ Xong | Xem Mục 11; 2635 unit tests passed |
 | Gộp PR upstream đợt 2 (#189, #217, #219, #221) | ❌ Chưa | Xung đột với code đã sửa, phải gộp tay |
 | Test suite cho Trụ cột G & kiểm tra hồi quy | ✅ Xong | 757 unit tests passed (27/27 tests Trụ cột G & Turn Snapshot passed), khắc phục triệt để toàn bộ các lỗi phát hiện qua review (cho phép action không mục tiêu sau wait, lấy dữ liệu qua pipeline observe chuẩn cho target_text, flatten XML cây phân cấp lồng nhau, chuẩn hóa cờ timed_out có cấu trúc) |

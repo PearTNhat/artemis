@@ -116,13 +116,34 @@ def scroll_band(
     return top, bottom
 
 
+def _crosses(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
+    """``a`` overlaps ``b`` without containing it or lying inside it: drawn over it."""
+    if a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]:
+        return False
+    inside = a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3]
+    holds = b[0] >= a[0] and b[1] >= a[1] and b[2] <= a[2] and b[3] <= a[3]
+    return not inside and not holds
+
+
+def _floating(b: tuple[int, int, int, int], elements: list[dict[str, Any]], height: int) -> bool:
+    """A short button drawn across other elements (a floating pill over two cards, run 17c78cf3 "GrabMore"):
+    wider than a small control, but a touch on it, or right next to it, is caught by the button."""
+    if (b[3] - b[1]) >= height * SMALL_H:
+        return False
+    return sum(1 for o in elements if (ob := _bounds(o)) and ob != b and _crosses(b, ob)) >= 2
+
+
 def _on_small_control(x: int, y: int, elements: list[dict[str, Any]] | None, width: int, height: int) -> bool:
-    for el in elements or []:
+    els = elements or []
+    pad = int(height * 0.02)  # a finger is not a point: keep clear of a floating button's edge
+    for el in els:
         b = _bounds(el)
         if not b:
             continue
         l, t, r, btm = b
         if (r - l) < width * SMALL_W and (btm - t) < height * SMALL_H and l <= x <= r and t <= y <= btm:
+            return True
+        if l - pad <= x <= r + pad and t - pad <= y <= btm + pad and _floating(b, els, height):
             return True
     return False
 

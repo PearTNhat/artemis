@@ -2077,3 +2077,10 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Cách sửa:** `tap_guards._query_drift_tap` bỏ qua hàng trùng món người dùng đã chọn (`_chosen_pick_items`); `action_executor` ghi `last_swipe_stalled` khi vuốt có hướng mà màn không đổi, `nameless_card_guard` để cú bấm qua khi cờ này bật (mở thẻ thì trang chi tiết có tên món).
 - **Test:** `test_suggestion_that_drops_a_typed_word_is_refused_once` (ca đã chọn), `test_guard_steps_aside_when_the_page_did_not_scroll`.
 - **Còn mở:** trang quán Grab không cuộn khi vuốt từ dải thẻ ngang (cũng gặp ở 06fb4b07 bước 18), và nút nổi "GrabMore" vẽ như nút thường, không có dấu "nổi trên danh sách".
+
+### [L-201] Cú vuốt bắt đầu sát nút nổi, trang quán không cuộn — ĐÃ SỬA (18/12)
+- **Triệu chứng:** Grab thật 17c78cf3 bước 17 (cũng 06fb4b07 bước 18): vuốt xuống trang quán MayCha, màn không nhúc nhích, AI mở thẻ "cần bạn chỉ hướng". Ảnh bước 16: cú vuốt [350,808]→[350,360] = điểm (448, 2240), sát mép nút nổi "GrabMore" (428–855 × 2254–2382) nằm đè lên hai thẻ món.
+- **Nguyên nhân gốc:** `svg_swipe.safe_swipe` chỉ tránh "nút nhỏ" (< 30% rộng); nút nổi rộng 33% nên không bị tránh, và không chừa lề cho ngón tay. Khi màn không đổi, lần thử lại từ cột khác chỉ chạy khi cây UI báo có vùng cuộn (`obs.scrollable is True`), nên ở chế độ chỉ đọc ảnh (None) không bao giờ thử lại.
+- **Cách sửa:** `svg_swipe._floating`: nút thấp nằm đè chéo lên ≥ 2 phần tử khác là nút nổi; điểm đầu/cuối vuốt tránh nó với lề 2% chiều cao. `action_executor`: thử lại từ cột khác khi `obs.scrollable is not False`.
+- **Test:** `test_swipe_keeps_off_a_floating_button_drawn_across_two_cards` (phần tử thật của màn 17c78cf3).
+- **Còn mở:** SVG vẫn vẽ "GrabMore" như nút thường (không đánh dấu nổi, không nhận dấu "+").

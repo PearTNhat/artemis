@@ -1379,7 +1379,9 @@ class McpActionExecutor(CommitmentGateMixin):
                             and res.ok
                             and screen_unchanged
                             and obs.hierarchy_ok
-                            and obs.scrollable is True
+                            # image-only mode reports no container (None): a second column is still worth one try
+                            # (Grab run 17c78cf3 stopped after one swipe next to a floating button)
+                            and obs.scrollable is not False
                             and pre_swipe_direction in ("up", "down")
                             and not args.get("start")
                             and not args.get("end")
