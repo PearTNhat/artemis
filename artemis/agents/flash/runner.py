@@ -65,6 +65,7 @@ from artemis.agents.flash.nameless_card_guard import NamelessCardGuardMixin
 from artemis.agents.flash.form_extras import FormExtrasMixin
 from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
+from artemis.agents.flash.user_pick_guard import UserPickGuardMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
 from artemis.agents.flash.history_context import (
     PrefixStabilityTracker,
@@ -378,6 +379,7 @@ class FlashRunner(
     TypedSourceGuardMixin,
     FormProbeMixin,
     CompletionEvidenceMixin,
+    UserPickGuardMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
@@ -550,6 +552,11 @@ class FlashRunner(
         self._pick_escape_request: dict[str, Any] | None = None
         #: Taps on another item of a list the user already answered, per list (L-204).
         self._contrary_pick_taps: dict[frozenset[str], int] = {}
+        #: The user's latest pick and its MUST DO line; taps on items of other lists (L-205).
+        self._latest_pick: str | None = None
+        self._pick_must_do: str | None = None
+        self._off_list_taps: dict[frozenset[str], int] = {}
+        self._named_option_refused: set[tuple[str, str]] = set()
         self._intermediate_stop_refused: dict = {}
         # A pick question the user answered without picking ("show me more"):
         # the goal's choice is still open until a later question is answered.
@@ -1448,6 +1455,14 @@ class FlashRunner(
                 declined_note = self._mis_aimed_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "mis_aimed_tap"
+            if not declined_note:
+                declined_note = self._named_option_mismatch_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "mis_aimed_tap"
+            if not declined_note:
+                declined_note = self._unpicked_form_option_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "unpicked_form_option"
             if not declined_note:
                 declined_note = self._own_query_field_tap(name, args, index_elements, state)
                 if declined_note:

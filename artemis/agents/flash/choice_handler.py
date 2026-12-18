@@ -717,6 +717,8 @@ class ChoiceHandlerMixin:
             chosen_set.add(_fold(self._strip_price_suffix(matched_custom_pick)).strip())
             chosen_set.add(_fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip())
             self._offered_pick_options = []
+            if hasattr(self, "_remember_pick_answer"):
+                self._remember_pick_answer([matched_custom_pick])
             tool_msg = (
                 f"User selected '{matched_custom_pick}' (chosen from previously displayed options). "
                 "Find it on the current screen or scroll up/down in this list to select it directly — "
@@ -735,6 +737,10 @@ class ChoiceHandlerMixin:
                 if cleaned:
                     chosen_set.add(cleaned)
             self._offered_pick_options = []
+            if hasattr(self, "_remember_pick_answer"):
+                self._remember_pick_answer(
+                    [str(x) for x in answer.get("labels") or ([answer.get("label")] if answer.get("label") else [])]
+                )
 
         if norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and matched_custom_pick is None:
             # the user named an item that was not on the card ("Món khác", an item further down the list): it is
@@ -747,6 +753,8 @@ class ChoiceHandlerMixin:
                 if not isinstance(chosen_set, set):
                     chosen_set = self._chosen_pick_items = set()
                 chosen_set.add(typed)
+                if hasattr(self, "_remember_pick_answer"):
+                    self._remember_pick_answer([str(answer.get("text") or "")])
 
         if answer.get("type") not in (None, "", "manual") and hasattr(self, "_add_evidence"):
             from artemis.agents.flash.user_rules import ASKED_EVIDENCE

@@ -59,10 +59,18 @@ def same_screen(a: frozenset[str], b: frozenset[str]) -> bool:
 def go_on_text(index: Any, label: str) -> str:
     target = f"[{index}] '{label}'" if index is not None else f"'{label}'"
     return (
-        f"Not finished yet: the user wants to go on. This screen does not show the final button. Use {target} to "
-        "reach the next step, and report completed as soon as the control for the forbidden final action is "
-        "visible. Do not tap that final control."
+        f"Not finished yet: the user wants to go on. This screen does not show the final button yet, and {target} "
+        f"is not it: tap {target} now to reach the next step. Report completed only when the control for the "
+        "forbidden final action is visible, and never tap that one."
     )
+
+
+def stopped_short_explanation(label: str, explanation: str) -> str:
+    """The report of a run that ended before the stop point the user asked to reach (L-205)."""
+    return (
+        f"Chưa tới điểm dừng: bạn đã chọn đi tiếp nhưng AI không bấm '{label}', nên task dừng ở màn trước đó. "
+        + (explanation or "")
+    ).strip()
 
 STOP_POINT_PROMPT = """A phone agent was told to stop just before a forbidden final action, and wants to report that it got there. Find out whether a control that triggers this final action is on the current screen.
 
@@ -117,8 +125,11 @@ class StopPointGuardMixin:
         if not elements or llm is None:
             return None
         again = self._go_on_already_answered(elements)
-        if again is not None or getattr(self, "_stop_point_settled", False):
+        if again is not None:
             return again
+        if getattr(self, "_stop_point_settled", False):
+            self._mark_stopped_short(args)
+            return None
         from artemis.workflow.targets import split_goal_and_chat_context
 
         screen, _ = build_judge_screen_context(elements, None)
@@ -161,11 +172,22 @@ class StopPointGuardMixin:
             self._stop_point_go_on = None
             return None
         if prev["repeats"] >= _GO_ON_REMINDERS:
+            # the run ends, but not as done: the user asked to go on and the model never did (run a97e3859
+            # reported "completed" 4 times on the screen before the stop point and the 4th was accepted)
             self._stop_point_settled = True
+            self._stop_point_unreached = prev["label"]
             return None
         prev["repeats"] += 1
         el = next((e for e in elements if element_label(e) == prev["label"]), None)
         return go_on_text(el.get("index") if el else None, prev["label"])
+
+    def _mark_stopped_short(self, args: dict[str, Any]) -> None:
+        """Turn the accepted report of a run that stopped before the user's stop point into a failure."""
+        label = getattr(self, "_stop_point_unreached", None)
+        if not label or not isinstance(args, dict):
+            return
+        args["status"] = "failed"
+        args["explanation"] = stopped_short_explanation(label, str(args.get("explanation") or ""))
 
     async def _ask_go_on(self, next_el: dict[str, Any], state: Any) -> str | None:
         from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
@@ -196,6 +218,19 @@ class StopPointGuardMixin:
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
+            # pinned to the tail of every later prompt, where the model reads the user's words (the tool reply
+            # alone sat above a long screen and was ignored 3 times, run a97e3859)
+            rules = getattr(self, "user_rules", None)
+            if hasattr(self, "_note_user_instruction") and (rules is None or hasattr(rules, "add_note")):
+                from artemis.agents.flash.user_rules import NOTE_KIND_INSTRUCTION
+
+                ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
+                self._note_user_instruction(
+                    f"Go on: tap '{label}' (it is not the final button), and stop only when the final button "
+                    "shows.",
+                    ledger.elapsed_label() if ledger else "",
+                    kind=NOTE_KIND_INSTRUCTION,
+                )
             return go_on_text(next_el.get("index"), label)
         self._stop_point_settled = True
         return None

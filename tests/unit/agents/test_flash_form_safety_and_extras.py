@@ -282,7 +282,7 @@ async def test_early_stop_asks_the_user_never_offers_the_forbidden_button_and_ne
     """Runs 8a6439a9 / f94b1dc0: done reported on the summary screen, before the final button."""
     r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
     text = await _report(r, wait, judge)
-    assert "[32] 'Kiểm tra địa chỉ'" in text and "Do not tap that final control" in text
+    assert "[32] 'Kiểm tra địa chỉ'" in text and "tap [32] 'Kiểm tra địa chỉ' now" in text and "never tap that one" in text
     r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "2"})
     assert await _report(r, wait, judge) is None
     assert await _report(r, wait, judge) is None and wait.await_count == 1  # not asked twice
@@ -304,6 +304,38 @@ async def test_go_on_is_asked_once_per_screen():
     assert "[32] 'Kiểm tra địa chỉ'" in await _report(r, wait, judge)  # reminded, no new card
     assert await _report(r, wait, judge)
     assert await _report(r, wait, judge) is None and wait.await_count == 1  # then the report is accepted
+
+
+@pytest.mark.asyncio
+async def test_go_on_is_pinned_and_a_run_that_never_goes_on_ends_failed():
+    """Run a97e3859 (L-205): the user chose "go on", the model reported done 4 times on the screen before the
+    stop point and the 4th report was accepted as completed."""
+    from artemis.agents.flash.user_rules import UserRules
+
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
+    real = UserRules(must_not=["Không đặt hàng"], stop_when=["Thấy nút đặt hàng"], no_commitment=True)
+    r.user_rules = real
+    r._configure_commitment_gate = lambda: None
+    with (
+        patch("artemis.agents.flash.commitment_gate._wait_for_user_choice_fn", lambda: wait),
+        patch.object(sp.TapSafetyJudge, "evaluate", judge),
+    ):
+        reports = [{"status": "completed", "explanation": "Đã tới trang thanh toán."} for _ in range(4)]
+        st = SimpleNamespace(indexed_elements=_SUMMARY)
+        results = [await r._stopped_short_refusal(a, st) for a in reports]
+    assert all(results[:3]) and results[3] is None
+    assert any("Kiểm tra địa chỉ" in str(n) for n in real.notes)  # in USER INSTRUCTIONS on every later turn
+    assert reports[3]["status"] == "failed"
+    assert reports[3]["explanation"].startswith("Chưa tới điểm dừng") and "'Kiểm tra địa chỉ'" in reports[3]["explanation"]
+    # the user chose to stop here: that report stays completed
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "2"})
+    args = {"status": "completed"}
+    with (
+        patch("artemis.agents.flash.commitment_gate._wait_for_user_choice_fn", lambda: wait),
+        patch.object(sp.TapSafetyJudge, "evaluate", judge),
+    ):
+        assert await r._stopped_short_refusal(args, SimpleNamespace(indexed_elements=_SUMMARY)) is None
+    assert args["status"] == "completed"
 
 
 # --- note box and quantity ---

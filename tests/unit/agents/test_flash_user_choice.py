@@ -2955,7 +2955,7 @@ async def test_resent_unasked_pick_opens_system_card_and_auto_frees_the_list(mon
     assert runner._unasked_comparable_item_tap("click", other, els, st) is None
     for _ in range(2):
         refusal = runner._unasked_comparable_item_tap("click", tap, els, st)
-        assert "already chose 'Trà Sữa Truyền Thống M'" in refusal and "[6]" in refusal
+        assert "already chose 'Trà Sữa Truyền Thống M'" in refusal and "is on this screen" in refusal and "[6]" not in refusal
         assert runner._pick_escape_request is None
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
     assert runner._pick_escape_request is not None
@@ -2966,7 +2966,7 @@ async def test_resent_unasked_pick_opens_system_card_and_auto_frees_the_list(mon
 
 
 @pytest.mark.asyncio
-async def test_answered_pick_list_is_not_asked_again_and_names_the_pick_button(monkeypatch):
+async def test_answered_pick_list_is_not_asked_again_and_names_the_pick(monkeypatch):
     """Run c56058f0 (L-203): two-column grid, '+' on each picture, name under it. The user picked the
     right card; the model kept tapping the left '+', and every tap opened the same pick card (4 cards)."""
     from artemis.agents.flash import runner as runner_mod
@@ -3002,11 +3002,11 @@ async def test_answered_pick_list_is_not_asked_again_and_names_the_pick_button(m
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
     note = await runner._open_pick_escape_card(st)
-    assert len(shown) == 1 and "'COMBO 5 LY BEST' is [15] (its button [13])" in note
+    assert len(shown) == 1 and "'COMBO 5 LY BEST' is on this screen" in note and "[13]" not in note
     # Tapping the other item again: refused with the pick's place, no new card.
     for _ in range(2):
         refusal = runner._unasked_comparable_item_tap("click", tap, els, st)
-        assert "already chose 'COMBO 5 LY BEST'" in refusal and "[13]" in refusal
+        assert "already chose 'COMBO 5 LY BEST'" in refusal and "never from this message" in refusal
         assert runner._pick_escape_request is None
     # The pick itself (its '+' or its name) passes.
     assert runner._unasked_comparable_item_tap("click", {"target": 13, "target_description": "add COMBO 5 LY BEST"}, els, st) is None
@@ -3022,7 +3022,7 @@ async def test_answered_pick_list_is_not_asked_again_and_names_the_pick_button(m
     monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait_change)
     note = await runner._open_pick_escape_card(st)
     assert len(shown) == 2 and "Bạn đã chọn 'COMBO 5 LY BEST'" in shown[1]["reason"]
-    assert "'Trà Sữa Trân Châu Phô' is [14] (its button [12])" in note
+    assert "'Trà Sữa Trân Châu Phô' is on this screen" in note
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is None
     refusal = runner._unasked_comparable_item_tap("click", {"target": 13, "target_description": "add COMBO 5 LY BEST"}, els, st)
     assert refusal and "already chose 'Trà Sữa Trân Châu Phô'" in refusal

@@ -1148,6 +1148,13 @@ class TapGuardsMixin:
                 [self._strip_price_suffix(p) for p in picked], self._strip_price_suffix(matched_item),
                 listed if isinstance(listed, list) else None, self._label_fold,
             )
+        # L-205: the user picked an item of another list; this list does not hold it
+        if chosen_items and hasattr(self, "_off_list_pick_tap"):
+            off_list = self._off_list_pick_tap(
+                matched_item, list(items), listed if isinstance(listed, list) else None, list_key, target
+            )
+            if off_list:
+                return off_list
 
         refused = getattr(self, "_comparable_pick_refused", None)
         if not isinstance(refused, set):
@@ -1234,6 +1241,8 @@ class TapGuardsMixin:
             # a new answer for this list replaces the earlier one (L-203: the user may change a slipped pick)
             chosen -= {c for c in chosen if any(chosen_covers(self._label_fold(it), {c}) for it in items)}
             chosen.update(self._label_fold(lb) for lb in labels)
+            if hasattr(self, "_remember_pick_answer"):
+                self._remember_pick_answer(labels)
             counts = getattr(self, "_contrary_pick_taps", None)
             if isinstance(counts, dict):
                 counts.pop(list_key, None)

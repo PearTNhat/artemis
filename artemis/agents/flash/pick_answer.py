@@ -1,4 +1,4 @@
-"""The user's answer to a pick_item question, held against later taps on the same list (L-203).
+"""The user's answer to a pick_item question, held against later taps on the same list (L-204, L-205).
 
 Run c56058f0: the user picked item X on the pick card; the model kept tapping item Y of the same list,
 and every tap opened the card again (4 cards, same answer). An answered list is not asked again: the
@@ -8,6 +8,7 @@ user get the card once more, to change the pick if it was a slip.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Callable, Iterable
 
 #: Taps on another item of an answered list before the user is asked again.
@@ -104,13 +105,16 @@ def item_location(
 
 
 def where_note(label: str, listed: list[dict[str, Any]] | None, fold: Callable[[str], str]) -> str:
-    """Where the chosen item is on this screen, for the model's tool note."""
-    name_i, button_i = item_location(label, listed, fold)
+    """Where the chosen item is, for the model's tool note. By name only: the element numbers are drawn
+    again every turn, and a number quoted here pointed at another card on the next screen (run a97e3859
+    step 10 sent [35], by then the picture of a different item)."""
+    name_i, _ = item_location(label, listed, fold)
     if name_i is None:
         return f"'{label}' is not on this screen: find it by its name (scroll if needed), then tap it."
-    if button_i is not None:
-        return f"On this screen '{label}' is [{name_i}] (its button [{button_i}]): tap that."
-    return f"On this screen '{label}' is [{name_i}]: tap that."
+    return (
+        f"'{label}' is on this screen: tap its name, picture or button. Element numbers change every turn, so "
+        "read its number from the newest screen, never from this message."
+    )
 
 
 def contrary_tap_note(picked: list[str], aimed: str, listed: list[dict[str, Any]] | None,
@@ -121,4 +125,20 @@ def contrary_tap_note(picked: list[str], aimed: str, listed: list[dict[str, Any]
         f"Tap not sent: the user already chose {names} from these items, not '{aimed}'. "
         + where_note(picked[0], listed, fold)
         + " Do not ask again."
+    )
+
+
+def pick_must_do(labels: list[str]) -> str:
+    """The MUST DO line for the user's pick: quoted, so the final report must show it (L-205)."""
+    # no quote marks inside: the MUST DO check reads quoted parts as literals to find on the final screen
+    clean = [" ".join(re.sub(r"[\"'“”‘’]", " ", lb).split()) for lb in labels]
+    return "User pick: " + ", ".join(f'"{lb}"' for lb in clean if lb)
+
+
+def off_list_note(pick: str, aimed: str) -> str:
+    """Refusal for a tap on an item of a list the user's pick is not in (L-205)."""
+    return (
+        f"Tap not sent: the user chose '{pick}' earlier, and '{aimed}' is a different item. Find '{pick}' on "
+        "this page (scroll, or the page's own search) and tap it. If this page does not sell it, call "
+        "ask_user_choice(kind='pick_item') with the items here so the user can choose again."
     )
