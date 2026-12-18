@@ -1992,3 +1992,12 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
   - Cập nhật `_NUMBER_LITERAL_RE` hỗ trợ `\d{1,3}(?:\.\d{3})+` và `\d{1,3}(?:,\d{3})+`, chấp nhận đơn vị tiền dính liền (`đ`, `₫`, `d`, `vnd`, `usd`, `eur`), không xé mảnh IP/version (`(?<!\d[.,])`, `(?![.,]\d)`), và chặn đúng `%`.
 - **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py` (`test_extract_requested_literals_thousands_dot_and_currency`, `test_split_goal_and_chat_context_no_literal_leak`, `test_extract_user_rules_reads_only_current_goal`).
 
+### [L-190] `[Typed so far]` bị ghi đè bằng placeholder của ô nhập — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên `bb54c25d`: sau khi gõ `"trà sữa maycha"`, ngay từ lượt 7 (và lặp 2 lần ở lượt 15) dòng tiến độ in `[Typed so far: 'Bạn đang thèm gì nào?' → Bạn đang thèm gì nào?]`, mất hoàn toàn chữ đã gõ.
+- **Nguyên nhân gốc:**
+  - Chế độ chỉ SVG (`svg_observation._element`) đặt placeholder vào `text` và để `hint == ""`.
+  - `_record_typed_field_entry` (`runner.py:2558`, đoạn `2627-2641`) lấy `live_node = _locate_in_raw(post_raw) or _locate_in_raw(pre_raw)`: khi màn sau không còn ô nhập, code fallback về `pre_raw` (trước khi gõ, đang chứa placeholder) và ghi đè `stored_text = live_txt`.
+  - `_typed_progress_line` (`runner.py:2812`) ghi đè `item["text"]` khi quay lại màn có ô reset về placeholder, và không khử trùng các mục trùng `(label, text)`.
+- **Cách sửa:** Tách `post_node` và `meta_node = post_node or _locate_in_raw(pre_raw)` trong `_record_typed_field_entry` (chỉ đọc `live_txt` từ `post_node` và bỏ qua nếu trùng `label`/`hint`); trong `_typed_progress_line` bỏ qua cập nhật nếu `live_val` trùng `label`, và khử trùng các cặp `(label, text)` trùng nhau khi hiển thị.
+- **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_typed_so_far_no_pre_raw_or_placeholder_overwrite`.
+

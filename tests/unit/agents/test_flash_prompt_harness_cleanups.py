@@ -88,3 +88,82 @@ async def test_extract_user_rules_reads_only_current_goal():
     assert "137.000" not in captured[0]
     assert "trang thử Chrome" not in captured[0]
 
+
+def test_typed_so_far_no_pre_raw_or_placeholder_overwrite():
+    from types import SimpleNamespace
+
+    # SVG-only editable search box: placeholder sits in `text`, `hint` is empty.
+    pre_raw = {
+        "width": 1000,
+        "height": 2000,
+        "elements": [
+            {
+                "class": "android.widget.EditText",
+                "editable": True,
+                "text": "Bạn đang thèm gì nào?",
+                "bounds": [40, 360, 960, 440],
+                "visible": True,
+            }
+        ],
+    }
+    # After typing, screen switched to another view without the editable field.
+    post_raw_no_input = {
+        "width": 1000,
+        "height": 2000,
+        "elements": [
+            {
+                "class": "android.widget.TextView",
+                "text": "Deal chớp nhoáng",
+                "bounds": [40, 200, 960, 280],
+                "visible": True,
+            }
+        ],
+    }
+    r = _bare_runner("tìm trà sữa maycha")
+    r.ctx = SimpleNamespace(last_raw_observation=post_raw_no_input)
+    index_els = [
+        {"index": 1, "text": "Bạn đang thèm gì nào?", "center": [500, 400], "bounds": [40, 360, 960, 440]}
+    ]
+    r._record_typed_field_entry(
+        {"target": 1, "text": "trà sữa maycha"},
+        index_elements=index_els,
+        pre_raw=pre_raw,
+        exec_result=SimpleNamespace(metadata={"target_coordinates": [500, 200]}),
+    )
+    assert len(r._typed_field_history) == 1
+    assert r._typed_field_history[0]["text"] == "trà sữa maycha"
+    assert r._typed_field_history[0]["label"] == "Bạn đang thèm gì nào?"
+
+    # Returning to a screen where the search box reset to its placeholder must not overwrite stored text.
+    r.ctx.last_raw_observation = pre_raw
+    line = r._typed_progress_line([])
+    assert "'trà sữa maycha' → Bạn đang thèm gì nào?" in line
+    assert "'Bạn đang thèm gì nào?' →" not in line
+
+    # Typing the same query again into the same placeholder at shifted bounds deduplicates display.
+    pre_raw_shifted = {
+        "width": 1000,
+        "height": 2000,
+        "elements": [
+            {
+                "class": "android.widget.EditText",
+                "editable": True,
+                "text": "Bạn đang thèm gì nào?",
+                "bounds": [40, 280, 960, 360],
+                "visible": True,
+            }
+        ],
+    }
+    r.ctx.last_raw_observation = pre_raw_shifted
+    r._record_typed_field_entry(
+        {"target": 1, "text": "trà sữa maycha"},
+        index_elements=[
+            {"index": 1, "text": "Bạn đang thèm gì nào?", "center": [500, 320], "bounds": [40, 280, 960, 360]}
+        ],
+        pre_raw=pre_raw_shifted,
+        exec_result=SimpleNamespace(metadata={"target_coordinates": [500, 160]}),
+    )
+    line2 = r._typed_progress_line([])
+    assert line2.count("'trà sữa maycha' → Bạn đang thèm gì nào?") == 1
+
+

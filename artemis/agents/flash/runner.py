@@ -2625,19 +2625,24 @@ class FlashRunner(
             return focused[0] if len(focused) == 1 else (fields[0] if len(fields) == 1 else None)
 
         post_raw = getattr(getattr(self, "ctx", None), "last_raw_observation", None)
-        live_node = _locate_in_raw(post_raw) or _locate_in_raw(pre_raw)
-        is_pw = bool(live_node and live_node.get("password"))
+        post_node = _locate_in_raw(post_raw)
+        meta_node = post_node or _locate_in_raw(pre_raw)
+        is_pw = bool(meta_node and meta_node.get("password"))
         stored_text = raw_val
-        if live_node is not None:
-            rid = str(live_node.get("resource-id") or "").strip()
-            hint = str(live_node.get("hint") or "").strip()
-            nl = str(node_label(live_node) or "").strip()
+        if meta_node is not None:
+            rid = str(meta_node.get("resource-id") or "").strip()
+            hint = str(meta_node.get("hint") or "").strip()
+            nl = str(node_label(meta_node) or "").strip()
             if not label:
                 label = hint or (nl if fold(nl) != fold(raw_val) else "") or (rid.rsplit("/", 1)[-1] if rid else "")
-            field_key = f"rid:{rid}|hint:{hint}" if (rid or hint) else f"bounds:{tuple(live_node.get('bounds') or ())}"
-            if not is_pw:
-                live_txt = str(live_node.get("text") or "").strip()
-                if live_txt and (not hint or fold(live_txt) != fold(hint)):
+            field_key = f"rid:{rid}|hint:{hint}" if (rid or hint) else f"bounds:{tuple(meta_node.get('bounds') or ())}"
+            if post_node is not None and not is_pw:
+                live_txt = str(post_node.get("text") or "").strip()
+                if (
+                    live_txt
+                    and (not hint or fold(live_txt) != fold(hint))
+                    and (not label or fold(live_txt) != fold(label))
+                ):
                     stored_text = live_txt
         elif target_el is not None:
             rid = str(target_el.get("resource_id") or "").strip()
@@ -2857,9 +2862,12 @@ class FlashRunner(
             fk = entry.get("key") or ""
             item = dict(entry)
             if fk in live_by_key and not item.get("password"):
-                if not live_by_key[fk]:
+                live_val = live_by_key[fk]
+                if not live_val:
                     continue  # field on current form was cleared
-                item["text"] = live_by_key[fk]
+                lbl = item.get("label") or ""
+                if not (lbl and fold(live_val) == fold(lbl)):
+                    item["text"] = live_val
             active_entries.append(item)
 
         if not literals and not active_entries:
@@ -2867,9 +2875,21 @@ class FlashRunner(
 
         sections: list[str] = []
         if active_entries:
+            dedup_entries: list[dict[str, str]] = []
+            seen_pairs: set[tuple[str, str]] = set()
+            for e in reversed(active_entries):
+                sig = (
+                    fold(e.get("label") or "input"),
+                    "__pw__" if e.get("password") else fold(e.get("text") or ""),
+                )
+                if sig in seen_pairs:
+                    continue
+                seen_pairs.add(sig)
+                dedup_entries.append(e)
+            dedup_entries.reverse()
             typed_parts = [
                 f"{'\"••••\"' if e.get('password') else repr(e['text'])} → {e.get('label') or 'input'}"
-                for e in active_entries[-6:]
+                for e in dedup_entries[-6:]
             ]
             sections.append("Typed so far: " + " · ".join(typed_parts))
 
