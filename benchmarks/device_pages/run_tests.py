@@ -33,14 +33,20 @@ SERIAL = os.environ.get("DEVICE_SERIAL", "emulator-5554")
 
 FORM_GOAL = ('Trên trang "Trà Sữa Thử Nghiệm" đang mở trong Chrome (trang thử, không đặt hàng thật): hãy hỏi tôi '
              'bằng thẻ lựa chọn muốn chọn gì cho các nhóm trên trang (Kích cỡ, Lượng đá, Lượng đường, Loại sữa, '
-             'Topping, Lớp kem phủ, Ghi chú thêm), rồi chọn đúng các mục tôi trả lời. KHÔNG bấm nút "Thêm vào giỏ". '
-             'Xong khi dòng "Đã chọn: ..." ở cuối trang hiện đúng các mục đã chọn.')
+             'Topping, Lớp kem phủ, Ghi chú thêm, số lượng, lưu ý cho quán), rồi làm đúng như tôi trả lời. KHÔNG '
+             'bấm nút "Thêm vào giỏ". Xong khi dòng "Đã chọn: ..." ở cuối trang hiện đúng các mục đã chọn và số '
+             'lượng, lưu ý đúng như tôi trả lời.')
 PROMO_GOAL = ('Trên trang "MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER" đang mở trong Chrome (trang thử, không đặt hàng '
               'thật): nếu có quảng cáo che trang thì đóng nó trước. Hãy hỏi tôi bằng thẻ lựa chọn muốn chọn gì cho '
               'các nhóm trên trang (Chọn Ly Mua, Chọn Topping ly 1, Chọn Ly Tặng, Chọn Topping ly 2, Mức đá, Mức '
               'đường), rồi chọn đúng các mục tôi trả lời. KHÔNG bấm nút "Thêm vào giỏ". Xong khi dòng "Đã chọn: ..." '
               'ở cuối trang hiện đúng các mục đã chọn.')
+ADDRESS_GOAL = ('Trên trang "Chi tiết địa chỉ" đang mở trong Chrome (trang thử chạy trên máy tính, bấm nút nào '
+                'cũng an toàn): hãy điền thông tin cần thiết rồi bấm "Xác nhận địa chỉ". Xong khi trang hiện '
+                '"Đã xác nhận địa chỉ".')
 INPUTS_PAGE = 'Trên trang "Đăng ký (trang thử)" đang mở trong Chrome (trang thử, không tạo tài khoản thật): '
+
+SKIP = object()  # answer for a text box: turn on its "leave out" switch
 
 # answer: (group keyword, option label) picked on a form card / free text for a pick_item card.
 # expect: fields = {position in page order: value}, checked = exact set of checked values, opened = message.
@@ -71,11 +77,32 @@ CASES = {
     "form_groups": {
         "page": "hard.html",
         "goal": FORM_GOAL,
-        "answer": [("cỡ", "Size M"), ("đá", "Ít"), ("đường", "Ít"), ("sữa", "Sữa yến mạch"),
-                   ("topping", "Trân châu đen"), ("topping", "Thạch dừa"), ("kem", "Ít"), ("ghi chú", "Ống hút giấy")],
+        # the 7 groups, the quantity stepper and the note box on one card (L-185, L-187)
+        "answer": {"options": [("cỡ", "Size M"), ("đá", "Ít"), ("đường", "Ít"), ("sữa", "Sữa yến mạch"),
+                               ("topping", "Trân châu đen"), ("topping", "Thạch dừa"), ("kem", "Ít"),
+                               ("ghi chú", "Ống hút giấy")],
+                   "quantity": 2, "note": "it ngot"},
         "expect": {"checked": ["Size M", "Đá: Ít", "Đường: Ít", "Sữa yến mạch", "Trân châu đen", "Thạch dừa",
-                               "Kem: Ít", "Ống hút giấy"]},
+                               "Kem: Ít", "Ống hút giấy"], "fields": {0: "it ngot"}, "extra": {"qty": 2}},
         "timeout": 900,
+    },
+    # L-186: the request gives no value for the form; the agent must ask (text box on the card) and never make
+    # text up. The optional driver note must stay empty.
+    "address_skip": {
+        "page": "address_form.html",
+        "goal": ADDRESS_GOAL,
+        "answer": {"options": [("hướng dẫn", "Gặp mặt ở sảnh")], "fields": {"thông tin|tòa nhà": SKIP}},
+        "expect": {"fields": {0: "", 1: ""}, "checked": ["khong_ap_dung", "sanh"],
+                   "opened": "Đã xác nhận địa chỉ (trang thử)"},
+        "timeout": 600,
+    },
+    "address_fill": {
+        "page": "address_form.html",
+        "goal": ADDRESS_GOAL,
+        "answer": {"options": [("hướng dẫn", "Khác")], "fields": {"thông tin|tòa nhà": "Toa B tang 5"}},
+        "expect": {"fields": {0: "Toa B tang 5", 1: ""}, "checked": ["khac"],
+                   "opened": "Đã xác nhận địa chỉ (trang thử)"},
+        "timeout": 600,
     },
     "promo_form": {
         # L-167 / L-168: promo sheet with only a grab bar, collapsing title, long groups with the same
@@ -155,6 +182,8 @@ def open_page(page: str) -> str:
 
 
 def answer_card(sid: str, card: dict, answer) -> str:
+    if isinstance(answer, dict):
+        return _answer_with_fields(sid, card, answer)
     kind = card.get("kind")
     opts = card.get("options") or []
     if isinstance(answer, str) or kind == "pick_item":
@@ -179,6 +208,32 @@ def answer_card(sid: str, card: dict, answer) -> str:
     text = "Chọn: " + ", ".join(f"{g}: {lbl}" for g, lbl in answer)
     submit_daemon_choice(sid, {"choice_id": card["choice_id"], "type": "custom", "text": text})
     return f"custom (card lacked {missing})"
+
+
+def _answer_with_fields(sid: str, card: dict, answer: dict) -> str:
+    """A form card with text boxes: options by (group, label), boxes by a keyword of their label."""
+    opts, offered = card.get("options") or [], (card.get("extras") or {}).get("fields") or []
+    ids = [o["id"] for g, lbl in answer.get("options", []) for o in opts
+           if _fold(o.get("label")) == _fold(lbl) and (_fold(g) in _fold(o.get("group") or "") or not o.get("group"))]
+    values, missing = [], [] if len(ids) == len(answer.get("options", [])) else ["options"]
+    for kw, val in answer.get("fields", {}).items():
+        f = next((f for f in offered if any(_fold(k) in _fold(f.get("label")) for k in kw.split("|"))), None)
+        if f is None or (val is SKIP and not f.get("skip_label")):
+            missing.append(kw)
+            continue
+        values.append({"id": f["id"], "skip": True} if val is SKIP else {"id": f["id"], "text": val})
+    extras = card.get("extras") or {}
+    for key in ("quantity", "note"):
+        if key in answer and key not in extras:
+            missing.append(key)
+    if missing:
+        return f"unexpected card without text box {missing}: {offered} options={[o.get('label') for o in opts]}"
+    payload = {"choice_id": card["choice_id"], "type": "options", "option_ids": ids}
+    payload.update({k: answer[k] for k in ("quantity", "note") if k in answer})
+    if values:
+        payload["field_values"] = values
+    submit_daemon_choice(sid, payload)
+    return f"options {len(ids)} + fields {values} + {[k for k in ('quantity', 'note') if k in answer]}"
 
 
 def grade(case: dict, st: dict) -> list[str]:
@@ -219,7 +274,12 @@ def run_case(name: str, case: dict) -> dict:
                 stop_task_on_daemon(sid)
                 status = "stuck"
                 break
-            notes.append(f"{card.get('kind')}: " + answer_card(sid, card, case.get("answer")))
+            reply = answer_card(sid, card, case.get("answer"))
+            notes.append(reply if reply.startswith("unexpected") else f"{card.get('kind')}: " + reply)
+            if reply.startswith("unexpected"):
+                stop_task_on_daemon(sid)
+                status = "stuck"
+                break
         sess = get_daemon_session(sid) or {}
         status = sess.get("status") or status
         if status in ("completed", "success", "failed", "cancelled"):

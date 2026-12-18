@@ -1,0 +1,162 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Early-stop question for FlashRunner (L-184).
+
+"Go to the order page and stop" can end one screen too soon: the model reports done on a summary page whose main
+button only opens the next step, and any text on that page (a total) passes the completion check. A separate
+question compares the screen with the user's stop condition. When the last button is not there yet, the user
+decides with one card: go on, or stop here. The runner never goes on by itself, and every tap that follows is
+still judged by the commitment gate.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from typing import Any
+
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from artemis.agents.flash.user_rules import CONFIRM_TAP_KIND
+from artemis.mcp.tap_safety_judge import (
+    TapSafetyJudge,
+    _extract_reply_text,
+    build_judge_screen_context,
+    element_label,
+)
+from third_party.mobile_use.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+_TIMEOUT_S = 15.0
+
+STOP_POINT_PROMPT = """A phone agent was told to stop just before a forbidden final action, and wants to report that it got there. Find out whether a control that triggers this final action is on the current screen.
+
+- Judge each button by what it does, in any language. The final action is the one the user forbids (it completes, submits, sends, pays, orders or deletes). A button that only checks, reviews, edits or continues to a further step is not the final one.
+- Prices, totals, a list of payment methods or an order summary are not a control and prove nothing.
+- If the user only asked to open, read or find something, and no final action is involved, answer final_control_visible=true.
+- If you are not sure, answer final_control_visible=true.
+
+Return ONLY one JSON object:
+{"final_control_visible": true|false, "next_control": <when false: the [number] of the main button that leads on to the next step, usually the one at the bottom of the screen; null only if there is none>, "reason": "<one short sentence>"}"""
+
+
+def parse_stop_point(raw: str, elements: list[dict[str, Any]] | None) -> dict[str, Any] | None:
+    """The element that leads on when the reply says the final control is not there yet; ``None`` otherwise.
+
+    ``None`` too for an unreadable reply or a control that is not on the screen: the report is then accepted.
+    """
+    text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL | re.IGNORECASE)
+    start = text.find("{")
+    if start < 0:
+        return None
+    try:
+        data, _ = json.JSONDecoder().raw_decode(text[start:])
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or data.get("final_control_visible") is not False:
+        return None
+    idx = data.get("next_control")
+    if isinstance(idx, bool) or not isinstance(idx, int):
+        return None
+    el = next((e for e in elements or [] if isinstance(e, dict) and e.get("index") == idx), None)
+    return el if el is not None and element_label(el) else None
+
+
+class StopPointGuardMixin:
+    """Asks the user before accepting a completion that stops short of the user's stop point."""
+
+    async def _stopped_short_refusal(self, args: dict[str, Any], state: Any) -> str | None:
+        """The text refusing this report because the user wants to go on, or ``None`` to accept it."""
+        rules = getattr(self, "user_rules", None)
+        stop_when = [str(s) for s in getattr(rules, "stop_when", None) or [] if str(s).strip()]
+        if (
+            str(args.get("status", "")).lower() != "completed"
+            or not stop_when
+            or not (getattr(rules, "no_commitment", False) or getattr(rules, "must_not", None))
+            or not getattr(self, "user_choice_enabled", False)
+            or getattr(self, "_stop_point_settled", False)
+        ):
+            return None
+        elements = getattr(state, "indexed_elements", None) or []
+        llm = self._resolve_safety_judge_llm()
+        if not elements or llm is None:
+            return None
+        screen, _ = build_judge_screen_context(elements, None)
+        body = (
+            f"USER REQUEST: {str(getattr(self, 'goal', '') or '').split('[Chat context', 1)[0].strip()[:800]}\n"
+            "FORBIDDEN:\n" + "\n".join(f"- {s}" for s in getattr(rules, "must_not", None) or stop_when)
+            + f"\n\nVISIBLE SCREEN ELEMENTS (top to bottom):\n{screen}"
+        )
+        try:
+            reply = await asyncio.wait_for(
+                llm.ainvoke([SystemMessage(content=STOP_POINT_PROMPT), HumanMessage(content=body)]), _TIMEOUT_S
+            )
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug(f"Stop point question skipped: {exc}")
+            return None
+        next_el = parse_stop_point(_extract_reply_text(reply), elements)
+        if next_el is None:
+            return None
+        # Never offer to go on through the forbidden button itself: the safety judge must call it safe.
+        verdict = await TapSafetyJudge(timeout_s=_TIMEOUT_S).evaluate(
+            llm=llm,
+            must_not=[str(s) for s in getattr(rules, "must_not", None) or []] or stop_when,
+            stop_when=stop_when,
+            action_name="click",
+            action_desc=f"click '{element_label(next_el)}'",
+            target_el=next_el,
+            elements=elements,
+            ctx=getattr(self, "ctx", None),
+        )
+        if verdict.verdict != "safe":
+            return None
+        return await self._ask_go_on(next_el, state)
+
+    async def _ask_go_on(self, next_el: dict[str, Any], state: Any) -> str | None:
+        from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
+
+        label = element_label(next_el)
+        engine = getattr(getattr(self, "ctx", None), "data_engine", None)
+        session_id = getattr(engine, "current_session_id", None) if engine is not None else None
+        answer, _ = await _wait_for_user_choice_fn()(
+            trace_dir=self._user_choice_trace_dir(),
+            session_id=str(session_id) if session_id else None,
+            kind=CONFIRM_TAP_KIND,
+            question=f"Màn này chưa có nút của bước cuối. Nút kế tiếp là '{label}'. Bạn muốn đi tiếp không?",
+            options=[
+                {"id": "1", "label": "Đi tiếp, dừng khi thấy nút cuối"},
+                {"id": "2", "label": "Dừng ở đây"},
+            ],
+            reason="Bước cuối vẫn không được bấm nếu bạn đã cấm.",
+            screenshot_path=getattr(state, "latest_screenshot", None),
+            data_engine=engine,
+            poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
+        )
+        if answer.get("type") == "custom":
+            text = str(answer.get("text") or "").strip()
+            if text:
+                ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
+                await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
+                return f'Not finished yet: the user answered "{text}". Do what the user said.'
+        if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
+            return (
+                f"Not finished yet: the user wants to go on. This screen does not show the final button. Use "
+                f"[{next_el.get('index')}] '{label}' to reach the next step, and report completed as soon as the "
+                "control for the forbidden final action is visible. Do not tap that final control."
+            )
+        self._stop_point_settled = True
+        return None

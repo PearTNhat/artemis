@@ -62,6 +62,9 @@ from artemis.agents.flash.form_memory import FormMemoryMixin
 from artemis.agents.flash.form_probe import FormProbeMixin
 from artemis.agents.flash.banner_guard import BannerGuardMixin
 from artemis.agents.flash.nameless_card_guard import NamelessCardGuardMixin
+from artemis.agents.flash.form_extras import FormExtrasMixin
+from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
+from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
 from artemis.agents.flash.history_context import (
     PrefixStabilityTracker,
@@ -370,6 +373,9 @@ class FlashRunner(
     TapGuardsMixin,
     NamelessCardGuardMixin,
     BannerGuardMixin,
+    StopPointGuardMixin,
+    FormExtrasMixin,
+    TypedSourceGuardMixin,
     FormProbeMixin,
     CompletionEvidenceMixin,
 ):
@@ -1422,6 +1428,10 @@ class FlashRunner(
                 if declined_note:
                     declined_guard_name = "tap_under_banner"
             if not declined_note:
+                declined_note = await self._unsourced_text(name, args, state)
+                if declined_note:
+                    declined_guard_name = "unsourced_text"
+            if not declined_note:
                 declined_note = await self._system_permission_tap(name, args, state)
                 if declined_note:
                     declined_guard_name = "system_permission_tap"
@@ -1473,6 +1483,10 @@ class FlashRunner(
                 )
                 if declined_note:
                     declined_guard_name = "pending_form_selections"
+            if not declined_note:
+                declined_note = self._pending_extras_tap(name, args, index_elements)
+                if declined_note:
+                    declined_guard_name = "pending_form_extras"
             if declined_note:
                 guard_info = getattr(self, "_last_guard_event", None)
                 if not isinstance(guard_info, dict) or not guard_info:
@@ -2293,6 +2307,21 @@ class FlashRunner(
                                 tool_call_id=rem_tc.get("id") or str(uuid.uuid4()),
                                 name=rem_tc.get("name", "").split(":")[-1],
                                 content="Action skipped: finish user's form selections before completing.",
+                                status="error",
+                            )
+                        )
+                    return None, pre_screenshot_bytes, xml_list, action_sequence
+                stopped_short = await self._stopped_short_refusal(args, state)
+                if stopped_short is not None:
+                    for t_call, text in [(tc_id, stopped_short)] + [
+                        (rem.get("id") or str(uuid.uuid4()), "Action skipped: the task goes on.")
+                        for rem in tool_calls[idx + 1:]
+                    ]:
+                        messages.append(
+                            ToolMessage(
+                                tool_call_id=t_call,
+                                name=name if t_call == tc_id else "skipped",
+                                content=text,
                                 status="error",
                             )
                         )

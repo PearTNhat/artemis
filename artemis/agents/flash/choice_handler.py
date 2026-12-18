@@ -348,6 +348,7 @@ class ChoiceHandlerMixin:
                     "question": norm_args["question"],
                     "reason": norm_args.get("reason", ""),
                     "options": norm_args["options"],
+                    **({"extras": norm_args["extras"]} if norm_args.get("extras") else {}),
                     "answer": answer,
                     "user_wait_s": waited_s,
                 },
@@ -376,6 +377,41 @@ class ChoiceHandlerMixin:
         except Exception as exc:
             logger.warning(f"Error recording ask_user_choice step in FlashRunner: {exc}")
             return None
+
+    def _verify_card_text_fields(self, norm_args: dict[str, Any], state: Any) -> None:
+        """Keep only the text boxes the probed screens show; a leave-out switch listed as an option moves into
+        its box (L-186)."""
+        from artemis.agents.flash.form_extras import verify_text_fields
+        from artemis.agents.flash.user_choice import build_option_groups
+
+        probe = getattr(self, "_form_probe_map", None) or {}
+        pages = [s.get("els") for s in probe.get("screens") or [] if isinstance(s, dict)]
+        pages.append(getattr(state, "indexed_elements", None) or [])
+        extras = dict(norm_args.get("extras") or {})
+        options = [o for o in norm_args.get("options") or [] if isinstance(o, dict)]
+        kept, moved = verify_text_fields(extras.get("fields") or [], pages, extras, options)
+        dropped = [f.get("label") for f in extras.get("fields") or [] if f.get("label") not in {k["label"] for k in kept}]
+        if dropped:
+            logger.info(f"[CardFields] not on the page or already the note box, dropped: {dropped}")
+        if kept:
+            extras["fields"] = kept
+        else:
+            extras.pop("fields", None)
+        norm_args["extras"] = extras
+        if not extras:
+            norm_args.pop("extras")
+        if moved:
+            from artemis.agents.flash.form_extras import lone_toggle_labels
+
+            lone = lone_toggle_labels(options)
+            rest = [dict(o) for o in options if str(o.get("label") or "") not in moved & lone]
+            for i, o in enumerate(rest, start=1):
+                o["id"] = str(i)
+            norm_args["options"] = rest
+            groups = build_option_groups(rest, fallback_multi=None, fallback_max=None)
+            if groups:
+                norm_args["groups"] = groups
+            logger.info(f"[CardFields] leave-out switch moved into its box: {sorted(moved)}")
 
     async def _handle_ask_user_choice(
         self,
@@ -527,6 +563,8 @@ class ChoiceHandlerMixin:
             await self._collect_form_groups_across_scrolls(
                 state, norm_args, str(tc_id), keep_at_bottom=(norm_args["kind"] == "form_options")
             )
+        if (norm_args.get("extras") or {}).get("fields"):
+            self._verify_card_text_fields(norm_args, state)
         if norm_args["kind"] == "pick_item":
             from artemis.mcp.action_executor import _fold
 
@@ -564,6 +602,7 @@ class ChoiceHandlerMixin:
             multi_select=bool(norm_args.get("multi_select", False)),
             max_select=norm_args.get("max_select"),
             groups=norm_args.get("groups"),
+            **({"extras": norm_args["extras"]} if norm_args.get("extras") else {}),
         )
 
         timing = getattr(self, "_turn_timing", None)
@@ -580,6 +619,7 @@ class ChoiceHandlerMixin:
         self._pending_comparable_pick = []
 
         apply_summary: dict[str, Any] | None = None
+        extras_note = ""
         if norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
             tracked: list[dict[str, Any]] = []
             group_sels = answer.get("group_selections")
@@ -601,6 +641,9 @@ class ChoiceHandlerMixin:
             self._remember_form_answer(norm_args, answer)
             if tracked and hasattr(self, "_apply_form_selections"):
                 with overlay_banners_hidden(self.ctx):
+                    # first: the probe left the page at the end of the form, where the note / quantity are
+                    if answer.get("note") or answer.get("quantity"):
+                        extras_note = await self._apply_form_extras(answer, state, str(tc_id))
                     apply_summary = await self._apply_form_selections(
                         state, str(tc_id), skip_final_observe=True
                     )
@@ -642,6 +685,18 @@ class ChoiceHandlerMixin:
                     f"Remaining not yet applied ({reason}): {rem_list}. "
                     "Handle only the remaining items on screen before proceeding."
                 )
+        tool_msg += extras_note
+        offered_fields = (norm_args.get("extras") or {}).get("fields") or []
+        if offered_fields and answer.get("type") in ("option", "options"):
+            from artemis.agents.flash.form_extras import fields_instruction
+
+            tool_msg += fields_instruction(answer.get("fields") or [], offered_fields)
+        if hasattr(self, "_remember_user_text"):
+            self._remember_user_text(
+                answer.get("text") if answer.get("type") == "custom" else "",
+                answer.get("note") or "",
+                *[f.get("text") or "" for f in answer.get("fields") or []],
+            )
         probe_note = getattr(self, "_form_probe_note", None)
         if probe_note:
             tool_msg = f"{tool_msg}{probe_note}"

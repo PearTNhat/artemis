@@ -944,7 +944,7 @@ limitations under the License.
                                 <div class="uch-reason">{{ block.data.reason }}</div>
                               }
 
-                              @if (block.data.screenshot_url || block.data.options?.length) {
+                              @if (block.data.screenshot_url || block.data.options?.length || getUserChoiceHistoryExtras(block.data).length) {
                                 <div class="uch-body">
                                   @if (block.data.screenshot_url) {
                                     <div class="uch-thumb-wrap" (click)="openImageModal(block.data.screenshot_url, null, $event)" title="Bấm để phóng to màn hình lúc hỏi">
@@ -1007,6 +1007,19 @@ limitations under the License.
                                         }
                                       }
                                     </div>
+                                  }
+                                  @if (getUserChoiceHistoryExtras(block.data); as ucExtras) {
+                                    @if (ucExtras.length > 0) {
+                                      <div class="uch-details uch-extras">
+                                        <div class="uch-section-label">Số lượng và ô nhập</div>
+                                        @for (row of ucExtras; track $index) {
+                                          <div class="uch-extra-row">
+                                            <span class="uch-extra-label">{{ row.label }}</span>
+                                            <span class="uch-extra-value" [class.is-empty]="row.empty">{{ row.value }}</span>
+                                          </div>
+                                        }
+                                      </div>
+                                    }
                                   }
                                 </div>
                               }

@@ -340,6 +340,11 @@ class SubmitChoiceRequest(BaseModel):
         default=None, description="Selected option IDs when type='options' (checkbox group)"
     )
     text: str | None = Field(default=None, description="Custom instruction when type='custom'")
+    note: str | None = Field(default=None, description="Text for the form's note box, when the card offers one")
+    quantity: int | None = Field(default=None, description="Quantity, when the card offers a stepper")
+    field_values: list[dict[str, Any]] | None = Field(
+        default=None, description="Text boxes of the card: [{id, text, skip}]"
+    )
 
 
 class ChoiceModeRequest(BaseModel):
@@ -417,6 +422,14 @@ async def submit_task_choice(request: SubmitChoiceRequest):
         answer_payload["option_id"] = request.option_id or ""
     elif request.type == "options":
         answer_payload["option_ids"] = list(request.option_ids or [])
+
+    if request.type in ("option", "options"):
+        if request.note:
+            answer_payload["note"] = request.note
+        if request.quantity is not None:
+            answer_payload["quantity"] = request.quantity
+        if request.field_values:
+            answer_payload["field_values"] = request.field_values
 
     normalized, err_msg = validate_choice_selection(answer_payload, pending)
     if normalized is None:

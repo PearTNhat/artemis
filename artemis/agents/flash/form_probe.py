@@ -729,6 +729,12 @@ class FormProbeMixin:
                 # drag): shorten the next swipes so consecutive screens keep overlapping.
                 span = max(220, int(span * 0.8))
             if recovered is not None:
+                from artemis.agents.flash.form_stitcher import gap_screen_is_above
+
+                if gap_screen_is_above([x["els"] for x in screens[:-1]], prev_els, curr_els, recovered["els"]):
+                    logger.info("[FormProbe] the swipe back went above the previous screen: no gap screen")
+                    recovered = None
+            if recovered is not None:
                 # Page order: the recovered rows sit between the previous screen and this one.
                 screens.append(recovered)
                 recorded_sigs.add(_sig(recovered["els"]))
@@ -990,6 +996,17 @@ class FormProbeMixin:
             session_dir=sdir,
             session_id=sid,
         )
+
+        if norm_args.get("kind") == "form_options":
+            from artemis.agents.flash.form_extras import detect_form_extras
+
+            try:
+                extras = detect_form_extras([(s["els"], s.get("shot")) for s in screens])
+            except Exception as exc:  # the card is still useful without them
+                logger.warning(f"[FormProbe] note / quantity detection failed: {exc}")
+                extras = {}
+            if extras:
+                norm_args["extras"] = {**(norm_args.get("extras") or {}), **extras}
 
         if not accum:
             return

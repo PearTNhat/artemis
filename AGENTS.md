@@ -152,6 +152,9 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/permission_guard.py` | `PermissionGuardMixin`: hộp thoại quyền hệ thống (theo gói cửa sổ focus) phải hỏi người dùng trước khi bấm (L-176) |
 | `flash/nameless_card_guard.py` | `NamelessCardGuardMixin` + hàm thuần: chặn bấm ảnh thẻ món (danh sách thẻ cùng cỡ) khi tên thẻ chưa hiện trên màn (L-178), và bấm món duy nhất đọc được tên khi các thẻ khác chưa hiện tên (L-179) |
 | `flash/banner_guard.py` | `BannerGuardMixin` + hàm thuần: cú bấm/gõ rơi vào thông báo nổi đè lên app → vuốt ẩn 1 lần rồi để AI ngắm lại (L-178) |
+| `flash/stop_point_guard.py` | `StopPointGuardMixin`: báo xong khi nút của bước cuối chưa hiện → thẻ "Đi tiếp / Dừng ở đây" (L-184) |
+| `flash/form_extras.py` | `FormExtrasMixin` + hàm thuần: nhận ô ghi chú và bộ "− số +" theo hình, hiện trên thẻ, tự điền (L-185) |
+| `flash/typed_source_guard.py` | `TypedSourceGuardMixin` + hàm thuần: chữ AI gõ vào ô phải có nguồn từ người dùng (không tính gợi ý trong ô), ca lửng lơ hỏi AI 1 câu (L-186) |
 | `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
 | `flash/loop_guard.py` | Chốt chặn vòng lặp |
 | `flash/workflow_hook.py` | Nối app workflow vào Flash |

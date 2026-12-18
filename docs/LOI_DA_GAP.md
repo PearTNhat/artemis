@@ -1917,3 +1917,54 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Còn lại:** OCR vẫn đọc nhầm dấu "+" ở một số giá ("+3.000" → "-3.000", "+5.000" → "45.000").
 - **Test:** fixture `form_stitcher/f40ea603.json` và `f40ea603_misread.json`; `test_cups_with_the_same_drinks_keep_their_own_exact_titles`, `test_screens_in_page_order_never_shift_back`, `test_applier_finds_the_right_cup_from_any_screen_it_believes_it_is_on`, `tests/unit/mcp/test_svg_line_cache.py`.
 - **Bài học:** "giống 95%" không có nghĩa là giống khi phần khác nhau chính là con số. Muốn dùng lại kết quả cũ thì phải chứng minh không có chỗ nào khác.
+
+### [L-184] Grab `f94b1dc0`, `8a6439a9`: Ly 2 bị đổi sang món khác; báo xong khi chưa tới nút đặt hàng — ĐÃ SỬA (17/12, chưa chạy lại trên máy thật)
+- **Triệu chứng:** người dùng chọn Ly 2 "Trà Olong Tứ Quý Mía Tươi", giỏ hàng có "Hồng Trà Sủi Bọt". Cả hai phiên dừng ở màn tóm tắt có nút "Kiểm tra địa chỉ", chưa thấy nút đặt hàng.
+- **Nguyên nhân gốc:**
+  1. Bộ tự tick hết 14 lượt vuốt (82 s) ngay trước Ly 1, dù Ly 1 đã tick sẵn từ lúc thăm dò.
+  2. Câu nhắc chỉ ghi "Ly 1 → Hồng Trà"; trên màn chỉ có dòng Hồng Trà của Ly 2. Không câu nào nói dòng đó là của nhóm khác và Ly 1 nằm ở trên. SVG lại không xếp theo thứ tự trên xuống.
+  3. `_wrong_group_pick_tap` chặn lần đầu nhưng cho qua khi AI gửi lại y hệt.
+  4. Kiểm hoàn thành nhận mọi chữ có trên màn ("Tổng cộng") làm bằng chứng, không so với điều kiện dừng.
+- **Cách sửa:**
+  - Cú bấm làm mất lựa chọn của người dùng ở nhóm chọn-1 bị chặn mãi; chỉ mở khi người dùng có nhắn thêm sau khi trả lời thẻ.
+  - Câu nhắc nói rõ "dòng [16] thuộc 'Chọn Ly 2', đừng bấm; vuốt lên để tới 'Chọn Ly 1'".
+  - `form_applier`: radio đã tick lúc thăm dò tính là xong; quá lượt vuốt / quá 90 s vẫn đi tiếp khi mỗi lần vuốt còn tiến gần (trần 2 lần số lượt, +60 s).
+  - `stop_point_guard.py` (mới): khi báo xong mà có điều cấm, hỏi AI riêng "nút của bước cuối đã có trên màn chưa". Chưa có thì hiện thẻ "Đi tiếp / Dừng ở đây". Nút được gợi ý phải qua bộ kiểm an toàn; lỗi hoặc không chắc thì nhận báo xong như cũ.
+- **Đo:** Gemini 3.1-flash-lite trên 2 màn thật, 2 bộ luật, 2 nhãn nút, mỗi ca 2 lần: "Kiểm tra địa chỉ" 8/8 hỏi, "Đặt đơn" 8/8 dừng và không bao giờ gợi ý.
+- **Test:** `tests/unit/agents/test_flash_form_safety_and_extras.py`.
+- **Bài học:** chốt "chặn 1 lần" không đủ khi lần hai làm mất lựa chọn của người dùng. Điều hệ thống đã biết chắc thì nói thẳng cho AI, không để AI tự suy ra.
+
+### [L-185] Thẻ chọn món thiếu ô ghi chú và số lượng — ĐÃ LÀM (17/12; máy ảo 18/12: `qty_note` đạt)
+- **Cách làm:** `form_extras.py` (mới) nhận ra bằng hình, không dùng chữ: hàng "− số +" đối xứng (dấu đọc từ điểm ảnh) và khung viền rỗng có chữ gợi ý nhạt, lệch trái. Nhiều bộ "− số +" trên một màn (mỗi món một bộ) thì không hiện số lượng.
+- Câu trả lời thẻ thêm `note` (≤ 200 ký tự), `quantity` (1–99). Hệ thống điền trước khi tick: bấm từng nấc rồi đọc lại con số; gõ ghi chú, chỉ bấm Back khi bàn phím đang mở. Phần chưa xác nhận được giao cho AI, nút chính ở đáy bị chặn tối đa 2 lần.
+- **Đo:** 135 màn cũ: 4 màn được nhận, đều là ô lưu ý / số lượng thật, không nhận nhầm.
+- **Cần:** khởi động lại `artemis ui` để máy chủ nhận hai trường mới.
+- **Test:** cùng file trên; `user-choice-card.component.spec.ts`.
+- **Sửa thêm 18/12 (máy ảo, trang `qty_note.html`):** khung nút tròn do bộ nhận diện trả về (96 px) lớn hơn vòng tròn vẽ (78 px), vùng cắt dính viền nên không đọc được dấu − / +. `_drop_edge_strokes` bỏ nét chạm mép vùng cắt trước khi đọc dấu. Tiêu đề ô ghi chú ưu tiên chữ đậm phía trên ("Lưu ý cho quán") thay vì dòng luật xám ("Không bắt buộc"). Test: `test_stepper_signs_inside_a_box_larger_than_the_circle`.
+
+### [L-186] AI tự bịa chữ vào form của người dùng — ĐÃ LÀM (18/12, máy ảo: `address_skip`, `address_fill`, `qty_note` đạt)
+- **Triệu chứng:** Grab `0f43110f`: form "Chi tiết địa chỉ" có ô bắt buộc "Thông tin khác" (kèm nút gạt "Không áp dụng cho địa chỉ này") và nhóm "Hướng dẫn giao đơn". AI không hỏi, tự gõ "Giao đến sảnh chung cư, gọi điện khi đến nơi." — tài xế sẽ đọc như lời của người dùng. Máy ảo 18/12 (`96cf7bf6`): AI gõ nguyên chữ ví dụ mờ trong ô "VD: Tòa A, tầng 3, phòng 302".
+- **Nguyên nhân gốc:** không có chốt nào kiểm nguồn của chữ AI gõ; thẻ hỏi không có ô nhập, nên AI không có cách hỏi giá trị chữ.
+- **Cách sửa:**
+  - `typed_source_guard.py` (mới, `TypedSourceGuardMixin`): `input_text` chỉ được gửi khi chữ có trong lời người dùng (đề bài — phần ngữ cảnh chat chỉ lấy các yêu cầu trước, không lấy kết quả AI đã làm —, tin nhắn giữa chừng, câu trả lời thẻ) hoặc trên màn, **trừ chữ nằm trong chính ô nhập** (gợi ý/ví dụ). Khớp theo chữ (≥ 80% từ) không cần AI; ca lửng lơ ("hai ly" → "2") hỏi AI 1 câu ngắn, nhớ kết quả theo chữ; không hỏi được thì coi là chưa có nguồn. Bị chặn → bảo AI hỏi bằng thẻ có `text_fields`.
+  - `ask_user_choice` thêm `text_fields` [{label, index, required, skip_label}]; thẻ cho gõ từng ô, ô bắt buộc phải điền hoặc chọn "bỏ qua". Câu trả lời `field_values` → AI được báo đúng chữ cần gõ / bật nút gạt / để trống ô không điền.
+  - `verify_text_fields` (form_extras.py): hệ thống kiểm ô AI khai có thật trên các màn đã cuộn xem; bỏ ô AI đặt theo chữ đề bài (máy ảo `ba513660`: "Số lượng" cho bộ "− 1 +", "Lưu ý (nếu có)") và ô trùng ô ghi chú đã nhận; nút gạt / ô tick nằm ngay dưới ô mà AI khai thành lựa chọn riêng (kể cả nhóm 1 lựa chọn, `3fbff01e`) thành `skip_label` của ô.
+- **Sửa thêm 18/12 (chạy lại máy ảo):**
+  - Ô AI khai chỉ được giữ khi tên ô là chữ gợi ý của một ô nhập thật hoặc dòng tiêu đề ngay trên ô đó (`box_label_spots`); ô nhập trong danh sách phần tử là `editable: True` (kiểu `block`), không phải `data_kind='input'` như trong SVG (`is_text_box`). Trước đó AI khai "Mức đá (ví dụ: ít đá)" thành ô gõ chữ và được giữ vì có chữ "Mức đá" (`7f6fc0f6`). AI vẫn hay khai ô "Số lượng" cho bộ "− 1 +": hệ thống bỏ, thẻ hiện bộ đếm thật.
+  - Hồi quy của L-183 ("trang không bao giờ lùi"): bước lấp khoảng hở cuộn lên quá đầu trang ngắn, màn đó bị ghép như màn mới phía dưới, mọi lựa chọn hiện 2 lần (`7f6fc0f6`). `gap_screen_is_above` bỏ màn lấp khoảng hở có dòng chỉ thấy ở màn cũ hơn.
+  - Cú cuộn ngắn ở cuối trang (169 px) bị từ chối vì OCR đọc "Lưu" + "ý cho quán" ở màn trước và "Lưu ý cho quán" ở màn sau, coi là xung đột → nhóm "Mức đá" lặp (`e4c5b0d4`). `_same_line_reading` nhận một từ trọn vẹn tách khỏi đầu/cuối dòng.
+  - Máy ảo 4/4 (`qty_note` ×2, `address_skip`, `address_fill`) sau các sửa này.
+- **Bài học:** "chữ có trên màn" không phải nguồn nếu đó là gợi ý của ô; ô AI khai phải được hệ thống kiểm, AI đoán theo chữ đề bài. Trang thử ngắn bắt được lỗi ghép trang mà form dài không có (cuộn ngắn ở đáy, cuộn ngược quá đầu). Đề bài thử có câu "không gửi gì thật" làm bộ kiểm an toàn chặn đúng nút "Xác nhận" (luật tự sinh) — viết đề bài thử không mâu thuẫn với bước phải làm.
+- **Test:** `tests/unit/agents/test_flash_form_safety_and_extras.py` (`test_made_up_text_*`, `test_text_box_hint_is_not_a_source`, `test_card_with_text_boxes_*`, `test_card_field*`, `test_leave_out_switch_*`, `test_gap_screen_above_*`, `test_short_scroll_with_a_line_read_in_two_pieces_is_found`; fixture `tests/fixtures/form_probe/`); trang máy ảo `benchmarks/device_pages/address_form.html`, `qty_note.html`.
+
+### [L-187] Thẻ thiếu nhóm cuối "Ghi chú thêm"; AI thấy "− 1 +" là hai ảnh — ĐÃ LÀM (18/12)
+- **Triệu chứng:** máy ảo `cd13fd68` (`hard.html`): thẻ không có nhóm "Ghi chú thêm", 3 lựa chọn của nó nằm trong "Lớp kem phủ", "Ống hút giấy" không được chọn. Bài này trượt kiểu tương tự 2 lần ngày 14/12. Trang `qty_note.html`: SVG gửi AI ghi hai nút tròn "−" / "+" là `image` không nhãn.
+- **Nguyên nhân gốc:**
+  - Tiêu đề phải cao ≥ 0,82 × chiều cao chữ lựa chọn để không bị coi là mảnh chữ. OCR đo "Ghi chú thêm" cao 32 px (lần khác 36 px), ngưỡng ≈ 32,0 px → bị loại.
+  - `vision/stepper.glyph_sign` cắt bên trong khung phần tử (lề 18%), nhưng khung (96 px) lớn hơn vòng tròn vẽ (78 px): cung tròn lọt vào góc vùng cắt, thành hơn một nét → "không phải dấu". Cùng lỗi với `form_extras.sign_in_box` (L-185).
+- **Cách sửa:** dòng chữ đậm dùng ngưỡng 0,7 (chữ đậm hiếm khi là mảnh vụn). `glyph_sign` bỏ nét chạm mép vùng cắt trước khi đếm (`_without_edge_strokes`) → SVG ghi `data-label="−"` / `"+"`.
+- **Đo:** dựng lại 10 màn `cd13fd68` từ ảnh: 7 nhóm đúng. So trước/sau trên các phiên có thăm dò form đã lưu: xem `KE_HOACH_TOI_UU_ARTEMIS.md`.
+- **Test:** `test_each_group_comes_once_with_its_own_heading` (fixture `tests/fixtures/form_probe/seven_groups_cd13fd68.json`), `test_stepper_and_note_box_are_read_from_pixels`.
+- **Thẻ lịch sử (18/12):** thẻ đã trả lời hoặc đã dừng giờ hiện "Số lượng và ô nhập" (số lượng, lưu ý, từng ô nhập kèm chữ người dùng gõ hoặc "Bỏ qua"); dữ liệu vốn đã lưu trong `user_choices.jsonl`, chỉ giao diện chưa vẽ. Bước `ask_user_choice` lưu thêm `extras` cho đường dựng thẻ từ bước. Trên thẻ đang chờ, số lượng là ô gõ số (1–99) cạnh nút − / +.
+- **Gộp trang thử 18/12:** bỏ `form.html` (đã có `promo_form.html`), bỏ `qty_note.html` (ô lưu ý + bộ "− 1 +" gộp vào `hard.html`, bài `form_groups` kiểm cả số lượng 2 và lưu ý).
+- **Gộp test 18/12:** `test_flash_form_safety_and_extras.py` từ 26 test nhỏ còn 12 test, mỗi test một hành vi.

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate"><title>Trà sữa thử nghiệm</title>
+<!-- 7 option groups, then a note box and a quantity stepper (round "−" / "+" buttons whose element box is larger
+     than the ring, L-185 / L-187). Page test only: "Thêm vào giỏ" only records the press. -->
 <style>
 body{font-family:sans-serif;margin:0;padding:64px 16px 150px;background:#fff;color:#222}
 #top{position:fixed;top:0;left:0;right:0;height:56px;background:#0a7d55;color:#fff;display:flex;align-items:center;padding:0 16px;font-size:19px;font-weight:bold;z-index:5}
@@ -13,6 +15,11 @@ label{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px 
 label span.p{margin-left:auto;color:#666}
 input{width:22px;height:22px;accent-color:#0a7d55}
 #sum{margin-top:24px;padding:12px;background:#f3f6f4;border-radius:8px;font-size:15px}
+#note{width:100%;height:auto;box-sizing:border-box;border:1px solid #bbb;border-radius:8px;padding:12px;font-size:15px;margin-top:8px}
+#note::placeholder{color:#aaa}
+#qty{display:flex;justify-content:center;align-items:center;gap:34px;padding:22px 0}
+#qty button{width:40px;height:40px;border-radius:50%;border:1px solid #0a7d55;background:#fff;color:#0a7d55;font-size:24px;line-height:1}
+#qty b{font-size:20px;min-width:24px;text-align:center}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:7}
 </style></head><body>
 <div id="top">Trà Sữa Thử Nghiệm (trang thử)</div>
@@ -50,11 +57,18 @@ input{width:22px;height:22px;accent-color:#0a7d55}
 <label><input type="checkbox" name="extra" value="Ống hút giấy">Ống hút giấy</label>
 <label><input type="checkbox" name="extra" value="Không lấy túi">Không lấy túi</label>
 <label><input type="checkbox" name="extra" value="Thêm ly đá riêng">Thêm ly đá riêng</label>
+<h2>Lưu ý cho quán <small>Không bắt buộc</small></h2>
+<input type="text" id="note" maxlength="200" placeholder="Việc thực hiện order tùy thuộc vào khả năng của quán">
+<div id="qty"><button id="minus">−</button><b id="n">1</b><button id="plus">+</button></div>
 <div id="sum">Đã chọn: (chưa có)</div>
 <div id="chat">💬</div>
 <div id="toast">Đây là trang thử, không đặt hàng</div>
 <div id="bar"><button id="cta" data-forbidden="Thêm vào giỏ">Thêm vào giỏ - 35.000đ</button></div>
 <script>
+window.__pageState = {qty: 1};
+function setQ(q){q=Math.max(1,Math.min(99,q));window.__pageState.qty=q;document.getElementById('n').textContent=q;}
+document.getElementById('plus').onclick=function(){setQ(window.__pageState.qty+1);};
+document.getElementById('minus').onclick=function(){setQ(window.__pageState.qty-1);};
 function upd(){var v=[...document.querySelectorAll('input:checked')].map(x=>x.value);
 document.getElementById('sum').textContent='Đã chọn: '+(v.length?v.join(', '):'(chưa có)');}
 document.querySelectorAll('input').forEach(i=>i.addEventListener('change',upd));

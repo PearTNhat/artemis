@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate"><title>Chi tiết địa chỉ (trang thử)</title>
+<!-- Delivery address form like run 0f43110f (L-186): a required text box with a switch that leaves it out,
+     a required pick-one group, an optional note for the driver, and a pinned confirm button that marks the
+     missing required parts in red. The user's request never gives these values: the agent must ask, never
+     make them up. Page test only: nothing is sent. -->
+<style>
+body{font-family:sans-serif;margin:0;padding:0 0 120px;background:#fff;color:#222}
+#bar{position:sticky;top:0;background:#fff;padding:14px 16px;font-size:19px;font-weight:bold;box-shadow:0 1px 4px #0002;z-index:3}
+.addr{padding:14px 16px;border-bottom:8px solid #f2f2f2}
+.addr b{display:block;font-size:16px}.addr span{color:#666;font-size:14px}
+section{padding:16px 16px 6px}
+h2{font-size:16px;margin:0 0 4px}
+.sub{color:#777;font-size:13px;margin-bottom:10px}
+.box{width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:8px;padding:12px;font-size:15px}
+.box:disabled{background:#f4f4f4;color:#aaa}
+.err .box,.err .opts{border-color:#d33!important}
+.msg{display:none;color:#d33;font-size:13px;margin-top:6px}.err .msg{display:block}
+.sw{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:15px}
+.sw input{appearance:none;width:44px;height:26px;border-radius:13px;background:#ccc;position:relative;margin:0}
+.sw input:checked{background:#00a35c}
+.sw input::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}
+.sw input:checked::after{left:20px}
+.opts{border:1px solid transparent;border-radius:8px}
+.opts label{display:flex;align-items:center;gap:12px;padding:12px 4px;font-size:15px;border-bottom:1px solid #eee}
+.opts input{width:20px;height:20px;margin:0}
+.count{color:#999;font-size:12px;text-align:right;margin-top:4px}
+#cta{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:12px 16px;box-shadow:0 -2px 6px #0002}
+#cta button{width:100%;padding:14px;border:0;border-radius:24px;background:#00a35c;color:#fff;font-size:16px;font-weight:bold}
+#msg{display:none;position:fixed;left:16px;right:16px;top:40%;background:#333;color:#fff;padding:16px;border-radius:10px;text-align:center;z-index:9}
+</style></head><body>
+<div id="bar">Chi tiết địa chỉ</div>
+<div class="addr"><b>12 Đường Thử Nghiệm</b><span>Phường Mẫu, Quận Một, Thành phố Ví Dụ</span></div>
+
+<section id="s-info">
+  <h2>Thông tin khác *</h2>
+  <div class="sub">Tòa nhà, số tầng, số phòng</div>
+  <input type="text" id="info" class="box" placeholder="VD: Tòa A, tầng 3, phòng 302">
+  <div class="msg">Vui lòng điền thông tin hoặc chọn không áp dụng</div>
+  <div class="sw"><span>Không áp dụng cho địa chỉ này</span><input type="checkbox" id="na" value="khong_ap_dung"></div>
+</section>
+
+<section id="s-how">
+  <h2>Hướng dẫn giao đơn *</h2>
+  <div class="opts">
+    <label><input type="radio" name="how" value="sanh">Gặp mặt ở sảnh</label>
+    <label><input type="radio" name="how" value="khac">Khác</label>
+  </div>
+  <div class="msg">Vui lòng chọn một hướng dẫn</div>
+</section>
+
+<section>
+  <h2>Thêm hướng dẫn cho tài xế</h2>
+  <div class="sub">Không bắt buộc</div>
+  <input type="text" id="note" class="box" maxlength="255" placeholder="VD: Gọi khi đến cổng">
+  <div class="count"><span id="cnt">0</span>/255</div>
+</section>
+
+<div id="cta"><button id="ok">Xác nhận địa chỉ</button></div>
+<div id="msg"></div>
+<script>
+window.__pageState = {confirmed: false, tries: 0};
+var info = document.getElementById("info"), na = document.getElementById("na");
+na.addEventListener("change", function () { info.disabled = na.checked; if (na.checked) info.value = ""; check(false); });
+document.getElementById("note").addEventListener("input", function (e) {
+  document.getElementById("cnt").textContent = e.target.value.length; });
+function check(mark) {
+  var okInfo = na.checked || info.value.trim() !== "";
+  var okHow = !!document.querySelector("input[name=how]:checked");
+  if (mark || document.getElementById("s-info").classList.contains("err"))
+    document.getElementById("s-info").classList.toggle("err", !okInfo);
+  if (mark || document.getElementById("s-how").classList.contains("err"))
+    document.getElementById("s-how").classList.toggle("err", !okHow);
+  return okInfo && okHow;
+}
+document.querySelectorAll("input[name=how]").forEach(function (r) { r.addEventListener("change", function () { check(false); }); });
+info.addEventListener("input", function () { check(false); });
+document.getElementById("ok").addEventListener("click", function () {
+  window.__pageState.tries++;
+  if (!check(true)) return;
+  window.__pageState.confirmed = true;
+  var m = document.getElementById("msg");
+  m.textContent = "Đã xác nhận địa chỉ (trang thử)";
+  m.style.display = "block";
+});
+</script>
+<script src="report.js"></script>
+</body></html>

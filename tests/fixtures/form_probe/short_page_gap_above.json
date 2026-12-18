@@ -1,0 +1,1079 @@
+{
+"initial": [
+{
+"index": 1,
+"text": "(home icon)",
+"bounds": [
+32,
+86,
+63,
+121
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 2,
+"text": "localhost:8765/qt",
+"bounds": [
+97,
+65,
+425,
+145
+],
+"class": "android.view.View"
+},
+{
+"index": 3,
+"text": "(info square rounded icon)",
+"bounds": [
+109,
+85,
+148,
+124
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 4,
+"text": "(add icon)",
+"bounds": [
+460,
+88,
+491,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 5,
+"text": "(more options icon)",
+"bounds": [
+668,
+88,
+675,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 6,
+"text": "Trà Sữa Lá Dứa",
+"bounds": [
+32,
+533,
+334,
+573
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 7,
+"text": "Trà sữa thơm lá dứa, trân châu dẻo",
+"bounds": [
+32,
+586,
+465,
+615
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 8,
+"text": "Kích cỡ",
+"bounds": [
+29,
+680,
+152,
+719
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 9,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+30,
+722,
+224,
+756
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 10,
+"text": "Size M",
+"bounds": [
+34,
+794,
+70,
+830
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 11,
+"text": "(multiplier 0 5x icon)",
+"bounds": [
+655,
+800,
+686,
+820
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 12,
+"text": "Size L",
+"bounds": [
+34,
+884,
+70,
+920
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 13,
+"text": "+6.000",
+"bounds": [
+595,
+887,
+691,
+914
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 14,
+"text": "Mức đá",
+"bounds": [
+31,
+1005,
+152,
+1039
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 15,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+30,
+1047,
+224,
+1076
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 16,
+"text": "Thêm vào giỏ - 35.000",
+"bounds": [
+34,
+1117,
+688,
+1208
+],
+"class": "android.view.View"
+},
+{
+"index": 17,
+"text": "25",
+"bounds": [
+558,
+86,
+594,
+122
+],
+"class": "android.widget.ImageView"
+}
+],
+"down_1": [
+{
+"index": 1,
+"text": "(home icon)",
+"bounds": [
+32,
+86,
+63,
+121
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 2,
+"text": "localhost:8765/qt",
+"bounds": [
+97,
+65,
+425,
+145
+],
+"class": "android.view.View"
+},
+{
+"index": 3,
+"text": "(info square rounded icon)",
+"bounds": [
+109,
+85,
+148,
+124
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 4,
+"text": "(add icon)",
+"bounds": [
+460,
+88,
+491,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 5,
+"text": "(more options icon)",
+"bounds": [
+668,
+88,
+675,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 6,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+30,
+180,
+225,
+211
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 7,
+"text": "Size M",
+"bounds": [
+34,
+250,
+70,
+286
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 8,
+"text": "(multiplier 0 5x icon)",
+"bounds": [
+655,
+256,
+686,
+276
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 9,
+"text": "Size L",
+"bounds": [
+34,
+340,
+70,
+376
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 10,
+"text": "+6.000",
+"bounds": [
+594,
+341,
+692,
+372
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 11,
+"text": "Mức đá",
+"bounds": [
+31,
+460,
+152,
+495
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 12,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+29,
+501,
+225,
+533
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 13,
+"text": "Bình thường",
+"bounds": [
+34,
+572,
+70,
+608
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 14,
+"text": "ít",
+"bounds": [
+34,
+660,
+70,
+696
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 15,
+"text": "Không",
+"bounds": [
+34,
+752,
+70,
+788
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 16,
+"text": "Lưu",
+"bounds": [
+34,
+874,
+88,
+910
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 17,
+"text": "ý cho quán",
+"bounds": [
+98,
+874,
+262,
+910
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 18,
+"text": "Không bắt buộc",
+"bounds": [
+31,
+915,
+216,
+944
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 19,
+"text": "Việc thực hiện order tùy thuộc vào khả năng c",
+"bounds": [
+31,
+956,
+690,
+1045
+],
+"class": "android.view.View"
+},
+{
+"index": 20,
+"text": "Thêm vào giỏ - 35.000",
+"bounds": [
+34,
+1117,
+688,
+1208
+],
+"class": "android.view.View"
+},
+{
+"index": 21,
+"text": "25",
+"bounds": [
+558,
+86,
+594,
+122
+],
+"class": "android.widget.ImageView"
+}
+],
+"down_2": [
+{
+"index": 1,
+"text": "(home icon)",
+"bounds": [
+32,
+86,
+63,
+121
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 2,
+"text": "localhost:8765/qt",
+"bounds": [
+97,
+65,
+425,
+145
+],
+"class": "android.view.View"
+},
+{
+"index": 3,
+"text": "(info square rounded icon)",
+"bounds": [
+109,
+85,
+148,
+124
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 4,
+"text": "(add icon)",
+"bounds": [
+460,
+88,
+491,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 5,
+"text": "(more options icon)",
+"bounds": [
+668,
+88,
+675,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 6,
+"text": "Mức đá",
+"bounds": [
+31,
+217,
+152,
+251
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 7,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+31,
+259,
+224,
+288
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 8,
+"text": "Bình thường",
+"bounds": [
+34,
+328,
+70,
+364
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 9,
+"text": "ít",
+"bounds": [
+34,
+418,
+70,
+454
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 10,
+"text": "Không",
+"bounds": [
+34,
+508,
+70,
+544
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 11,
+"text": "Lưu ý cho quán",
+"bounds": [
+29,
+629,
+266,
+665
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 12,
+"text": "Không bắt buộc",
+"bounds": [
+31,
+671,
+216,
+700
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 13,
+"text": "Việc thực hiện order tùy thuộc vào khả năng c",
+"bounds": [
+33,
+714,
+689,
+801
+],
+"class": "android.view.View"
+},
+{
+"index": 14,
+"text": "",
+"bounds": [
+176,
+832,
+272,
+928
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 15,
+"text": "1",
+"bounds": [
+341,
+857,
+377,
+908
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 16,
+"text": "",
+"bounds": [
+448,
+832,
+544,
+928
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 17,
+"text": "Thêm vào giỏ - 35.000",
+"bounds": [
+34,
+1117,
+688,
+1208
+],
+"class": "android.view.View"
+},
+{
+"index": 18,
+"text": "25",
+"bounds": [
+558,
+86,
+594,
+122
+],
+"class": "android.widget.ImageView"
+}
+],
+"gap_3": [
+{
+"index": 1,
+"text": "(home icon)",
+"bounds": [
+32,
+86,
+63,
+121
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 2,
+"text": "localhost:8765/qt",
+"bounds": [
+97,
+65,
+425,
+145
+],
+"class": "android.view.View"
+},
+{
+"index": 3,
+"text": "(info square rounded icon)",
+"bounds": [
+109,
+85,
+148,
+124
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 4,
+"text": "(add icon)",
+"bounds": [
+460,
+88,
+491,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 5,
+"text": "(more options icon)",
+"bounds": [
+668,
+88,
+675,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 6,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+30,
+177,
+225,
+209
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 7,
+"text": "Size M",
+"bounds": [
+34,
+248,
+70,
+284
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 8,
+"text": "(multiplier 0 5x icon)",
+"bounds": [
+655,
+254,
+686,
+274
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 9,
+"text": "Size L",
+"bounds": [
+34,
+338,
+70,
+374
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 10,
+"text": "+6.000",
+"bounds": [
+594,
+340,
+692,
+370
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 11,
+"text": "Mức đá",
+"bounds": [
+31,
+459,
+152,
+493
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 12,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+30,
+500,
+225,
+530
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 13,
+"text": "Bình thường",
+"bounds": [
+34,
+570,
+70,
+606
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 14,
+"text": "ít",
+"bounds": [
+34,
+660,
+70,
+696
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 15,
+"text": "Không",
+"bounds": [
+34,
+748,
+70,
+784
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 16,
+"text": "Lưu",
+"bounds": [
+34,
+872,
+88,
+908
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 17,
+"text": "ý cho quán",
+"bounds": [
+98,
+872,
+262,
+908
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 18,
+"text": "Không bắt buộc",
+"bounds": [
+30,
+910,
+216,
+945
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 19,
+"text": "Việc thực hiện order tùy thuộc vào khả năng c",
+"bounds": [
+31,
+954,
+690,
+1043
+],
+"class": "android.view.View"
+},
+{
+"index": 20,
+"text": "",
+"bounds": [
+211,
+1086,
+246,
+1090
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 21,
+"text": "",
+"bounds": [
+477,
+1085,
+509,
+1089
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 22,
+"text": "Thêm vào giỏ - 35.000",
+"bounds": [
+34,
+1117,
+688,
+1208
+],
+"class": "android.view.View"
+},
+{
+"index": 23,
+"text": "25",
+"bounds": [
+558,
+86,
+594,
+122
+],
+"class": "android.widget.ImageView"
+}
+],
+"down_3": [
+{
+"index": 1,
+"text": "(home icon)",
+"bounds": [
+32,
+86,
+63,
+121
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 2,
+"text": "localhost:8765/qt",
+"bounds": [
+97,
+65,
+425,
+145
+],
+"class": "android.view.View"
+},
+{
+"index": 3,
+"text": "(info square rounded icon)",
+"bounds": [
+109,
+85,
+148,
+124
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 4,
+"text": "(add icon)",
+"bounds": [
+460,
+88,
+491,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 5,
+"text": "(more options icon)",
+"bounds": [
+668,
+88,
+675,
+119
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 6,
+"text": "Mức đá",
+"bounds": [
+31,
+217,
+152,
+251
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 7,
+"text": "Bắt buộc, chọn 1",
+"bounds": [
+31,
+259,
+224,
+288
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 8,
+"text": "Bình thường",
+"bounds": [
+34,
+328,
+70,
+364
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 9,
+"text": "ít",
+"bounds": [
+34,
+418,
+70,
+454
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 10,
+"text": "Không",
+"bounds": [
+34,
+508,
+70,
+544
+],
+"class": "android.widget.RadioButton"
+},
+{
+"index": 11,
+"text": "Lưu ý cho quán",
+"bounds": [
+28,
+628,
+266,
+665
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 12,
+"text": "Không bắt buộc",
+"bounds": [
+31,
+671,
+216,
+700
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 13,
+"text": "Việc thực hiện order tùy thuộc vào khả năng c",
+"bounds": [
+33,
+714,
+689,
+801
+],
+"class": "android.view.View"
+},
+{
+"index": 14,
+"text": "",
+"bounds": [
+176,
+832,
+272,
+928
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 15,
+"text": "1",
+"bounds": [
+341,
+857,
+377,
+908
+],
+"class": "android.widget.TextView"
+},
+{
+"index": 16,
+"text": "",
+"bounds": [
+448,
+832,
+544,
+928
+],
+"class": "android.widget.ImageView"
+},
+{
+"index": 17,
+"text": "Thêm vào giỏ - 35.000",
+"bounds": [
+34,
+1117,
+688,
+1208
+],
+"class": "android.view.View"
+},
+{
+"index": 18,
+"text": "25",
+"bounds": [
+558,
+86,
+594,
+122
+],
+"class": "android.widget.ImageView"
+}
+]
+}

@@ -160,4 +160,37 @@ describe('UserChoiceCardComponent', () => {
       'Mức Đá -> 1. Đá vừa; Topping -> 3. Bánh flan, 4. Trân châu 3Q'
     );
   });
+
+  it('shows the note box and stepper only when offered and sends what the user changed', () => {
+    const agentSpy = TestBed.inject(AgentService) as any;
+    spyOn(agentSpy, 'answerChoice').and.returnValue(of({ ok: true }));
+    const fixture = TestBed.createComponent(HostComponent);
+    const base: any = {
+      choice_id: 'c_x1', session_id: 's', kind: 'form_options', question: '?', multi_select: true,
+      options: [{ id: '1', label: 'A', group: 'G' }],
+      groups: [{ id: 'g1', title: 'G', multi_select: false, option_ids: ['1'] }]
+    };
+    fixture.componentInstance.choice.set(base);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.uc-extras')).toBeNull();
+
+    fixture.componentInstance.choice.set({
+      ...base, choice_id: 'c_x2',
+      extras: { note: { title: 'Thêm lưu ý cho quán', hint: 'h' }, quantity: { value: 1 } }
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input.uc-qty').value).toBe('1');
+    const card = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
+    card.selectGroupRadio('g1', '1');
+    card.setQuantity('5'); // typed
+    card.setQuantity('abc'); // ignored
+    expect(card.quantity()).toBe(5);
+    card.changeQuantity(-3);
+    card.noteText = ' ít đá ';
+    card.submit();
+    expect(agentSpy.answerChoice).toHaveBeenCalledWith(
+      { session_id: 's', choice_id: 'c_x2', type: 'options', option_ids: ['1'], quantity: 2, note: 'ít đá' },
+      'G -> 1. A; Số lượng -> 2; Ghi chú -> "ít đá"'
+    );
+  });
 });

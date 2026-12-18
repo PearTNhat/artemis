@@ -376,6 +376,7 @@ async def test_target_text_click_after_wait_step_in_burst_is_allowed(mock_contex
 async def test_targetless_actions_allowed_after_wait_step(mock_context):
     """Targetless actions (press_key, input_text without target) are allowed after wait."""
     runner = _runner(mock_context, observations=[REFRESHED])
+    runner.goal = "tìm phở"  # typed text must come from the user (L-186)
     state = _state(ORIGINAL)
     messages: list = []
     turn = _TurnRecord()

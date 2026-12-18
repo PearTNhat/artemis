@@ -139,6 +139,9 @@ def _same_line_reading(a: str, b: str) -> bool:
     short, long_ = sorted((a, b), key=len)
     if len(short) >= 4 and (long_.startswith(short) or long_.endswith(short)):
         return True
+    # a whole word split off the line ("luu" + "y cho quan" read as one line on the next screen, run e4c5b0d4)
+    if len(short) >= 2 and (long_.startswith(short + " ") or long_.endswith(" " + short)):
+        return True
     return SequenceMatcher(None, a, b).ratio() >= 0.72
 
 
@@ -190,6 +193,18 @@ def _label_rows(els: Any) -> list[tuple[str, float]]:
             continue
         out.append((k, (eb[1] + eb[3]) / 2.0))
     return out
+
+
+def gap_screen_is_above(older: list[Any], prev_els: Any, curr_els: Any, gap_els: Any) -> bool:
+    """The screen read after the probe's half swipe back up lies above the previous screen, not in the gap
+    between it and the current one: it shows a label seen only once so far, on a screen older than the previous
+    one (device run 7f6fc0f6: a short page went back to its top and every option came out twice)."""
+    seen: dict[str, int] = {}
+    for els in older:
+        for k, _ in _label_rows(els):
+            seen[k] = seen.get(k, 0) + 1
+    near = {k for k, _ in _label_rows(prev_els)} | {k for k, _ in _label_rows(curr_els)}
+    return any(seen.get(k) == 1 and k not in near for k, _ in _label_rows(gap_els))
 
 
 def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float, int] | None:
@@ -710,7 +725,10 @@ def stitch_and_group(
         lbl_str = str(it.get("label") or "")
         if len(lbl_str) > 48 or it.get("text_h", 0.0) > 2.2 * med_opt_h:
             continue  # multi-line promotional description, not a group heading
-        if it.get("text_h", 0.0) < 0.82 * med_opt_h or it["x_left"] > 0.35 * width:
+        # a bold line is rarely a fragment: its OCR box may come out a few px short (run cd13fd68: "Ghi chú thêm"
+        # read 32 px high against a 0.82 x 39 px bar on one run, 36 px on the next; its options joined the group above)
+        min_h = (0.7 if it.get("bold") else 0.82) * med_opt_h
+        if it.get("text_h", 0.0) < min_h or it["x_left"] > 0.35 * width:
             continue  # fragment or right-aligned badge, not a left-aligned group heading
         # Must be followed closely by an option row before the next heading candidate.
         next_opt = next((stitched[j] for j in range(idx + 1, len(stitched)) if stitched[j]["item_type"] == "option"), None)

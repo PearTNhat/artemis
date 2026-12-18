@@ -76,7 +76,11 @@ ASK_USER_CHOICE_TOOL = ToolDeclaration(
         "and the goal does not say which to pick; list EVERY option of each visible group "
         "with its 'group' header and verbatim 'group_rule' (if shown), plus multi_select=true "
         "for checkboxes. Never for commitment actions (pay, order, delete, send). "
-        "Never re-ask what the user just answered."
+        "Never re-ask what the user just answered. "
+        "A form also asking for text the goal does not give (a name, phone, address details, a note): put those "
+        "boxes in text_fields so the user fills them on the same card; never make up such text yourself. "
+        "Only boxes you can see on the screen, never one guessed from the goal's words; a '− number +' counter is "
+        "not a text box (the card adds the quantity and the note box by itself)."
     ),
     parameters={
         "type": "object",
@@ -143,6 +147,29 @@ ASK_USER_CHOICE_TOOL = ToolDeclaration(
             "reason": {
                 "type": "string",
                 "description": "Why you cannot decide this yourself.",
+            },
+            "text_fields": {
+                "type": "array",
+                "maxItems": 8,
+                "description": (
+                    "form_options only: empty text boxes visible on the form whose value the goal does not give."
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string", "description": "The box's title or hint, as on screen."},
+                        "index": {"type": "integer", "description": "Element index of the box, if visible."},
+                        "required": {"type": "boolean", "description": "The form marks it as required."},
+                        "skip_label": {
+                            "type": "string",
+                            "description": (
+                                "Label of the switch / tick box on screen that leaves this box out, if any "
+                                "(e.g. 'not applicable'), verbatim."
+                            ),
+                        },
+                    },
+                    "required": ["label"],
+                },
             },
         },
         "required": ["kind", "question", "options"],
@@ -333,8 +360,11 @@ def validate_ask_user_choice_args(
     if not question:
         return False, "Invalid 'question': must be a non-empty string.", {}
 
+    text_fields = clean_text_fields(args.get("text_fields")) if kind == "form_options" else []
     raw_options = args.get("options")
-    if not isinstance(raw_options, list) or not raw_options:
+    if raw_options in (None, []) and text_fields:
+        raw_options = []
+    elif not isinstance(raw_options, list) or not raw_options:
         return False, "Invalid 'options': must be a non-empty list.", {}
 
     cleaned_options: list[dict[str, Any]] = []
@@ -370,7 +400,7 @@ def validate_ask_user_choice_args(
             "Invalid 'options' for kind='pick_item': at least 2 comparable options are required.",
             {},
         )
-    if len(cleaned_options) < 1:
+    if len(cleaned_options) < 1 and not text_fields:
         return False, "Invalid 'options': at least 1 option is required.", {}
 
     reason = str(args.get("reason") or "").strip()
@@ -380,6 +410,8 @@ def validate_ask_user_choice_args(
         "options": cleaned_options,
         "reason": reason,
     }
+    if text_fields:
+        normalized["extras"] = {"fields": text_fields}
     if kind == "form_options":
         has_explicit_multi = "multi_select" in args and args.get("multi_select") is not None
         explicit_multi = _as_bool(args.get("multi_select")) if has_explicit_multi else None
@@ -402,6 +434,23 @@ def validate_ask_user_choice_args(
     return True, "", normalized
 
 
+def clean_text_fields(raw: Any) -> list[dict[str, Any]]:
+    """``text_fields`` of ``ask_user_choice``: ids ``f1``…, label, required, optional index and skip label."""
+    out: list[dict[str, Any]] = []
+    for item in raw if isinstance(raw, list) else []:
+        label = str(item.get("label") or "").strip() if isinstance(item, dict) else ""
+        if not label or len(out) >= 8:
+            continue
+        field: dict[str, Any] = {"id": f"f{len(out) + 1}", "label": label[:80], "required": item.get("required") is True}
+        if isinstance(item.get("index"), int) and not isinstance(item.get("index"), bool):
+            field["index"] = item["index"]
+        skip = str(item.get("skip_label") or "").strip()
+        if skip:
+            field["skip_label"] = skip[:80]
+        out.append(field)
+    return out
+
+
 def _as_bool(value: Any) -> bool:
     if isinstance(value, bool):
         return value
@@ -421,6 +470,7 @@ def build_pending_choice_payload(
     multi_select: bool = False,
     max_select: int | None = None,
     groups: list[dict[str, Any]] | None = None,
+    extras: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble ``pending_choice.json`` with system-appended options."""
     auto_label = SYSTEM_AUTO_LABEL_STUCK if kind == "stuck" else SYSTEM_AUTO_LABEL_PICK
@@ -468,6 +518,8 @@ def build_pending_choice_payload(
             payload["max_select"] = int(max_select)
         if resolved_groups:
             payload["groups"] = resolved_groups
+        if extras:
+            payload["extras"] = extras
     return payload
 
 
@@ -591,6 +643,7 @@ def build_user_choice_history_record(
         "multi_select": bool(pending.get("multi_select", False)),
         "max_select": pending.get("max_select"),
         **({"groups": pending.get("groups")} if pending.get("groups") else {}),
+        **({"extras": pending.get("extras")} if pending.get("extras") else {}),
         "screenshot_path": pending.get("screenshot_path"),
         "created_at": pending.get("created_at"),
         "resolved_at": time.time() if resolved_at is None else float(resolved_at),
@@ -624,6 +677,7 @@ def compact_pending_choice(pending: dict[str, Any]) -> dict[str, Any]:
         "multi_select": bool(pending.get("multi_select", False)),
         "max_select": pending.get("max_select"),
         **({"groups": pending.get("groups")} if pending.get("groups") else {}),
+        **({"extras": pending.get("extras")} if pending.get("extras") else {}),
         "created_at": created_at,
         "waiting_seconds": waiting_seconds,
     }
@@ -884,7 +938,7 @@ def validate_choice_selection(
         if out is None:
             return None, "option_id không hợp lệ."
     elif ans_type == "options":
-        if not pending.get("multi_select") and not groups:
+        if not pending.get("multi_select") and not groups and not (pending.get("extras") or {}).get("fields"):
             return None, "Câu hỏi này chỉ cho chọn một lựa chọn."
         out, err = _validate_multi_answer_with_reason(answer, pending)
         if err:
@@ -900,6 +954,13 @@ def validate_choice_selection(
         out = {"choice_id": expected_id, "type": "manual"}
     else:
         return None, "Loại lựa chọn không hợp lệ."
+    if out is not None and ans_type in ("option", "options") and pending.get("extras"):
+        from artemis.agents.flash.form_extras import clean_extras_answer
+
+        extra, err = clean_extras_answer(answer, pending)
+        if err:
+            return None, err
+        out.update(extra)
     if out is not None and source:
         out["source"] = source
     return out, None
@@ -920,7 +981,7 @@ def _validate_multi_answer_with_reason(
 ) -> tuple[dict[str, Any] | None, str | None]:
     """Several options of a checkbox/grouped form (``type='options'``)."""
     groups = [g for g in (pending.get("groups") or []) if isinstance(g, dict)]
-    if not pending.get("multi_select") and not groups:
+    if not pending.get("multi_select") and not groups and not (pending.get("extras") or {}).get("fields"):
         return None, "Câu hỏi này chỉ cho chọn một lựa chọn."
     raw_ids = answer.get("option_ids")
     if not isinstance(raw_ids, list):
@@ -939,7 +1000,7 @@ def _validate_multi_answer_with_reason(
             return None, f"'{by_id[sid].get('label', '')}' đang mờ trên màn hình (không chọn được)."
         if sid not in ids:
             ids.append(sid)
-    if not ids:
+    if not ids and not ((pending.get("extras") or {}).get("fields") and answer.get("field_values")):
         return None, "Vui lòng chọn ít nhất một lựa chọn."
     if groups:
         group_err = _validate_group_constraints(ids, groups)
@@ -989,6 +1050,7 @@ async def wait_for_user_choice(
     multi_select: bool = False,
     max_select: int | None = None,
     groups: list[dict[str, Any]] | None = None,
+    extras: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], float]:
     """Persist pending choice, emit SSE/notifications, and wait with no timeout.
 
@@ -1011,6 +1073,7 @@ async def wait_for_user_choice(
         multi_select=multi_select,
         max_select=max_select,
         groups=groups,
+        extras=extras,
     )
 
     pending_path = base / PENDING_CHOICE_FILENAME
@@ -1367,6 +1430,14 @@ def comparable_items_notice(texts: list[str], *, max_examples: int = 8) -> str:
 
 def user_answer_summary(answer: dict[str, Any]) -> str:
     """The user's answer in plain words, for the step history shown in the UI."""
+    from artemis.agents.flash.form_extras import extras_summary
+
+    extra = extras_summary(answer)
+    main = _picks_summary(answer)
+    return f"{main}; {extra}" if extra else main
+
+
+def _picks_summary(answer: dict[str, Any]) -> str:
     group_selections = answer.get("group_selections")
     if isinstance(group_selections, list) and any(
         isinstance(g, dict) and g.get("option_ids") for g in group_selections

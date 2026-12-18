@@ -59,6 +59,8 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 _DEFAULT_TIMEOUT_S = 90.0
+_NEARING_EXTRA_S = 60.0  # added while the drags still near a pick: 15 drags alone took 82 s (run f94b1dc0)
+_MIN_PROGRESS = 0.03  # of the screen height: a smaller move since the last drag is not progress
 _TRUSTED_KINDS = frozenset({"radio", "checkbox", "switch", "chip"})
 
 
@@ -690,7 +692,8 @@ class FormApplierMixin:
             return None
 
         t0 = time.monotonic()
-        deadline = t0 + float(timeout_s)
+        soft_deadline = t0 + float(timeout_s)
+        deadline = soft_deadline + (_NEARING_EXTRA_S if timeout_s > 0 else 0.0)
         initial_note_count = len(getattr(getattr(self, "user_rules", None), "notes", None) or [])
         mid_apply_note_arrived = False
         device = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
@@ -707,6 +710,7 @@ class FormApplierMixin:
         bottom_up = bool(pmap.get("at_bottom"))
         pmap["at_bottom"] = False
 
+        preselected: list[dict[str, Any]] = []
         # Resolve each pending selection to its group_idx and the probe screens that contain it.
         targets: list[dict[str, Any]] = []
         for sel in pending:
@@ -740,20 +744,41 @@ class FormApplierMixin:
                 }
             )
 
+        # A radio pick the probe already saw selected under its own title needs no trip (L-184).
+        for t_item in targets:
+            if t_item["group_idx"] is None:
+                continue
+            for sc_i in t_item["screens"]:
+                if any(
+                    r["kind"] == "radio" and r["selected"] and r["label_fold"] == t_item["label_fold"]
+                    and r["group_idx"] == t_item["group_idx"]
+                    for r in match_screen_rows(
+                        probe_screens[sc_i].get("els") or [], probe_screens, sc_i, 0.0, dev_w, dev_h
+                    )
+                ):
+                    t_item["done"] = True
+                    t_item["sel"].update(seen=True, tapped=True, verified=True)
+                    preselected.append(t_item)
+                    break
+
         curr_idx = len(probe_screens) - 1 if bottom_up else 0
         last_motion: dict[str, Any] | None = None  # the last drag, to reject twin-list matches
         page_pos: tuple[float, int] | None = None
         screen_offsets, screen_segments = probe_screen_segments(probe_screens, dev_h)
         max_swipes = max(14, int(pmap.get("scrolled") or 0) + 4)
+        hard_max_swipes = 2 * max_swipes  # past max_swipes only while each drag really nears a pick (L-184)
+        last_progress_pos: float | None = None
         swipes_done = 0
         taps_done = 0
         stale_swipes = 0
         needs_final_observe = False
         stop_reason = "completed"
-        trace_events: list[dict[str, Any]] = []
+        trace_events: list[dict[str, Any]] = [
+            {"event": "already_selected_on_probe", "group": t["group"], "label": t["label"]} for t in preselected
+        ]
 
         try:
-            for _step in range(max_swipes + 1):
+            for _step in range(hard_max_swipes + 1):
                 if time.monotonic() >= deadline:
                     stop_reason = "timeout"
                     break
@@ -986,9 +1011,16 @@ class FormApplierMixin:
                     stop_reason = "completed"
                     break
 
-                if swipes_done >= max_swipes:
-                    stop_reason = "max_swipes"
-                    break
+                if swipes_done >= max_swipes or time.monotonic() >= soft_deadline:
+                    moved_px = 0.0 if last_progress_pos is None else (
+                        (last_progress_pos - page_pos[0]) if bottom_up else (page_pos[0] - last_progress_pos)
+                    )
+                    if swipes_done >= hard_max_swipes or (
+                        last_progress_pos is not None and moved_px < _MIN_PROGRESS * dev_h
+                    ):
+                        stop_reason = "max_swipes" if swipes_done >= max_swipes else "timeout"
+                        break
+                last_progress_pos = page_pos[0]
 
                 # Pick direction toward the nearest screen holding a remaining target.
                 cand_screens = [

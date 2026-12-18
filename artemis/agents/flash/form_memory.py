@@ -489,6 +489,7 @@ class FormMemoryMixin:
     def _clear_form_memory(self) -> None:
         """The form was left: forget its picks, groups and refusal history."""
         self._pending_form_selections = []
+        self._pending_form_extras = {}
         self._form_selection_refused = set()
         self._form_exit_refused = set()
         self._form_memory = None
@@ -531,7 +532,15 @@ class FormMemoryMixin:
             picked = [str(x) for x in (answer.get("labels") or ([answer.get("label")] if answer.get("label") else []))]
             for g in groups:
                 g["chosen"] = [lb for lb in picked if lb in g["options"]]
-        self._form_memory = {"groups": groups, "auto_answered": set()}
+        modes = {
+            str(g.get("title") or "").strip(): g.get("multi_select")
+            for g in norm_args.get("groups") or []
+            if isinstance(g, dict)
+        }
+        for g in groups:
+            g["multi_select"] = modes.get(g["title"])
+        notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
+        self._form_memory = {"groups": groups, "auto_answered": set(), "notes_at_answer": len(notes)}
         self._form_unseen_refusals = []
 
     def _visible_text_folds(self, elements: list[dict] | None) -> set[str]:
@@ -811,12 +820,23 @@ class FormMemoryMixin:
             return ""
         carried = getattr(self, "_form_scroll_group", None)
         rows = []
+        elsewhere: list[tuple[Any, str]] = []
         for e in els:
             if self._label_fold(e.get("text") or e.get("content_desc")) != name:
                 continue
             owner = self._owning_form_group(e, els) or carried
             if owner == want:
                 rows.append(e)
+            elif owner and isinstance(e.get("index"), int):
+                elsewhere.append((e["index"], owner))
+        if not rows and elsewhere and want not in self._visible_text_folds(els):
+            # run f94b1dc0: only cup 2's twin row was on screen and the model tapped it for cup 1, twice
+            titles = {self._label_fold(g.get("title")): str(g.get("title"))
+                      for g in (getattr(self, "_form_memory", None) or {}).get("groups") or []}
+            twins = ", ".join(f"[{i}] is in '{titles.get(o, o)}'" for i, o in elsewhere[:3])
+            way = {"above": "up", "below": "down"}.get(str(self._form_group_direction(str(sel.get("group")), els)))
+            go = f"; swipe direction='{way}' to reach '{sel.get('group')}'" if way else ""
+            return f" is NOT on this screen: the same name at {twins}, do not tap it{go}"
         if len(rows) != 1 or not isinstance(rows[0].get("index"), int):
             return ""
         row = rows[0]

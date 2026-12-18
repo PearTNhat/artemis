@@ -339,6 +339,7 @@ function deduplicateUserChoiceSteps(blocks: StepBlock[]): void {
           reason: uc?.reason || args.reason || act.reason || '',
           options: Array.isArray(uc?.options) ? uc.options : (Array.isArray(args.options) ? args.options : []),
           ...(groups ? { groups } : {}),
+          ...((uc?.extras || args.extras) ? { extras: uc?.extras || args.extras } : {}),
           multi_select: Boolean(args.multi_select),
           max_select: args.max_select ?? null,
           screenshot_url: preImg ? `/api/images/${encodeURIComponent(preImg)}.jpg` : null,

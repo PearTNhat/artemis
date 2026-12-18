@@ -2060,6 +2060,38 @@ export class AgentStreamComponent implements AfterViewInit {
     return false;
   }
 
+  /**
+   * Quantity, note and text boxes offered on a form card, with what the user gave (or what the card showed
+   * when it was stopped unanswered).
+   */
+  public getUserChoiceHistoryExtras(choiceData: any): { label: string; value: string; empty: boolean }[] {
+    const extras = choiceData?.extras;
+    if (!extras || typeof extras !== 'object') return [];
+    const ans = choiceData.answer || {};
+    const answered = choiceData.status !== 'cancelled' && ['options', 'option'].includes(String(ans.type || ''));
+    const rows: { label: string; value: string; empty: boolean }[] = [];
+    if (extras.quantity) {
+      const q = answered && ans.quantity ? ans.quantity : extras.quantity.value;
+      rows.push({ label: 'Số lượng', value: q !== undefined && q !== null ? String(q) : '—', empty: false });
+    }
+    if (extras.note) {
+      const note = answered ? String(ans.note || '').trim() : '';
+      rows.push({ label: extras.note.title || 'Ghi chú', value: note || '(để trống)', empty: !note });
+    }
+    const given = Array.isArray(ans.fields) ? ans.fields : [];
+    for (const f of Array.isArray(extras.fields) ? extras.fields : []) {
+      const a = answered ? given.find((g: any) => String(g?.id) === String(f?.id)) : null;
+      const label = `${f?.label || 'Ô nhập'}${f?.required ? ' *' : ''}`;
+      if (a?.skip) {
+        rows.push({ label, value: `Bỏ qua: ${a.skip_label || f.skip_label || 'không áp dụng'}`, empty: false });
+      } else {
+        const text = String(a?.text || '').trim();
+        rows.push({ label, value: text || '(để trống)', empty: !text });
+      }
+    }
+    return rows;
+  }
+
   public getUserChoiceAnswerDisplay(choiceData: any): string {
     if (!choiceData) return '';
     if (choiceData.answer_summary) return String(choiceData.answer_summary);

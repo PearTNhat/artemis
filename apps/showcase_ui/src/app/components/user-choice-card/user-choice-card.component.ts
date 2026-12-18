@@ -193,6 +193,68 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                   }
                 }
 
+                @if (choice.extras?.fields?.length) {
+                  <div class="uc-group-box uc-extras">
+                    @for (f of choice.extras!.fields!; track f.id) {
+                      <div class="uc-extra-note">
+                        <span class="uc-group-title">{{ f.label }}{{ f.required ? ' *' : '' }}</span>
+                        <textarea
+                          class="uc-custom-input"
+                          rows="1"
+                          maxlength="200"
+                          [disabled]="!!fieldSkip()[f.id]"
+                          [placeholder]="f.required ? 'Bắt buộc' : 'Không bắt buộc, để trống nếu không cần'"
+                          [ngModel]="fieldText()[f.id] || ''"
+                          (ngModelChange)="setFieldText(f.id, $event)"
+                        ></textarea>
+                        @if (f.skip_label) {
+                          <label class="uc-skip">
+                            <input type="checkbox" [checked]="!!fieldSkip()[f.id]" (change)="toggleFieldSkip(f.id)" />
+                            {{ f.skip_label }}
+                          </label>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (choice.extras?.note || choice.extras?.quantity) {
+                  <div class="uc-group-box uc-extras">
+                    @if (choice.extras?.quantity) {
+                      <div class="uc-extra-row">
+                        <span class="uc-group-title">Số lượng</span>
+                        <div class="uc-stepper">
+                          <button type="button" aria-label="Giảm số lượng" [disabled]="quantity() <= 1" (click)="changeQuantity(-1)">−</button>
+                          <input
+                            class="uc-qty"
+                            type="number"
+                            inputmode="numeric"
+                            min="1"
+                            max="99"
+                            aria-label="Số lượng"
+                            [value]="quantity()"
+                            (input)="setQuantity($any($event.target).value)"
+                            (blur)="$any($event.target).value = quantity()"
+                          />
+                          <button type="button" aria-label="Tăng số lượng" [disabled]="quantity() >= 99" (click)="changeQuantity(1)">+</button>
+                        </div>
+                      </div>
+                    }
+                    @if (choice.extras?.note; as note) {
+                      <label class="uc-extra-note">
+                        <span class="uc-group-title">{{ note.title || 'Ghi chú' }}</span>
+                        <textarea
+                          class="uc-custom-input"
+                          rows="2"
+                          maxlength="200"
+                          [placeholder]="note.hint || ''"
+                          [(ngModel)]="noteText"
+                        ></textarea>
+                      </label>
+                    }
+                  </div>
+                }
+
                 @if (hasSysOption('auto')) {
                 <label class="uc-option-row uc-sys" [class.is-selected]="selectedOption() === 'auto'">
                   <input
@@ -271,6 +333,60 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
   `,
   styles: [
     `
+      .uc-skip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: #334155;
+      }
+      .uc-extras {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px;
+      }
+      .uc-extra-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .uc-extra-note {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .uc-stepper {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .uc-stepper button {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid #4f7cff;
+        background: #fff;
+        color: #3b66f5;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .uc-stepper button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .uc-qty {
+        width: 56px;
+        padding: 4px 6px;
+        text-align: center;
+        font-weight: 600;
+        font-size: 15px;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+      }
       .user-choice-card {
         margin: 14px 0;
         padding: 16px;
@@ -566,6 +682,10 @@ export class UserChoiceCardComponent {
       this.selectedItems.set([]);
       this.selectedByGroup.set({});
       this.customText = '';
+      this.noteText = '';
+      this.fieldText.set({});
+      this.fieldSkip.set({});
+      this.quantity.set(value?.extras?.quantity?.value ?? 1);
       this.manualWaitingMode.set(false);
       this.isSending.set(false);
       this.errorMsg.set(null);
@@ -584,12 +704,76 @@ export class UserChoiceCardComponent {
   /** Per-group selected option ids (keyed by group id). */
   public selectedByGroup = signal<Record<string, string[]>>({});
   public customText: string = '';
+  public noteText: string = '';
+  public fieldText = signal<Record<string, string>>({});
+  public fieldSkip = signal<Record<string, boolean>>({});
+  public quantity = signal<number>(1);
   public manualWaitingMode = signal<boolean>(false);
   public isSending = signal<boolean>(false);
   public errorMsg = signal<string | null>(null);
   public screenshotBroken = signal<boolean>(false);
   private nowSec = signal<number>(Date.now() / 1000);
   private timerId: any = null;
+
+  public setFieldText(id: string, text: string): void {
+    this.fieldText.set({ ...this.fieldText(), [id]: text });
+    this.errorMsg.set(null);
+  }
+
+  public toggleFieldSkip(id: string): void {
+    this.fieldSkip.set({ ...this.fieldSkip(), [id]: !this.fieldSkip()[id] });
+    this.errorMsg.set(null);
+  }
+
+  private hasFields(): boolean {
+    return !!this.choiceSignal()?.extras?.fields?.length;
+  }
+
+  /** The first required box left empty and not skipped, or null. */
+  private missingField(): string | null {
+    for (const f of this.choiceSignal()?.extras?.fields || []) {
+      if (f.required && !(this.fieldText()[f.id] || '').trim() && !this.fieldSkip()[f.id]) return f.label;
+    }
+    return null;
+  }
+
+  /** A number typed into the quantity box (1-99); anything else keeps the last valid value. */
+  public setQuantity(raw: string): void {
+    const n = Number.parseInt(String(raw ?? ''), 10);
+    if (Number.isFinite(n) && n >= 1 && n <= 99) this.quantity.set(n);
+  }
+
+  public changeQuantity(delta: number): void {
+    this.quantity.set(Math.min(99, Math.max(1, this.quantity() + delta)));
+  }
+
+  /** Adds the note / changed quantity to a picked-options answer; returns them in words. */
+  private addExtras(payload: any): string {
+    const extras = this.choiceSignal()?.extras;
+    const parts: string[] = [];
+    if (extras?.quantity && this.quantity() !== extras.quantity.value) {
+      payload.quantity = this.quantity();
+      parts.push(`Số lượng -> ${payload.quantity}`);
+    }
+    const values: Array<{ id: string; text?: string; skip?: boolean }> = [];
+    for (const f of extras?.fields || []) {
+      const text = (this.fieldText()[f.id] || '').trim();
+      if (this.fieldSkip()[f.id] && f.skip_label) {
+        values.push({ id: f.id, skip: true });
+        parts.push(`${f.label} -> ${f.skip_label}`);
+      } else if (text) {
+        values.push({ id: f.id, text });
+        parts.push(`${f.label} -> "${text}"`);
+      }
+    }
+    if (values.length) payload.field_values = values;
+    const note = this.noteText.trim();
+    if (extras?.note && note) {
+      payload.note = note;
+      parts.push(`Ghi chú -> "${note}"`);
+    }
+    return parts.join('; ');
+  }
 
   public isMulti(): boolean {
     return !!this.choiceSignal()?.multi_select;
@@ -789,20 +973,31 @@ export class UserChoiceCardComponent {
 
   public canSubmit(): boolean {
     const sel = this.selectedOption();
-    if (!sel) return false;
+    if (!sel) return this.hasFields();
     if (sel === 'custom') {
       return this.customText.trim().length > 0;
     }
     if (sel === 'groups') {
       return Object.values(this.selectedByGroup()).some((arr) => arr.length > 0);
     }
+    if (sel === 'fields') {
+      return true;
+    }
     return true;
   }
 
   public submit(): void {
     const c = this.choice;
-    const sel = this.selectedOption();
+    let sel = this.selectedOption();
+    if (!sel && this.hasFields()) sel = 'fields';
     if (!c || !sel || this.isSending()) return;
+    if (['groups', 'items', 'fields'].includes(sel) || !['auto', 'custom', 'manual'].includes(sel)) {
+      const missing = this.hasFields() ? this.missingField() : null;
+      if (missing) {
+        this.errorMsg.set(`Vui lòng điền '${missing}'.`);
+        return;
+      }
+    }
     if (sel === 'manual') {
       this.manualWaitingMode.set(true);
       return;
@@ -844,6 +1039,9 @@ export class UserChoiceCardComponent {
       payload.type = 'options';
       payload.option_ids = ids;
       summary = summaryParts.join('; ');
+    } else if (sel === 'fields') {
+      payload.type = 'options';
+      payload.option_ids = [];
     } else if (sel === 'items') {
       const ids = this.selectedItems();
       if (!ids.length) return;
@@ -860,6 +1058,10 @@ export class UserChoiceCardComponent {
       summary = found ? `${found.id}. ${found.label}` : sel;
     }
 
+    if (payload.type === 'option' || payload.type === 'options') {
+      const extra = this.addExtras(payload);
+      if (extra) summary = summary ? `${summary}; ${extra}` : extra;
+    }
     this.sendAnswer(payload, summary);
   }
 

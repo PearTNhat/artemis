@@ -1,0 +1,470 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+"""Form card safety and extras, one test per behaviour (L-184..L-186; Grab runs f94b1dc0, 0f43110f, device pages).
+
+Wrong-cup tap, swipe budget, early stop, note / quantity / text boxes on the card, made-up text, page stitching.
+"""
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import cv2
+import numpy as np
+import pytest
+
+from artemis.agents.flash import form_extras as fx
+from artemis.agents.flash import form_stitcher as fs
+from artemis.agents.flash import stop_point_guard as sp
+from artemis.agents.flash.form_extras import clean_extras_answer, fields_instruction, verify_text_fields
+from artemis.agents.flash.runner import FlashRunner
+from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin, user_requests
+from artemis.agents.flash.user_choice import (
+    build_pending_choice_payload,
+    user_answer_summary,
+    validate_ask_user_choice_args,
+    validate_choice_selection,
+)
+from artemis.mcp.tap_safety_judge import TapSafetyVerdict
+from artemis.vision.stepper import glyph_sign
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+SHOT = (FIXTURES / "form_extras" / "note_and_stepper.jpg").read_bytes()
+ELS = json.loads((FIXTURES / "form_extras" / "note_and_stepper.json").read_text(encoding="utf-8"))
+
+
+def _fixture(name):
+    return json.loads((FIXTURES / "form_probe" / name).read_text(encoding="utf-8"))
+
+
+def _runner(w=1280, h=2772):
+    r = object.__new__(FlashRunner)
+    r._reset_user_choice_state()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"), data_engine=None)
+    r.user_choice_enabled = True
+    r._user_choice_trace_dir = lambda: "/tmp"
+    return r
+
+
+# --- a tap that would replace the user's pick in another single-choice group ---
+
+
+def _cup2_screen():
+    rows = ["Hồng Trà Sủi Bọt XL", "Lục Trà Sủi Bọt XL"]
+    els = [{"index": 15, "text": "Chọn Ly 2", "bounds": [49, 1500, 330, 1560]}]
+    for i, t in enumerate(rows):
+        els.append({"index": 16 + i, "text": t, "bounds": [86, 1628 + 142 * i, 150, 1692 + 142 * i]})
+    return els
+
+
+def _answered(multi=False):
+    r = _runner()
+    args = {
+        "options": [
+            {"label": lb, "group": g}
+            for g in ("Chọn Ly 1", "Chọn Ly 2")
+            for lb in ("Hồng Trà Sủi Bọt XL", "Lục Trà Sủi Bọt XL", "Trà Mía XL")
+        ],
+        "groups": [{"title": g, "multi_select": multi} for g in ("Chọn Ly 1", "Chọn Ly 2")],
+    }
+    r.user_rules = SimpleNamespace(notes=[])
+    r._remember_form_answer(args, {"group_selections": [
+        {"title": "Chọn Ly 1", "labels": ["Hồng Trà Sủi Bọt XL"]}, {"title": "Chọn Ly 2", "labels": ["Trà Mía XL"]}]})
+    r._pending_form_selections = [
+        {"group": "Chọn Ly 1", "label": "Hồng Trà Sủi Bọt XL", "verified": False, "seen": True},
+        {"group": "Chọn Ly 2", "label": "Trà Mía XL", "verified": True, "seen": True},
+    ]
+    return r
+
+
+def test_tap_that_replaces_a_users_pick_is_refused_until_the_user_writes():
+    """Run f94b1dc0: the same wrong-cup tap was refused once and let through the second time."""
+    r, els = _answered(), _cup2_screen()
+    st = SimpleNamespace(indexed_elements=els)
+    text = r._form_choice_reminder(els)
+    assert "NOT on this screen" in text and "[16] is in 'Chọn Ly 2'" in text and "direction='up'" in text
+    for _ in range(3):
+        note = r._wrong_group_pick_tap("click", {"target": 16}, els, st)
+        assert note and "would replace" in note and "direction='up'" in note
+    r.user_rules.notes.append("đổi ly 2")
+    assert r._wrong_group_pick_tap("click", {"target": 16}, els, st) is None
+
+
+# --- the applier ---
+
+
+def _page(n):
+    """One long page: single-choice group 'A' at the top, then filler rows, then group 'Z'."""
+    rows = [("text", "Nhóm A", 300)] + [("radio", f"Món A{i}", 420 + 140 * i) for i in range(3)]
+    rows += [("text", "Nhóm Z", 1000)] + [("radio", f"Món Z{i}", 1120 + 140 * i) for i in range(n)]
+    return rows
+
+
+def _view(rows, off, checked=()):
+    out, idx = [], 0
+    for kind, text, y in rows:
+        top = y - off
+        if not 120 <= top <= 2300:
+            continue
+        idx += 1
+        box = [86, top, 150, top + 64] if kind == "radio" else [51, top, 400, top + 70]
+        out.append({"index": idx, "data_kind": kind, "text": text, "bounds": box, "bold": kind == "text",
+                    **({"checked": True} if text in checked else {})})
+    return out
+
+
+def _applier_runner(rows, offs, pick, step_px, checked=()):
+    from artemis.agents.flash.form_applier import extract_probe_screen_rows
+
+    screens = []
+    for i, off in enumerate(offs):
+        els = _view(rows, off, checked)
+        batch = []
+        for title, pre in (("Nhóm A", "Món A"), ("Nhóm Z", "Món Z")):
+            opts = [{"label": e["text"]} for e in els if e["text"].startswith(pre)]
+            head = next((e for e in els if e["text"] == title), None)
+            if opts:
+                batch.append((0 if pre == "Món A" else 1, {"title": title, "y": head["bounds"][1] if head else 0,
+                                                          "options": opts}))
+        screens.append({"screen_idx": i, "els": els, "rows": extract_probe_screen_rows(
+            els, [b for _, b in batch], [g for g, _ in batch], width=1280, height=2772)})
+
+    class _Exec:
+        pos, swipes, clicks = offs[-1], 0, []
+
+        async def execute(self, name, args, tc_id, state, **kw):
+            if name == "swipe":
+                self.swipes += 1
+                self.pos = max(0, self.pos - step_px) if args["direction"] == "up" else min(offs[-1], self.pos + step_px)
+                state.indexed_elements = _view(rows, self.pos)
+            else:
+                self.clicks.append(args["target_description"])
+            return SimpleNamespace(status="success", text_summary="ok", metadata={})
+
+    r = _runner()
+    r.executor, r.controller = _Exec(), MagicMock()
+    r._form_probe_map = {"screens": screens, "group_titles": ["Nhóm A", "Nhóm Z"], "at_bottom": True,
+                         "scrolled": len(offs) - 1, "span": 400, "start_els": screens[0]["els"]}
+    r._pending_form_selections = [{"group": "Nhóm A", "label": pick, "verified": False, "seen": False}]
+    return r, SimpleNamespace(indexed_elements=_view(rows, offs[-1]), latest_screenshot=b"img")
+
+
+async def _apply(r, st):
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=0.0),
+    ):
+        return await r._apply_form_selections(st, "tc", skip_final_observe=True)
+
+
+@pytest.mark.asyncio
+async def test_applier_goes_on_past_the_swipe_budget_while_it_gets_nearer():
+    offs = list(range(0, 4001, 800))
+    r, st = _applier_runner(_page(40), offs, "Món A1", step_px=190)
+    out = await _apply(r, st)
+    assert r.executor.swipes > 14 and out["applied_count"] == 1 and r.executor.clicks == ["Món A1"]
+
+
+@pytest.mark.asyncio
+async def test_pick_already_selected_on_the_probe_needs_no_trip():
+    r, st = _applier_runner(_page(40), list(range(0, 4001, 800)), "Món A0", step_px=800, checked=("Món A0",))
+    out = await _apply(r, st)
+    assert out["applied_count"] == 1 and not r.executor.swipes and not r.executor.clicks
+    assert r._pending_form_selections[0]["verified"]
+
+
+# --- reporting done one screen too early ---
+
+_SUMMARY = [
+    {"index": 27, "text": "Tổng cộng", "bounds": [74, 2280, 300, 2340], "data_kind": "text"},
+    {"index": 32, "text": "Kiểm tra địa chỉ", "bounds": [82, 2468, 1202, 2642], "data_kind": "block"},
+]
+
+
+def _stop_runner(reply, answer, verdict="safe"):
+    r = _runner()
+    r.goal = "đi tới trang đặt hàng thì dừng"
+    r.user_rules = SimpleNamespace(must_not=["Không đặt hàng"], stop_when=["Thấy nút đặt hàng"], no_commitment=True)
+    r._resolve_safety_judge_llm = lambda: SimpleNamespace(ainvoke=AsyncMock(return_value=reply))
+    wait = AsyncMock(return_value=(answer, 0.0))
+    judge = AsyncMock(return_value=TapSafetyVerdict(verdict, "r"))
+    return r, wait, judge
+
+
+async def _report(r, wait, judge, status="completed"):
+    with (
+        patch("artemis.agents.flash.commitment_gate._wait_for_user_choice_fn", lambda: wait),
+        patch.object(sp.TapSafetyJudge, "evaluate", judge),
+    ):
+        return await r._stopped_short_refusal({"status": status}, SimpleNamespace(indexed_elements=_SUMMARY))
+
+
+_NOT_THERE = '{"final_control_visible": false, "next_control": 32, "reason": "x"}'
+
+@pytest.mark.asyncio
+async def test_early_stop_asks_the_user_never_offers_the_forbidden_button_and_never_blocks():
+    """Runs 8a6439a9 / f94b1dc0: done reported on the summary screen, before the final button."""
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
+    text = await _report(r, wait, judge)
+    assert "[32] 'Kiểm tra địa chỉ'" in text and "Do not tap that final control" in text
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "2"})
+    assert await _report(r, wait, judge) is None
+    assert await _report(r, wait, judge) is None and wait.await_count == 1  # not asked twice
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"}, verdict="forbid")
+    assert await _report(r, wait, judge) is None
+    for reply in ("", "not json", '{"final_control_visible": true, "next_control": 32}',
+                  '{"final_control_visible": false, "next_control": 99}'):
+        r, wait, judge = _stop_runner(reply, {"type": "option", "option_id": "1"})
+        assert await _report(r, wait, judge) is None and wait.await_count == 0
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
+    assert await _report(r, wait, judge, status="failed") is None and wait.await_count == 0
+
+
+# --- note box and quantity ---
+
+
+def _ring_buttons():
+    """Two round buttons whose element box (96 px) is larger than the drawn ring (78 px), as on device page
+    qty_note: the ring hid the sign and "−" / "+" came out as plain images."""
+    img = np.full((200, 400, 3), 255, np.uint8)
+    for cx, plus in ((100, False), (300, True)):
+        cv2.circle(img, (cx, 100), 39, (90, 143, 63), 2)
+        cv2.line(img, (cx - 12, 100), (cx + 12, 100), (90, 143, 63), 3)
+        if plus:
+            cv2.line(img, (cx, 88), (cx, 112), (90, 143, 63), 3)
+    return img
+
+
+def test_stepper_and_note_box_are_read_from_pixels():
+    img = fx.decode_shot(SHOT)
+    with patch.object(fx, "_read_number", return_value=1):
+        out = fx.detect_form_extras([(ELS, SHOT)])
+        assert out["quantity"] == {"value": 1} and out["note"]["title"] == "Thêm lưu ý cho quán"
+        # several steppers (one per item): no quantity on the card
+        twice_img = img.copy()
+        twice_img[1000:1120] = img[1710:1830]
+        twice = [dict(e) for e in ELS if 1700 < e["bounds"][1] < 1830]
+        for e in twice:
+            e["bounds"] = [e["bounds"][0], e["bounds"][1] - 710, e["bounds"][2], e["bounds"][3] - 710]
+        assert fx.find_stepper(ELS + twice, twice_img) is None
+    assert (fx.sign_in_box(img, (366, 1728, 449, 1810)), fx.sign_in_box(img, (828, 1726, 916, 1814))) == ("-", "+")
+    assert fx.sign_in_box(img, (600, 1754, 675, 1787)) == ""
+    ring = _ring_buttons()
+    assert (fx.sign_in_box(ring, (52, 52, 148, 148)), fx.sign_in_box(ring, (252, 52, 348, 148))) == ("-", "+")
+    # the observation tags them too, so the model sees "− 1 +", not two images
+    assert (glyph_sign(ring, (52, 52, 148, 148), 720), glyph_sign(ring, (252, 52, 348, 148), 720)) == ("−", "+")
+
+
+def _pending(extras):
+    return build_pending_choice_payload(
+        choice_id="c", session_id=None, kind="form_options", question="?",
+        options=[{"id": "1", "label": "A", "group": "G"}], multi_select=True, extras=extras)
+
+
+def test_card_answer_keeps_only_what_the_card_offered():
+    ans = {"choice_id": "c", "type": "options", "option_ids": ["1"], "note": " ít  đá ", "quantity": 3}
+    out, err = validate_choice_selection(ans, _pending({"note": {}, "quantity": {"value": 1}}))
+    assert err is None and out["note"] == "ít đá" and out["quantity"] == 3
+    assert user_answer_summary(out).endswith('Số lượng -> 3; Ghi chú -> "ít đá"')
+    out, _ = validate_choice_selection(ans, _pending(None))
+    assert "note" not in out and "quantity" not in out
+    offered = _pending({"note": {}, "quantity": {"value": 3}})
+    assert "quantity" not in validate_choice_selection(ans, offered)[0]  # unchanged
+    for bad in ({"quantity": 0}, {"quantity": 100}, {"note": "x" * 201}):
+        assert validate_choice_selection({**ans, **bad}, offered)[0] is None
+    # text boxes (L-186): required one filled or left out with its switch, optional one left empty
+    ok, err, norm = validate_ask_user_choice_args({
+        "kind": "form_options", "question": "Điền giúp mình",
+        "options": [{"label": "Gặp mặt ở sảnh", "group": "Hướng dẫn giao đơn *"},
+                    {"label": "Khác", "group": "Hướng dẫn giao đơn *"}],
+        "text_fields": [{"label": "Thông tin khác", "required": True, "skip_label": "Không áp dụng cho địa chỉ này"},
+                        {"label": "Thêm hướng dẫn cho tài xế"}],
+    })
+    assert ok, err
+    fields, pending = norm["extras"]["fields"], {**norm, "choice_id": "c1"}
+    assert [(f["id"], f["required"]) for f in fields] == [("f1", True), ("f2", False)]
+    bad, why = validate_choice_selection({"choice_id": "c1", "type": "options", "option_ids": ["1"]}, pending)
+    assert bad is None and "Thông tin khác" in why
+    good, why = validate_choice_selection(
+        {"choice_id": "c1", "type": "options", "option_ids": ["1"], "field_values": [{"id": "f1", "skip": True}]},
+        pending)
+    assert good["fields"] == [{"id": "f1", "label": "Thông tin khác", "skip": True,
+                               "skip_label": "Không áp dụng cho địa chỉ này"}]
+    text = fields_instruction(good["fields"], fields)
+    assert "turn on 'Không áp dụng cho địa chỉ này'" in text and "'Thêm hướng dẫn cho tài xế' -> leave it empty" in text
+    typed, err = clean_extras_answer({"field_values": [{"id": "f1", "text": "  Toa B   tang 5 "}]}, pending)
+    assert not err and typed["fields"][0]["text"] == "Toa B tang 5"
+    ok, err, _ = validate_ask_user_choice_args({"kind": "form_options", "question": "Số tầng?", "options": [],
+                                               "text_fields": [{"label": "Thông tin khác", "required": True}]})
+    assert ok, err  # a card of text boxes only
+
+
+def _extras_runner(numbers):
+    r = _runner()
+    r.controller = MagicMock()
+    r._frame_bytes = AsyncMock(return_value=SHOT)
+    r._capture_live_shot_bytes = AsyncMock(return_value=SHOT)
+    r._refresh_live_state = AsyncMock()
+    r._raise_if_device_offline = lambda **k: None
+    r.executor = SimpleNamespace(
+        pre_screenshot_bytes=None, execute=AsyncMock(return_value=SimpleNamespace(status="success")))
+    return r, patch.object(fx, "_read_number", side_effect=numbers)
+
+
+@pytest.mark.asyncio
+async def test_quantity_is_tapped_and_read_back_and_a_stuck_counter_goes_to_the_model():
+    r, reads = _extras_runner([1, 2, 3])
+    with reads:
+        text = await r._apply_form_extras({"quantity": 3}, SimpleNamespace(indexed_elements=ELS, latest_screenshot=SHOT), "t")
+    assert r.executor.execute.await_count == 2 and "quantity 3" in text and not r._pending_form_extras
+    assert r.ctx._form_applier_trusted_tap is False
+    r, reads = _extras_runner([1, 1, 1, 1])
+    with reads:
+        text = await r._apply_form_extras({"quantity": 3}, SimpleNamespace(indexed_elements=ELS, latest_screenshot=SHOT), "t")
+    assert r.executor.execute.await_count == 1 and "set the quantity to 3" in text
+    r._form_memory = None
+    main = max((e for e in ELS if e["bounds"][1] > 2400), key=lambda e: e["bounds"][2] - e["bounds"][0])
+    tap = {"target": main["index"]}
+    assert "quantity to 3" in r._pending_extras_tap("click", tap, ELS)
+    assert r._pending_extras_tap("click", tap, ELS)
+    assert r._pending_extras_tap("click", tap, ELS) is None  # never traps the run
+
+
+@pytest.mark.asyncio
+async def test_note_is_typed_and_back_closes_only_an_open_keyboard():
+    for shown, calls in ((True, ["input_text", "press_key"]), (None, ["input_text"]), (False, ["input_text"])):
+        r, reads = _extras_runner([1])
+        st = SimpleNamespace(indexed_elements=ELS, latest_screenshot=SHOT)
+
+        async def refresh(state):
+            state.indexed_elements = [*ELS, {"index": 90, "text": "Ít đá nhé", "bounds": [60, 1340, 500, 1400]}]
+
+        r._refresh_live_state = refresh
+        with reads, patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=shown)):
+            text = await r._apply_form_extras({"note": "ít đá nhé"}, st, "t")
+        assert [c.args[0] for c in r.executor.execute.await_args_list] == calls
+        assert "note 'ít đá nhé'" in text and not r._pending_form_extras
+
+
+# --- L-186: no text the user never gave ---
+
+
+class _Guard(TypedSourceGuardMixin):
+    def __init__(self, goal, verdict=None):
+        self.goal = goal
+        self.user_rules = None
+        self.user_choice_enabled = True
+        self.calls = 0
+        self._verdict = verdict
+
+    def _resolve_safety_judge_llm(self):
+        if self._verdict is None:
+            return None
+        guard = self
+
+        class _Llm:
+            async def ainvoke(self, _msgs):
+                guard.calls += 1
+                return SimpleNamespace(content=json.dumps({"from_user": guard._verdict, "reason": "x"}))
+
+        return _Llm()
+
+
+def _st(*texts):
+    return SimpleNamespace(indexed_elements=[{"index": i, "text": t} for i, t in enumerate(texts)])
+
+
+@pytest.mark.asyncio
+async def test_made_up_text_and_the_box_example_are_refused():
+    """Grab run 0f43110f typed a driver note nobody wrote; device run 96cf7bf6 typed the box's example hint."""
+    g = _Guard("hãy điền thông tin cần thiết rồi xác nhận địa chỉ", verdict=False)
+    made_up = "Giao đến sảnh chung cư, gọi điện khi đến nơi."
+    msg = await g._unsourced_text("input_text", {"text": made_up}, _st("Thông tin khác *"))
+    assert msg and "text_fields" in msg and "skip_label" in msg and g._last_guard_event["guard"] == "unsourced_text"
+    assert await g._unsourced_text("input_text", {"text": made_up}, _st()) and g.calls == 1  # asked once
+    hint = SimpleNamespace(indexed_elements=[
+        {"index": 14, "text": "VD: Tòa A, tầng 3, phòng 302", "data_kind": "block", "editable": True,
+         "bounds": [33, 537, 689, 624]},
+        {"text": "VD: Tòa A, tầng 3, phòng 302", "bounds": [58, 565, 500, 600]},
+    ])
+    assert await g._unsourced_text("input_text", {"text": "Tòa A, tầng 3, phòng 302", "target": 14}, hint)
+    # what the agent typed in an earlier task is not the user's
+    goal = "điền thông tin\n[Chat context]\nPrevious request: tìm phở\nOutcome: typed 'Giao đến sảnh' into the note"
+    assert user_requests(goal) == ["điền thông tin\n", " tìm phở"]
+
+
+@pytest.mark.asyncio
+async def test_user_given_text_passes_and_only_a_reworded_value_asks_the_model():
+    g = _Guard("tìm trà sữa maycha, email test@example.com", verdict=False)
+    for text, screen in (("Trà sữa MayCha", ()), ("test@example.com", ()), ("MÃ123", ("Mã: MÃ123",))):
+        assert await g._unsourced_text("input_text", {"text": text}, _st(*screen)) is None
+    g._remember_user_text("Toa B tang 5")  # a card answer
+    assert await g._unsourced_text("input_text", {"text": "Toa B tang 5"}, _st()) is None and g.calls == 0
+    g = _Guard("đặt hai ly", verdict=True)
+    assert await g._unsourced_text("input_text", {"text": "2"}, _st()) is None and g.calls == 1
+    assert await _Guard("đặt hai ly", verdict=None)._unsourced_text("input_text", {"text": "2"}, _st())  # no model: ask
+
+
+# address form of device run 43c57a29 (720x1280); a text box is a block marked editable in the live list
+ADDRESS_ELS = [
+    {"index": 11, "text": "Thông tin khác *", "data_kind": "text", "bounds": [30, 440, 260, 478]},
+    {"index": 12, "text": "Tòa nhà, số tầng, số phòng", "data_kind": "text", "bounds": [30, 486, 340, 516]},
+    {"index": 13, "text": "VD: Tòa A, tầng 3, phòng 302", "data_kind": "block", "editable": True,
+     "bounds": [33, 537, 689, 624]},
+    {"index": 14, "text": "Không áp dụng cho địa chỉ này", "data_kind": "text", "bounds": [31, 660, 420, 693]},
+    {"index": 15, "text": "Không áp dụng cho địa chỉ này", "data_kind": "switch", "bounds": [599, 646, 689, 700]},
+    {"index": 16, "text": "Hướng dẫn giao đơn *", "data_kind": "text", "bounds": [30, 745, 320, 782]},
+    {"index": 17, "text": "Bình thường", "data_kind": "radio", "bounds": [30, 820, 400, 860]},
+]
+
+
+def test_card_keeps_only_real_text_boxes_and_puts_the_leave_out_switch_in_its_box():
+    """Device runs ba513660 / 7f6fc0f6 ('Số lượng', 'Mức đá (ví dụ…)' named from the goal), 43c57a29 / 3fbff01e (the
+    leave-out switch listed as a loose option, then as its own one-option group)."""
+    note = {"note": {"title": "Lưu ý cho quán", "hint": "x"}}
+    made_up = [{"id": "f1", "label": "Số lượng", "required": True}, {"id": "f2", "label": "Lưu ý cho quán"},
+               {"id": "f3", "label": "Hướng dẫn giao đơn (ví dụ: gặp ở sảnh)"}]
+    assert verify_text_fields(made_up, [ADDRESS_ELS], note, []) == ([], set())
+    for group in (None, "Thông tin khác"):
+        switch = {"id": "1", "label": "Không áp dụng cho địa chỉ này", **({"group": group} if group else {})}
+        options = [switch, {"id": "2", "label": "Gặp mặt ở sảnh", "group": "Hướng dẫn giao đơn"},
+                   {"id": "3", "label": "Khác", "group": "Hướng dẫn giao đơn"}]
+        kept, moved = verify_text_fields([{"id": "f1", "label": "Tòa nhà, số tầng, số phòng", "required": True}],
+                                         [ADDRESS_ELS], {}, options)
+        assert kept[0]["skip_label"] == "Không áp dụng cho địa chỉ này" and moved == {"Không áp dụng cho địa chỉ này"}
+
+
+# --- page stitching on short pages and near-threshold headings ---
+
+
+def test_each_group_comes_once_with_its_own_heading():
+    """Device runs: 7f6fc0f6 (the half swipe back went above the previous screen and every option came twice),
+    e4c5b0d4 ('Lưu' + 'ý cho quán' read as one line on the next screen: the 169 px scroll was refused),
+    cd13fd68 (bold "Ghi chú thêm" read 32 px high, under the fragment bar: its options joined "Lớp kem phủ")."""
+    s = _fixture("short_page_gap_above.json")
+    assert fs.gap_screen_is_above([s["initial"], s["down_1"]], s["down_2"], s["down_3"], s["gap_3"])
+
+    def rows(*labels):
+        return [{"text": t, "bounds": [40, 300 + 90 * i, 400, 340 + 90 * i]} for i, t in enumerate(labels)]
+
+    assert not fs.gap_screen_is_above([rows("Kích cỡ", "Size M")], rows("Mức đá", "Bình thường"),
+                                      rows("Topping", "Thạch"), rows("Bình thường", "Ít", "Topping"))
+    s = _fixture("split_line_short_scroll.json")
+    shift = fs.pair_scroll_shift(s["down_1"], s["down_2"], 1280)
+    assert shift is not None and abs(shift[0] - 169) < 6
+    groups = fs.stitch_and_group(_fixture("seven_groups_cd13fd68.json"), width=720, height=1280)["groups"]
+    assert [(g["title"], len(g["options"])) for g in groups] == [
+        ("Kích cỡ", 3), ("Lượng đá", 3), ("Lượng đường", 3), ("Loại sữa", 4), ("Topping", 7), ("Lớp kem phủ", 3),
+        ("Ghi chú thêm", 3)]

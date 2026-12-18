@@ -1,0 +1,464 @@
+[
+{
+"index": 1,
+"center": [
+116,
+255
+],
+"text": "(close icon)",
+"bounds": [
+91,
+230,
+142,
+281
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "close",
+"is_hint": true
+},
+{
+"index": 2,
+"center": [
+590,
+251
+],
+"text": "COMBO 3 LY TRÀ GIẢI KHÁT",
+"bounds": [
+201,
+220,
+980,
+283
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 3,
+"center": [
+1161,
+255
+],
+"text": "(share icon)",
+"bounds": [
+1130,
+223,
+1192,
+288
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "share",
+"is_hint": true
+},
+{
+"index": 4,
+"center": [
+118,
+425
+],
+"text": "Trân Châu Phô Mai",
+"bounds": [
+84,
+392,
+152,
+459
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 5,
+"center": [
+1100,
+423
+],
+"text": "-10.000",
+"bounds": [
+998,
+393,
+1202,
+454
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 6,
+"center": [
+118,
+568
+],
+"text": "Triple Cheese",
+"bounds": [
+84,
+534,
+152,
+602
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 7,
+"center": [
+1101,
+567
+],
+"text": "+13.000",
+"bounds": [
+1000,
+540,
+1202,
+595
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 8,
+"center": [
+118,
+711
+],
+"text": "Full Topping",
+"bounds": [
+84,
+677,
+152,
+745
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 9,
+"center": [
+1101,
+709
+],
+"text": "+13.000",
+"bounds": [
+1000,
+682,
+1202,
+737
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 10,
+"center": [
+118,
+854
+],
+"text": "Viên Matcha Tươi",
+"bounds": [
+84,
+821,
+152,
+888
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 11,
+"center": [
+1101,
+853
+],
+"text": "+13.000",
+"bounds": [
+1000,
+825,
+1202,
+881
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 12,
+"center": [
+118,
+1004
+],
+"text": "Trân Châu Matcha Phô Mai Đã hết",
+"bounds": [
+84,
+970,
+152,
+1038
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked disabled",
+"unavailable": true,
+"checkable": "true"
+},
+{
+"index": 13,
+"center": [
+1101,
+1002
+],
+"text": "+10.000",
+"bounds": [
+1000,
+973,
+1202,
+1032
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 14,
+"center": [
+1053,
+1236
+],
+"text": "Không bắt buộc",
+"bounds": [
+878,
+1196,
+1228,
+1276
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 15,
+"center": [
+354,
+1243
+],
+"text": "Thêm lưu ý cho quán",
+"bounds": [
+51,
+1209,
+657,
+1277
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 16,
+"center": [
+641,
+1485
+],
+"text": "Việc thực hiện yêu cầu còn tùy thuộc vào khả năng của quán.",
+"bounds": [
+55,
+1337,
+1228,
+1634
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 17,
+"center": [
+407,
+1769
+],
+"text": "(bottom bar icon)",
+"bounds": [
+366,
+1728,
+449,
+1810
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "bottom bar",
+"is_hint": true
+},
+{
+"index": 18,
+"center": [
+637,
+1770
+],
+"text": "(one icon)",
+"bounds": [
+631,
+1754,
+644,
+1787
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "one",
+"is_hint": true
+},
+{
+"index": 19,
+"center": [
+872,
+1770
+],
+"text": "t",
+"bounds": [
+828,
+1726,
+916,
+1814
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "badge"
+},
+{
+"index": 20,
+"center": [
+283,
+2444
+],
+"text": "Bạn tiết kiệm được",
+"bounds": [
+82,
+2417,
+485,
+2471
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 21,
+"center": [
+579,
+2444
+],
+"text": "6.000đ",
+"bounds": [
+502,
+2417,
+657,
+2471
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 22,
+"center": [
+851,
+2444
+],
+"text": "sau khi giảm giá",
+"bounds": [
+673,
+2417,
+1030,
+2471
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 23,
+"center": [
+642,
+2577
+],
+"text": "Thêm vào giỏ hàng - 60.000",
+"bounds": [
+80,
+2487,
+1204,
+2668
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block",
+"data_state": "low-contrast",
+"unavailable": true
+}
+]

@@ -614,6 +614,9 @@ export class AgentService {
       option_id?: string;
       option_ids?: string[];
       text?: string;
+      note?: string;
+      quantity?: number;
+      field_values?: Array<{ id: string; text?: string; skip?: boolean }>;
     },
     summaryLabel?: string
   ): Observable<any> {

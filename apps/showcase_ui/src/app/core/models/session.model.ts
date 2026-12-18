@@ -44,6 +44,14 @@ export interface PendingChoiceGroup {
   option_ids: string[];
 }
 
+/** Note box / quantity stepper found on the form; absent when the app shows none. */
+export interface PendingChoiceExtras {
+  note?: { title?: string; hint?: string };
+  quantity?: { value: number };
+  /** Text boxes the goal gives no value for (L-186). */
+  fields?: Array<{ id: string; label: string; required?: boolean; skip_label?: string }>;
+}
+
 export interface PendingChoice {
   choice_id: string;
   session_id?: string | null;
@@ -53,6 +61,7 @@ export interface PendingChoice {
   multi_select?: boolean;
   max_select?: number | null;
   groups?: PendingChoiceGroup[];
+  extras?: PendingChoiceExtras;
   options: PendingChoiceOption[];
   reason?: string;
   screenshot_path?: string | null;
@@ -79,6 +88,8 @@ export interface UserChoiceAnswer {
     details?: string[];
   }>;
   text?: string;
+  note?: string;
+  quantity?: number;
   source?: string;
 }
 

@@ -1,0 +1,188 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""No text the user never gave (L-186).
+
+Run 0f43110f: the delivery form asked for building details and a hint for the driver. The model typed "Giao đến
+sảnh chung cư, gọi điện khi đến nơi." on its own, and the shop would have read it as the user's words; the form
+even had a switch to leave the box out. Text typed into a field must come from the user: the request, a message
+typed during the run, an answer on a card, or text already on the screen (a code or address shown there), but
+not the hint inside a box: "VD: Tòa A, tầng 3" is the app's example (device run 96cf7bf6).
+
+Matching by words settles most cases without a model. The rest ("hai ly" typed as "2", a date in another format)
+goes to one short question: was this given by the user, or made up? A made-up text is never typed; the model is
+told to ask the user on a card that holds the text box.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from typing import Any
+
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from artemis.agents.flash.form_extras import is_text_box
+from artemis.agents.flash.scroll_anchor import _bounds
+from artemis.agents.flash.user_rules import unpack_note
+from artemis.mcp.tap_safety_judge import _extract_reply_text
+from third_party.mobile_use.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+_TIMEOUT_S = 15.0
+_MIN_WORD_SHARE = 0.8
+
+SOURCE_PROMPT = """A phone agent wants to type a text into a field for its user. Decide whether the user gave this text.
+
+- true: the text is in the user's words, or says the same thing in another form (a number written in digits, a date or phone number formatted differently, a search query made from the user's words, a shorter or translated form).
+- false: the text adds facts, wishes or instructions the user never gave (a note, an address detail, a name, a message the agent made up).
+
+Return ONLY one JSON object: {"from_user": true|false, "reason": "<one short sentence>"}"""
+
+
+def _fold(text: str) -> str:
+    from artemis.mcp.action_executor import _fold as fold
+
+    return fold(str(text or "")).strip()
+
+
+def _words(text: str) -> list[str]:
+    return [w for w in re.split(r"[^\w]+", _fold(text)) if w]
+
+
+def text_in_sources(text: str, sources: list[str]) -> bool:
+    """The text, or nearly all its words, is in what the user wrote or the screen shows."""
+    compact = re.sub(r"\W+", "", _fold(text))
+    if not compact:
+        return True
+    blob = " ".join(_fold(s) for s in sources)
+    if compact in re.sub(r"\W+", "", blob):
+        return True
+    words = _words(text)
+    have = set(re.split(r"[^\w]+", blob))
+    return bool(words) and sum(w in have for w in words) >= _MIN_WORD_SHARE * len(words)
+
+
+def _is_box(el: dict) -> bool:
+    return is_text_box(el) or bool(el.get("is_hint") or el.get("hint"))
+
+
+def screen_texts(elements: Any) -> list[str]:
+    """Text shown on the screen, without the text boxes: a box's hint, also drawn as a text inside the box,
+    is an example the app shows ("VD: Tòa A, tầng 3"), not the user's value (device test address_skip, 18/12)."""
+    els = [e for e in elements or [] if isinstance(e, dict)]
+    boxes = [b for b in (_bounds(e) for e in els if _is_box(e)) if b]
+
+    def inside(el: dict) -> bool:
+        b = _bounds(el)
+        if not b:
+            return False
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        return any(x1 <= cx <= x2 and y1 <= cy <= y2 for x1, y1, x2, y2 in boxes)
+
+    return [str(e.get("text") or "") for e in els if not _is_box(e) and not inside(e)]
+
+
+def user_requests(goal: str) -> list[str]:
+    """The user's own requests in the goal. The chat context added to it also holds the agent's outcome and
+    steps of earlier tasks: text the agent typed there is not the user's."""
+    head, sep, ctx = goal.partition("[Chat context")
+    out = [head]
+    if sep:
+        for line in ctx.splitlines():
+            line = line.strip()
+            if line.startswith("Previous request:"):
+                out.append(line.split(":", 1)[1])
+            elif line.startswith("- ") and "Earlier requests" in ctx.split(line, 1)[0].rsplit("Previous request", 1)[0]:
+                out.append(line[2:])
+    return [s for s in out if s.strip()]
+
+
+def parse_from_user(raw: str) -> bool | None:
+    text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL | re.IGNORECASE)
+    start = text.find("{")
+    if start < 0:
+        return None
+    try:
+        data, _ = json.JSONDecoder().raw_decode(text[start:])
+    except ValueError:
+        return None
+    value = data.get("from_user") if isinstance(data, dict) else None
+    return value if isinstance(value, bool) else None
+
+
+class TypedSourceGuardMixin:
+    """Refuses ``input_text`` whose text the user never gave."""
+
+    def _remember_user_text(self, *texts: Any) -> None:
+        given = getattr(self, "_user_given_texts", None)
+        if not isinstance(given, list):
+            given = self._user_given_texts = []
+        given.extend(str(t) for t in texts if str(t or "").strip())
+
+    def _user_words(self) -> list[str]:
+        rules = getattr(self, "user_rules", None)
+        notes = [unpack_note(n)[1] for n in getattr(rules, "notes", None) or []]
+        return [*user_requests(str(getattr(self, "goal", "") or "")), *notes,
+                *(getattr(self, "_user_given_texts", None) or [])]
+
+    async def _unsourced_text(self, name: str, args: dict, state: Any) -> str | None:
+        if name != "input_text" or not isinstance(args, dict):
+            return None
+        text = str(args.get("text") or "").strip()
+        if not text:
+            return None
+        said = self._user_words()
+        screen = screen_texts(getattr(state, "indexed_elements", None))
+        if text_in_sources(text, said + screen):
+            return None
+        checked = getattr(self, "_typed_source_verdicts", None)
+        if not isinstance(checked, dict):
+            checked = self._typed_source_verdicts = {}
+        key = _fold(text)
+        if key not in checked:
+            checked[key] = await self._ask_from_user(text, said)
+        if checked[key]:
+            return None
+        self._last_guard_event = {"guard": "unsourced_text", "text": text[:120]}
+        where = str(args.get("target_description") or "this box")
+        if not getattr(self, "user_choice_enabled", False):
+            return (
+                f"Typing not sent: the user never gave '{text}' for {where}. Do not invent it; if the form cannot "
+                "go on without it, stop and report which value the user must give."
+            )
+        return (
+            f"Typing not sent: the user never gave '{text}' for {where}. Never make up text for the user. Ask the "
+            "user with ask_user_choice kind='form_options': put this box in text_fields (with skip_label when the "
+            "form has a switch or tick box to leave it out), together with the form's option groups the user has "
+            "not chosen yet."
+        )
+
+    async def _ask_from_user(self, text: str, sources: list[str]) -> bool:
+        """The short question; ``False`` when it cannot be asked: the user is asked instead of a guess."""
+        llm = self._resolve_safety_judge_llm() if hasattr(self, "_resolve_safety_judge_llm") else None
+        if llm is None:
+            return False
+        said = "\n".join(f"- {s[:600]}" for s in sources if s.strip())[:2500]
+        body = f"WHAT THE USER WROTE:\n{said}\n\nTEXT THE AGENT WANTS TO TYPE:\n{text}"
+        try:
+            reply = await asyncio.wait_for(
+                llm.ainvoke([SystemMessage(content=SOURCE_PROMPT), HumanMessage(content=body)]), _TIMEOUT_S
+            )
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug(f"Typed text source question failed: {exc}")
+            return False
+        return parse_from_user(_extract_reply_text(reply)) is True

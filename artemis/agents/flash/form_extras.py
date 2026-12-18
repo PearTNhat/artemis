@@ -1,0 +1,521 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Note box and quantity stepper of an options form, shown on the choice card and filled in (L-185).
+
+Both usually sit at the end of the form. They are found by shape on the screenshot, never by their words:
+
+- stepper: "−  number  +" in one row, the signs at equal distance from the number, both signs read from pixels;
+- note box: a wide outlined box whose inside is the page colour and whose only text is a pale, left-aligned hint
+  (a disabled button is filled, its text is centred).
+
+A form with several steppers on one screen (one per option) has no single quantity: none is offered.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+import cv2
+import numpy as np
+
+from artemis.agents.flash.svg_choice import _box, _kind, _text, without_overlay
+from artemis.clients.screen_client_factory import DeviceOfflineError
+from third_party.mobile_use.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+NOTE_MAX_CHARS = 200
+QUANTITY_MAX = 99
+_MAX_EXTRA_REFUSALS = 2
+
+
+# --------------------------------------------------------------------------- pixels
+
+
+def decode_shot(shot: Any) -> np.ndarray | None:
+    """BGR image of a screenshot kept as bytes or as a file path."""
+    try:
+        if isinstance(shot, (bytes, bytearray)):
+            return cv2.imdecode(np.frombuffer(bytes(shot), np.uint8), cv2.IMREAD_COLOR)
+        return cv2.imread(str(shot), cv2.IMREAD_COLOR) if shot else None
+    except cv2.error:
+        return None
+
+
+def _drop_edge_strokes(ink: np.ndarray) -> np.ndarray:
+    """Ink without the strokes that touch the crop's edge: the ring of a round button whose detected box is
+    larger than the drawn circle (device test qty_note, 18/12: box 96 px, circle 78 px)."""
+    n, labels = cv2.connectedComponents(ink.astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return ink
+    edge = set(np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))) - {0}
+    return ink & ~np.isin(labels, list(edge)) if edge else ink
+
+
+def sign_in_box(img: np.ndarray, box: tuple[int, int, int, int]) -> str:
+    """'+', '-' or '' for the glyph centred in ``box`` (a round button, or the bare glyph)."""
+    cx, cy = (box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0
+    side = max(box[2] - box[0], box[3] - box[1])
+    for scale in (0.62, 1.3):  # inside a button; around a bare glyph
+        half = side * scale / 2.0
+        x1, y1, x2, y2 = (int(round(v)) for v in (cx - half, cy - half, cx + half, cy + half))
+        if x1 < 0 or y1 < 0 or y2 > img.shape[0] or x2 > img.shape[1] or x2 - x1 < 12:
+            continue
+        crop = img[y1:y2, x1:x2].astype(np.int16)
+        ink = _drop_edge_strokes(np.abs(crop - np.median(crop.reshape(-1, 3), axis=0)).sum(axis=2) > 90)
+        ys, xs = np.nonzero(ink)
+        if len(xs) < 12:
+            continue
+        gx1, gx2, gy1, gy2 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        w, h = gx2 - gx1, gy2 - gy1
+        n = y2 - y1
+        if abs((gx1 + gx2) / 2 - n / 2) > 0.15 * n or abs((gy1 + gy2) / 2 - n / 2) > 0.15 * n or w > 0.97 * n:
+            continue
+        glyph = ink[gy1:gy2, gx1:gx2]
+        if w >= 3 * h and glyph.mean() > 0.75:
+            return "-"
+        if 0.8 <= w / h <= 1.25:
+            row, col = glyph[h // 2, :].mean(), glyph[:, w // 2].mean()
+            q = max(1, int(round(0.28 * min(w, h))))
+            corners = (glyph[:q, :q], glyph[:q, -q:], glyph[-q:, :q], glyph[-q:, -q:])
+            if row > 0.9 and col > 0.9 and max(c.mean() for c in corners) < 0.15:
+                return "+"
+    return ""
+
+
+def _read_number(img: np.ndarray, el: dict[str, Any], box: tuple[int, int, int, int]) -> int | None:
+    """The stepper's number: the element's own text, else the box read again by OCR (a lone digit is often
+    missed by the line detector and named as an icon)."""
+    text = _text(el)
+    if not re.fullmatch(r"\d{1,2}", text):
+        try:
+            from artemis.utils import viet_ocr
+            from artemis.utils.local_ocr import local_ocr_settings
+
+            ok, png = cv2.imencode(".png", img)
+            pad = max(6, (box[3] - box[1]) // 2)
+            wide = (box[0] - pad, box[1], box[2] + pad, box[3])
+            lines = viet_ocr.read_lines(png.tobytes(), [wide], local_ocr_settings()) if ok else None
+            text = (lines or [""])[0].strip()
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug(f"Stepper number not read: {exc}")
+            return None
+    return int(text) if re.fullmatch(r"\d{1,2}", text) else None
+
+
+# --------------------------------------------------------------------------- detection
+
+
+def find_stepper(elements: Any, img: np.ndarray | None) -> dict[str, Any] | None:
+    """``{"minus", "plus", "value", "box"}`` of the only stepper on the screen, else ``None``."""
+    if img is None:
+        return None
+    width = img.shape[1]
+    small = []
+    for e in without_overlay(elements):
+        b = _box(e)
+        if b and max(b[2] - b[0], b[3] - b[1]) <= 0.14 * width and _kind(e) not in ("radio", "checkbox", "switch"):
+            small.append((e, b))
+    found = []
+    for minus, mb in small:
+        for plus, pb in small:
+            gap = pb[0] - mb[2]
+            mh, ph = max(mb[2] - mb[0], mb[3] - mb[1]), max(pb[2] - pb[0], pb[3] - pb[1])
+            if not 0.03 * width <= gap <= 0.6 * width or max(mh, ph) > 1.6 * min(mh, ph):
+                continue
+            mid_y, mid_x = (mb[1] + mb[3]) / 2, (mb[0] + mb[2] + pb[0] + pb[2]) / 4
+            if abs((pb[1] + pb[3]) / 2 - mid_y) > 0.25 * max(mh, ph):
+                continue
+            between = [
+                (e, b) for e, b in small
+                if b[0] >= mb[2] and b[2] <= pb[0] and abs((b[1] + b[3]) / 2 - mid_y) <= 0.4 * max(mh, ph)
+            ]
+            if len(between) != 1 or abs((between[0][1][0] + between[0][1][2]) / 2 - mid_x) > 0.15 * gap + 4:
+                continue
+            if sign_in_box(img, mb) == "-" and sign_in_box(img, pb) == "+":
+                found.append((minus, plus, between[0], (mb[0], min(mb[1], pb[1]), pb[2], max(mb[3], pb[3]))))
+    if len(found) != 1:
+        return None
+    minus, plus, (num, nb), box = found[0]
+    value = _read_number(img, num, nb)
+    if value is None or not 1 <= value <= QUANTITY_MAX:
+        return None
+    return {"minus": minus, "plus": plus, "value": value, "box": box}
+
+
+def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | None:
+    """``{"el", "title", "hint", "box"}`` of the lowest empty text box on the screen, else ``None``."""
+    if img is None:
+        return None
+    h, w = img.shape[:2]
+    els = [(e, b) for e in without_overlay(elements) if (b := _box(e))]
+    best = None
+    for e, b in els:
+        hint = _text(e)
+        if _kind(e) not in ("block", "outline", "input") or not hint:
+            continue
+        bw, bh = b[2] - b[0], b[3] - b[1]
+        if bw < 0.6 * w or not 0.035 * h <= bh <= 0.3 * h or b[1] < 0.1 * h:
+            continue
+        if b[0] < 4 or b[1] < 12 or b[2] > w - 4 or b[3] > h - 12:
+            continue
+        inner = img[b[1] + bh // 8:b[3] - bh // 8, b[0] + bw // 20:b[2] - bw // 20].astype(np.int16)
+        fill = np.median(inner.reshape(-1, 3), axis=0)
+        outside = np.median(img[b[1] - 12:b[1] - 5, b[0] + bw // 4:b[2] - bw // 4].reshape(-1, 3), axis=0)
+        if np.abs(fill - outside).max() > 10:
+            continue  # filled: a button or a card
+        diff = np.abs(inner - fill).sum(axis=2)
+        ys, xs = np.nonzero(diff > 60)
+        if len(xs) < 30 or diff.max() > 520:
+            continue  # no text, or dark text: a card, or a box that already holds a value
+        left, right = xs.min(), inner.shape[1] - xs.max()
+        if left > 0.12 * inner.shape[1] or right < left:
+            continue  # centred text: a button
+        titles = [
+            (tb, _text(t), bool(t.get("bold"))) for t, tb in els
+            if _kind(t) == "text" and _text(t) and tb[3] <= b[1] + 4 and b[1] - tb[3] <= 0.08 * h
+            and tb[0] < (b[0] + b[2]) / 2
+        ]
+        # the bold heading over the box wins over a grey rule line under it ("Lưu ý cho quán" / "Không bắt buộc")
+        title = max(titles, key=lambda t: (t[2], t[0][3], -t[0][0]))[1] if titles else ""
+        if best is None or b[1] > best["box"][1]:
+            best = {"el": e, "title": title, "hint": hint, "box": b}
+    return best
+
+
+def detect_form_extras(screens: list[tuple[Any, Any]]) -> dict[str, Any]:
+    """Card extras from the probed screens ``(elements, screenshot)`` in page order, searched from the end."""
+    out: dict[str, Any] = {}
+    for els, shot in reversed(screens[-4:]):
+        if "note" in out and "quantity" in out:
+            break
+        img = decode_shot(shot)
+        if img is None:
+            continue
+        if "quantity" not in out and (st := find_stepper(els, img)):
+            out["quantity"] = {"value": st["value"]}
+        if "note" not in out and (nb := find_note_box(els, img)):
+            out["note"] = {"title": nb["title"], "hint": nb["hint"]}
+    return out
+
+
+def _matches(label: str, text: str) -> bool:
+    a, b = _fold_text(label), _fold_text(text)
+    return bool(a and b) and (a == b or (len(b) >= 4 and b in a) or (len(a) >= 4 and a in b))
+
+
+def _fold_text(text: str) -> str:
+    from artemis.mcp.action_executor import _fold
+
+    return " ".join(re.sub(r"[^\w]+", " ", _fold(str(text or ""))).split())
+
+
+def _skip_toggle_under(spots: list[tuple], els: list[tuple], loose: set[str]) -> str:
+    """A loose option's text just under the box, on the row of a switch / tick box."""
+    toggles = [b for e, b in els if _kind(e) in ("switch", "checkbox")]
+    for e, b in els:
+        t = _text(e)
+        if t not in loose:
+            continue
+        row = (b[1] + b[3]) / 2
+        under = any(0 <= b[1] - sp[3] <= 4 * (sp[3] - sp[1]) + 160 for sp in spots)
+        on_toggle = _kind(e) in ("switch", "checkbox") or any(tb[1] <= row <= tb[3] for tb in toggles)
+        if under and on_toggle:
+            return t
+    return ""
+
+
+def lone_toggle_labels(options: list[dict[str, Any]]) -> set[str]:
+    """Labels of options standing alone: no group, or the only option of their group (device run 3fbff01e:
+    the leave-out switch listed as group 'Thông tin khác' with one option)."""
+    sizes: dict[str, int] = {}
+    for o in options:
+        if isinstance(o, dict) and o.get("group"):
+            sizes[str(o["group"])] = sizes.get(str(o["group"]), 0) + 1
+    return {
+        str(o.get("label") or "") for o in options
+        if isinstance(o, dict) and (not o.get("group") or sizes.get(str(o["group"])) == 1)
+    }
+
+
+def is_text_box(el: dict) -> bool:
+    """A text box in the element list: ``data_kind='input'`` in the SVG, ``editable`` in the indexed list."""
+    return (
+        _kind(el) == "input"
+        or bool(el.get("editable"))
+        or "edittext" in str(el.get("class") or "").lower()
+    )
+
+
+def box_label_spots(label: str, els: list[tuple]) -> list[tuple]:
+    """Where ``label`` names a real text box: the box's own hint, or a heading just above the box. A heading of
+    an option group with no box under it is not a text box (device run 7f6fc0f6: 'Mức đá (ví dụ: ít đá)')."""
+    boxes = [b for e, b in els if is_text_box(e)]
+    spots = []
+    for e, b in els:
+        if not _matches(label, _text(e)):
+            continue
+        if is_text_box(e) or any(
+            -4 <= bx[1] - b[3] <= 2.5 * (bx[3] - bx[1]) + 40 and b[0] < bx[2] and bx[0] < b[2] for bx in boxes
+        ):
+            spots.append(b)
+    return spots
+
+
+def verify_text_fields(
+    fields: list[dict[str, Any]], screens_els: list[Any], extras: dict[str, Any], options: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], set[str]]:
+    """The model's ``text_fields`` that exist on the probed screens (L-186): a box named from the goal's wording
+    but not on the page ("Số lượng" for a "− 1 +" stepper) is dropped, so is the box the system already offers as
+    the note. A switch / tick box that the model listed as a separate option and that sits just under a box
+    becomes that box's ``skip_label``. Returns the kept fields and the option labels moved into them."""
+    els = [(e, b) for page in screens_els for e in page or [] if isinstance(e, dict) and (b := _box(e))]
+    note = extras.get("note") or {}
+    loose = lone_toggle_labels(options)
+    kept, moved = [], set()
+    for f in fields:
+        label = str(f.get("label") or "")
+        if note and any(_matches(label, str(note.get(k) or "")) for k in ("title", "hint")):
+            continue
+        spots = box_label_spots(label, els)
+        if not spots:
+            continue
+        f = dict(f)
+        if not f.get("skip_label"):
+            skip = _skip_toggle_under(spots, els, loose - moved)
+            if skip:
+                f["skip_label"] = skip
+                moved.add(skip)
+        kept.append(f)
+    return kept, moved
+
+
+def clean_extras_answer(answer: dict[str, Any], pending: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+    """The validated ``note`` / ``quantity`` of an answer, only for what the card offered."""
+    offered = pending.get("extras") or {}
+    out: dict[str, Any] = {}
+    note = " ".join(str(answer.get("note") or "").split())
+    if note and "note" in offered:
+        if len(note) > NOTE_MAX_CHARS:
+            return {}, f"Ghi chú dài quá {NOTE_MAX_CHARS} ký tự."
+        out["note"] = note
+    fields = offered.get("fields") or []
+    if fields:
+        given = {str(v.get("id")): v for v in answer.get("field_values") or [] if isinstance(v, dict)}
+        filled = []
+        for f in fields:
+            v = given.get(f["id"], {})
+            text = " ".join(str(v.get("text") or "").split())
+            if len(text) > NOTE_MAX_CHARS:
+                return {}, f"'{f['label']}' dài quá {NOTE_MAX_CHARS} ký tự."
+            skip = bool(v.get("skip")) and bool(f.get("skip_label")) and not text
+            if f.get("required") and not text and not skip:
+                hint = f" hoặc chọn '{f['skip_label']}'" if f.get("skip_label") else ""
+                return {}, f"Vui lòng điền '{f['label']}'{hint}."
+            if text or skip:
+                filled.append({"id": f["id"], "label": f["label"], **({"text": text} if text else
+                              {"skip": True, "skip_label": f["skip_label"]})})
+        if filled:
+            out["fields"] = filled
+    qty = answer.get("quantity")
+    if qty is not None and "quantity" in offered:
+        if isinstance(qty, bool) or not isinstance(qty, int) or not 1 <= qty <= QUANTITY_MAX:
+            return {}, f"Số lượng phải từ 1 đến {QUANTITY_MAX}."
+        if qty != offered["quantity"].get("value"):
+            out["quantity"] = qty
+    return out, None
+
+
+def extras_summary(answer: dict[str, Any]) -> str:
+    """The extras in plain words for the history; empty when there are none."""
+    parts = []
+    if answer.get("quantity"):
+        parts.append(f"Số lượng -> {answer['quantity']}")
+    if answer.get("note"):
+        parts.append(f"Ghi chú -> \"{answer['note']}\"")
+    for f in answer.get("fields") or []:
+        parts.append(f"{f['label']} -> " + (f"\"{f['text']}\"" if f.get("text") else f["skip_label"]))
+    return "; ".join(parts)
+
+
+def fields_instruction(fields: list[dict[str, Any]], offered: list[dict[str, Any]]) -> str:
+    """What the model must do with the text boxes the user answered on the card."""
+    done = {f["id"] for f in fields}
+    parts = [
+        f"'{f['label']}' -> type exactly '{f['text']}'" if f.get("text")
+        else f"'{f['label']}' -> turn on '{f['skip_label']}' instead of typing"
+        for f in fields
+    ] + [f"'{f['label']}' -> leave it empty" for f in offered if f["id"] not in done]
+    return " Text boxes the user answered: " + "; ".join(parts) + ". Type nothing else into this form." if parts else ""
+
+
+
+# --------------------------------------------------------------------------- mixin
+
+
+class FormExtrasMixin:
+    """Fills the note and the quantity the user gave on the card; what is left goes to the model."""
+
+    async def _apply_form_extras(self, answer: dict[str, Any], state: Any, tc_id: str) -> str:
+        """Apply ``note`` / ``quantity`` on the current screen (the probe leaves it at the end of the form) and
+        return the text for the model. What could not be confirmed stays in ``_pending_form_extras``."""
+        todo = {k: answer[k] for k in ("quantity", "note") if answer.get(k)}
+        self._pending_form_extras = dict(todo)
+        self._form_extras_refusals = 0
+        if not todo:
+            return ""
+        done: list[str] = []
+        for key, step in (("quantity", self._set_quantity), ("note", self._type_note)):
+            if key not in todo:
+                continue
+            try:
+                ok = await step(todo[key], state, tc_id)
+            except DeviceOfflineError:
+                raise
+            except Exception as exc:  # pylint: disable=broad-exception-caught
+                logger.warning(f"Form {key} not applied by the system: {exc}")
+                ok = False
+            if ok:
+                self._pending_form_extras.pop(key, None)
+                done.append(f"quantity {todo[key]}" if key == "quantity" else f"note '{todo[key]}'")
+        text = f" System also set: {', '.join(done)}." if done else ""
+        left = self._extras_left_text()
+        return text + (f" Still to do before the form's main button: {left}" if left else "")
+
+    def _extras_left_text(self) -> str:
+        left = getattr(self, "_pending_form_extras", None) or {}
+        parts = []
+        if "quantity" in left:
+            parts.append(
+                f"set the quantity to {left['quantity']} with the − / + buttons beside the number (usually at the "
+                "end of the form) and read the number again."
+            )
+        if "note" in left:
+            parts.append(f"type the user's note '{left['note']}' into the form's note box (usually at its end).")
+        return " ".join(parts)
+
+    async def _system_click(self, idx: int, what: str, frame: Any, tc_id: str, state: Any) -> bool:
+        """One tap the user chose on the card: the pixel check runs, the safety judge is not asked again."""
+        executor = self.executor
+        data = await self._frame_bytes(frame, state)
+        if data and hasattr(executor, "pre_screenshot_bytes"):
+            executor.pre_screenshot_bytes = data
+        self.ctx._form_applier_trusted_tap = True
+        executor.applier_tap = True
+        try:
+            res = await executor.execute(
+                "click", {"target": idx, "target_description": what}, tc_id, state, skip_observe=True
+            )
+        finally:
+            executor.applier_tap = False
+            self.ctx._form_applier_trusted_tap = False
+        self._raise_if_device_offline(exec_result=res)
+        return getattr(res, "status", "") == "success"
+
+    async def _set_quantity(self, want: int, state: Any, tc_id: str) -> bool:
+        shot: Any = getattr(state, "latest_screenshot", None)
+        els = getattr(state, "indexed_elements", None) or []
+        img = decode_shot(shot)
+        st = find_stepper(els, img)
+        if st is None:
+            return False
+        have, step = st["value"], 1 if want > st["value"] else -1
+        button = st["plus"] if step > 0 else st["minus"]
+        num_box = next(
+            b for e in els if (b := _box(e)) and e is not st["plus"] and e is not st["minus"]
+            and b[0] >= _box(st["minus"])[2] and b[2] <= _box(st["plus"])[0] and _same_mid(b, st["box"])
+        )
+        for k in range(abs(want - have)):
+            if not await self._system_click(
+                button["index"], f"quantity {'+' if step > 0 else '-'}1", shot, f"{tc_id}_qty_{k + 1}", state
+            ):
+                break
+            for _ in range(3):  # the number may follow the tap with an animation
+                shot = await self._capture_live_shot_bytes(state)
+                img = decode_shot(shot)
+                now = None if img is None else _read_number(img, {}, num_box)
+                if now == have + step:
+                    break
+            if now != have + step:
+                break
+            have = now
+        await self._refresh_live_state(state)
+        return have == want
+
+    async def _type_note(self, note: str, state: Any, tc_id: str) -> bool:
+        from artemis.mcp.action_executor import _fold
+        from artemis.mcp.actuators.adb import _keyboard_shown
+
+        shot = getattr(state, "latest_screenshot", None)
+        box = find_note_box(getattr(state, "indexed_elements", None), decode_shot(shot))
+        if box is None:
+            return False
+        data = await self._frame_bytes(shot, state)
+        if data and hasattr(self.executor, "pre_screenshot_bytes"):
+            self.executor.pre_screenshot_bytes = data
+        res = await self.executor.execute(
+            "input_text",
+            {"target": box["el"]["index"], "text": note, "target_description": box["title"] or box["hint"]},
+            f"{tc_id}_note",
+            state,
+        )
+        self._raise_if_device_offline(exec_result=res)
+        if getattr(res, "status", "") != "success":
+            return False
+        if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
+            await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
+        await self._refresh_live_state(state)
+        seen = re.sub(r"\W+", "", " ".join(_fold(_text(e)) for e in getattr(state, "indexed_elements", None) or []))
+        return re.sub(r"\W+", "", _fold(note)) in seen
+
+    def _pending_extras_tap(self, name: str, args: dict, listed: Any) -> str | None:
+        """Refuse the form's main button (wide, at the bottom) while the note / quantity is not done; at most
+        ``_MAX_EXTRA_REFUSALS`` times, so a form that cannot show the result does not trap the run."""
+        left = getattr(self, "_pending_form_extras", None)
+        if not left or name != "click":
+            return None
+        els = listed if isinstance(listed, list) else []
+        if self._screen_shows_form(els) is False and not getattr(self, "_form_extras_refusals", 0):
+            self._pending_form_extras = {}
+            return None
+        boxes = [b for e in els if isinstance(e, dict) and (b := _box(e))]
+        target = args.get("target")
+        box = next((_box(e) for e in els if isinstance(e, dict) and e.get("index") == target), None)
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        w = int(getattr(dev, "device_width", 0) or 0) or max((b[2] for b in boxes), default=0)
+        h = int(getattr(dev, "device_height", 0) or 0) or max((b[3] for b in boxes), default=0)
+        if not box or box[1] < 0.85 * h or box[2] - box[0] < 0.25 * w:
+            return None
+        if "note" in left:
+            from artemis.mcp.action_executor import _fold
+
+            want = _fold(str(left["note"])).strip()
+            typed = getattr(self, "_typed_field_history", None) or []
+            if any(want and want in _fold(str(t)) for t in typed):
+                left.pop("note")
+        self._form_extras_refusals = int(getattr(self, "_form_extras_refusals", 0) or 0) + 1
+        if not left or self._form_extras_refusals > _MAX_EXTRA_REFUSALS:
+            self._pending_form_extras = {}
+            return None
+        self._last_guard_event = {"guard": "pending_form_extras", "left": dict(left)}
+        return (
+            "Tap not sent: the user also asked for this on the form: " + self._extras_left_text()
+            + " If it is already done, send the same tap again."
+        )
+
+
+def _same_mid(b: tuple[int, int, int, int], row: tuple[int, int, int, int]) -> bool:
+    return abs((b[1] + b[3]) / 2 - (row[1] + row[3]) / 2) <= 0.4 * (row[3] - row[1])

@@ -658,6 +658,10 @@ class TapGuardsMixin:
         visible above the row is a remembered group where the user did not
         choose that label, the tap is refused once (run 62a3f568 turn 13:
         'Trân Châu Trắng', picked for cup 2, was ticked in cup 1's list).
+
+        In a single-choice group the tap would also replace the pick the user made there, so insisting does
+        not pass (L-184, run f94b1dc0: the second identical tap turned cup 2 into another drink). It passes
+        only when the user wrote something after answering the card: they may have changed their mind.
         """
         if name not in ("click", "click_sequence", "long_press"):
             return None
@@ -712,7 +716,8 @@ class TapGuardsMixin:
             if not isinstance(refused, set):
                 refused = self._wrong_group_refused = set()
             key = (idx, lab, owner)
-            if key in refused:
+            replaces_pick = self._tap_replaces_user_pick(owner, row_el, listed)
+            if key in refused and not replaces_pick:
                 return None
             refused.add(key)
             owner_title = next(
@@ -726,6 +731,19 @@ class TapGuardsMixin:
                 "row_group": owner_title,
                 "picked_for": pick_groups[lab],
             }
+            if replaces_pick:
+                kept = ", ".join(f"'{c}'" for g in mem["groups"] if self._label_fold(g.get("title")) == owner
+                                 for c in g.get("chosen") or [])
+                order = [self._label_fold(g.get("title")) for g in mem["groups"]]
+                want = self._label_fold(pick_groups[lab][0])
+                way = "up" if want in order and order.index(want) < order.index(owner) else "down"
+                return (
+                    f"Tap not sent: [{idx}] '{row_el.get('text') or row_el.get('content_desc')}' is in the "
+                    f"single-choice group '{owner_title}', where the user picked {kept}: this tap would replace "
+                    f"that pick. The user picked it only for {wanted}. Swipe direction='{way}' until the title "
+                    f"{wanted} is on screen, then check whether its row is already selected. Sending this tap "
+                    "again will be refused again."
+                )
             return (
                 f"Tap not sent: [{idx}] '{row_el.get('text') or row_el.get('content_desc')}' is in the group "
                 f"'{owner_title}', but the user picked it only for {wanted}. The same name appears in several "
@@ -733,6 +751,23 @@ class TapGuardsMixin:
                 "If this really is the right group, send the same action again."
             )
         return None
+
+    def _tap_replaces_user_pick(self, owner: str, row_el: dict, listed: list[dict]) -> bool:
+        """The row is in single-choice group ``owner`` (folded title, readable above the row) where the user
+        picked something else, and the user has written nothing since the card was answered."""
+        mem = getattr(self, "_form_memory", None) or {}
+        group = next((g for g in mem.get("groups") or [] if self._label_fold(g.get("title")) == owner), None)
+        if not group or not group.get("chosen") or group.get("multi_select") is not False:
+            return False
+        notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
+        if len(notes) != int(mem.get("notes_at_answer") or 0):
+            return False
+        top = (row_el.get("bounds") or [0, 0])[1]
+        return any(
+            isinstance(e, dict) and e is not row_el and len(e.get("bounds") or ()) == 4 and e["bounds"][1] <= top
+            and self._label_fold(e.get("text") or e.get("content_desc")) == owner
+            for e in listed
+        )
 
     def _named_option(self, aimed: str) -> str:
         """The longest user pick / name offered on the last form card that the folded description contains

@@ -38,6 +38,17 @@ def _ink(img: np.ndarray, box: tuple[int, int, int, int], inset: float) -> np.nd
     return (np.linalg.norm(crop - bg, axis=-1) > 60).astype(np.uint8)
 
 
+def _without_edge_strokes(ink: np.ndarray) -> np.ndarray:
+    """The crop without strokes that touch its edge: a round button whose element box is larger than the drawn
+    ring puts arcs of the ring in the crop corners (device page qty_note, 18/12: box 96 px, ring 78 px; the "−"
+    and "+" were read as plain images)."""
+    n, lab = cv2.connectedComponents(ink, connectivity=8)
+    if n <= 2:
+        return ink
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    return (ink.astype(bool) & ~np.isin(lab, list(edge))).astype(np.uint8) if edge else ink
+
+
 def glyph_sign(img: np.ndarray | None, box: Any, width: int) -> str | None:
     """"−" or "+" when the element ``box`` is a small button whose only glyph is a minus / plus sign, else None."""
     if img is None or not box:
@@ -48,6 +59,9 @@ def glyph_sign(img: np.ndarray | None, box: Any, width: int) -> str | None:
         return None
     ink = _ink(img, (x1, y1, x2, y2), 0.18)  # inside the frame: the glyph only
     if ink is None or ink.sum() < 6:
+        return None
+    ink = _without_edge_strokes(ink)
+    if ink.sum() < 6:
         return None
     n, lab, st, _ = cv2.connectedComponentsWithStats(ink, 8)
     if n != 2:  # exactly one stroke group
