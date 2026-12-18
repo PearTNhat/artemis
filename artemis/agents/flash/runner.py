@@ -2721,9 +2721,14 @@ class FlashRunner(
         flag = "_reminded_missing_quoted" if quoted else "_reminded_missing_literals"
         if getattr(self, flag, False):
             return []
-        from artemis.workflow.targets import extract_requested_literals, normalize_field_value, resolve_slot_value
+        from artemis.workflow.targets import (
+            extract_requested_literals,
+            normalize_field_value,
+            resolve_slot_value,
+            split_goal_and_chat_context,
+        )
 
-        goal_text = getattr(self, "goal", "") or ""
+        goal_text, _ = split_goal_and_chat_context(getattr(self, "goal", "") or "")
         literals = extract_requested_literals(goal_text)
         all_norms = [normalize_field_value(v) for v in extract_requested_literals(goal_text, include_quoted=True)]
         if quoted:
@@ -2812,9 +2817,15 @@ class FlashRunner(
     def _typed_progress_line(self, elements: list[dict] | None = None) -> str:
         """Builds a compact status line of typed fields and requested literals
         for the current turn's observation header (L-059)."""
-        from artemis.workflow.targets import extract_requested_literals, fold, normalize_field_value
+        from artemis.workflow.targets import (
+            extract_requested_literals,
+            fold,
+            normalize_field_value,
+            split_goal_and_chat_context,
+        )
 
-        literals = extract_requested_literals(getattr(self, "goal", "") or "")
+        raw_goal, _ = split_goal_and_chat_context(getattr(self, "goal", "") or "")
+        literals = extract_requested_literals(raw_goal)
         history = list(getattr(self, "_typed_field_history", None) or ())
         if not literals and not history:
             return ""
@@ -3398,9 +3409,12 @@ class FlashRunner(
         rules = await self._extract_user_rules_once(llm, corrections)
         if rules is None:
             return None
+        from artemis.workflow.targets import split_goal_and_chat_context
+
+        raw_goal, _ = split_goal_and_chat_context(self.goal or "")
         # Reference text: the request plus the user's own corrections on the rules card
         # (a shop name in another script typed there is not a language slip).
-        reference = " ".join([self.goal or "", *corrections])
+        reference = " ".join([raw_goal, *corrections])
         foreign = foreign_scripts(rules_text(rules), reference)
         if not foreign:
             return rules
@@ -3418,7 +3432,10 @@ class FlashRunner(
         return rules
 
     async def _extract_user_rules_once(self, llm: Any, corrections: list[str]) -> UserRules | None:
-        prompt = build_extract_prompt(self.goal, corrections)
+        from artemis.workflow.targets import split_goal_and_chat_context
+
+        raw_goal, _ = split_goal_and_chat_context(self.goal or "")
+        prompt = build_extract_prompt(raw_goal, corrections)
         try:
             resp = await asyncio.wait_for(llm.ainvoke([HumanMessage(content=prompt)]), timeout=120)
         except asyncio.CancelledError:

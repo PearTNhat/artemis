@@ -1982,3 +1982,13 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Test:** `test_applier_reads_the_screen_again_when_a_tick_shifts_the_rows_and_ticks_every_pick` (code cũ: 1/6), `test_unticked_picks_are_ticked_by_the_system_before_the_model_is_told_to`, `test_go_on_is_asked_once_per_screen`; sửa `test_applier_stops_on_timeout_offline_cancel_and_dynamic_layout` theo hành vi mới (đọc lại màn trước cú tick thứ 2).
 - **Chưa làm:** chạy lại trên Grab thật. Lỗi 4–6 của `docs/VIEC_SUA_LOI_06fb4b07.md` giao Gemini.
 
+### [L-189] `[Chat context]` rò số task cũ vào `[Requested values]` & tách số hàng nghìn dấu chấm làm cụt giá tiền — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên nối tiếp chat `bb54c25d`: mọi lượt đều hiện `[Requested values: "137" ✗ not entered yet · "000" ✗ not entered yet · "120" ✓ on screen]` lấy từ `Outcome` của task trước (`137.000`, `120.000`). Đề bài có giá tiền Việt Nam (`"1.250.000"`, `"120.000đ"`) bị `extract_requested_literals` xé thành `['250', '000']` và `['120']`.
+- **Nguyên nhân gốc:**
+  - `FlashRunner` truyền nguyên chuỗi `self.goal` (đã nối `[Chat context: ...]`) vào `extract_requested_literals` và `build_extract_prompt`; hai guard `typed_source_guard` / `stop_point_guard` tự cắt chuỗi thủ công.
+  - `_NUMBER_LITERAL_RE` (`artemis/workflow/targets.py:100`) chỉ nhận dấu `,` hàng nghìn và dùng `(?!\w)`, nên số có dấu `.` hàng nghìn (`1.250.000`, `120.000đ`) bị xé mảnh; `%\b` cũng không chặn `"100%"`.
+- **Cách sửa:**
+  - Thêm hàm thuần `split_goal_and_chat_context` trong `artemis/workflow/targets.py`; `extract_requested_literals` tự bỏ phần `[Chat context...]`, đồng thời `FlashRunner`, `typed_source_guard` và `stop_point_guard` dùng chung hàm này (bộ trích `user_rules` cũng chỉ đọc `raw_goal`).
+  - Cập nhật `_NUMBER_LITERAL_RE` hỗ trợ `\d{1,3}(?:\.\d{3})+` và `\d{1,3}(?:,\d{3})+`, chấp nhận đơn vị tiền dính liền (`đ`, `₫`, `d`, `vnd`, `usd`, `eur`), không xé mảnh IP/version (`(?<!\d[.,])`, `(?![.,]\d)`), và chặn đúng `%`.
+- **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py` (`test_extract_requested_literals_thousands_dot_and_currency`, `test_split_goal_and_chat_context_no_literal_leak`, `test_extract_user_rules_reads_only_current_goal`).
+
