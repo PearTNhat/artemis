@@ -110,6 +110,19 @@ def _timings(obs: Any) -> dict[str, float]:
     value = getattr(obs, "timings", None)
     return value if isinstance(value, dict) else {}
 
+
+def _content_held_still(pre: list[dict[str, Any]] | None, post: list[dict[str, Any]] | None, height: int) -> bool:
+    """A vertical scroll moved nothing: at least 5 texts found once on both screens, and none of them moved."""
+    from artemis.agents.flash.scroll_anchor import _anchor_texts
+
+    if not pre or not post or height <= 0:
+        return False
+    a, b = _anchor_texts(pre), _anchor_texts(post)
+    shared = a.keys() & b.keys()
+    tol = max(6.0, 0.006 * height)
+    return len(shared) >= 5 and all(abs(a[k] - b[k]) <= tol for k in shared)
+
+
 class _ArgError(ValueError):
     """Argument-translation failure whose message is already fully formatted."""
 
@@ -1339,6 +1352,15 @@ class McpActionExecutor(CommitmentGateMixin):
                             ):
                                 # L-101: a countdown / clock inside the app ticked while
                                 # nothing moved; the swipe itself had no effect.
+                                return True, sig, img_h
+                            if (
+                                not (xml_same and img_same)
+                                and raw_name == "swipe"
+                                and pre_swipe_direction in ("up", "down")
+                                and _content_held_still(pre_swipe_elements, obs_res.elements, obs_res.height or 0)
+                            ):
+                                # L-201: an icon or a carousel changed, but no text of the page moved: the
+                                # scroll did not happen (Grab run 17c78cf3 read two such swipes as "scrolled")
                                 return True, sig, img_h
                             return (xml_same and img_same), sig, img_h
 
@@ -3366,6 +3388,7 @@ class McpActionExecutor(CommitmentGateMixin):
         width: int,
         height: int,
         avoid_x: int | None,
+        retry_mid: bool = False,
     ) -> tuple[int, int, int, int] | None:
         """SVG mode: a directional scroll kept off the keyboard, pinned bars and small controls."""
         from artemis.vision.svg_swipe import safe_swipe
@@ -3390,6 +3413,7 @@ class McpActionExecutor(CommitmentGateMixin):
             avoid_x=avoid_x,
             max_span_norm=args.get("max_span_norm") or probe_ov.get("max_span_norm"),
             travel=probe_ov.get("travel"),
+            retry=retry_mid,
         )
 
     def _banner_swipe(
@@ -3533,7 +3557,7 @@ class McpActionExecutor(CommitmentGateMixin):
                 width = int(raw_obs["width"])
                 height = int(raw_obs["height"])
             swipe_debug: dict[str, Any] = {"direction": dir_name}
-            svg_xy = self._svg_safe_swipe(args, target, state, index_elements, width, height, avoid_x)
+            svg_xy = self._svg_safe_swipe(args, target, state, index_elements, width, height, avoid_x, retry_mid)
             x1, y1, x2, y2, smart_dur = compute_smart_swipe_coordinates(
                 direction=finger_direction_for_scroll(target),
                 target=args.get("target"),

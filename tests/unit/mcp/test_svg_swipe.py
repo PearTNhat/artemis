@@ -107,3 +107,29 @@ def test_swipe_keeps_off_a_floating_button_drawn_across_two_cards():
     pad = int(h * 0.02)
     assert not (428 - pad <= x1 <= 855 + pad and 2254 - pad <= y1 <= 2382 + pad)
     assert safe_swipe("up", [e for e in els if e["index"] != 37], w, h)[0] == 640  # no pill: the middle column
+
+
+def test_retry_starts_higher_with_a_shorter_stroke_in_another_column():
+    """The fallback after a swipe that did not move the page changes column, height and length (L-201)."""
+    from artemis.vision.svg_swipe import safe_swipe
+
+    w, h = 1280, 2772
+    x1, y1, x2, y2 = safe_swipe("up", [], w, h)
+    rx1, ry1, rx2, ry2 = safe_swipe("up", [], w, h, avoid_x=x1, retry=True)
+    assert rx1 != x1 and ry1 < y1 and (ry1 - ry2) < (y1 - y2)
+    assert rx1 == rx2 and ry2 > 0
+
+
+def test_a_swipe_where_no_text_moved_did_not_scroll():
+    """Grab run 17c78cf3: three swipes on the shop page moved nothing, two were reported as "scrolled" because one
+    icon changed. No text of the page moving is the evidence (L-201)."""
+    from artemis.mcp.action_executor import _content_held_still
+
+    h = 2772
+    texts = ["Trà sữa MayCha", "Đặt đơn nhóm", "Chia sẻ", "Ưu đãi hôm nay", "Nổi bật nhất", "GrabMore"]
+    pre = [{"text": t, "bounds": [50, 500 + 300 * i, 600, 560 + 300 * i]} for i, t in enumerate(texts)]
+    post = [dict(e) for e in pre] + [{"text": "(reddit icon)", "bounds": [10, 1000, 60, 1050]}]
+    assert _content_held_still(pre, post, h)
+    scrolled = [{**e, "bounds": [50, e["bounds"][1] - 700, 600, e["bounds"][3] - 700]} for e in pre]
+    assert not _content_held_still(pre, scrolled, h)
+    assert not _content_held_still(pre[:3], post[:3], h)  # too few texts to tell

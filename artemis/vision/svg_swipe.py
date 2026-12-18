@@ -158,6 +158,7 @@ def safe_swipe(
     avoid_x: int | None = None,
     max_span_norm: int | float | None = None,
     travel: float | None = None,
+    retry: bool = False,
 ) -> tuple[int, int, int, int] | None:
     """Start/end px of a scroll swipe that stays off the keyboard, pinned bars and small controls.
 
@@ -166,6 +167,8 @@ def safe_swipe(
     many thousandths of the screen height (a form probe scrolls in short steps so no group header is
     skipped). ``travel`` (fraction of the band, at most 0.85) replaces the default 60% for a caller that
     relocalizes the landing itself and needs no anchor left on screen (the form applier's long strides).
+    ``retry``: the first swipe did not move the page (something at its start caught the touch): start from the
+    middle of the band with a shorter stroke, away from the bottom where floating buttons and bars sit (L-201).
     """
     d = str(finger_direction or "").strip().lower()
     top, bottom = scroll_band(elements, width, height, kb_top, container)
@@ -178,6 +181,9 @@ def safe_swipe(
         if max_span_norm:
             travel = min(travel, int(height * float(max_span_norm) / 1000))
         low = bottom - int(band * 0.12)  # start of a finger-up swipe, near the band bottom
+        if retry:
+            travel = min(travel, int(band * 0.4))
+            low = top + int(band * 0.7)
         high = low - travel
         y1, y2 = (low, high) if d == "up" else (high, low)
         xs = [0.5, 0.35, 0.65, 0.2, 0.8]
