@@ -133,3 +133,22 @@ def test_a_swipe_where_no_text_moved_did_not_scroll():
     scrolled = [{**e, "bounds": [50, e["bounds"][1] - 700, 600, e["bounds"][3] - 700]} for e in pre]
     assert not _content_held_still(pre, scrolled, h)
     assert not _content_held_still(pre[:3], post[:3], h)  # too few texts to tell
+
+
+def test_real_grab_shop_screen_swipe_starts_clear_of_grabmore():
+    """Phone check 2026-12-18 on the MayCha shop page: the old start (448, 2239) moved 0.33% of the screen, the
+    new start (256, 2241) scrolled the menu into view. No column is clear at both ends there: the touch-down
+    point wins, and a badge touching the pill's edge 2 px deep is not drawn over it."""
+    import json
+    from pathlib import Path
+
+    from artemis.vision.svg_swipe import safe_swipe
+
+    fx = json.loads((Path(__file__).parents[2] / "fixtures" / "svg_swipe" / "grab_shop_grabmore.json").read_text())
+    els, w, h = fx["elements"], fx["width"], fx["height"]
+    x1, y1, _, _ = safe_swipe("up", els, w, h)
+    pill = next(e["bounds"] for e in els if e.get("text") == "GrabMore")
+    pad = int(h * 0.02)
+    assert not (pill[0] - pad <= x1 <= pill[2] + pad and pill[1] - pad <= y1 <= pill[3] + pad)
+    rx, ry, _, _ = safe_swipe("up", els, w, h, avoid_x=x1, retry=True)
+    assert rx != x1 and ry < y1

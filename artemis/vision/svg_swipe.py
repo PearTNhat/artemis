@@ -117,8 +117,10 @@ def scroll_band(
 
 
 def _crosses(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
-    """``a`` overlaps ``b`` without containing it or lying inside it: drawn over it."""
-    if a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]:
+    """``a`` overlaps ``b`` (a real part of ``a``, not a touching edge) without containing it or lying inside
+    it: drawn over it. A badge whose edge meets a floating button 2 px deep does not count (run 17c78cf3)."""
+    iw, ih = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    if iw <= 0 or ih <= 0 or iw * ih < 0.15 * max(1, (a[2] - a[0]) * (a[3] - a[1])):
         return False
     inside = a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3]
     holds = b[0] >= a[0] and b[1] >= a[1] and b[2] <= a[2] and b[3] <= a[3]
@@ -194,6 +196,12 @@ def safe_swipe(
             if not _on_small_control(x, y1, elements, width, height) and not _on_small_control(
                 x, y2, elements, width, height
             ):
+                return x, y1, x, y2
+        # no column is clear at both ends: the touch-down point matters most (a control under it catches the
+        # drag; lifting the finger on one after a drag taps nothing), so take a column whose start is clear
+        for f in xs:
+            x = int(left + (right - left) * f)
+            if not _on_small_control(x, y1, elements, width, height):
                 return x, y1, x, y2
         x = int(left + (right - left) * xs[0])
         return x, y1, x, y2
