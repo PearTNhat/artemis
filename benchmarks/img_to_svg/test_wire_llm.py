@@ -210,7 +210,7 @@ def parse_wire_svg(svg: str) -> tuple[tuple[int, int], list[dict]]:
         kind = el.attrib.get("data-kind", tag)
         state = el.attrib.get("data-state", "")
         pos = el.attrib.get("data-pos", "")
-        txt = "".join(el.itertext()).strip() if tag == "text" else ""
+        txt = " ".join(s.strip() for s in el.itertext() if s and s.strip()) if tag == "text" else ""
         label = el.attrib.get("data-label", "") or txt
         box = _element_bbox(el)
         if not box:

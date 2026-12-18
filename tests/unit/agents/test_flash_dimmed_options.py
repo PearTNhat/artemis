@@ -114,11 +114,32 @@ def test_coloured_label_is_not_dimmed():
     assert find_dimmed_options(els, groups, img, width=w, height=h) == []
 
 
-def test_group_with_too_few_labels_is_skipped():
-    """Two options give no meaningful median (the 'Đường' group of grab_item_sugar_ice)."""
+def test_small_group_dimmed_option_is_found_using_same_screen_options():
+    """L-203: a 1- or 2-option group ('Đường' on grab_item_sugar_ice, or a lone promo group) is still judged
+    against other same-background options on the same screen via largest-gap clustering."""
     els, w, h, groups = _screen("grab_item_sugar_ice")
     img = _draw(els, w, h, ink={"50% Ngọt": DIMMED})
-    assert find_dimmed_options(els, groups, img, width=w, height=h) == []
+    assert find_dimmed_options(els, groups, img, width=w, height=h) == [("Đường", "50% Ngọt")]
+
+
+def test_screen_with_too_few_total_labels_is_skipped():
+    """Fewer than 3 measured options across the entire screen gives no reliable cluster."""
+    els, w, h, groups = _screen("grab_item_sugar_ice")
+    only_sugar = [g for g in groups if g["title"] == "Đường"]
+    img = _draw(els, w, h, ink={"50% Ngọt": DIMMED})
+    assert find_dimmed_options(els, only_sugar, img, width=w, height=h) == []
+
+
+def test_majority_dimmed_screen_still_separates_normal_from_dimmed():
+    """L-203: even when >50% of options on the screen are dimmed, largest-gap clustering flags all of them."""
+    els, w, h, groups = _screen("grab_item_sugar_ice")
+    all_labels = [o["label"] for g in groups for o in g["options"]]
+    keep_normal = all_labels[0]
+    dim_map = {lab: DIMMED for lab in all_labels if lab != keep_normal}
+    img = _draw(els, w, h, ink=dim_map)
+    found = {lab for _, lab in find_dimmed_options(els, groups, img, width=w, height=h)}
+    assert keep_normal not in found
+    assert found == set(dim_map)
 
 
 def test_unreadable_screenshot_flags_nothing():

@@ -139,16 +139,29 @@ def _columns(ctrls: list) -> list[list]:
 
 
 def mark_disabled(outlines: list, label_map: dict[int, list]) -> None:
-    """Adds " disabled" to the state of radios/checkboxes whose label is greyed out."""
+    """Adds " disabled" to the state of radios/checkboxes whose label is greyed out.
+
+    Uses largest relative-contrast gap within each column so a screen where more than half of
+    the rows are sold out still separates the dimmed cluster from the normal rows (L-203).
+    """
     ctrls = [o for o in outlines if o.kind in _CONTROLS and id(o) in label_map]
     for group in _columns(ctrls):
         con = {id(o): max(_rel_contrast(t) for t in label_map[id(o)]) for o in group}
         for o in group:
-            others = [con[id(x)] for x in group if x is not o]
-            ref = statistics.median(others) if others else None
-            c = con[id(o)]
-            if c < DISABLED_ABS or (ref is not None and ref >= 7 and c < DISABLED_REL * ref):
-                if "disabled" not in o.state.split():
+            if con[id(o)] < DISABLED_ABS and "disabled" not in o.state.split():
+                o.state = (o.state + " disabled").strip()
+        if len(group) < 2:
+            continue
+        ordered = sorted(group, key=lambda o: con[id(o)])
+        ratios = [
+            con[id(ordered[i + 1])] / max(1.0, con[id(ordered[i])])
+            for i in range(len(ordered) - 1)
+        ]
+        split = max(range(len(ratios)), key=ratios.__getitem__)
+        hi_med = statistics.median(con[id(o)] for o in ordered[split + 1:])
+        if hi_med >= 7 and con[id(ordered[split])] < DISABLED_REL * hi_med:
+            for o in ordered[:split + 1]:
+                if con[id(o)] < DISABLED_REL * hi_med and "disabled" not in o.state.split():
                     o.state = (o.state + " disabled").strip()
 
 

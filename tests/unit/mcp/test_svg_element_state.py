@@ -93,3 +93,31 @@ def test_remembered_typing_point_never_lands_on_the_keyboard_accessory_bar():
            {"index": 17, "kind": "block", "bounds": [37, 289, 685, 369]}]
     assert sf.update(els, None, True, 682, 720, 1280) is None
     assert sf.update([{"index": 3, "kind": "block", "bounds": [40, 500, 680, 600]}], None, True, 682, 720, 1280) == 3
+
+
+def test_typed_history_never_strips_whole_word_suffix_digits_or_choice_controls():
+    """Run aabcd13b (L-203): after typing 'Trà Sữa Trân Châu Phô Mai' into search, the form's two size
+    radios ('... M' and '... L') were overwritten to the typed string and collapsed into one option."""
+    from pathlib import Path
+    from artemis.vision import caret, svg_observation as so
+
+    assert so.typed_read_matches("test dexample.com", "test@example.com")
+    assert so.typed_read_matches("test d example.com", "test@example.com")
+    assert not so.typed_read_matches("Trà Sữa Trân Châu Phô Mai M", "Trà Sữa Trân Châu Phô Mai")
+    assert not so.typed_read_matches("Trà Sữa Trân Châu Phô Mai L", "Trà Sữa Trân Châu Phô Mai")
+    assert not so.typed_read_matches("Đã mở: Khăn choàng len", "Khăn choàng len")
+    assert not so.typed_read_matches("Phòng 302", "Phòng 301")
+
+    fix = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "grab_size_ml_form.jpg"
+    prev_hist = list(getattr(caret.sticky, "typed_history", []) or [])
+    try:
+        caret.sticky.typed_history = ["Trà Sữa Trân Châu Phô Mai"]
+        so._cache.clear()
+        obs = so.build_svg_observation(fix.read_bytes())
+        radios = [e["text"] for e in obs["elements"] if e.get("data_kind") == "radio"]
+        assert "Trà Sữa Trân Châu Phô Mai M" in radios
+        assert "Trà Sữa Trân Châu Phô Mai L" in radios
+    finally:
+        caret.sticky.typed_history = prev_hist
+        so._cache.clear()
+

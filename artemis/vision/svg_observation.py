@@ -201,16 +201,44 @@ def _relabel(svg: str, index: int, old: str, new: str) -> str:
     return re.sub(rf'<[^>]*\bdata-i="{index}"[^>]*>(?:[^<]*<)?', sub, svg, count=1)
 
 
+_CHOICE_CONTROL_KINDS = frozenset({"radio", "checkbox", "switch", "chip"})
+
+
+def _whole_word_span(text: str, start: int, end: int) -> bool:
+    """True when ``text[start:end]`` contains at least one alphanumeric character and sits on word boundaries."""
+    span = text[start:end]
+    if not any(ch.isalnum() for ch in span):
+        return False
+    left_ok = start == 0 or text[start - 1].isspace() or span[0].isspace()
+    right_ok = end == len(text) or text[end].isspace() or span[-1].isspace()
+    return left_ok and right_ok
+
+
 def typed_read_matches(read: str, typed: str) -> bool:
-    """An OCR read of the field is the typed text, read with a few glyphs wrong ("@" -> " d")."""
+    """An OCR read of the field is the typed text, read with a few glyphs wrong ("@" -> " d").
+
+    Rejects whole-word insertions/deletions (e.g. a size suffix "Phô Mai M" vs typed "Phô Mai",
+    or a toast "Đã mở: X" vs typed "X") and digit mismatches (e.g. "Phòng 302" vs "Phòng 301").
+    """
     from difflib import SequenceMatcher
+    from artemis.agents.flash.user_rules import _no_mismatched_ocr_digits
 
     a, b = (re.sub(r"\s+", "", x).casefold() for x in (read, typed))
     # a misread keeps about the typed length; a longer line only containing it ("Đã mở: Khăn choàng len"
     # after typing "Khăn choàng len", run 72fa4211) is other text, not a misread
     if not a or len(b) < 3 or abs(len(a) - len(b)) > max(2, 0.15 * len(b)):
         return False
-    return SequenceMatcher(None, a, b).ratio() >= 0.8
+    if SequenceMatcher(None, a, b).ratio() < 0.8:
+        return False
+    if not _no_mismatched_ocr_digits(b, a):
+        return False
+    sa, sb = (" ".join(x.split()).casefold() for x in (read, typed))
+    for tag, i1, i2, j1, j2 in SequenceMatcher(None, sa, sb).get_opcodes():
+        if tag == "delete" and _whole_word_span(sa, i1, i2):
+            return False
+        if tag == "insert" and _whole_word_span(sb, j1, j2):
+            return False
+    return True
 
 
 def _relabel_any(svg: str, index: int, old: str, new: str) -> str:
@@ -524,6 +552,8 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     history = list(getattr(caret.sticky, "typed_history", []) or [])
     if history:
         for e in els:
+            if e.get("kind") in _CHOICE_CONTROL_KINDS:
+                continue
             old = str(e.get("label") or "")
             if not old or old in history:
                 continue

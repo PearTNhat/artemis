@@ -349,7 +349,15 @@ def _label_tail(label: str, txt: str, ctrl: tuple[int, int, int, int], tb: tuple
         return False
     if tb[0] < ctrl[2] or tb[0] > width * 0.6:
         return False
-    return fold_choice_label(txt) not in fold_choice_label(label)
+    f_txt, f_lbl = fold_choice_label(txt), fold_choice_label(label)
+    if not f_txt:
+        return False
+    if f_txt in f_lbl or f_txt.replace(" ", "") in f_lbl.replace(" ", ""):
+        return False
+    txt_words, lbl_words = set(f_txt.split()), set(f_lbl.split())
+    if txt_words and txt_words <= lbl_words:
+        return False
+    return True
 
 
 def _join_split_line(head: str, tail: str) -> str:

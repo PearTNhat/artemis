@@ -157,10 +157,9 @@ def find_dimmed_options(
     screen_h = (height or 0) or (max(b[3] for b in boxes) if boxes else img.height)
     scale = img.width / max(1, screen_w)
 
-    dimmed: list[tuple[str, str]] = []
+    all_measured: list[tuple[str, str, dict[str, float]]] = []
     for g, (span_top, span_bottom) in zip(groups, _group_spans(elements, groups, screen_h)):
         title = str(g.get("title") or "").strip()
-        measured: list[tuple[str, dict[str, float]]] = []
         for opt in g.get("options") or []:
             label = str(opt.get("label") or "").strip()
             if not label or "already selected" in str(opt.get("detail") or ""):
@@ -170,17 +169,23 @@ def find_dimmed_options(
                 continue  # ambiguous or covered: never guess
             ink = label_ink(img, _element_box(els[0]), scale)  # type: ignore[arg-type]
             if ink is not None and ink["chroma"] <= _MAX_INK_CHROMA:
-                measured.append((label, ink))
-        if len(measured) < _MIN_MEASURED:
-            continue
-        med_bg = statistics.median(m["bg"] for _, m in measured)
-        same_bg = [(lab, m) for lab, m in measured if abs(m["bg"] - med_bg) <= _BG_TOLERANCE]
-        if len(same_bg) < _MIN_MEASURED:
-            continue
-        med_contrast = statistics.median(m["contrast"] for _, m in same_bg)
-        for lab, m in same_bg:
-            if m["contrast"] <= med_contrast * _DIM_RATIO and med_contrast - m["contrast"] >= _DIM_GAP:
-                dimmed.append((title, lab))
+                all_measured.append((title, label, ink))
+    if len(all_measured) < _MIN_MEASURED:
+        return []
+    med_bg = statistics.median(m["bg"] for _, _, m in all_measured)
+    same_bg = [item for item in all_measured if abs(item[2]["bg"] - med_bg) <= _BG_TOLERANCE]
+    if len(same_bg) < _MIN_MEASURED:
+        return []
+    ordered = sorted(same_bg, key=lambda item: item[2]["contrast"])
+    gaps = [ordered[i + 1][2]["contrast"] - ordered[i][2]["contrast"] for i in range(len(ordered) - 1)]
+    split = max(range(len(gaps)), key=gaps.__getitem__)
+    if gaps[split] < _DIM_GAP:
+        return []
+    hi_med = statistics.median(item[2]["contrast"] for item in ordered[split + 1:])
+    dimmed: list[tuple[str, str]] = []
+    for title, lab, m in ordered[:split + 1]:
+        if m["contrast"] <= hi_med * _DIM_RATIO and hi_med - m["contrast"] >= _DIM_GAP:
+            dimmed.append((title, lab))
     return dimmed
 
 

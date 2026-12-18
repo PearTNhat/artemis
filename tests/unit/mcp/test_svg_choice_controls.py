@@ -65,3 +65,32 @@ def test_two_line_greyed_label_keeps_its_name_line():
     ctl = _controls((FIX / "grab_greyed_two_line_label.jpg").read_bytes())
     gone = [e for e in ctl if "disabled" in (e.get("data_state") or "").split()]
     assert len(gone) == 1 and gone[0]["text"].startswith("Trân Châu Matcha Phô Mai")
+
+
+def test_mostly_sold_out_screen_marks_all_greyed_checkboxes_and_joins_tspan_cleanly():
+    """Run aabcd13b down_9 (L-203): 6 of 7 checkboxes were greyed out (including a lone 1-option promo group),
+    and multi-line <tspan> text was glued without a space ('hờinhất') causing duplicate stitched labels."""
+    from artemis.agents.flash.form_stitcher import stitch_and_group
+
+    if hasattr(so, "_cache"):
+        so._cache.clear()
+    obs = so.build_svg_observation((FIX / "grab_mostly_sold_out_form.jpg").read_bytes())
+    cbs = [e for e in obs["elements"] if e.get("data_kind") == "checkbox"]
+    enabled = [e["text"] for e in cbs if "disabled" not in (e.get("data_state") or "").split()]
+    disabled = [e["text"] for e in cbs if "disabled" in (e.get("data_state") or "").split()]
+    assert enabled == ["Phô Mai Cheddar"]
+    assert len(disabled) == 6
+    assert any("Nhớ áp mã KM" in t for t in disabled)
+    assert all(e.get("unavailable") for e in cbs if "disabled" in (e.get("data_state") or "").split())
+
+    # parse_wire_svg joins <tspan> lines with a space; stitch_and_group must not duplicate labels.
+    assert not any("hờinhất" in (e.get("text") or "") for e in obs["elements"])
+    stitched = stitch_and_group([obs["elements"]], width=obs["w"], height=obs["h"])
+    all_opts = [o for g in stitched["groups"] for o in g["options"]]
+    promo = next(o for o in all_opts if "Nhớ áp mã KM" in o["label"])
+    assert promo["label"].count("Nhớ áp mã KM") == 1
+    assert promo.get("unavailable") is True
+    taro = next(o for o in all_opts if "Khoai Môn Nghiền" in o["label"])
+    assert taro["label"].count("Khoai Môn Nghiền") == 1
+    assert taro.get("unavailable") is True
+
