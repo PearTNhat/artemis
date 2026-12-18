@@ -636,6 +636,7 @@ class ChoiceHandlerMixin:
                     if lbl_s:
                         tracked.append({"group": "", "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
             self._pending_form_selections = tracked
+            self._form_reapply_tries = 0
             self._form_selection_refused = set()
             self._form_exit_refused = set()
             self._remember_form_answer(norm_args, answer)

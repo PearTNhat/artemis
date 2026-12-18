@@ -1478,7 +1478,7 @@ class FlashRunner(
                     if getattr(self, "_pick_escape_request", None):
                         declined_note = await self._open_pick_escape_card(state)
             if not declined_note:
-                declined_note = self._check_pending_form_selections_guard(
+                declined_note = await self._pending_picks_refusal(
                     name, args, state, index_elements=index_elements, context="cta"
                 )
                 if declined_note:
@@ -2269,7 +2269,7 @@ class FlashRunner(
                     pre_screenshot_bytes, xml_list, action_sequence = probed
                     return None, pre_screenshot_bytes, xml_list, action_sequence
                 self._last_guard_event = None
-                pending_form_err = self._check_pending_form_selections_guard(
+                pending_form_err = await self._pending_picks_refusal(
                     "report_task_status", args, state, context="complete"
                 )
                 if pending_form_err is not None:

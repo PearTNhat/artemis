@@ -59,6 +59,7 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 _DEFAULT_TIMEOUT_S = 90.0
+_MAX_REAPPLY = 2  # system retries per card for picks the first pass never reached
 _NEARING_EXTRA_S = 60.0  # added while the drags still near a pick: 15 drags alone took 82 s (run f94b1dc0)
 _MIN_PROGRESS = 0.03  # of the screen height: a smaller move since the last drag is not progress
 _TRUSTED_KINDS = frozenset({"radio", "checkbox", "switch", "chip"})
@@ -668,6 +669,50 @@ class FormApplierMixin:
         notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
         return len(notes) > initial_note_count
 
+    async def _reapply_pending_form_selections(self, state: Any, tc_id: str) -> str | None:
+        """Tick the user's picks the applier never reached, before the model is asked to (run 06fb4b07).
+
+        The model was told "scroll to them" and instead asked the card again and reported done four times. The
+        system knows where each pick is on the saved form map, so it goes there itself, at most twice per card.
+        Only picks never tapped are tried: tapping a checkbox again would clear it. Returns a short report, or
+        ``None`` when there was nothing to do.
+        """
+        pending = getattr(self, "_pending_form_selections", None)
+        pmap = getattr(self, "_form_probe_map", None)
+        if not isinstance(pending, list) or not isinstance(pmap, dict) or not pmap.get("screens"):
+            return None
+        todo = [sel for sel in pending if isinstance(sel, dict) and not sel.get("tapped") and not sel.get("verified")]
+        tries = int(getattr(self, "_form_reapply_tries", 0) or 0)
+        if not todo or tries >= _MAX_REAPPLY:
+            return None
+        self._form_reapply_tries = tries + 1
+        self._pending_form_selections = todo  # same dicts: their flags update the full list
+        try:
+            out = await self._apply_form_selections(state, f"{tc_id}_reapply")
+        finally:
+            self._pending_form_selections = pending
+        if not out:
+            return None
+        return f"System ticked {out.get('applied_count', 0)} of the {len(todo)} form picks still to apply."
+
+    async def _pending_picks_refusal(
+        self, name: str, args: dict, state: Any, *, index_elements: list[dict] | None = None, context: str
+    ) -> str | None:
+        """The pending-form-picks guard, after the system tried to tick those picks itself."""
+        note = self._check_pending_form_selections_guard(
+            name, args, state, index_elements=index_elements, context=context
+        )
+        if note is None:
+            return None
+        done = await self._reapply_pending_form_selections(state, f"guard_{name}")
+        if done is None:
+            return note
+        if context != "complete":
+            # the page moved under the tap the model chose: it must look again
+            return f"{done} The screen has moved: look at the new screen before tapping."
+        again = self._check_pending_form_selections_guard(name, args, state, context=context)
+        return None if again is None else f"{done} {again}"
+
     async def _apply_form_selections(
         self,
         state: Any,
@@ -777,8 +822,13 @@ class FormApplierMixin:
             {"event": "already_selected_on_probe", "group": t["group"], "label": t["label"]} for t in preselected
         ]
 
+        # A tick that resizes the page (a price line, a "you save" bar) shifts the rows below it. The applier
+        # used to stop on the first shift and hand the rest to the model, which never finished them (run
+        # 06fb4b07: 1 of 10 picks). Read the screen again and go on; stop only when shifts keep coming.
+        max_layout_shifts = 2 * len(targets) + 2
+        layout_shifts = 0
         try:
-            for _step in range(hard_max_swipes + 1):
+            for _step in range(hard_max_swipes + 1 + max_layout_shifts):
                 if time.monotonic() >= deadline:
                     stop_reason = "timeout"
                     break
@@ -804,6 +854,7 @@ class FormApplierMixin:
                 ordered_rows = sorted(rows, key=lambda r: r["y"], reverse=bottom_up)
                 pre_shot: Any = getattr(state, "latest_screenshot", None)
                 dynamic_stop = False
+                relocate = False
 
                 for row in ordered_rows:
                     t_item = next(
@@ -999,12 +1050,22 @@ class FormApplierMixin:
                         pre_shot = post_shot
 
                     if shift_dy != 0.0:
-                        stop_reason = "dynamic_layout"
-                        dynamic_stop = True
+                        layout_shifts += 1
+                        if layout_shifts > max_layout_shifts:
+                            stop_reason = "dynamic_layout"
+                            dynamic_stop = True
+                        else:
+                            relocate = True
                         break
 
                 if dynamic_stop:
                     break
+                if relocate:
+                    # the rows on screen moved: read them again before the next tap, no drag
+                    await self._refresh_live_state(state)
+                    last_motion = None
+                    trace_events.append({"event": "relocate_after_layout_shift", "count": layout_shifts})
+                    continue
 
                 remaining_targets = [t for t in targets if not t["done"]]
                 if not remaining_targets:

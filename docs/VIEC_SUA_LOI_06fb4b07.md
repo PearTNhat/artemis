@@ -11,9 +11,9 @@ Cột "Ai làm": **Gemini** = độc lập, có test rõ; **Claude** = đụng c
 
 | # | Lỗi | Mức | Ai làm |
 |---|---|---|---|
-| 1 | Tự tick chỉ tick 1/10 món rồi bỏ | Nặng | Claude |
-| 2 | Còn món chưa tick thì AI hỏi lại thẻ / báo xong 4 lần, không cuộn | Nặng | Claude |
-| 3 | Thẻ "Đi tiếp / Dừng" hỏi 3 lần | Vừa | Claude |
+| 1 | Tự tick chỉ tick 1/10 món rồi bỏ | Nặng | Claude — ✅ L-188 |
+| 2 | Còn món chưa tick thì AI hỏi lại thẻ / báo xong 4 lần, không cuộn | Nặng | Claude — ✅ L-188 |
+| 3 | Thẻ "Đi tiếp / Dừng" hỏi 3 lần | Vừa | Claude — ✅ L-188 |
 | 4 | Thăm dò form cuộn hộp thoại quyền hệ thống | Vừa | Gemini |
 | 5 | Chặn nhầm `input_text` khi mô tả ô bằng tiếng Anh | Vừa | Gemini |
 | 6 | Nút tròn tô đặc "+" đọc thành "E", số "1" thành "(one icon)" | Nhẹ | Gemini |

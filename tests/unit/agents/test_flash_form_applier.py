@@ -296,14 +296,38 @@ async def test_applier_stops_on_timeout_offline_cancel_and_dynamic_layout():
     s1 = await r1._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_to", timeout_s=0.0, skip_final_observe=True)
     assert s1 is not None and s1["stop_reason"] == "timeout" and len(s1["remaining"]) == 2
 
-    # 2. Dynamic layout stops after first tap without tapping second control at stale coords
-    r2 = _make_runner(ex_ok)
+    # 2. A tap that moves the rows: the screen is read again before the next tap, never stale coords (run 06fb4b07)
+    ex_dyn = SimpleNamespace(session=None, execute=AsyncMock(return_value=SimpleNamespace(status="success", text_summary="OK")))
+    r2 = _make_runner(ex_dyn)
+    # 40 px, as the price line in run 06fb4b07; a larger jump leaves the row unmatched, so it is never tapped
+    moved = [{**e, "bounds": [e["bounds"][0], e["bounds"][1] + 40, e["bounds"][2], e["bounds"][3] + 40]}
+             if e["index"] >= 4 else e for e in els]
+    reads = []
+
+    async def refresh(state):
+        reads.append(ex_dyn.execute.await_count)
+        state.indexed_elements = moved
+
+    r2._refresh_live_state = refresh
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=40.0),
+    ):
+        s2 = await r2._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_dyn", skip_final_observe=True)
+    assert s2 is not None and s2["applied_count"] == 2 and reads[0] == 1  # re-read after tap 1, before tap 2
+    second = ex_dyn.execute.await_args_list[1].args[1]
+    assert second["target_description"] == "Extra ice" and second["target"] == 4
+    # shifts that never stop end the pass instead of looping
+    r3 = _make_runner(ex_ok)
+    r3._refresh_live_state = AsyncMock()
+    r3._pending_form_selections = [{"group": "Size", "label": "Large", "verified": False, "seen": False}] + [
+        {"group": "Size", "label": f"Gone {i}", "verified": False, "seen": False} for i in range(3)]
     with (
         patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
         patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=110.0),
     ):
-        s2 = await r2._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_dyn", skip_final_observe=True)
-    assert s2 is not None and s2["stop_reason"] == "dynamic_layout" and s2["applied_count"] == 1 and len(s2["remaining"]) == 1
+        s3 = await r3._apply_form_selections(SimpleNamespace(indexed_elements=els, latest_screenshot=b"img"), "tc_dyn3", skip_final_observe=True)
+    assert s3 is not None and s3["applied_count"] == 1
 
     # 3. DeviceOfflineError and CancelledError propagate cleanly
     ex_off = SimpleNamespace(session=None, execute=AsyncMock(side_effect=DeviceOfflineError("t", "offline")))

@@ -42,6 +42,27 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 _TIMEOUT_S = 15.0
+_GO_ON_REMINDERS = 2
+
+
+def screen_keys(elements: list[dict[str, Any]]) -> frozenset[str]:
+    """The texts on a screen, to tell the same screen from the next one."""
+    return frozenset(
+        " ".join(str(e.get("text") or "").lower().split()) for e in elements if str(e.get("text") or "").strip()
+    )
+
+
+def same_screen(a: frozenset[str], b: frozenset[str]) -> bool:
+    return bool(a and b) and len(a & b) >= 0.7 * len(a | b)
+
+
+def go_on_text(index: Any, label: str) -> str:
+    target = f"[{index}] '{label}'" if index is not None else f"'{label}'"
+    return (
+        f"Not finished yet: the user wants to go on. This screen does not show the final button. Use {target} to "
+        "reach the next step, and report completed as soon as the control for the forbidden final action is "
+        "visible. Do not tap that final control."
+    )
 
 STOP_POINT_PROMPT = """A phone agent was told to stop just before a forbidden final action, and wants to report that it got there. Find out whether a control that triggers this final action is on the current screen.
 
@@ -95,6 +116,9 @@ class StopPointGuardMixin:
         llm = self._resolve_safety_judge_llm()
         if not elements or llm is None:
             return None
+        again = self._go_on_already_answered(elements)
+        if again is not None or getattr(self, "_stop_point_settled", False):
+            return again
         screen, _ = build_judge_screen_context(elements, None)
         body = (
             f"USER REQUEST: {str(getattr(self, 'goal', '') or '').split('[Chat context', 1)[0].strip()[:800]}\n"
@@ -126,6 +150,20 @@ class StopPointGuardMixin:
             return None
         return await self._ask_go_on(next_el, state)
 
+    def _go_on_already_answered(self, elements: list[dict[str, Any]]) -> str | None:
+        """The user already said "go on" on this screen: say it again without a new card (run 06fb4b07 asked 3
+        times). After two reminders on the same screen the report is accepted, so a stuck run still ends."""
+        prev = getattr(self, "_stop_point_go_on", None)
+        if not isinstance(prev, dict) or not same_screen(prev["keys"], screen_keys(elements)):
+            self._stop_point_go_on = None
+            return None
+        if prev["repeats"] >= _GO_ON_REMINDERS:
+            self._stop_point_settled = True
+            return None
+        prev["repeats"] += 1
+        el = next((e for e in elements if element_label(e) == prev["label"]), None)
+        return go_on_text(el.get("index") if el else None, prev["label"])
+
     async def _ask_go_on(self, next_el: dict[str, Any], state: Any) -> str | None:
         from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
 
@@ -153,10 +191,8 @@ class StopPointGuardMixin:
                 await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
                 return f'Not finished yet: the user answered "{text}". Do what the user said.'
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
-            return (
-                f"Not finished yet: the user wants to go on. This screen does not show the final button. Use "
-                f"[{next_el.get('index')}] '{label}' to reach the next step, and report completed as soon as the "
-                "control for the forbidden final action is visible. Do not tap that final control."
-            )
+            self._stop_point_go_on = {
+                "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
+            return go_on_text(next_el.get("index"), label)
         self._stop_point_settled = True
         return None

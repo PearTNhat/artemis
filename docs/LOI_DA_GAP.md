@@ -1968,3 +1968,17 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Thẻ lịch sử (18/12):** thẻ đã trả lời hoặc đã dừng giờ hiện "Số lượng và ô nhập" (số lượng, lưu ý, từng ô nhập kèm chữ người dùng gõ hoặc "Bỏ qua"); dữ liệu vốn đã lưu trong `user_choices.jsonl`, chỉ giao diện chưa vẽ. Bước `ask_user_choice` lưu thêm `extras` cho đường dựng thẻ từ bước. Trên thẻ đang chờ, số lượng là ô gõ số (1–99) cạnh nút − / +.
 - **Gộp trang thử 18/12:** bỏ `form.html` (đã có `promo_form.html`), bỏ `qty_note.html` (ô lưu ý + bộ "− 1 +" gộp vào `hard.html`, bài `form_groups` kiểm cả số lượng 2 và lưu ý).
 - **Gộp test 18/12:** `test_flash_form_safety_and_extras.py` từ 26 test nhỏ còn 12 test, mỗi test một hành vi.
+
+### [L-188] Tự tick dừng sau 1/10 món; AI không làm nốt; thẻ "Đi tiếp" hỏi lặp — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Grab thật `06fb4b07` (combo 2 ly, 10 món chọn): tự tick chỉ tick "Viên Matcha Tươi" rồi dừng (`dynamic_layout`). AI được bảo "cuộn tới các món còn lại" nhưng hỏi lại thẻ 2 lần và báo xong 4 lần, không cuộn. Thẻ "Màn này chưa có nút của bước cuối… Đi tiếp?" hiện 3 lần trên cùng một màn.
+- **Nguyên nhân gốc:**
+  - `form_applier`: mọi độ dịch dọc sau cú tick (ở đây 40 px, dòng giá/tiết kiệm đổi cỡ) đều dừng cả lượt tick để khỏi bấm vào toạ độ cũ.
+  - Phần còn lại giao hết cho AI; model nhỏ không tự cuộn tick nhiều món qua trang dài.
+  - `stop_point_guard`: "Đi tiếp" không được nhớ, mỗi lần báo xong lại hỏi.
+- **Cách sửa:**
+  - Màn dịch sau cú tick → đọc lại màn (`_refresh_live_state`) rồi tick tiếp, không vuốt; dừng chỉ khi số lần dịch vượt `2 × số món + 2`. Dịch lớn hơn dung sai khớp hàng (~4,5% chiều cao) thì hàng không khớp nên không bao giờ bị bấm theo toạ độ cũ.
+  - `_pending_picks_refusal` (form_applier): trước khi chặn AI báo xong / bấm nút đáy vì còn món chưa tick, hệ thống tự chạy lại phần tick cho các món **chưa từng bấm** (món đã bấm mà chưa thấy tick thì không bấm lại, tránh bỏ tick), tối đa 2 lần mỗi thẻ. Với cú bấm nút đáy: luôn trả lại cho AI nhìn màn mới (index cũ đã sai).
+  - `stop_point_guard`: đã trả lời "Đi tiếp" thì trên cùng màn (≥ 70% chữ trùng) chỉ nhắc lại, không hiện thẻ; sau 2 lần nhắc thì nhận báo xong.
+- **Test:** `test_applier_reads_the_screen_again_when_a_tick_shifts_the_rows_and_ticks_every_pick` (code cũ: 1/6), `test_unticked_picks_are_ticked_by_the_system_before_the_model_is_told_to`, `test_go_on_is_asked_once_per_screen`; sửa `test_applier_stops_on_timeout_offline_cancel_and_dynamic_layout` theo hành vi mới (đọc lại màn trước cú tick thứ 2).
+- **Chưa làm:** chạy lại trên Grab thật. Lỗi 4–6 của `docs/VIEC_SUA_LOI_06fb4b07.md` giao Gemini.
+

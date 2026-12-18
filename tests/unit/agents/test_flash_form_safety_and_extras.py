@@ -185,6 +185,70 @@ async def test_pick_already_selected_on_the_probe_needs_no_trip():
     assert r._pending_form_selections[0]["verified"]
 
 
+@pytest.mark.asyncio
+async def test_applier_reads_the_screen_again_when_a_tick_shifts_the_rows_and_ticks_every_pick():
+    """Run 06fb4b07: each topping tick grew a price line and moved the rows below by 40 px; the applier stopped
+    after the first tick ('dynamic_layout') and the model never ticked the other 9."""
+    rows = _page(12)
+    offs = list(range(0, 1601, 800))
+    picks = ["Món A0", "Món A2", "Món Z1", "Món Z4", "Món Z8", "Món Z11"]
+    r, st = _applier_runner(rows, offs, picks[0], step_px=600)
+    r._pending_form_selections = [
+        {"group": "Nhóm A" if p.startswith("Món A") else "Nhóm Z", "label": p, "verified": False, "seen": False}
+        for p in picks]
+    clicks, execute = r.executor.clicks, r.executor.execute
+
+    async def tap_grows_the_page(name, args, tc_id, state, **kw):
+        if name != "swipe":  # the tapped row grows a 40 px line: everything below it moves down
+            tapped = next(i for i, row in enumerate(rows) if row[1] == args["target_description"])
+            rows[tapped + 1:] = [(k, t, y + 40) for k, t, y in rows[tapped + 1:]]
+        return await execute(name, args, tc_id, state, **kw)
+
+    async def refresh(state):
+        state.indexed_elements = _view(rows, r.executor.pos)
+
+    r.executor.execute, r._refresh_live_state = tap_grows_the_page, refresh
+    with (
+        patch("artemis.agents.flash.form_applier.tick_change", return_value="filled"),
+        patch("artemis.agents.flash.form_applier.vertical_layout_shift", return_value=40.0),
+    ):
+        out = await r._apply_form_selections(st, "tc", skip_final_observe=True)
+    assert sorted(clicks) == sorted(picks) and out["applied_count"] == len(picks)
+
+
+@pytest.mark.asyncio
+async def test_unticked_picks_are_ticked_by_the_system_before_the_model_is_told_to():
+    """Run 06fb4b07: with 9 picks left, the model asked the card again and reported done 4 times."""
+    r = _runner()
+    r._form_probe_map = {"screens": [{"screen_idx": 0}]}
+    r._pending_form_selections = [
+        {"group": "G", "label": "A", "verified": True, "seen": True, "tapped": True},
+        {"group": "G", "label": "B", "verified": False, "seen": True, "tapped": True},  # no tick seen: not again
+        {"group": "G", "label": "C", "verified": False, "seen": False},
+    ]
+    tried = []
+
+    async def apply(state, tc_id, **kw):
+        tried.append([s["label"] for s in r._pending_form_selections])
+        for sel in r._pending_form_selections:
+            sel.update(seen=True, tapped=True, verified=True)
+        return {"applied_count": len(r._pending_form_selections)}
+
+    r._apply_form_selections = apply
+    st = SimpleNamespace(indexed_elements=_SUMMARY)
+    done = await r._pending_picks_refusal("report_task_status", {"status": "completed"}, st, context="complete")
+    assert tried == [["C"]] and len(r._pending_form_selections) == 3 and r._pending_form_selections[2]["verified"]
+    assert "ticked 1 of the 1" in done and "'B'" in done  # B was tapped with no tick seen: the model checks it
+    # a bottom-button tap: the screen moved under it, so it is never sent
+    r._pending_form_selections.append({"group": "G", "label": "D", "verified": False, "seen": False})
+    note = await r._pending_picks_refusal("click", {"target": 32}, st, index_elements=_SUMMARY, context="cta")
+    assert note and "look at the new screen" in note and tried[-1] == ["D"]
+    # at most twice per card
+    r._pending_form_selections.append({"group": "G", "label": "E", "verified": False, "seen": False})
+    assert await r._pending_picks_refusal("click", {"target": 32}, st, index_elements=_SUMMARY, context="cta")
+    assert len(tried) == 2
+
+
 # --- reporting done one screen too early ---
 
 _SUMMARY = [
@@ -230,6 +294,16 @@ async def test_early_stop_asks_the_user_never_offers_the_forbidden_button_and_ne
         assert await _report(r, wait, judge) is None and wait.await_count == 0
     r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
     assert await _report(r, wait, judge, status="failed") is None and wait.await_count == 0
+
+
+@pytest.mark.asyncio
+async def test_go_on_is_asked_once_per_screen():
+    """Run 06fb4b07: the user answered "go on" twice and was asked a third time on the same screen."""
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
+    assert "Kiểm tra địa chỉ" in await _report(r, wait, judge)
+    assert "[32] 'Kiểm tra địa chỉ'" in await _report(r, wait, judge)  # reminded, no new card
+    assert await _report(r, wait, judge)
+    assert await _report(r, wait, judge) is None and wait.await_count == 1  # then the report is accepted
 
 
 # --- note box and quantity ---
