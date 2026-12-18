@@ -477,3 +477,11 @@ class FormExtrasMixin:
 
 def _same_mid(b: tuple[int, int, int, int], row: tuple[int, int, int, int]) -> bool:
     return abs((b[1] + b[3]) / 2 - (row[1] + row[3]) / 2) <= 0.4 * (row[3] - row[1])
+
+
+def left_empty_note(labels: list[str]) -> str:
+    """The user instruction pinned to every turn once the card left text boxes empty: it outranks a MUST DO such as
+    "fill the empty boxes", which kept the model typing the box's example text (device run b793b108, L-198)."""
+    names = ", ".join(f"'{n}'" for n in labels[:4])
+    return (f"Leave {names} empty (answered on the card): type nothing there; any MUST DO about filling boxes is "
+            "done for it.")

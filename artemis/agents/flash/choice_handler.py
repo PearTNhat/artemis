@@ -673,10 +673,23 @@ class ChoiceHandlerMixin:
                 )
         tool_msg += extras_note
         offered_fields = (norm_args.get("extras") or {}).get("fields") or []
+        if norm_args.get("kind") == "form_options":
+            self._fields_left_empty = []
+            self._form_fields_answered = bool(offered_fields) and answer.get("type") in ("option", "options")
         if offered_fields and answer.get("type") in ("option", "options"):
             from artemis.agents.flash.form_extras import fields_instruction
 
             tool_msg += fields_instruction(answer.get("fields") or [], offered_fields)
+            given = {f.get("id") for f in answer.get("fields") or []}
+            # boxes the user chose to leave empty: typing into them is refused with that reason (L-198)
+            self._fields_left_empty = [f["label"] for f in offered_fields if f.get("id") not in given]
+            if self._fields_left_empty and hasattr(self, "_note_user_instruction"):
+                # the card answer outranks a MUST DO such as "fill the empty boxes" (device run b793b108, L-198)
+                from artemis.agents.flash.form_extras import left_empty_note
+                from artemis.agents.flash.user_rules import NOTE_KIND_INSTRUCTION
+
+                self._note_user_instruction(left_empty_note(self._fields_left_empty), "card",
+                                            kind=NOTE_KIND_INSTRUCTION)
         if hasattr(self, "_remember_user_text"):
             self._remember_user_text(
                 answer.get("text") if answer.get("type") == "custom" else "",

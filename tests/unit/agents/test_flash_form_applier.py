@@ -516,6 +516,25 @@ def test_pending_form_guard_reminds_once_on_top_icon_and_back():
     assert r._check_pending_form_selections_guard("press_key", {"key": "back"}, st, index_elements=listed, context="cta") is None
 
 
+def test_pending_form_guard_counts_a_tapped_switch_the_screen_shows_on():
+    """Device run 260b9219 (L-198): the system turned the switch on but the pixel check missed it (the rows moved),
+    so the CTA was paused with "tap again". The screen reports the switch as on: that is the evidence."""
+    r = object.__new__(FlashRunner)
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=720, device_height=1600))
+    r._pending_form_selections = [
+        {"group": "", "label": "Không áp dụng cho địa chỉ này", "verified": False, "seen": True, "tapped": True}]
+    off = {"index": 11, "data_kind": "switch", "text": "Không áp dụng cho địa chỉ này", "bounds": [599, 390, 690, 445]}
+    cta = {"index": 19, "data_kind": "block", "text": "Xác nhận địa chỉ", "bounds": [20, 1450, 700, 1540]}
+    listed = [off, cta]
+    st = SimpleNamespace(indexed_elements=listed)
+    assert r._check_pending_form_selections_guard("click", {"target": 19}, st, index_elements=listed, context="cta")
+    r._form_selection_refused = set()
+    listed = [{**off, "checked": True}, cta]
+    st = SimpleNamespace(indexed_elements=listed)
+    assert r._check_pending_form_selections_guard("click", {"target": 19}, st, index_elements=listed, context="cta") is None
+    assert r._pending_form_selections[0]["verified"] is True
+
+
 @pytest.mark.asyncio
 async def test_restore_probe_top_scrolls_back_when_at_bottom_without_apply():
     """When user gives custom text or cancels while probe kept screen at bottom, scroll back up."""

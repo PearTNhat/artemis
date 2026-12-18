@@ -148,7 +148,10 @@ class TypedSourceGuardMixin:
         if not text:
             return None
         said = self._user_words()
-        screen = screen_texts(getattr(state, "indexed_elements", None))
+        # once the user answered a form card with its text boxes, screen text is no source: an option label the
+        # user picked ("Gặp mặt ở sảnh") is a tap, not text for another box (device run ffacd29d, L-198)
+        screen = [] if getattr(self, "_form_fields_answered", False) else screen_texts(
+            getattr(state, "indexed_elements", None))
         if text_in_sources(text, said + screen):
             return None
         checked = getattr(self, "_typed_source_verdicts", None)
@@ -161,6 +164,16 @@ class TypedSourceGuardMixin:
             return None
         self._last_guard_event = {"guard": "unsourced_text", "text": text[:120]}
         where = str(args.get("target_description") or "this box")
+        left_empty = list(getattr(self, "_fields_left_empty", None) or [])
+        if left_empty:
+            # device run 5e9c05a2: after the user left the box empty (and turned on its "not applicable" switch),
+            # the model typed the box's example text twice more, was told to ask again, and gave up (L-198)
+            names = ", ".join(f"'{n}'" for n in left_empty[:4])
+            return (
+                f"Typing not sent: the user never gave '{text}'. On the card they just answered, the user left "
+                f"{names} empty on purpose: do not type into it (its grey text is only an example). If the form "
+                "has a switch or option for that, it is already applied. Go on with the next step of the form."
+            )
         if not getattr(self, "user_choice_enabled", False):
             return (
                 f"Typing not sent: the user never gave '{text}' for {where}. Do not invent it; if the form cannot "

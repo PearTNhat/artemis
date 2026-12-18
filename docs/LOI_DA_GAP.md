@@ -2050,3 +2050,17 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
   - `artemis/vision/svg_observation.py`: giữ nguyên `data-label`, chỉ gắn `data-state="empty"` (khi không `focused`, không bị `typed_history` ghi đè, không phải mật khẩu `masked`), gán `el["hint"] = el["text"]` trên `elements`, và thêm 1 câu giải thích `data-state="empty"` trong `_EXTRA_LEGEND` của `data-kind="input"`. Không loại trừ `raw_state == "low-contrast"` vì trên ô tìm kiếm Grab chữ gợi ý nhạt (`c=94`) vốn tự bị gắn `low-contrast` trước bước dọn ở dòng 509.
 - **Test:** `tests/unit/mcp/test_input_fields.py::test_find_input_fields_collects_placeholder_fields_only_for_pale_grey_ink`, `tests/unit/mcp/test_svg_form_fields.py::test_real_form_fields_mark_placeholder_as_empty_and_hint`.
 
+
+### [L-198] Người dùng để trống ô trên thẻ, AI vẫn cố gõ chữ ví dụ rồi kẹt — ĐÃ SỬA (18/12)
+- **Triệu chứng:** Bài máy ảo `address_skip` trượt 3/7 lần (5e9c05a2, 260b9219, b793b108, ffacd29d). Người dùng chọn "Không áp dụng cho địa chỉ này" và để trống ô "Thông tin khác"; AI vẫn gõ chữ ví dụ "Tòa A, tầng 3, phòng 302" 2–3 lần (bị chặn đúng), rồi mở thẻ "kẹt". Một lần AI gõ "Gặp mặt ở sảnh" (lựa chọn đã chọn) vào ô hướng dẫn tài xế. Cờ `data-state="empty"` (L-197) có trên màn nhưng không đủ để model nhỏ thôi chép.
+- **Nguyên nhân gốc:**
+  1. Luật PHẢI LÀM tách từ đề bài ("Điền thông tin vào các ô trống") ghim ở mọi lượt, không có gì báo câu trả lời thẻ đã thay nó.
+  2. Lời chặn chữ bịa luôn bảo "hỏi người dùng bằng thẻ", kể cả khi người dùng vừa trả lời để trống.
+  3. Nút gạt hệ thống đã bật không được ghi nhận (kiểm pixel trượt vì cú bật làm hàng dịch), nên nút "Xác nhận" bị chặn với lời "bấm lại".
+  4. Chữ có trên màn được tính là nguồn hợp lệ, nên nhãn lựa chọn đã chọn được gõ vào ô khác.
+- **Cách sửa:**
+  - `choice_handler.py`: lưu `_fields_left_empty` (ô thẻ đưa ra mà người dùng không gõ) và `_form_fields_answered`; ghim chỉ dẫn người dùng `form_extras.left_empty_note` ("để trống ô …, PHẢI LÀM về điền ô coi như xong với ô này"), loại `instruction`.
+  - `typed_source_guard.py`: có ô bị để trống thì lời chặn nói "người dùng cố ý để trống, đi tiếp", không bảo hỏi lại; sau thẻ form có ô nhập, chữ chỉ có trên màn không còn là nguồn.
+  - `form_memory._check_pending_form_selections_guard`: lựa chọn đã bấm mà màn báo `checked` (nút gạt `data-state="on"`) tính là đã áp dụng, trước cả nhánh Back/thoát form.
+- **Test:** `test_made_up_text_and_the_box_example_are_refused` (ô để trống, lựa chọn đã chọn), `test_card_answer_keeps_only_what_the_card_offered` (chỉ dẫn xếp sau MUST DO), `test_pending_form_guard_counts_a_tapped_switch_the_screen_shows_on`. Máy ảo: `address_skip` 4/4, `address_fill` 2/2, `form_groups`, `inputs_fill` qua (8/8).
+- **Bài học:** Câu trả lời trên thẻ phải được ghim thành chỉ dẫn người dùng, nếu không luật tách từ đề bài sẽ kéo AI làm ngược lại. Trạng thái màn hình báo rõ (`checked`) là bằng chứng mạnh hơn so pixel.

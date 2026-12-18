@@ -348,6 +348,20 @@ class FormMemoryMixin:
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
         if not isinstance(listed, list) or not listed:
             return None
+        from artemis.mcp.action_executor import _fold
+
+        # A tapped switch / tick whose state the current screen reports as on counts as applied: the pixel check
+        # can miss it when the tap also moved the rows (device run 260b9219, L-198)
+        for sel in pending:
+            if sel.get("verified") or not sel.get("tapped"):
+                continue
+            want = _fold(self._strip_price_suffix(sel.get("label", ""))).strip()
+            if want and any(
+                isinstance(e, dict) and e.get("checked") is True
+                and _fold(str(e.get("text") or e.get("label") or "")).strip() == want
+                for e in listed
+            ):
+                sel["verified"] = True
         boxes = [e["bounds"] for e in listed if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
         dev = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
         sw = int(getattr(dev, "device_width", None) or 0) or (max((b[2] for b in boxes), default=0) or 1000)

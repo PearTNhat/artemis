@@ -375,6 +375,13 @@ def test_card_answer_keeps_only_what_the_card_offered():
     assert empty and "fields" not in empty, why
     text = fields_instruction([], fields)
     assert "'Thông tin khác' -> leave it empty" in text and "'Thêm hướng dẫn cho tài xế' -> leave it empty" in text
+    # pinned as a user instruction, so a MUST DO "fill the empty boxes" no longer pushes typing (L-198)
+    from artemis.agents.flash.form_extras import left_empty_note
+    from artemis.agents.flash.user_rules import UserRules, render_rules_block
+    rules = UserRules(must_do=["Điền thông tin vào các ô trống"])
+    rules.add_note(left_empty_note(["Thông tin khác"]), "card", kind="instruction")
+    block = render_rules_block(rules)
+    assert block.index("MUST DO") < block.index("Leave 'Thông tin khác' empty")
     typed, err = clean_extras_answer({"field_values": [{"id": "f1", "text": "  Toa B   tang 5 "}]}, pending)
     assert not err and typed["fields"] == [{"id": "f1", "label": "Thông tin khác", "text": "Toa B tang 5"}]
     assert "type exactly 'Toa B tang 5'" in fields_instruction(typed["fields"], fields)
@@ -472,6 +479,16 @@ async def test_made_up_text_and_the_box_example_are_refused():
         {"text": "VD: Tòa A, tầng 3, phòng 302", "bounds": [58, 565, 500, 600]},
     ])
     assert await g._unsourced_text("input_text", {"text": "Tòa A, tầng 3, phòng 302", "target": 14}, hint)
+    # the user already left that box empty on the card: no new question, go on (device run 5e9c05a2, L-198)
+    g._fields_left_empty = ["Tòa nhà, số tầng, số phòng"]
+    msg = await g._unsourced_text("input_text", {"text": "Tòa A, tầng 3, phòng 302", "target": 14}, hint)
+    assert "left 'Tòa nhà, số tầng, số phòng' empty on purpose" in msg and "ask_user_choice" not in msg
+    # an option the user picked on that card is on screen, but it is not text for another box (device run ffacd29d)
+    picked = _st("Gặp mặt ở sảnh")
+    g._fields_left_empty, g._typed_source_verdicts = [], {}
+    assert await g._unsourced_text("input_text", {"text": "Gặp mặt ở sảnh"}, picked) is None
+    g._form_fields_answered = True
+    assert await g._unsourced_text("input_text", {"text": "Gặp mặt ở sảnh"}, picked)
     # what the agent typed in an earlier task is not the user's
     goal = "điền thông tin\n[Chat context]\nPrevious request: tìm phở\nOutcome: typed 'Giao đến sảnh' into the note"
     assert user_requests(goal) == ["điền thông tin\n", " tìm phở"]
