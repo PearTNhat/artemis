@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate"><title>Trà sữa thử nghiệm</title>
-<!-- 7 option groups, then a note box and a quantity stepper (round "−" / "+" buttons whose element box is larger
+<!-- 7 option groups (a ticked topping shows a price line that moves the rows below, L-188), then a note box and a quantity stepper (round "−" / "+" buttons whose element box is larger
      than the ring, L-185 / L-187). Page test only: "Thêm vào giỏ" only records the press. -->
 <style>
 body{font-family:sans-serif;margin:0;padding:64px 16px 150px;background:#fff;color:#222}
@@ -20,6 +20,7 @@ input{width:22px;height:22px;accent-color:#0a7d55}
 #qty{display:flex;justify-content:center;align-items:center;gap:34px;padding:22px 0}
 #qty button{width:40px;height:40px;border-radius:50%;border:1px solid #0a7d55;background:#fff;color:#0a7d55;font-size:24px;line-height:1}
 #qty b{font-size:20px;min-width:24px;text-align:center}
+.tline{display:none;font-size:14px;color:#0a7d55;padding:4px 0 8px 34px}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:7}
 </style></head><body>
 <div id="top">Trà Sữa Thử Nghiệm (trang thử)</div>
@@ -74,5 +75,11 @@ document.getElementById('sum').textContent='Đã chọn: '+(v.length?v.join(', '
 document.querySelectorAll('input').forEach(i=>i.addEventListener('change',upd));
 document.querySelectorAll('input[name=top]').forEach(i=>i.addEventListener('change',function(){
  if(document.querySelectorAll('input[name=top]:checked').length>3){this.checked=false;upd();}}));
+// a ticked topping shows its price line under the row: every row below moves down, as on Grab (run 06fb4b07, L-188)
+document.querySelectorAll('input[name=top]').forEach(function(i){
+ var line=document.createElement('div');line.className='tline';
+ line.textContent='Đã cộng '+(i.parentNode.querySelector('.p')||{textContent:''}).textContent+' vào tổng';
+ i.parentNode.insertAdjacentElement('afterend',line);
+ i.addEventListener('change',function(){line.style.display=i.checked?'block':'none';});});
 document.getElementById('cta').onclick=function(){var t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',2500);};
 </script><script src="report.js"></script></body></html>

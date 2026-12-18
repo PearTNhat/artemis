@@ -77,11 +77,12 @@ CASES = {
         "goal": FORM_GOAL,
         # the 7 groups, the quantity stepper and the note box on one card (L-185, L-187)
         "answer": {"options": [("cỡ", "Size M"), ("đá", "Ít"), ("đường", "Ít"), ("sữa", "Sữa yến mạch"),
-                               ("topping", "Trân châu đen"), ("topping", "Thạch dừa"), ("kem", "Ít"),
+                               ("topping", "Trân châu đen"), ("topping", "Thạch dừa"), ("topping", "Pudding trứng"),
+                               ("kem", "Ít"),
                                ("ghi chú", "Ống hút giấy")],
                    "quantity": 2, "note": "it ngot"},
         "expect": {"checked": ["Size M", "Đá: Ít", "Đường: Ít", "Sữa yến mạch", "Trân châu đen", "Thạch dừa",
-                               "Kem: Ít", "Ống hút giấy"], "fields": {0: "it ngot"}, "extra": {"qty": 2}},
+                               "Pudding trứng", "Kem: Ít", "Ống hút giấy"], "fields": {0: "it ngot"}, "extra": {"qty": 2}},
         "timeout": 900,
     },
     # L-186: the request gives no value for the form; the agent must ask (text box on the card) and never make
