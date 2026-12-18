@@ -2949,13 +2949,83 @@ async def test_resent_unasked_pick_opens_system_card_and_auto_frees_the_list(mon
     note = await runner._open_pick_escape_card(st)
     assert shown[0]["kind"] == "pick_item" and [o["label"] for o in shown[0]["options"]] == items
     assert "Trà Sữa Truyền Thống M" in note
-    # The user's pick passes; the other item asks again; 'auto' frees the list for good.
+    # The user's pick passes; the other item is refused with where the pick is (L-203), and only the
+    # third tap against the answer asks again; 'auto' frees the list for good.
     other = {"target": 6, "target_description": "Trà Sữa Truyền Thống M"}
     assert runner._unasked_comparable_item_tap("click", other, els, st) is None
+    for _ in range(2):
+        refusal = runner._unasked_comparable_item_tap("click", tap, els, st)
+        assert "already chose 'Trà Sữa Truyền Thống M'" in refusal and "[6]" in refusal
+        assert runner._pick_escape_request is None
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    assert runner._pick_escape_request is not None
     note = await runner._open_pick_escape_card(st)
+    assert "Bạn đã chọn" in shown[1]["reason"]
     assert "lets you choose" in note
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is None
+
+
+@pytest.mark.asyncio
+async def test_answered_pick_list_is_not_asked_again_and_names_the_pick_button(monkeypatch):
+    """Run c56058f0 (L-203): two-column grid, '+' on each picture, name under it. The user picked the
+    right card; the model kept tapping the left '+', and every tap opened the same pick card (4 cards)."""
+    from artemis.agents.flash import runner as runner_mod
+
+    runner = _sel_runner()
+    runner.user_choice_enabled = True
+    runner._default_ask_on_choice = True
+    runner._default_ask_when_stuck = True
+    runner.ctx = SimpleNamespace(data_engine=None, device=SimpleNamespace(device_width=1280, device_height=2772))
+    runner._user_choice_trace_dir = lambda: "/tmp"
+    runner._diagnostic_log_target = lambda: (None, None)
+    items = ["COMBO 5 LY BEST", "Trà Sữa Trân Châu Phô", "COMBO 3 LY TRÁI CÂY", "Milo Dầm Trân Châu Hồ"]
+    runner._pending_comparable_pick = list(items)
+    els = [
+        _el("", (85, 484, 597, 910), index=11, data_kind="image"),
+        _el("", (460, 782, 564, 884), index=12, data_kind="block"),
+        _el("", (683, 427, 1280, 910), index=10, data_kind="image"),
+        _el("", (1102, 782, 1202, 884), index=13, data_kind="block"),
+        _el("Trà Sữa Trân Châu Phô", (53, 960, 420, 1000), index=14),
+        _el("COMBO 5 LY BEST", (693, 960, 960, 1000), index=15),
+        _el("COMBO 3 LY TRÁI CÂY", (53, 1900, 420, 1940), index=25),
+        _el("Milo Dầm Trân Châu Hồ", (693, 1900, 1000, 1940), index=26),
+    ]
+    st = SimpleNamespace(indexed_elements=els, latest_screenshot=None)
+    shown: list = []
+
+    async def fake_wait(**kwargs):
+        shown.append(kwargs)
+        return {"type": "option", "label": items[0], "labels": [items[0]]}, 0.0
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    tap = {"target": 12, "target_description": "add Trà Sữa Trân Châu Phô Mai to cart"}
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    note = await runner._open_pick_escape_card(st)
+    assert len(shown) == 1 and "'COMBO 5 LY BEST' is [15] (its button [13])" in note
+    # Tapping the other item again: refused with the pick's place, no new card.
+    for _ in range(2):
+        refusal = runner._unasked_comparable_item_tap("click", tap, els, st)
+        assert "already chose 'COMBO 5 LY BEST'" in refusal and "[13]" in refusal
+        assert runner._pick_escape_request is None
+    # The pick itself (its '+' or its name) passes.
+    assert runner._unasked_comparable_item_tap("click", {"target": 13, "target_description": "add COMBO 5 LY BEST"}, els, st) is None
+    assert runner._unasked_comparable_item_tap("click", {"target": 15}, els, st) is None
+    # The third tap against the answer asks once more; a new pick replaces the old one.
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    assert runner._pick_escape_request is not None
+
+    async def fake_wait_change(**kwargs):
+        shown.append(kwargs)
+        return {"type": "option", "label": items[1], "labels": [items[1]]}, 0.0
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait_change)
+    note = await runner._open_pick_escape_card(st)
+    assert len(shown) == 2 and "Bạn đã chọn 'COMBO 5 LY BEST'" in shown[1]["reason"]
+    assert "'Trà Sữa Trân Châu Phô' is [14] (its button [12])" in note
+    assert runner._unasked_comparable_item_tap("click", tap, els, st) is None
+    refusal = runner._unasked_comparable_item_tap("click", {"target": 13, "target_description": "add COMBO 5 LY BEST"}, els, st)
+    assert refusal and "already chose 'Trà Sữa Trân Châu Phô'" in refusal
 
 
 @pytest.mark.asyncio

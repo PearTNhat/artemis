@@ -1102,20 +1102,52 @@ class TapGuardsMixin:
         if matched_item is None:
             return None
 
+        from artemis.agents.flash.pick_answer import (
+            CONTRARY_TAPS_BEFORE_REASK,
+            chosen_covers,
+            contrary_tap_note,
+        )
+
         chosen_items = getattr(self, "_chosen_pick_items", None) or set()
-        if chosen_items:
-            m_clean = _fold(self._strip_price_suffix(matched_item)).strip()
-            m_head = m_clean.split(",")[0].strip()
-            if m_clean in chosen_items or (m_head and m_head in chosen_items):
-                return None  # User already chose this item via pick_item (b95ea0d0 Step 17)
-            # a typed pick may be part of the name ("khăn len" for "Khăn choàng len"): every typed word in it
-            m_words = set(m_clean.split())
-            if any(len(c) >= 3 and set(c.split()) <= m_words for c in chosen_items):
-                return None
+        # User already chose this item via pick_item (b95ea0d0 Step 17); a typed pick may be part of the name
+        if chosen_items and chosen_covers(_fold(self._strip_price_suffix(matched_item)).strip(), chosen_items):
+            return None
 
         list_key = frozenset(_fold(it).strip() for it in items)
         if list_key in (getattr(self, "_pick_escape_screens", None) or set()):
             return None  # the user let the AI choose / skip on this list (L-100)
+
+        # L-203: the user already answered for this list and the tap aims at another item of it. Do not
+        # ask again (run c56058f0 showed the same card 4 times): refuse with where the pick is; only after
+        # several such taps ask once more, in case the pick was a slip.
+        picked = [it for it in items if chosen_covers(self._label_fold(it), chosen_items)] if chosen_items else []
+        if picked:
+            counts = getattr(self, "_contrary_pick_taps", None)
+            if not isinstance(counts, dict):
+                counts = self._contrary_pick_taps = {}
+            counts[list_key] = counts.get(list_key, 0) + 1
+            self._last_guard_event = {
+                "guard": "unasked_comparable_item",
+                "reason": "contrary_to_user_pick",
+                "target": target,
+                "matched_item": matched_item,
+                "user_pick": picked[0],
+                "contrary_taps": counts[list_key],
+            }
+            if counts[list_key] >= CONTRARY_TAPS_BEFORE_REASK:
+                counts[list_key] = 0
+                self._pick_escape_request = {
+                    "items": list(items),
+                    "matched": matched_item,
+                    "list_key": list_key,
+                    "reason": f"Bạn đã chọn '{self._strip_price_suffix(picked[0])[:60]}' nhưng AI vẫn định "
+                              f"bấm '{matched_item[:60]}'. Bạn muốn món nào?",
+                }
+                return "Tap not sent: the user is choosing from these items."
+            return contrary_tap_note(
+                [self._strip_price_suffix(p) for p in picked], self._strip_price_suffix(matched_item),
+                listed if isinstance(listed, list) else None, self._label_fold,
+            )
 
         refused = getattr(self, "_comparable_pick_refused", None)
         if not isinstance(refused, set):
@@ -1173,7 +1205,7 @@ class TapGuardsMixin:
             kind="pick_item",
             question="Chọn mục nào trong danh sách này?",
             options=options,
-            reason=f"AI định bấm '{matched[:60]}' mà chưa hỏi bạn.",
+            reason=str(req.get("reason") or f"AI định bấm '{matched[:60]}' mà chưa hỏi bạn."),
             screenshot_path=getattr(state, "latest_screenshot", None),
             data_engine=engine,
             poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
@@ -1194,14 +1226,23 @@ class TapGuardsMixin:
             if hit:
                 labels = [hit]
         if labels:
+            from artemis.agents.flash.pick_answer import chosen_covers, where_note
+
             chosen = getattr(self, "_chosen_pick_items", None)
             if not isinstance(chosen, set):
                 chosen = self._chosen_pick_items = set()
+            # a new answer for this list replaces the earlier one (L-203: the user may change a slipped pick)
+            chosen -= {c for c in chosen if any(chosen_covers(self._label_fold(it), {c}) for it in items)}
             chosen.update(self._label_fold(lb) for lb in labels)
+            counts = getattr(self, "_contrary_pick_taps", None)
+            if isinstance(counts, dict):
+                counts.pop(list_key, None)
+            labels_clean = [self._strip_price_suffix(lb) for lb in labels]
             note = (
                 "Tap not sent: the user was shown these items and chose "
-                + ", ".join(f"'{lb}'" for lb in labels)
-                + ". Tap that item on the current screen (re-locate it by its name)."
+                + ", ".join(f"'{lb}'" for lb in labels_clean)
+                + ". "
+                + where_note(labels_clean[0], getattr(state, "indexed_elements", None), self._label_fold)
             )
         else:
             escaped = getattr(self, "_pick_escape_screens", None)

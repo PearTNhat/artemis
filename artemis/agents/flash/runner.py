@@ -548,6 +548,8 @@ class FlashRunner(
         #: Comparable lists whose system pick card the user answered "AI chọn / bỏ qua".
         self._pick_escape_screens: set[frozenset[str]] = set()
         self._pick_escape_request: dict[str, Any] | None = None
+        #: Taps on another item of a list the user already answered, per list (L-204).
+        self._contrary_pick_taps: dict[frozenset[str], int] = {}
         self._intermediate_stop_refused: dict = {}
         # A pick question the user answered without picking ("show me more"):
         # the goal's choice is still open until a later question is answered.
