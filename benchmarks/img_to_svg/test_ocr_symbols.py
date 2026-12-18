@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ocr_symbols import detect_ge_le, reattach, split_symbols  # noqa: E402
+from ocr_symbols import clean_repeated_ocr_words, detect_ge_le, reattach, split_symbols  # noqa: E402
 
 
 def _ge_mask(flip=False) -> np.ndarray:
@@ -57,3 +57,17 @@ def test_long_or_plain_line_untouched():
     cv2.putText(img, "plain text line", (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (60, 60, 60), 2)
     r = {"position": [{"x": 5, "y": 10}, {"x": 590, "y": 10}, {"x": 590, "y": 50}, {"x": 5, "y": 50}]}
     assert split_symbols(img, r, is_star=lambda im, b: True) is r
+
+
+def test_clean_repeated_ocr_words_preserves_numbers_and_single_chars():
+    assert (
+        clean_repeated_ocr_words("chi nhong này nhần này thí thí thí thí thí thi thi thi thi thi t")
+        == "chi nhong này nhần này thí"
+    )
+    assert clean_repeated_ocr_words("thí thí thí thí") == "thí"
+    assert clean_repeated_ocr_words("bật bật bật bật chế độ") == "bật chế độ"
+    assert clean_repeated_ocr_words("Ha Ha Ha") == "Ha Ha Ha"
+    assert clean_repeated_ocr_words("0000 0000 0000 0000") == "0000 0000 0000 0000"
+    assert clean_repeated_ocr_words("1111 1111 1111 1111") == "1111 1111 1111 1111"
+    assert clean_repeated_ocr_words("120.000") == "120.000"
+    assert clean_repeated_ocr_words("A A A A A") == "A A A A A"

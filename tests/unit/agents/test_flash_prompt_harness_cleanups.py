@@ -201,4 +201,32 @@ def test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers():
     assert "Strikethrough = crossed-out text" in prompt_text
 
 
+def test_img_to_svg_ocr_repeated_word_filter_in_detect_text(monkeypatch):
+    import sys
+    from pathlib import Path
+    import artemis.utils.local_ocr as local_ocr
+
+    img_to_svg_dir = str(Path(__file__).resolve().parents[3] / "benchmarks" / "img_to_svg")
+    if img_to_svg_dir not in sys.path:
+        sys.path.insert(0, img_to_svg_dir)
+    import img_to_svg
+
+    fake_lines = [
+        {
+            "text": "chi nhong thí thí thí thí thí thi thi thi t",
+            "position": [{"x": 10, "y": 10}, {"x": 400, "y": 10}, {"x": 400, "y": 40}, {"x": 10, "y": 40}],
+        },
+        {
+            "text": "0000 0000 0000 0000",
+            "position": [{"x": 10, "y": 60}, {"x": 400, "y": 60}, {"x": 400, "y": 90}, {"x": 10, "y": 90}],
+        },
+    ]
+    monkeypatch.setattr(local_ocr, "recognize_screenshot", lambda *a, **kw: fake_lines)
+    monkeypatch.setattr(local_ocr, "read_unread", lambda *a, **kw: None)
+
+    els = img_to_svg.detect_text(b"", img=None)
+    assert [e.label for e in els] == ["chi nhong thí", "0000 0000 0000 0000"]
+
+
+
 

@@ -2006,3 +2006,8 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Cách sửa:** Gộp đầy đủ các quy ước cố định của `SVG_LEGEND` vào `# 2. THE SCREEN (SVG)` trong `artemis/agents/flash/flash_runner.md`; thêm `include_base: bool = True` cho `legend_for()` (giữ tương thích mọi caller cũ) và `strip_base_svg_legend()` trong `artemis/vision/svg_observation.py`; nhánh Flash bỏ `SVG_LEGEND` cố định khi đóng gói `# CURRENT OBSERVATION` và vẫn giữ các dòng `_EXTRA_LEGEND` có điều kiện (`card`, `input`, `keyboard`, `nav-bar`…).
 - **Test:** `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers`.
 
+### [L-192] Chuỗi OCR bị lặp từ vô nghĩa trong SVG & danh sách phần tử — ĐÃ LÀM (18/12)
+- **Triệu chứng:** Phiên `bb54c25d` lượt 2: một dòng OCR lỗi sinh ra `"chi nhong này nhần này thí thí thí thí thí thi thi thi thi thi t"` lọt thẳng vào `<text>` SVG và `indexed_elements`.
+- **Cách sửa:** Thêm hàm thuần `clean_repeated_ocr_words` trong `benchmarks/img_to_svg/ocr_symbols.py` và gọi ngay trong `benchmarks/img_to_svg/img_to_svg.py:detect_text` (trước khi ghi `_LINE_CACHE` và dựng `El("text")`) để cả SVG gửi AI lẫn `indexed_elements` của các guard có cùng chữ sạch. Chỉ rút gọn dãy ≥ 4 từ chữ cái liên tiếp giống nhau (bỏ dấu/hoa thường, dài ≥ 2, loại trừ chữ số và ký tự đơn để không cắt nhầm OTP/số điện thoại/giá tiền).
+- **Test:** `benchmarks/img_to_svg/test_ocr_symbols.py::test_clean_repeated_ocr_words_preserves_numbers_and_single_chars`, `tests/unit/agents/test_flash_prompt_harness_cleanups.py::test_img_to_svg_ocr_repeated_word_filter_in_detect_text`.
+
