@@ -2034,3 +2034,9 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
   - `apply_steppers`: thay thế icon nằm trong khoảng trống (như `(one icon)`) bằng `<text>{value}</text>` (bỏ `icon`) và bỏ `icon` thừa trên hai nút `−`/`+`.
 - **Test:** `tests/unit/mcp/test_svg_stepper_mark.py` (`test_filled_circle_buttons_with_white_sign_are_recognised`, `test_real_grab_filled_stepper_fixture_has_plus_and_minus_labels` kèm fixture `tests/fixtures/svg_regression/grab_filled_stepper.jpg`).
 
+### [L-196] Nút gạt cạnh ô nhập bị code đoán là "bỏ qua ô" — ĐÃ LÀM (18/12)
+- **Triệu chứng (rủi ro, chưa xảy ra):** L-186 chuyển nút gạt nằm ngay dưới một ô nhập thành lựa chọn "bỏ qua ô này" (`skip_label`) chỉ theo vị trí. Một nút gạt khác nghĩa ("Lưu địa chỉ này", "Nhận khuyến mãi") cũng sẽ bị gắn, thẻ hiện "Bỏ qua: Lưu địa chỉ này" và để trống ô.
+- **Nguyên nhân gốc:** code đoán nghĩa của nút gạt từ hình học; nghĩa nằm ở chữ, mà code không được dựa vào chữ (AGENTS.md §2.7).
+- **Cách sửa:** bỏ `_skip_toggle_under`, `lone_toggle_labels`, trường `skip_label` (công cụ AI, thẻ, câu trả lời). Nút gạt luôn là một lựa chọn bình thường của thẻ. Ô nhập trên thẻ được để trống, kể cả ô có dấu `*`: nếu thật sự thiếu, app viền đỏ khi xác nhận và hệ thống hỏi lại. Vẫn giữ: bỏ ô AI bịa (`verify_text_fields`), chặn chữ không nguồn (L-186). Thẻ lịch sử vẫn đọc câu trả lời cũ có "Bỏ qua".
+- **Test:** `test_card_answer_keeps_only_what_the_card_offered` (ô bắt buộc để trống hợp lệ, nút gạt vẫn là lựa chọn), `test_card_keeps_only_real_text_boxes`. Bài máy `address_skip` trả lời bằng lựa chọn "Không áp dụng…" + ô trống (chưa chạy lại trên máy).
+
