@@ -5,7 +5,8 @@ ordered it; on the item's form the user picked 'Phô Mai Cheddar', the model tap
 'Phô Mai Cheddar', which was off the screen) and the extra topping went into the cart.
 
 - ``_remember_pick_answer``: the latest pick goes into MUST DO, so the final report has to show it.
-- ``_off_list_pick_tap``: an item of a list that does not hold the user's pick is not opened.
+- ``_wrong_item_page_note``: on an item page that does not show the user's pick, its options are not asked
+  and its main button is not tapped (L-207; a list-level block stopped the store / branch steps on the way).
 - ``_named_option_mismatch_tap``: a tap described as one form option but aimed at another is not sent.
 - ``_unpicked_form_option_tap``: an option of the answered form the user did not pick is not ticked.
 """
@@ -14,12 +15,29 @@ from __future__ import annotations
 
 from typing import Any
 
-from artemis.agents.flash.pick_answer import CONTRARY_TAPS_BEFORE_REASK, chosen_covers, off_list_note, pick_must_do
+from artemis.agents.flash.pick_answer import chosen_covers, pick_must_do, untruncated
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-_TAPS = ("click", "long_press")
+_TAPS = ("click", "long_press", "click_sequence")
+
+
+def _target_indexes(args: dict) -> list[int]:
+    """Every element index a tap call aims at (``target`` or a click_sequence's ``targets``)."""
+    out: list[int] = []
+    one = _target_index(args)
+    if one is not None:
+        out.append(one)
+    out += [t for t in (args.get("targets") or []) if isinstance(t, int) and not isinstance(t, bool)]
+    return out
+
+
+def user_notes_since(notes: list, start: int, system_texts: set[str]) -> int:
+    """Notes the user wrote after index ``start``: the ones the system pinned itself do not count (L-207)."""
+    from artemis.agents.flash.user_rules import unpack_note
+
+    return sum(1 for n in list(notes or [])[start:] if unpack_note(n)[1] not in system_texts)
 
 
 def _target_index(args: dict) -> int | None:
@@ -58,54 +76,95 @@ class UserPickGuardMixin:
         old = getattr(self, "_pick_must_do", None)
         if old and old in rules.must_do:
             rules.must_do.remove(old)
-        clean = [self._strip_price_suffix(lb) for lb in labels]
+        clean = [untruncated(self._strip_price_suffix(lb)) for lb in labels]
+        clean = [c for c in clean if c] or labels
         line = pick_must_do(clean)
         rules.must_do.append(line)
         self._pick_must_do = line
         self._latest_pick = clean[0]
+        self._pick_is_container = False
 
-    # --- 1c: an item of another list -------------------------------------------------------------------
+    # --- 1c: an item page that is not the user's pick ---------------------------------------------------
 
-    def _off_list_pick_tap(self, matched_item: str, items: list[str], listed: list[dict] | None,
-                           list_key: frozenset, target: Any) -> str | None:
-        """Called by the comparable-item guard when the tapped item ``matched_item`` is not the user's pick and
-        the visible list ``items`` holds none of the user's picks. ``None`` lets the usual checks go on."""
-        pick = getattr(self, "_latest_pick", None)
-        if not pick:
-            return None
-        pick_fold = self._label_fold(pick)
-        # the pick named a place this page belongs to (a store picked from a mixed list): its name stands on the
-        # page outside the item list, so the items here are what the user is choosing among, not a detour
-        item_folds = {self._label_fold(it) for it in items}
+    def _pick_shown(self, listed: list[dict] | None) -> bool:
+        pick_fold = self._label_fold(getattr(self, "_latest_pick", None) or "")
+        if len(pick_fold) < 3:
+            return True
         for el in listed or []:
-            if not isinstance(el, dict):
-                continue
-            own = self._label_fold(_own_text(el))
-            if own and own not in item_folds and len(pick_fold) >= 3 and pick_fold in own:
-                return None
-        counts = getattr(self, "_off_list_taps", None)
-        if not isinstance(counts, dict):
-            counts = self._off_list_taps = {}
-        counts[list_key] = counts.get(list_key, 0) + 1
-        self._last_guard_event = {
-            "guard": "unasked_comparable_item",
-            "reason": "off_list_of_user_pick",
-            "target": target,
-            "matched_item": matched_item,
-            "user_pick": pick,
-            "taps": counts[list_key],
-        }
-        if counts[list_key] >= CONTRARY_TAPS_BEFORE_REASK:
-            counts[list_key] = 0
-            self._pick_escape_request = {
-                "items": list(items),
-                "matched": matched_item,
-                "list_key": list_key,
-                "reason": f"Bạn đã chọn '{pick[:60]}' nhưng ở đây AI định bấm '{matched_item[:60]}' "
-                          "(chưa thấy món bạn chọn). Bạn muốn món nào?",
-            }
-            return "Tap not sent: the user is choosing from these items."
-        return off_list_note(pick, self._strip_price_suffix(matched_item))
+            own = self._label_fold(_own_text(el)) if isinstance(el, dict) else ""
+            if len(own) >= 3 and (pick_fold in own or own in pick_fold):
+                return True
+        return False
+
+    def _wrong_item_page_note(self, listed: list[dict] | None, doing: str) -> str | None:
+        """The text refusing ``doing`` on an item page that does not show the user's pick, else ``None``.
+
+        Run a97e3859: the user picked 'COMBO 3 LY'; the model opened 'Trà Sữa Trân Châu Phô Mai', asked its
+        options and added it. The store page, its branch list and its menu stay open to the model; only the
+        item page is checked. A pick whose name was the title of a later page (a store picked from a mixed
+        list) is a place, not an item: then nothing is checked. Refused once per page, the MUST DO line
+        still guards the end."""
+        pick = getattr(self, "_latest_pick", None)
+        if not pick or getattr(self, "_pick_is_container", False) or not listed:
+            return None
+        if self._pick_shown(listed):
+            return None
+        from artemis.agents.flash.completion_evidence import title_band_texts
+
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        titles = title_band_texts(listed, screen_h=int(getattr(dev, "device_height", 0) or 0) or None)
+        refused = getattr(self, "_wrong_page_refused", None)
+        if not isinstance(refused, set):
+            refused = self._wrong_page_refused = set()
+        key = (self._label_fold(pick), frozenset(self._label_fold(t) for t in titles))
+        if key in refused:
+            return None
+        refused.add(key)
+        self._last_guard_event = {"guard": "wrong_item_page", "user_pick": pick, "titles": titles[:3]}
+        return (
+            f"Not done: the user picked '{pick}', and this page does not show it, so it is another item. Do not "
+            f"{doing} here: go back and open '{pick}'. If it is not sold, call ask_user_choice(kind='pick_item') "
+            "with the items that are there."
+        )
+
+    def _note_pick_container(self, listed: list[dict] | None) -> None:
+        """The pick stands as the title of a page listing items: it named a place (a store), not an item. The
+        pick's own item page has its name as title too, but lists no comparable items."""
+        pick_fold = self._label_fold(getattr(self, "_latest_pick", None) or "")
+        if len(pick_fold) < 3 or getattr(self, "_pick_is_container", False):
+            return
+        items = getattr(self, "_pending_comparable_pick", None) or []
+        if len(items) < 2 or any(pick_fold in self._label_fold(it) for it in items):
+            return
+        from artemis.agents.flash.completion_evidence import title_band_texts
+
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        for t in title_band_texts(listed, screen_h=int(getattr(dev, "device_height", 0) or 0) or None):
+            if pick_fold in self._label_fold(t):
+                self._pick_is_container = True
+                return
+
+    def _wrong_item_cta_tap(self, name: str, args: dict, index_elements: list[dict] | None,
+                            state: Any) -> str | None:
+        """The main bottom button of an answered item form, on a page that does not show the user's pick."""
+        if name not in ("click", "click_sequence") or args.get("phase"):
+            return None
+        mem = getattr(self, "_form_memory", None)
+        if not isinstance(mem, dict) or not mem.get("groups"):
+            return None
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        sw = int(getattr(dev, "device_width", 0) or 0) or 1000
+        sh = int(getattr(dev, "device_height", 0) or 0) or 1000
+        hits = False
+        for idx in _target_indexes(args):
+            b = (_element(listed, idx) or {}).get("bounds")
+            if isinstance(b, (list, tuple)) and len(b) == 4 and b[1] >= sh * 0.85 and b[2] - b[0] >= sw * 0.25:
+                hits = True
+        if not hits:
+            return None
+        self._note_pick_container(listed)
+        return self._wrong_item_page_note(listed, "tap this page's main button")
 
     # --- 2b, layer 1: described as one option, aimed at another ---------------------------------------
 
@@ -115,8 +174,8 @@ class UserPickGuardMixin:
 
         The general mis-aim check needs the named option on screen to point at it; a pick further down the
         form is not, and the tap went to the option at the index (run a97e3859 step 54)."""
-        if name not in _TAPS or args.get("phase"):
-            return None
+        if name not in ("click", "long_press") or args.get("phase"):
+            return None  # a click_sequence has one description for several taps: it names no single one
         desc = str(args.get("target_description") or "").strip()
         index = _target_index(args)
         if not desc or index is None:
@@ -169,15 +228,24 @@ class UserPickGuardMixin:
         if not isinstance(mem, dict) or not mem.get("groups"):
             return None
         notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
-        if len(notes) > int(mem.get("notes_at_answer") or 0):
+        system_texts = set(getattr(self, "_system_note_texts", None) or ())
+        if user_notes_since(notes, int(mem.get("notes_at_answer") or 0), system_texts):
             return None  # the user said something after answering: their words decide
-        index = _target_index(args)
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
-        target_el = _element(listed, index) if index is not None else None
+        if self._screen_shows_form(listed) is not True:
+            return None
+        for index in _target_indexes(args):
+            note = self._unpicked_option_note(index, listed, mem)
+            if note:
+                return note
+        return None
+
+    def _unpicked_option_note(self, index: int, listed: list[dict] | None, mem: dict) -> str | None:
+        target_el = _element(listed, index)
         if target_el is None or _is_ticked(target_el):
             return None
         own = self._label_fold(_own_text(target_el))
-        if not own or self._screen_shows_form(listed) is not True:
+        if not own:
             return None
         # the same name can stand in several groups (one topping group per cup): picked in any of them passes
         holding = [g for g in mem["groups"] if own in {self._label_fold(o) for o in g.get("options") or []}]

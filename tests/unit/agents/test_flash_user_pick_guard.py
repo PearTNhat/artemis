@@ -51,47 +51,73 @@ def test_pick_goes_into_must_do_and_a_new_pick_replaces_it():
     assert r.user_rules.must_do == ['User pick: "Trà Sữa Truyền Thống"']
 
 
-@pytest.mark.asyncio
-async def test_item_of_a_list_without_the_users_pick_is_refused_then_asked(monkeypatch):
-    """Run a97e3859: the user picked 'COMBO 3 LY'; on the menu the model opened 'Trà Sữa Trân Châu Phô Mai'."""
-    from artemis.agents.flash import runner as runner_mod
-
+def test_store_branch_and_menu_taps_are_not_blocked_by_an_earlier_pick():
+    """L-207: the L-205 list-level block told the model to find 'COMBO 3 LY' on a branch list. Lists on the way
+    are left to the usual checks; only the item page is checked."""
     r = _runner()
     r._chosen_pick_items = {"combo 3 ly"}
     r._remember_pick_answer(["COMBO 3 LY"])
-    r._pending_comparable_pick = list(_MENU_ITEMS)
-    st = SimpleNamespace(indexed_elements=_MENU, latest_screenshot=None)
-    tap = {"target": 13, "target_description": "Trà Sữa Trân Châu Phô Mai"}
-    for _ in range(2):
-        note = r._unasked_comparable_item_tap("click", tap, _MENU, st)
-        assert "the user chose 'COMBO 3 LY' earlier" in note and "is a different item" in note
-        assert r._pick_escape_request is None
-    assert r._unasked_comparable_item_tap("click", tap, _MENU, st) is not None
-    assert r._pick_escape_request is not None
-    shown: list = []
-
-    async def fake_wait(**kwargs):
-        shown.append(kwargs)
-        return {"type": "option", "label": _MENU_ITEMS[1], "labels": [_MENU_ITEMS[1]]}, 0.0
-
-    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
-    await r._open_pick_escape_card(st)
-    assert "Bạn đã chọn 'COMBO 3 LY'" in shown[0]["reason"]
-    assert r.user_rules.must_do == ['User pick: "Trà Sữa Truyền Thống"']
-    assert r._unasked_comparable_item_tap("click", {"target": 14, "target_description": "Trà Sữa Truyền Thống"},
-                                          _MENU, st) is None
+    branches = [_el(5, "Nguyễn Duy Trinh", (50, 800, 700, 860)), _el(6, "38 Đường Số 3", (50, 1180, 700, 1240)),
+                _el(7, "Ngô Tất Tố", (50, 1560, 700, 1620))]
+    r._pending_comparable_pick = ["Nguyễn Duy Trinh", "38 Đường Số 3", "Ngô Tất Tố"]
+    note = r._unasked_comparable_item_tap("click", {"target": 5, "target_description": "Nguyễn Duy Trinh"},
+                                          branches, SimpleNamespace(indexed_elements=branches))
+    assert not note or "COMBO 3 LY" not in note
 
 
-def test_a_picked_store_does_not_block_the_items_of_its_own_page():
-    """The pick card mixed a store with dishes; picking the store, its menu is what the user chooses from."""
+# The item page the model opened instead of the pick (title in the toolbar, main button at the bottom).
+_ITEM_PAGE = [
+    _el(1, "Trà Sữa Trân Châu Phô Mai", (196, 200, 920, 280)),
+    _el(3, "Chọn Topping", (53, 300, 500, 350)),
+    _el(20, "Phô Mai Tươi", (150, 600, 600, 650), kind="checkbox", data_state="checked"),
+    _el(22, "Cheese Ball", (150, 760, 600, 810), kind="checkbox", data_state="unchecked"),
+    _el(26, "Thêm vào giỏ hàng - 82.000", (80, 2480, 1200, 2640), kind="block"),
+]
+
+
+def test_item_page_that_is_not_the_pick_is_refused_once():
     r = _runner()
-    r._chosen_pick_items = {"tra sua maycha"}
+    r._remember_pick_answer(["COMBO 3 LY SIGNATURE M..."])
+    note = r._wrong_item_page_note(_ITEM_PAGE, "ask about its options")
+    assert note and "'COMBO 3 LY SIGNATURE'" in note and "go back" in note
+    assert r._wrong_item_page_note(_ITEM_PAGE, "ask about its options") is None  # once per page
+    pick_page = [_el(1, "COMBO 3 LY SIGNATURE MILK TEA", (196, 200, 1100, 280))] + _ITEM_PAGE[1:]
+    r2 = _runner()
+    r2._remember_pick_answer(["COMBO 3 LY SIGNATURE M..."])
+    assert r2._wrong_item_page_note(pick_page, "ask about its options") is None
+
+
+def test_a_picked_store_is_a_place_not_an_item():
+    """A pick card that mixed a store with dishes: the user picked the store; its menu and item pages are open."""
+    r = _runner()
     r._remember_pick_answer(["Trà Sữa MayCha"])
     r._pending_comparable_pick = list(_MENU_ITEMS)
-    st = SimpleNamespace(indexed_elements=_MENU)
-    note = r._unasked_comparable_item_tap("click", {"target": 13, "target_description": "Trà Sữa Trân Châu Phô Mai"},
-                                          _MENU, st)
-    assert note is None or "earlier" not in note  # the usual "ask the user" check, not the off-list refusal
+    r._note_pick_container(_MENU)  # the store's menu: its title is the pick, and it lists items
+    assert r._pick_is_container
+    assert r._wrong_item_page_note(_ITEM_PAGE, "ask about its options") is None
+    # the pick's own item page has its name as title but lists no items: still an item
+    r2 = _runner()
+    r2._remember_pick_answer(["Trà Sữa Trân Châu Phô Mai"])
+    r2._pending_comparable_pick = []
+    r2._note_pick_container(_ITEM_PAGE)
+    assert not r2._pick_is_container
+
+
+def test_main_button_of_an_item_page_that_is_not_the_pick_is_refused():
+    r = _form_runner()
+    r._remember_pick_answer(["COMBO 3 LY"])
+    st = SimpleNamespace(indexed_elements=_ITEM_PAGE)
+    note = r._wrong_item_cta_tap("click", {"target": 26, "target_description": "Thêm vào giỏ hàng"}, _ITEM_PAGE, st)
+    assert note and "tap this page's main button" in note
+    assert r._wrong_item_cta_tap("click", {"target": 22}, _ITEM_PAGE, st) is None  # not the bottom button
+
+
+def test_pick_line_drops_a_cut_word_and_quotes():
+    from artemis.agents.flash.pick_answer import pick_must_do
+
+    assert pick_must_do(["COMBO 3 LY SIGNATURE M..."]) == 'User pick: "COMBO 3 LY SIGNATURE"'
+    assert pick_must_do(["Trà sữa MayCha - Nguyễn Duy Tr…"]) == 'User pick: "Trà sữa MayCha - Nguyễn Duy"'
+    assert pick_must_do(['Ly "đặc biệt"']) == 'User pick: "Ly đặc biệt"'
 
 
 def _form_runner():
@@ -157,3 +183,22 @@ def test_same_option_in_two_groups_picked_in_one_passes():
         {"title": "Topping ly 2", "options": ["Cheese Ball", "Sương Sáo"], "chosen": ["Cheese Ball"]})
     st = SimpleNamespace(indexed_elements=_FORM)
     assert r._unpicked_form_option_tap("click", {"target": 22}, _FORM, st) is None
+
+
+def test_click_sequence_ticking_an_unpicked_option_is_refused():
+    r = _form_runner()
+    st = SimpleNamespace(indexed_elements=_FORM)
+    note = r._unpicked_form_option_tap("click_sequence", {"targets": [20, 22]}, _FORM, st)
+    assert note and "did not pick 'Cheese Ball'" in note
+
+
+def test_a_note_the_system_pinned_is_not_the_users_word():
+    """L-207: the pinned "go on" line counted as the user speaking and switched the unpicked-option check off."""
+    from artemis.agents.flash.user_rules import UserRules
+
+    r = _form_runner()
+    r.user_rules = UserRules()
+    r._system_note_texts = {"Go on: tap 'Kiểm tra địa chỉ'"}
+    r.user_rules.add_note("Go on: tap 'Kiểm tra địa chỉ'")
+    st = SimpleNamespace(indexed_elements=_FORM)
+    assert r._unpicked_form_option_tap("click", {"target": 22}, _FORM, st) is not None

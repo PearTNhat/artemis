@@ -128,17 +128,20 @@ def contrary_tap_note(picked: list[str], aimed: str, listed: list[dict[str, Any]
     )
 
 
+def untruncated(label: str) -> str:
+    """The label as a literal another screen can show: no quote marks (the MUST DO check reads quoted parts
+    as literals), and a name cut with an ellipsis loses the ellipsis and the cut word before it, since the
+    final screen may cut it elsewhere ("COMBO 3 LY SIGNATURE M..." -> "COMBO 3 LY SIGNATURE") (L-207)."""
+    text = " ".join(re.sub(r"[\"'“”‘’]", " ", label or "").split())
+    cut = re.search(r"\s*(?:\.{2,}|…)\s*$", text)
+    if cut:
+        head = text[: cut.start()]
+        words = head.split()
+        text = " ".join(words[:-1]) if len(words) > 1 else head
+    return text
+
+
 def pick_must_do(labels: list[str]) -> str:
     """The MUST DO line for the user's pick: quoted, so the final report must show it (L-205)."""
-    # no quote marks inside: the MUST DO check reads quoted parts as literals to find on the final screen
-    clean = [" ".join(re.sub(r"[\"'“”‘’]", " ", lb).split()) for lb in labels]
+    clean = [untruncated(lb) for lb in labels]
     return "User pick: " + ", ".join(f'"{lb}"' for lb in clean if lb)
-
-
-def off_list_note(pick: str, aimed: str) -> str:
-    """Refusal for a tap on an item of a list the user's pick is not in (L-205)."""
-    return (
-        f"Tap not sent: the user chose '{pick}' earlier, and '{aimed}' is a different item. Find '{pick}' on "
-        "this page (scroll, or the page's own search) and tap it. If this page does not sell it, call "
-        "ask_user_choice(kind='pick_item') with the items here so the user can choose again."
-    )

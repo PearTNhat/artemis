@@ -117,8 +117,12 @@ class StopPointGuardMixin:
             or not stop_when
             or not (getattr(rules, "no_commitment", False) or getattr(rules, "must_not", None))
             or not getattr(self, "user_choice_enabled", False)
-            or getattr(self, "_stop_point_settled", False)
         ):
+            return None
+        if getattr(self, "_stop_point_settled", False):
+            # settled before (a later report, after another check refused the last one): still not done if the
+            # user asked to go on and the model never did (L-207)
+            self._mark_stopped_short(args)
             return None
         elements = getattr(state, "indexed_elements", None) or []
         llm = self._resolve_safety_judge_llm()
@@ -224,13 +228,19 @@ class StopPointGuardMixin:
             if hasattr(self, "_note_user_instruction") and (rules is None or hasattr(rules, "add_note")):
                 from artemis.agents.flash.user_rules import NOTE_KIND_INSTRUCTION
 
+                from artemis.agents.flash.user_rules import unpack_note
+
                 ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
-                self._note_user_instruction(
-                    f"Go on: tap '{label}' (it is not the final button), and stop only when the final button "
-                    "shows.",
-                    ledger.elapsed_label() if ledger else "",
-                    kind=NOTE_KIND_INSTRUCTION,
-                )
+                text = (f"Go on: tap '{label}' (it is not the final button), and stop only when the final button "
+                        "shows.")
+                system = getattr(self, "_system_note_texts", None)
+                if not isinstance(system, set):
+                    system = self._system_note_texts = set()
+                # one go-on line at a time: the one of an earlier screen is done
+                if rules is not None and system:
+                    rules.notes[:] = [n for n in rules.notes if unpack_note(n)[1] not in system]
+                system.add(text)
+                self._note_user_instruction(text, ledger.elapsed_label() if ledger else "", kind=NOTE_KIND_INSTRUCTION)
             return go_on_text(next_el.get("index"), label)
         self._stop_point_settled = True
         return None

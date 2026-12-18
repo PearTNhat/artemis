@@ -327,6 +327,11 @@ async def test_go_on_is_pinned_and_a_run_that_never_goes_on_ends_failed():
     assert any("Kiểm tra địa chỉ" in str(n) for n in real.notes)  # in USER INSTRUCTIONS on every later turn
     assert reports[3]["status"] == "failed"
     assert reports[3]["explanation"].startswith("Chưa tới điểm dừng") and "'Kiểm tra địa chỉ'" in reports[3]["explanation"]
+    # another check refused that report: the next one is still not done (L-207)
+    later = {"status": "completed", "explanation": "x"}
+    assert await r._stopped_short_refusal(later, st) is None and later["status"] == "failed"
+    # one go-on line at a time, marked as the system's
+    assert sum("Go on:" in str(n) for n in real.notes) == 1 and r._system_note_texts
     # the user chose to stop here: that report stays completed
     r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "2"})
     args = {"status": "completed"}

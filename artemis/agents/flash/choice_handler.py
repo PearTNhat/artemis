@@ -446,6 +446,18 @@ class ChoiceHandlerMixin:
             turn.actions.append(("ask_user_choice", "error", err_msg))
             return False, pre_screenshot_bytes, xml_list
 
+        if kind_raw == "form_options" and hasattr(self, "_wrong_item_page_note"):
+            # L-207: the options of an item the user did not pick are not asked (run a97e3859)
+            listed = getattr(state, "indexed_elements", None)
+            self._note_pick_container(listed)
+            err_msg = self._wrong_item_page_note(listed, "ask about its options")
+            if err_msg:
+                messages.append(
+                    ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=err_msg, status="error")
+                )
+                turn.actions.append(("ask_user_choice", "error", err_msg))
+                return False, pre_screenshot_bytes, xml_list
+
         if getattr(self, "image_on_demand", False) and getattr(self, "_text_only_turn", False):
             self._force_image = True
             err_msg = (

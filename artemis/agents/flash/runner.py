@@ -552,10 +552,13 @@ class FlashRunner(
         self._pick_escape_request: dict[str, Any] | None = None
         #: Taps on another item of a list the user already answered, per list (L-204).
         self._contrary_pick_taps: dict[frozenset[str], int] = {}
-        #: The user's latest pick and its MUST DO line; taps on items of other lists (L-205).
+        #: The user's latest pick and its MUST DO line, checked on item pages (L-205, L-207).
         self._latest_pick: str | None = None
         self._pick_must_do: str | None = None
-        self._off_list_taps: dict[frozenset[str], int] = {}
+        self._pick_is_container: bool = False
+        self._wrong_page_refused: set = set()
+        #: Notes the system pinned itself ("go on"): not the user's words (L-207).
+        self._system_note_texts: set[str] = set()
         self._named_option_refused: set[tuple[str, str]] = set()
         self._intermediate_stop_refused: dict = {}
         # A pick question the user answered without picking ("show me more"):
@@ -1455,6 +1458,13 @@ class FlashRunner(
                 declined_note = self._mis_aimed_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "mis_aimed_tap"
+            self._note_pick_container(
+                index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+            )
+            if not declined_note:
+                declined_note = self._wrong_item_cta_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "wrong_item_page"
             if not declined_note:
                 declined_note = self._named_option_mismatch_tap(name, args, index_elements, state)
                 if declined_note:
