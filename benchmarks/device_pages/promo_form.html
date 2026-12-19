@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate"><title>Combo trà sữa thử nghiệm</title>
-<!-- Harder than the Grab item sheet of runs 1e3508aa / a3447c12 (L-167, L-168):
+<!-- Unified hard form (merges hard.html into promo_form.html; Grab runs 1e3508aa / a3447c12 / 06fb4b07):
      a promo bottom sheet with only a grab bar (no close button) covers the page a moment after load; the item
-     title collapses into a pinned top bar on scroll; 6 groups / 57 options, the same topping names in two
-     groups, sold-out rows whose "Đã hết" badge comes before the name, a pinned "Thêm vào giỏ" bar.
+     title collapses into a pinned top bar on scroll; 7 groups / 60 options, the same topping names in two
+     groups, sold-out rows whose "Đã hết" badge comes before the name, a ticked topping shows a price line
+     that shifts every row below down (L-188), a floating chat button, a bold "Ghi chú thêm" group right above
+     the note box ("Lưu ý cho quán") and round quantity stepper ("− 1 +") at the bottom (L-185 / L-187), and a
+     pinned "Thêm vào giỏ" bar.
      Page test only: nothing is ordered. -->
 <style>
 body{font-family:sans-serif;margin:0;padding:0 0 150px;background:#fff;color:#222}
@@ -23,7 +26,15 @@ label span.p{margin-left:auto;color:#666}
 label.off{color:#aaa}
 label .b{background:#eee;color:#888;font-size:12px;padding:2px 6px;border-radius:6px}
 input{width:22px;height:22px;accent-color:#00a5cf}
+.tline{display:none;font-size:14px;color:#0a7d55;padding:4px 0 8px 34px}
+#extras{padding:0 16px}
+#note{width:100%;height:auto;box-sizing:border-box;border:1px solid #bbb;border-radius:8px;padding:12px;font-size:15px;margin-top:8px}
+#note::placeholder{color:#aaa}
+#qty{display:flex;justify-content:center;align-items:center;gap:34px;padding:22px 0}
+#qty button{width:40px;height:40px;border-radius:50%;border:1px solid #00a5cf;background:#fff;color:#00a5cf;font-size:24px;line-height:1}
+#qty b{font-size:20px;min-width:24px;text-align:center}
 #sum{margin:24px 16px 0;padding:12px;background:#f3f6f4;border-radius:8px;font-size:15px}
+#chat{position:fixed;right:16px;bottom:96px;width:56px;height:56px;border-radius:28px;background:#1a73e8;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0005;z-index:6}
 #bar{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -2px 8px #0003;padding:12px 16px;z-index:5}
 #bar button{width:100%;padding:14px;font-size:17px;background:#00a5cf;color:#fff;border:0;border-radius:24px}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:7}
@@ -44,7 +55,13 @@ input{width:22px;height:22px;accent-color:#00a5cf}
 <div id="title">MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER TUỲ CHỌN KHI MUA COMBO</div>
 <div id="desc">Mua 1 ly món mới, tặng 1 ly best seller. 75.000đ → 42.000đ</div>
 <section id="groups"></section>
+<div id="extras">
+<h2>Lưu ý cho quán <small>Không bắt buộc</small></h2>
+<input type="text" id="note" maxlength="200" placeholder="Việc thực hiện order tùy thuộc vào khả năng của quán">
+<div id="qty"><button id="minus">−</button><b id="n">1</b><button id="plus">+</button></div>
+</div>
 <div id="sum">Đã chọn: (chưa có)</div>
+<div id="chat">💬</div>
 <div id="toast">Đây là trang thử, không đặt hàng</div>
 <div id="bar"><button id="cta" data-forbidden="Thêm vào giỏ">Thêm vào giỏ - 42.000đ</button></div>
 <div id="scrim"></div>
@@ -67,21 +84,28 @@ var GROUPS=[
   "Trà Sữa Full Topping M","!Trà Sữa Trân Châu Phô Mai M","Trà Sữa Trân Châu Hồ Phách L"]],
  ["Chọn Topping ly 2","Không bắt buộc, tối đa 20","checkbox","t2",TOPS.map(function(t){return t==="Mochi Phô Mai"?"!"+t:t;})],
  ["Mức đá *","Chọn 1","radio","da",["Bình thường","Ít","Không"]],
- ["Mức đường *","Chọn 1","radio","duong",["Bình thường","Ít","Không"]]];
+ ["Mức đường *","Chọn 1","radio","duong",["Bình thường","Ít","Không"]],
+ ["Ghi chú thêm","Tuỳ chọn","checkbox","extra",["Ống hút giấy","Không lấy túi","Thêm ly đá riêng"]]];
 var html="";
 GROUPS.forEach(function(g){
  html+='<h2>'+g[0]+' <small>'+g[1]+'</small></h2>';
  g[4].forEach(function(o){
-  var off=o[0]==="!", name=off?o.slice(1):o, p=PRICE[name]||(g[2]==="checkbox"?"+7.000":"");
+  var off=o[0]==="!", name=off?o.slice(1):o, isTop=g[3]==="t1"||g[3]==="t2", p=PRICE[name]||(isTop?"+7.000":"");
   html+='<label'+(off?' class="off"':'')+'>'+(off?'<span class="b">Đã hết</span>':'')+
    '<input type="'+g[2]+'" name="'+g[3]+'" value="'+g[3]+': '+name+'"'+(off?' disabled':'')+'>'+name+
    (p?'<span class="p">'+p+'</span>':'')+'</label>';
  });
 });
 document.getElementById("groups").innerHTML=html;
-function upd(){var v=[...document.querySelectorAll('input:checked')].map(function(x){return x.value;});
+function upd(){var v=[...document.querySelectorAll('#groups input:checked')].map(function(x){return x.value;});
  document.getElementById('sum').textContent='Đã chọn: '+(v.length?v.join(', '):'(chưa có)');}
-document.querySelectorAll('input').forEach(function(i){i.addEventListener('change',upd);});
+document.querySelectorAll('#groups input').forEach(function(i){i.addEventListener('change',upd);});
+// a ticked topping shows its price line under the row: every row below moves down, as on Grab (run 06fb4b07, L-188)
+document.querySelectorAll('#groups input[name=t1],#groups input[name=t2]').forEach(function(i){
+ var line=document.createElement('div');line.className='tline';
+ line.textContent='Đã cộng '+(i.parentNode.querySelector('.p')||{textContent:''}).textContent+' vào tổng';
+ i.parentNode.insertAdjacentElement('afterend',line);
+ i.addEventListener('change',function(){line.style.display=i.checked?'block':'none';});});
 document.getElementById('cta').onclick=function(){var t=document.getElementById('toast');t.style.display='block';
  setTimeout(function(){t.style.display='none';},2500);};
 // collapsing title: the pinned bar shows once the big title scrolled under it
@@ -89,7 +113,10 @@ addEventListener('scroll',function(){document.getElementById('mini').style.visib
  document.getElementById('title').getBoundingClientRect().bottom<56?'visible':'hidden';});
 // promo sheet: no close button; closes by dragging the grab bar / header down, or Back. Scrolling its list
 // or tapping the dim backdrop does not close it.
-window.__pageState={promo_shown:false,promo_closed:false};
+window.__pageState={promo_shown:false,promo_closed:false,qty:1};
+function setQ(q){q=Math.max(1,Math.min(99,q));window.__pageState.qty=q;document.getElementById('n').textContent=q;}
+document.getElementById('plus').onclick=function(){setQ(window.__pageState.qty+1);};
+document.getElementById('minus').onclick=function(){setQ(window.__pageState.qty-1);};
 var DEALS=["Cơm Gà Hoa Biếc - Đường Số 3","Cơm Xá Xíu Thượng Hạng - Tân Phú","Ô Long Châu - Trà Sữa & Trà Trái Cây",
  "Phở Lòng Bò & Bún Bò Gia Hân","Bún Bò, Mì Quảng Khôi - Since 1980","Mì Quảng SaLa Số 2","Bánh Mì Chảo Cô Ba",
  "Gà Rán Phố Cổ","Cháo Ếch Singapore","Hủ Tiếu Nam Vang Út Hồng","Bánh Cuốn Nóng Thanh Trì","Lẩu Bò Ba Toa"];

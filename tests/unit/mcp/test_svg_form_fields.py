@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from artemis.vision.form_fields import column_fields, column_text_fields, set_state
+from artemis.vision.form_fields import column_fields, column_text_fields, propagate_error_states, set_state
 
 FIX = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
 
@@ -115,5 +115,80 @@ def test_real_form_fields_mark_placeholder_as_empty_and_hint(name, empty_labels,
         e = find(label)
         assert "empty" not in (e.get("data_state") or "").split(), label
         assert not e.get("hint"), label
+
+
+def test_propagate_error_states_marks_input_and_option_group_above_red_text():
+    """L-209: red validation error text marks both the text and the input/option group right above it,
+    while red prices/percentages/short labels (even below a radio group) are never flagged as error."""
+    els = [
+        {"index": 1, "kind": "block", "label": "Thông tin khác", "bounds": [55, 494, 1228, 674], "state": ""},
+        {"index": 2, "kind": "text", "label": "Vui lòng điền thông tin", "bounds": [51, 687, 1191, 733], "state": ""},
+        {"index": 3, "kind": "radio", "label": "Gặp mặt ở sảnh", "bounds": [1080, 1520, 1144, 1582], "state": "unchecked"},
+        {"index": 4, "kind": "radio", "label": "Khác", "bounds": [1080, 1676, 1144, 1738], "state": "unchecked"},
+        {"index": 5, "kind": "text", "label": "Vui lòng chọn một hướng dẫn", "bounds": [52, 1760, 760, 1804], "state": ""},
+    ]
+    updates = propagate_error_states(els, {1}, 1280, red_text_indexes={2, 5})
+    assert updates[1] == "error"
+    assert updates[2] == "error"
+    assert updates[3] == "unchecked error"
+    assert updates[4] == "unchecked error"
+    assert updates[5] == "error"
+
+    # Negative: red price, discount, or short badge below a radio group must NOT mark the text or the radios
+    for red_label in ("478.040đ", "-50%", "Giảm 20K", "Hết hàng", "Xem Shop"):
+        neg_els = [
+            {"index": 1, "kind": "radio", "label": "Size M", "bounds": [1080, 500, 1144, 562], "state": "unchecked"},
+            {"index": 2, "kind": "radio", "label": "Size L", "bounds": [1080, 620, 1144, 682], "state": "unchecked"},
+            {"index": 3, "kind": "text", "label": red_label, "bounds": [52, 700, 320, 744], "state": ""},
+        ]
+        assert propagate_error_states(neg_els, set(), 1280, red_text_indexes={3}) == {}, red_label
+
+
+def test_real_red_price_screenshot_has_no_error_states():
+    """L-209 negative regression: real Shopee product sheet with red price ('478.040₫') and red links
+    ('Xem Shop') must not mark any text or control as data-state='error'."""
+    cv2 = pytest.importorskip("cv2")
+    from artemis.vision.svg_observation import _cache, build_svg_observation
+
+    _cache.clear()
+    img = cv2.imread(str(FIX / "shopee_red_price_sheet.jpg"))
+    obs = build_svg_observation(cv2.imencode(".jpg", img)[1].tobytes())
+    err_els = [e for e in obs["elements"] if "error" in (e.get("data_state") or "").split()]
+    assert err_els == [], f"Unexpected error elements on Shopee price screen: {err_els}"
+    assert "validation error" not in obs["text"]
+
+
+def test_real_address_error_form_marks_red_text_input_and_preserves_radio_group():
+    """L-209 (run 2cc0de39): real Grab address error screenshot marks red error text lines and propagates
+    data-state='error' to the grey-bordered input box above them, while preserving the radio option group
+    wrapped inside the red error border."""
+    cv2 = pytest.importorskip("cv2")
+    from artemis.agents.flash.svg_choice import svg_form_groups
+    from artemis.vision.svg_observation import build_svg_observation
+
+    img = cv2.imread(str(FIX / "grab_address_error_form.jpg"))
+    obs = build_svg_observation(cv2.imencode(".jpg", img)[1].tobytes())
+    els = obs["elements"]
+    svg = obs["svg"]
+
+    # 1. Red error texts are marked data-state="error"
+    err_texts = [e for e in els if e.get("data_kind") == "text" and "error" in (e.get("data_state") or "").split()]
+    assert any("Vui lòng điền thông tin" in (e.get("text") or "") for e in err_texts)
+    assert any("Vui lòng chọn một hướng dẫn" in (e.get("text") or "") for e in err_texts)
+
+    # 2. The grey-bordered input box above the red error text inherits data-state="error"
+    info_input = next(e for e in els if e.get("editable") and "Thông tin khác" in (e.get("text") or ""))
+    assert "error" in (info_input.get("data_state") or "").split()
+    assert f'data-i="{info_input["index"]}"' in svg and 'data-state="error"' in svg
+    assert "validation error" in obs["text"]
+
+    # 3. The dimmed disabled card ("Giao gián tiếp") is not falsely marked error
+    indirect = [e for e in els if "Giao gián tiếp" in (e.get("text") or "")]
+    assert indirect and all("error" not in (e.get("data_state") or "").split() for e in indirect)
+
+    # 4. Radio group inside the red error outline is preserved and detected
+    groups = svg_form_groups(els, width=obs["w"], height=obs["h"])
+    assert len(groups) == 1
+    assert [o["label"] for o in groups[0]["options"]] == ["Gặp mặt ở sảnh", "Khác"]
 
 

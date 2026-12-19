@@ -267,3 +267,21 @@ def test_real_screenshot_shop_preview_strip_has_no_comparable_items():
     obs = so.build_svg_observation(img.read_bytes())
     assert svg_comparable_items(obs["elements"], obs["w"], obs["h"]) == []
 
+
+def test_radio_group_inside_tall_error_border_is_not_dropped():
+    """L-209 (run 2cc0de39): a radio group sitting inside a tall error outline > 0.12*h below the section
+    heading (e.g. when no sub-heading sits inside the border) must still be returned by svg_form_groups."""
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Hướng dẫn giao đơn", "bounds": [52, 1100, 600, 1149], "bold": True},
+        {"index": 2, "data_kind": "outline", "data_state": "error", "text": "Hướng dẫn giao đơn", "bounds": [51, 1211, 1230, 1825]},
+        {"index": 3, "data_kind": "radio", "data_state": "unchecked", "text": "Gặp mặt ở sảnh", "bounds": [1081, 1520, 1143, 1582]},
+        {"index": 4, "data_kind": "radio", "data_state": "unchecked", "text": "Khác", "bounds": [1081, 1676, 1143, 1738]},
+    ]
+    groups = svg_form_groups(els, width=1280, height=2772)
+    assert len(groups) == 1
+    assert groups[0]["title"] == "Hướng dẫn giao đơn"
+    assert [o["label"] for o in groups[0]["options"]] == ["Gặp mặt ở sảnh", "Khác"]
+    # Without a bridging outline (e.g. checkboxes far below an unrelated page title on a cart screen), do not
+    # invent a headerless group.
+    unbridged = [e for e in els if e["index"] != 2]
+    assert svg_form_groups(unbridged, width=1280, height=2772) == []

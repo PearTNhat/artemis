@@ -733,9 +733,10 @@ def stitch_and_group(
         lbl_str = str(it.get("label") or "")
         if len(lbl_str) > 48 or it.get("text_h", 0.0) > 2.2 * med_opt_h:
             continue  # multi-line promotional description, not a group heading
-        # a bold line is rarely a fragment: its OCR box may come out a few px short (run cd13fd68: "Ghi chú thêm"
-        # read 32 px high against a 0.82 x 39 px bar on one run, 36 px on the next; its options joined the group above)
-        min_h = (0.7 if it.get("bold") else 0.82) * med_opt_h
+        # a bold line or a line paired with a rule text ("Tuỳ chọn", "Chọn 1") is rarely a fragment: its OCR box
+        # may come out a few px shorter than a checkbox's square label_box (run cd13fd68 / 169974ef: "Ghi chú
+        # thêm" read 32-35 px high against a 46 px checkbox med_opt_h; its checkboxes joined the radio group above)
+        min_h = (0.65 if (it.get("bold") or it.get("rule")) else 0.82) * med_opt_h
         if it.get("text_h", 0.0) < min_h or it["x_left"] > 0.35 * width:
             continue  # fragment or right-aligned badge, not a left-aligned group heading
         # Must be followed closely by an option row before the next heading candidate.

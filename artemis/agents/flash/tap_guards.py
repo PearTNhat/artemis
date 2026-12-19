@@ -447,6 +447,18 @@ class TapGuardsMixin:
         if target_el is None or self._is_input_el(target_el) or str(target_el.get("data_kind") or "") == "input":
             return None
         tb = target_el.get("bounds")
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        sw = int(getattr(dev, "device_width", 0) or 0)
+        sh = int(getattr(dev, "device_height", 0) or 0)
+        if not sw or not sh:
+            all_b = [e.get("bounds") for e in listed or [] if isinstance(e, dict) and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+            sw = sw or (max((int(b[2]) for b in all_b), default=0) or 1000)
+            sh = sh or (max((int(b[3]) for b in all_b), default=0) or 1000)
+        # A pinned bottom CTA button (e.g. "Kiểm tra địa chỉ") is never a search suggestion/result row (run 2cc0de39)
+        t_kind = str(target_el.get("data_kind") or target_el.get("kind") or "").lower()
+        if (t_kind in ("block", "outline") and isinstance(tb, (list, tuple)) and len(tb) == 4
+                and tb[1] >= sh * 0.82 and (tb[2] - tb[0]) >= sw * 0.45):
+            return None
         row = [target_el] + [
             el for el in listed or []
             if isinstance(el, dict) and el is not target_el and not el.get("is_keyboard")
@@ -466,9 +478,28 @@ class TapGuardsMixin:
         refused = getattr(self, "_query_drift_refused", None)
         if not isinstance(refused, set):
             refused = self._query_drift_refused = set()
+        # Only judge drift while the typed query is still inside an active search field on this screen;
+        # a store/cart header repeating the shop name is not a search screen (run 2cc0de39).
+        search_icons = [
+            el for el in listed or []
+            if isinstance(el, dict) and str(el.get("icon") or "").lower() == "search"
+        ]
+        search_fields = [
+            el for el in listed or []
+            if isinstance(el, dict) and not el.get("is_keyboard") and (
+                self._is_input_el(el)
+                or str(el.get("data_kind") or "") == "input"
+                or (
+                    str(el.get("data_kind") or el.get("kind") or "").lower() in ("block", "outline")
+                    and isinstance(el.get("bounds"), (list, tuple)) and len(el["bounds"]) == 4
+                    and el["bounds"][1] <= sh * 0.20
+                    and any(self._elements_share_row(el, ic) for ic in search_icons)
+                )
+            )
+        ]
         screen_text = " ".join(
             str(el.get(k) or "")
-            for el in listed or [] if isinstance(el, dict) and not el.get("is_keyboard")
+            for el in search_fields
             for k in ("text", "content_desc", "data_label")
         )
         return query_drift_note(

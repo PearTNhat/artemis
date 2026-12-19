@@ -383,12 +383,27 @@ def svg_form_groups(
         if g["head"] is None and (kind == "chip" or len(items) < 2):
             continue  # chips without a heading are tags / tabs, not a form group
         runs = _contiguous_runs(items, g["head"][1] if g["head"] else None, h, chips=kind == "chip")
+        head_for_runs = g["head"]
+        if not runs and kind != "chip" and g["head"] is not None and len(items) >= 2:
+            # Radio/checkbox controls wrapped inside a tall container border (e.g. an error card with top
+            # padding or an icon above the options) can sit > 0.12*h below the section heading; keep the group
+            # only when an outline bridges the heading to the options (never create unheaded groups on carts).
+            hb = g["head"][1]
+            top_item = min(items, key=lambda c: c["box"][1])["box"]
+            bridged = any(
+                _kind(e) == "outline" and (ob := _box(e)) is not None
+                and -h * 0.01 <= ob[1] - hb[3] <= h * 0.08
+                and ob[1] < top_item[1] and ob[3] >= top_item[3]
+                for e in els
+            )
+            if bridged:
+                runs = _contiguous_runs(items, None, h, chips=False)
         for n, run in enumerate(runs):
             if n and kind == "chip":
                 break  # chips further down under no heading of their own: not this group
             # a later run without its own heading: the tail of a group cut at the fold, or a second
             # list; kept as a headerless group (the form probe merges tails across screens)
-            head = g["head"] if n == 0 else None
+            head = head_for_runs if n == 0 else None
             grp = _group(kind, run, head, els, heads, controls, h)
             if grp:
                 groups.append(grp)

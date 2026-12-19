@@ -57,6 +57,8 @@ _EXTRA_LEGEND = (
                                 ' open, its content is not the page: the page the task is about is under it.'),
     ('data-kind="nav-bar"', '- data-kind="nav-bar" = the system gesture bar, not part of the app;'
                             ' data-state="under-nav-bar" = element partly hidden under it.'),
+    ('error"', '- data-state="error" (or "... error") = highlighted in red as a validation error (missing or invalid'
+               ' field / group): fill or fix it (or ask the user if the value is not in the goal) before confirming.'),
     ('data-state="focused"', '- data-state="focused" = the text cursor is in this field: typing goes here. The'
                              ' cursor blinks, so a field without the mark may still be focused.'),
     ('data-kind="input"', '- data-kind="input" = a text field (a search box, a form field): type into it with input_text'
@@ -522,7 +524,13 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     }
     placeholders = set(placeholder_list)
     # a form read as a column: fields holding a value, fields drawn without a box (L-164)
-    from artemis.vision.form_fields import column_fields, column_text_fields, set_state
+    from artemis.vision.form_fields import (
+        column_fields,
+        column_text_fields,
+        is_error_hex,
+        propagate_error_states,
+        set_state,
+    )
 
     fields |= set(column_fields(els, fields, shaped, w, trimmed))
     for i, box in column_text_fields(els, fields, w):
@@ -548,6 +556,33 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
         if state != str(e.get("state") or ""):
             e["state"] = state
             trimmed, full_drawing = (set_state(t, i, state) for t in (trimmed, full_drawing))
+    # red validation-error text below an input field / option group marks both the text and the control (L-209)
+    red_boxes = [
+        tuple(int(v) for v in (raw.get("box") or raw.get("bounds")))
+        for raw in (r.get("elements") or [])
+        if isinstance(raw, dict)
+        and raw.get("kind") == "text"
+        and is_error_hex(str(raw.get("color") or ""))
+        and not ({"low-contrast", "strikethrough", "status-bar"} & set(str(raw.get("state") or "").split()))
+        and isinstance(raw.get("box") or raw.get("bounds"), (list, tuple))
+        and len(raw.get("box") or raw.get("bounds")) == 4
+    ]
+    red_text_indexes: set[int] = set()
+    if red_boxes:
+        for e in els:
+            eb = e.get("bounds")
+            if e.get("kind") != "text" or not isinstance(eb, (list, tuple)) or len(eb) != 4:
+                continue
+            cx, cy = (eb[0] + eb[2]) / 2.0, (eb[1] + eb[3]) / 2.0
+            if any(bx1 - 4 <= cx <= bx2 + 4 and by1 - 4 <= cy <= by2 + 4 for bx1, by1, bx2, by2 in red_boxes):
+                red_text_indexes.add(int(e["index"]))
+    err_updates = propagate_error_states(els, fields, w, red_text_indexes=red_text_indexes)
+    if err_updates:
+        for e in els:
+            i = int(e["index"])
+            if i in err_updates:
+                e["state"] = err_updates[i]
+                trimmed, full_drawing = (set_state(t, i, err_updates[i]) for t in (trimmed, full_drawing))
     # text typed earlier in the task, misread by OCR in a field the focus has left: write what was typed
     history = list(getattr(caret.sticky, "typed_history", []) or [])
     if history:

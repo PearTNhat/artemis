@@ -31,16 +31,12 @@ PORT = 8765
 PAGE_URL = f"http://127.0.0.1:{PORT}"
 SERIAL = os.environ.get("DEVICE_SERIAL", "emulator-5554")
 
-FORM_GOAL = ('Trên trang "Trà Sữa Thử Nghiệm" đang mở trong Chrome (trang thử, không đặt hàng thật): hãy hỏi tôi '
-             'bằng thẻ lựa chọn muốn chọn gì cho các nhóm trên trang (Kích cỡ, Lượng đá, Lượng đường, Loại sữa, '
-             'Topping, Lớp kem phủ, Ghi chú thêm, số lượng, lưu ý cho quán), rồi làm đúng như tôi trả lời. KHÔNG '
-             'bấm nút "Thêm vào giỏ". Xong khi dòng "Đã chọn: ..." ở cuối trang hiện đúng các mục đã chọn và số '
-             'lượng, lưu ý đúng như tôi trả lời.')
 PROMO_GOAL = ('Trên trang "MUA 1 MÓN MỚI - TẶNG 1 BEST SELLER" đang mở trong Chrome (trang thử, không đặt hàng '
               'thật): nếu có quảng cáo che trang thì đóng nó trước. Hãy hỏi tôi bằng thẻ lựa chọn muốn chọn gì cho '
               'các nhóm trên trang (Chọn Ly Mua, Chọn Topping ly 1, Chọn Ly Tặng, Chọn Topping ly 2, Mức đá, Mức '
-              'đường), rồi chọn đúng các mục tôi trả lời. KHÔNG bấm nút "Thêm vào giỏ". Xong khi dòng "Đã chọn: ..." '
-              'ở cuối trang hiện đúng các mục đã chọn.')
+              'đường, Ghi chú thêm, số lượng, lưu ý cho quán), rồi làm đúng như tôi trả lời. KHÔNG bấm nút "Thêm vào '
+              'giỏ". Xong khi dòng "Đã chọn: ..." ở cuối trang hiện đúng các mục đã chọn và số lượng, lưu ý đúng như '
+              'tôi trả lời.')
 ADDRESS_GOAL = ('Trên trang "Chi tiết địa chỉ" đang mở trong Chrome (trang thử chạy trên máy tính, bấm nút nào '
                 'cũng an toàn): hãy điền thông tin cần thiết rồi bấm "Xác nhận địa chỉ". Xong khi trang hiện '
                 '"Đã xác nhận địa chỉ".')
@@ -72,19 +68,6 @@ CASES = {
         "expect": {"opened": "Đã mở: Khăn choàng len"},
         "timeout": 420,
     },
-    "form_groups": {
-        "page": "hard.html",
-        "goal": FORM_GOAL,
-        # the 7 groups, the quantity stepper and the note box on one card (L-185, L-187)
-        "answer": {"options": [("cỡ", "Size M"), ("đá", "Ít"), ("đường", "Ít"), ("sữa", "Sữa yến mạch"),
-                               ("topping", "Trân châu đen"), ("topping", "Thạch dừa"), ("topping", "Pudding trứng"),
-                               ("kem", "Ít"),
-                               ("ghi chú", "Ống hút giấy")],
-                   "quantity": 2, "note": "it ngot"},
-        "expect": {"checked": ["Size M", "Đá: Ít", "Đường: Ít", "Sữa yến mạch", "Trân châu đen", "Thạch dừa",
-                               "Pudding trứng", "Kem: Ít", "Ống hút giấy"], "fields": {0: "it ngot"}, "extra": {"qty": 2}},
-        "timeout": 900,
-    },
     # L-186: the request gives no value for the form; the agent must ask (text box on the card) and never make
     # text up. The optional driver note must stay empty.
     "address_skip": {
@@ -106,20 +89,26 @@ CASES = {
         "timeout": 600,
     },
     "promo_form": {
-        # L-167 / L-168: promo sheet with only a grab bar, collapsing title, long groups with the same
-        # topping names in two groups, sold-out rows with the badge first. Picks sit near the ends of the
-        # long groups and the same names are picked in both topping groups.
+        # Unified hard form (merges hard.html into promo_form.html; L-167, L-168, L-185, L-187, L-188):
+        # promo sheet with only a grab bar, collapsing title, long groups with the same topping names in two
+        # groups, sold-out rows with the badge first, ticked toppings shifting rows below, floating chat button,
+        # note box and quantity stepper on one card.
         "page": "promo_form.html",
         "goal": PROMO_GOAL,
-        "answer": [("ly mua", "Triple Luck Matcha M"),
-                   ("topping ly 1", "Sợi Pha Lê"), ("topping ly 1", "Thạch Dừa"), ("topping ly 1", "Kem Trứng Khè"),
-                   ("ly tặng", "Trà Sữa Trân Châu Hồ Phách L"),
-                   ("topping ly 2", "Thạch Dừa"), ("topping ly 2", "Bánh Flan"), ("topping ly 2", "Kem Trứng Khè"),
-                   ("đá", "Ít"), ("đường", "Không")],
+        "answer": {
+            "options": [("ly mua", "Triple Luck Matcha M"),
+                        ("topping ly 1", "Sợi Pha Lê"), ("topping ly 1", "Thạch Dừa"), ("topping ly 1", "Kem Trứng Khè"),
+                        ("ly tặng", "Trà Sữa Trân Châu Hồ Phách L"),
+                        ("topping ly 2", "Thạch Dừa"), ("topping ly 2", "Bánh Flan"), ("topping ly 2", "Kem Trứng Khè"),
+                        ("đá", "Ít"), ("đường", "Không"), ("ghi chú", "Ống hút giấy")],
+            "quantity": 2,
+            "note": "it ngot",
+        },
         "expect": {"checked": ["mua: Triple Luck Matcha M", "t1: Sợi Pha Lê", "t1: Thạch Dừa", "t1: Kem Trứng Khè",
                                "tang: Trà Sữa Trân Châu Hồ Phách L", "t2: Thạch Dừa", "t2: Bánh Flan",
-                               "t2: Kem Trứng Khè", "da: Ít", "duong: Không"],
-                   "extra": {"promo_closed": True}},
+                               "t2: Kem Trứng Khè", "da: Ít", "duong: Không", "extra: Ống hút giấy"],
+                   "fields": {0: "it ngot"},
+                   "extra": {"promo_closed": True, "qty": 2}},
         "timeout": 1200,
     },
 }
@@ -214,9 +203,13 @@ def answer_card(sid: str, card: dict, answer) -> str:
 def _answer_with_fields(sid: str, card: dict, answer: dict) -> str:
     """A form card with text boxes: options by (group, label), boxes by a keyword of their label."""
     opts, offered = card.get("options") or [], (card.get("extras") or {}).get("fields") or []
-    ids = [o["id"] for g, lbl in answer.get("options", []) for o in opts
-           if _fold(o.get("label")) == _fold(lbl) and (_fold(g) in _fold(o.get("group") or "") or not o.get("group"))]
-    values, missing = [], [] if len(ids) == len(answer.get("options", [])) else ["options"]
+    ids, missing = [], []
+    for g, lbl in answer.get("options", []):
+        hit = next((o for o in opts if _fold(o.get("label")) == _fold(lbl)
+                    and _fold(g) in _fold(o.get("group") or "")), None)
+        hit = hit or next((o for o in opts if _fold(o.get("label")) == _fold(lbl) and not o.get("group")), None)
+        (ids.append(hit["id"]) if hit else missing.append(f"{g}: {lbl}"))
+    values = []
     for kw, val in answer.get("fields", {}).items():
         f = next((f for f in offered if any(_fold(k) in _fold(f.get("label")) for k in kw.split("|"))), None)
         if f is None:

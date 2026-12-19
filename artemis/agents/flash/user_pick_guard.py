@@ -13,6 +13,7 @@ ordered it; on the item's form the user picked 'Phô Mai Cheddar', the model tap
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from artemis.agents.flash.pick_answer import chosen_covers, pick_must_do, untruncated
@@ -60,6 +61,45 @@ def _is_ticked(el: dict) -> bool:
     return bool(el.get("checked") or el.get("selected")) or "checked" in state or "selected" in state
 
 
+def _el_kind(el: dict) -> str:
+    return str(el.get("data_kind") or el.get("kind") or "").lower()
+
+
+def _looks_like_data_form(listed: list[dict] | None, screen_h: int | None = None) -> bool:
+    """True when the screen is a general data-entry / settings form (e.g. delivery address, checkout,
+    account details) rather than a product item option sheet (L-209, run 2cc0de39).
+
+    Purely structural (no words): a form with a switch toggle, >= 2 form inputs (login/register/shipping),
+    or an input box positioned above radio/checkbox options is not a product item page. A single input box
+    with no switch and no options below it is NOT treated as a data form, because a product item sheet
+    scrolled to its bottom shows a single optional note box ('Lưu ý cho quán') above 'Thêm vào giỏ'."""
+    els = [e for e in (listed or []) if isinstance(e, dict) and not e.get("is_keyboard")]
+    if not els:
+        return False
+    bottoms = [int(e["bounds"][3]) for e in els if isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+    sh = int(screen_h or 0) or (max(bottoms) if bottoms else 0)
+    if any(_el_kind(e) == "switch" for e in els):
+        return True
+    form_inputs = []
+    option_tops = []
+    for e in els:
+        b = e.get("bounds")
+        if not isinstance(b, (list, tuple)) or len(b) != 4:
+            continue
+        k = _el_kind(e)
+        if k == "input" or e.get("editable"):
+            if not sh or b[1] >= sh * 0.12:  # ignore top-bar search boxes
+                form_inputs.append(b)
+        elif k in ("radio", "checkbox"):
+            option_tops.append(int(b[1]))
+    if not form_inputs:
+        return False
+    if len(form_inputs) >= 2:
+        return True
+    # single input: only a data form when option controls sit below it (item note boxes sit below options)
+    return bool(option_tops) and any(int(ib[1]) < ot for ib in form_inputs for ot in option_tops)
+
+
 class UserPickGuardMixin:
     """Keeps taps in line with what the user picked on the pick and form cards."""
 
@@ -86,6 +126,11 @@ class UserPickGuardMixin:
 
     # --- 1c: an item page that is not the user's pick ---------------------------------------------------
 
+    def _pick_match_fold(self, text: Any) -> str:
+        """Folded label with punctuation ('-', '–', '•', '/') collapsed to spaces so OCR titles missing a
+        hyphen ('Trà sữa MayCha Nguyễn Duy Trinh') still match the picked row ('Trà sữa MayCha - Nguyễn Duy')."""
+        return re.sub(r"[^0-9a-z]+", " ", self._label_fold(text)).strip()
+
     def _pick_shown(self, listed: list[dict] | None) -> bool:
         pick_fold = self._label_fold(getattr(self, "_latest_pick", None) or "")
         if len(pick_fold) < 3:
@@ -102,17 +147,21 @@ class UserPickGuardMixin:
         Run a97e3859: the user picked 'COMBO 3 LY'; the model opened 'Trà Sữa Trân Châu Phô Mai', asked its
         options and added it. The store page, its branch list and its menu stay open to the model; only the
         item page is checked. A pick whose name was the title of a later page (a store picked from a mixed
-        list) is a place, not an item: then nothing is checked. Refused once per page, the MUST DO line
-        still guards the end."""
+        list) is a place, not an item: then nothing is checked. Data-entry forms (address, checkout, settings)
+        are not item pages either (L-209, run 2cc0de39). Refused once per page, the MUST DO line still guards
+        the end."""
         pick = getattr(self, "_latest_pick", None)
         if not pick or getattr(self, "_pick_is_container", False) or not listed:
             return None
         if self._pick_shown(listed):
             return None
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        sh = int(getattr(dev, "device_height", 0) or 0) or None
+        if _looks_like_data_form(listed, screen_h=sh):
+            return None
         from artemis.agents.flash.completion_evidence import title_band_texts
 
-        dev = getattr(getattr(self, "ctx", None), "device", None)
-        titles = title_band_texts(listed, screen_h=int(getattr(dev, "device_height", 0) or 0) or None)
+        titles = title_band_texts(listed, screen_h=sh)
         refused = getattr(self, "_wrong_page_refused", None)
         if not isinstance(refused, set):
             refused = self._wrong_page_refused = set()
@@ -128,19 +177,36 @@ class UserPickGuardMixin:
         )
 
     def _note_pick_container(self, listed: list[dict] | None) -> None:
-        """The pick stands as the title of a page listing items: it named a place (a store), not an item. The
-        pick's own item page has its name as title too, but lists no comparable items."""
-        pick_fold = self._label_fold(getattr(self, "_latest_pick", None) or "")
-        if len(pick_fold) < 3 or getattr(self, "_pick_is_container", False):
+        """The pick stands as the title of a non-option page (store landing page, menu, cart): it named a
+        place / already-entered container, not an item waiting to be opened. The pick's own item page has its
+        name as title too, but carries radio/checkbox options (and no comparable item list)."""
+        pick_fold = self._pick_match_fold(getattr(self, "_latest_pick", None) or "")
+        if len(pick_fold) < 3 or getattr(self, "_pick_is_container", False) or not listed:
             return
         items = getattr(self, "_pending_comparable_pick", None) or []
-        if len(items) < 2 or any(pick_fold in self._label_fold(it) for it in items):
-            return
-        from artemis.agents.flash.completion_evidence import title_band_texts
-
+        if any(pick_fold in self._pick_match_fold(it) for it in items):
+            return  # still on the pick list itself (search results / shop list)
+        has_options = any(_el_kind(e) in ("radio", "checkbox") for e in listed if isinstance(e, dict))
+        if has_options and len(items) < 2:
+            return  # the pick's own item option page (no comparable list)
         dev = getattr(getattr(self, "ctx", None), "device", None)
-        for t in title_band_texts(listed, screen_h=int(getattr(dev, "device_height", 0) or 0) or None):
-            if pick_fold in self._label_fold(t):
+        sh = int(getattr(dev, "device_height", 0) or 0) or None
+        non_inputs = [
+            e for e in listed
+            if isinstance(e, dict) and not e.get("is_keyboard") and _el_kind(e) != "input" and not e.get("editable")
+        ]
+        # Store pages with a hero banner place the store name just below the banner (~20-28% of screen height);
+        # cart/menu pages place it in the top toolbar (<18%). Search inputs are excluded above.
+        bottoms = [int(e["bounds"][3]) for e in non_inputs if isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+        h = sh or (max(bottoms) if bottoms else 0)
+        if h <= 0:
+            return
+        band = 0.18 if has_options else 0.30
+        for e in non_inputs:
+            b = e.get("bounds")
+            if not isinstance(b, (list, tuple)) or len(b) != 4 or int(b[1]) > h * band:
+                continue
+            if pick_fold in self._pick_match_fold(_own_text(e)):
                 self._pick_is_container = True
                 return
 

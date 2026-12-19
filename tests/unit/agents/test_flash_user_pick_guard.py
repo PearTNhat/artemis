@@ -202,3 +202,74 @@ def test_a_note_the_system_pinned_is_not_the_users_word():
     r.user_rules.add_note("Go on: tap 'Kiểm tra địa chỉ'")
     st = SimpleNamespace(indexed_elements=_FORM)
     assert r._unpicked_form_option_tap("click", {"target": 22}, _FORM, st) is not None
+
+
+def test_address_data_form_is_not_blocked_as_wrong_item_page():
+    """L-209 (run 2cc0de39): an address/checkout form has an input above radios and a switch — never an item page."""
+    address_form = [
+        _el(2, "Chi tiết địa chỉ", (206, 200, 700, 276)),
+        _el(18, "Thông tin khác", (55, 494, 1228, 674), kind="input", editable=True),
+        _el(7, "Không áp dụng cho địa chỉ này", (1104, 837, 1224, 904), kind="switch", data_state="off"),
+        _el(8, "Hướng dẫn giao đơn", (52, 1100, 600, 1150)),
+        _el(11, "Gặp mặt ở sảnh", (1080, 1520, 1144, 1582), kind="radio", data_state="unchecked"),
+        _el(12, "Khác", (1080, 1676, 1144, 1738), kind="radio", data_state="unchecked"),
+        _el(17, "Xác nhận địa chỉ", (82, 2519, 1202, 2692), kind="block"),
+    ]
+    r = _runner()
+    r._remember_pick_answer(["Trà sữa MayCha - Nguyễn Duy Tr.."])
+    assert r._wrong_item_page_note(address_form, "ask about its options") is None
+    # an item page with an optional note box at the BOTTOM (below checkboxes) is still an item page
+    item_with_note = list(_ITEM_PAGE[:-1]) + [
+        _el(25, "Lưu ý cho quán", (55, 1900, 1228, 2080), kind="input", editable=True),
+        _ITEM_PAGE[-1],
+    ]
+    assert r._wrong_item_page_note(item_with_note, "ask about its options") is not None
+    # even when the wrong item page is scrolled all the way to the bottom (all options scrolled off, only
+    # the single note input and 'Thêm vào giỏ' remain visible), _wrong_item_cta_tap must STILL block it
+    scrolled_wrong_item = [
+        _el(1, "Trà Sữa Trân Châu Phô Mai", (196, 200, 920, 280)),
+        _el(25, "Lưu ý cho quán", (55, 1600, 1228, 1780), kind="input", editable=True),
+        _el(26, "Thêm vào giỏ hàng - 82.000", (80, 2480, 1200, 2640), kind="block"),
+    ]
+    r_scrolled = _form_runner()
+    r_scrolled._remember_pick_answer(["COMBO 3 LY"])
+    note = r_scrolled._wrong_item_cta_tap(
+        "click", {"target": 26, "target_description": "Thêm vào giỏ hàng"},
+        scrolled_wrong_item, SimpleNamespace(indexed_elements=scrolled_wrong_item),
+    )
+    assert note and "tap this page's main button" in note
+
+
+def test_store_or_cart_page_without_options_marks_pick_as_container():
+    """L-209 (run 2cc0de39): entering the picked store/cart (title matches pick even when OCR drops the
+    hyphen, no option groups) marks it as a container; a search results input does not."""
+    r = _runner()
+    r._remember_pick_answer(["Trà sữa MayCha - Nguyễn Duy Tr.."])
+    # Search results screen: query sits in an input, not a container page
+    search_results = [
+        _el(2, "trà sữa maycha", (210, 194, 1228, 322), kind="input", editable=True),
+        _el(20, "Trà sữa MayCha - Nguyễn D..", (564, 960, 1100, 1003)),
+        _el(33, "Trà sữa MayCha - Nguyễn Duy Tr..", (463, 1580, 1100, 1623)),
+    ]
+    r._pending_comparable_pick = ["Trà sữa MayCha - Nguyễn D..", "Trà sữa MayCha - Nguyễn Duy Tr.."]
+    r._note_pick_container(search_results)
+    assert not r._pick_is_container
+    # Store page (Turn 8 of 2cc0de39): OCR drops the '-' in the title ("Trà sữa MayCha Nguyễn Duy Trinh")
+    store_page = [
+        _el(3, "Trà sữa MayCha Nguyễn Duy Trinh", (452, 557, 1000, 650)),
+        _el(22, "Ưu đãi hôm nay", (51, 1380, 500, 1423)),
+        _el(43, "Giỏ hàng 2 món", (154, 2550, 500, 2597)),
+    ]
+    r._pending_comparable_pick = []
+    r._note_pick_container(store_page)
+    assert r._pick_is_container
+    # Cart page with hyphen-dropped title also marks container
+    r2 = _runner()
+    r2._remember_pick_answer(["Trà sữa MayCha - Nguyễn Duy Tr.."])
+    cart_page = [
+        _el(1, "Trà sữa MayCha Nguyễn Duy Trinh", (208, 210, 1100, 260)),
+        _el(4, "Tóm tắt đơn hàng", (49, 440, 500, 494)),
+        _el(30, "Kiểm tra địa chỉ", (82, 2468, 1202, 2642), kind="block"),
+    ]
+    r2._note_pick_container(cart_page)
+    assert r2._pick_is_container

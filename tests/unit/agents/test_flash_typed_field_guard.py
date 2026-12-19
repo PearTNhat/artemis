@@ -49,3 +49,26 @@ def test_suggestion_that_drops_a_typed_word_is_refused_once():
     assert r._query_drift_tap("click", {"target": 40}, picked, None)
     r._query_drift_refused, r._chosen_pick_items = set(), {"tra sua matcha"}
     assert r._query_drift_tap("click", {"target": 40}, picked, None) is None
+
+
+def test_query_drift_ignores_off_search_screens_and_bottom_cta_buttons():
+    """L-209 (run 2cc0de39): 'Kiểm tra địa chỉ' shares folded 'tra' with 'trà sữa maycha', while the cart
+    header repeats the shop name. Off the search screen (no input holding the query) or on a bottom CTA
+    button, query_drift_tap must never fire."""
+    from artemis.agents.flash.runner import FlashRunner
+
+    r = FlashRunner.__new__(FlashRunner)
+    r.executor = SimpleNamespace(_typed_values=["trà sữa maycha"])
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    # Cart screen: header text repeats the shop name (not a search input), bottom CTA reads 'Kiểm tra địa chỉ'
+    cart_screen = [
+        {"index": 1, "text": "Trà sữa MayCha - Nguyễn Duy Trinh", "data_kind": "text", "bounds": [208, 210, 1100, 260]},
+        {"index": 36, "text": "Kiểm tra địa chỉ", "data_kind": "block", "bounds": [82, 2468, 1202, 2642]},
+    ]
+    assert r._query_drift_tap("click", {"target": 36}, cart_screen, None) is None
+    # Even if a search input were still present on screen, a pinned bottom CTA button is not a result row
+    with_search = [
+        {"index": 2, "text": "trà sữa maycha", "data_kind": "input", "bounds": [210, 194, 1228, 322]},
+        {"index": 36, "text": "Kiểm tra địa chỉ", "data_kind": "block", "bounds": [82, 2468, 1202, 2642]},
+    ]
+    assert r._query_drift_tap("click", {"target": 36}, with_search, None) is None

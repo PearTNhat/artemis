@@ -236,3 +236,26 @@ def test_applier_finds_the_right_cup_from_any_screen_it_believes_it_is_on() -> N
             assert abs(offsets[idx] + shift - offsets[i]) < 60, (i, belief, idx)
     rows = match_screen_rows(screens[2], probe, 2, 0.0, w, h)
     assert [r["group_idx"] for r in rows] == [0] * 4 + [1] * 8  # four rows left of cup 1, then cup 2
+
+
+def test_heading_with_rule_chip_shorter_than_checkbox_box_stays_separate() -> None:
+    """Run 169974ef: a group heading paired with a right-side rule ('Tuỳ chọn') whose OCR box is ~34 px tall
+    against 46 px tall checkbox bounds must still split its checkboxes from the radio group above even when
+    bold is not detected on that frame."""
+    screen = [
+        {"index": 1, "data_kind": "text", "text": "Mức đường *", "bold": True, "bounds": [30, 378, 236, 417]},
+        {"index": 2, "data_kind": "text", "text": "Chọn 1", "bounds": [606, 384, 690, 415]},
+        {"index": 3, "data_kind": "radio", "text": "Bình thường", "bounds": [44, 454, 84, 494]},
+        {"index": 4, "data_kind": "radio", "text": "Ít", "bounds": [44, 554, 84, 594]},
+        {"index": 5, "data_kind": "radio", "text": "Không", "bounds": [44, 654, 84, 694]},
+        # bold=False and height=34 px < 0.82 * 46 px, but paired with rule 'Tuỳ chọn' on the right
+        {"index": 6, "data_kind": "text", "text": "Ghi chú thêm", "bold": False, "bounds": [31, 770, 235, 804]},
+        {"index": 7, "data_kind": "text", "text": "Tuỳ chọn", "bounds": [581, 775, 693, 809]},
+        {"index": 8, "data_kind": "checkbox", "text": "Ống hút giấy", "bounds": [39, 842, 85, 888]},
+        {"index": 9, "data_kind": "checkbox", "text": "Không lấy túi", "bounds": [39, 948, 85, 994]},
+        {"index": 10, "data_kind": "checkbox", "text": "Thêm ly đá riêng", "bounds": [39, 1054, 85, 1100]},
+    ]
+    groups = stitch_and_group([screen], width=720, height=1280)["groups"]
+    assert [g["title"] for g in groups] == ["Mức đường", "Ghi chú thêm"]
+    assert [o["label"] for o in groups[0]["options"]] == ["Bình thường", "Ít", "Không"]
+    assert [o["label"] for o in groups[1]["options"]] == ["Ống hút giấy", "Không lấy túi", "Thêm ly đá riêng"]

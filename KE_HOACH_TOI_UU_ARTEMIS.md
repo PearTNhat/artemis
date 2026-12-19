@@ -10,6 +10,16 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.30 (Sửa chặn nhầm màn địa chỉ & chữ báo lỗi đỏ trong SVG + gộp trang thử form — 2026-12-19)
+- **Dữ liệu:** Grab `2cc0de39` (màn `"Chi tiết địa chỉ"` bị chặn mất thẻ hỏi, `query_drift_tap` chặn nhầm nút `"Kiểm tra địa chỉ"`, chữ báo lỗi đỏ dưới ô `"Thông tin khác"` không có dấu hiệu lỗi trong SVG, nhóm radio ẩn trong viền đỏ). Chi tiết: **L-209**.
+- **Giải pháp:**
+  1. `user_pick_guard.py`: `_looks_like_data_form` miễn kiểm `_wrong_item_page_note` trên trang form nhập liệu (có `switch`, hoặc ô `input` ngoài thanh tìm kiếm nằm trên nhóm chọn / độc lập); `_note_pick_container` nhận trang quán/giỏ không có nhóm chọn khi tiêu đề mang tên lựa chọn.
+  2. `tap_guards.py`: `_query_drift_tap` chỉ kiểm khi từ khoá còn trong ô tìm kiếm (`input` hoặc thanh tìm kiếm đầu trang có icon `search`), bỏ qua nút CTA đáy màn hình.
+  3. `vision/form_fields.py`, `vision/svg_observation.py`: chỉ gắn `data-state="error"` cho chữ đỏ không phải giá/`%`/nhãn ngắn khi nằm ngay dưới ô nhập, dòng lỗi nối tiếp, hoặc nhóm chọn/khung lỗi (`is_error_hex` + `propagate_error_states`), đồng thời truyền lên ô nhập/nhóm chọn phía trên và bổ sung legend `data-state="error"` (0 nhận nhầm trên giá/tab đỏ Shopee).
+  4. `img_to_svg.py` & `svg_choice.py`: khung `outline` báo lỗi chứa chữ (`error_containers`) giữ `data-i` cho tiêu đề con bên trong; `svg_form_groups` chỉ giữ nhóm radio/checkbox cách heading > `0.12 * H` khi có khung `outline` nối liền (`bridged == True`).
+  5. Gộp các cơ chế riêng của `benchmarks/device_pages/hard.html` (dịch dòng `.tline` khi tick topping, nút chat nổi `#chat`, nhóm `"Ghi chú thêm"`, ô `"Lưu ý cho quán"`, bộ đếm `− 1 +`) vào `promo_form.html` thành 1 bài `promo_form` (7 nhóm / 60 lựa chọn, dưới trần `max_form_options = 100`); nới `min_h` ở `form_stitcher.py` (`0.65 × med_opt_h` khi có `bold` hoặc `rule`) sau ca `169974ef`.
+- **Kiểm chứng:** lưu ảnh thật `tests/fixtures/svg_regression/grab_address_error_form.jpg` và ảnh âm tính `shopee_red_price_sheet.jpg`, +8 test hồi quy; `choice_bench.py` 14/14; toàn bộ `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/` **1546 passed, 1 skipped**; máy ảo `Grab_API34` (`promo_form` gộp): `63ce3c03` **PASS 139 s** (1 thẻ, 11/11 lựa chọn ở 7 nhóm, `qty=2`, `note="it ngot"`, `promo_closed=True`, `forbidden=[]`).
+
 ### 📌 Bản 3.29 (Trang tải dở, danh sách quán đủ tên, câu dặn một lần — 2026-12-17)
 - **Dữ liệu:** Grab `bb54c25d` (18 bước, dừng ở trang quán vì bộ kiểm an toàn chặn nhầm). Chi tiết: L-179.
 - **Giải pháp:** kiểm ô nhập còn đúng chỗ trước khi gõ (`mcp/stale_field_guard.py`); đồng hồ đếm ngược không còn là thông báo nổi; ảnh nhạt màu vào SVG là `image` (`img_to_svg/photo_frame.py`); danh sách `pick_item` đủ và đúng tên; câu dặn giữa chừng chỉ phần cấm mới thành luật; chưa hiện tên các món khác thì chưa được bấm món.

@@ -2234,11 +2234,15 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
     from choice_controls import label_controls, mark_disabled
     label_map = label_controls(outlines, texts)
     mark_disabled(outlines, label_map)
+    error_containers: set[int] = set()
     for o in outlines:  # khung báo lỗi: gắn tên nhóm (dòng chữ ngay trên khung) để LLM biết nhóm nào lỗi
         if o.kind == "outline" and o.state == "error" and not o.label:
             above = [t for t in texts if 0 <= o.box[1] - t.box[3] <= 40 * unit and t.box[0] < o.box[2] and t.box[2] > o.box[0]]
             if above:
                 o.label = max(above, key=lambda t: t.box[3]).label
+                if any(_inside(t.box, o.box) for t in texts):
+                    # khung chứa nhiều phần tử (vd thẻ nhóm radio viền đỏ): giữ data-i cho tiêu đề con bên trong
+                    error_containers.add(id(o))
     _chip_rows([c for c in blocks + outlines if c.kind in ("block", "outline")], unit, H, page_bg)
     for o in outlines:  # radio/checkbox luôn có chữ nhãn cùng hàng; không có -> là icon tròn/vuông
         if o.kind in ("radio", "checkbox") and not o.label:
@@ -2255,7 +2259,7 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
         if lines:
             o.label = " ".join(t.label for t in lines)
     # đánh số: những thứ người dùng có thể bấm
-    labelled = [c for c in blocks + outlines if c.label]
+    labelled = [c for c in blocks + outlines if c.label and id(c) not in error_containers]
     row_labels = {id(t) for o in outlines if o.kind in ("radio", "checkbox") for t in label_map.get(id(o), ())}
     # khối cỡ nút không có chữ (nút chỉ có icon, FAB) cũng bấm được; icon bên trong nó không đánh số riêng
     icon_buttons = [b for b in blocks if not b.label and 24 * unit <= b.w <= 120 * unit
