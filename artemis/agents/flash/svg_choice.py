@@ -456,6 +456,7 @@ def svg_comparable_items(
     h = int(height or 0) or max(b[3] for b in boxes)
     thumbs = []
     own: dict[tuple[int, int, int, int], str] = {}  # a card read as one box: its name is in its own label
+    thumb_card: dict[tuple[int, int, int, int], int] = {}
     for e in els:
         b = _box(e)
         if not b:
@@ -465,6 +466,8 @@ def svg_comparable_items(
             continue  # a banner or a full-width picture is not a thumbnail
         if _kind(e) == "image" and 0.6 <= bh / max(1, bw) <= 1.6:
             thumbs.append(b)
+            if e.get("card_id") is not None:
+                thumb_card[b] = int(e["card_id"])
         elif _kind(e) in ("outline", "block") and bh <= h * 0.4 and bh >= bw * 0.6:
             # a whole product card (picture + name + price) can come out as one framed box whose label is its
             # text (light picture on a light card): it stands for its thumbnail
@@ -472,6 +475,8 @@ def svg_comparable_items(
             if name:
                 thumbs.append(b)
                 own[b] = name
+                if e.get("card_id") is not None:
+                    thumb_card[b] = int(e["card_id"])
     texts = [(e, b) for e in els if _kind(e) in ("text", "block") and _letters(_text(e)) >= 1
              for b in [_box(e)] if b]  # short tags too ("Ad"): the name may stand right after one
     best: list[tuple[tuple[int, int, int, int], str]] = []
@@ -492,7 +497,7 @@ def svg_comparable_items(
             title = _right_title(o, beside, w, h)
             if title:
                 rows.append((o, title))
-            elif title := own.get(o) or _below_title(o, texts, w, h):
+            elif title := own.get(o) or _below_title(o, texts, w, h, card_id=thumb_card.get(o)):
                 cards.append((o, title))
         # A horizontal strip of preview cards sitting right under a row item (with no section heading between
         # them) belongs to that row item (e.g. a shop's preview dish photos, run a97e3859 step 10, L-208):
@@ -628,18 +633,28 @@ def _below_title(
     texts,
     w: int,
     h: int,
+    card_id: int | None = None,
 ) -> str:
-    """The name under the thumbnail (grid card), found by geometry under the thumbnail. Joins up to
+    """The name under the thumbnail (grid card): when ``card_id`` is present from SVG ``<g data-kind="card">``,
+    prefer text members of that exact card; otherwise fall back to geometry under the thumbnail. Joins up to
     3 consecutive wrapped title lines, stopping before prices, ratings, or differently styled lines
     (run adca94c7: 'COMBO 5 LY BEST' + 'SELLER', 'Milo Dầm Trân Châu Hồ' + 'Phách XL')."""
-    cands = [
-        (e, b, _text(e))
-        for e, b in texts
-        if t[3] - h * 0.005 <= b[1] <= t[3] + h * 0.11
-        and t[0] - w * 0.04 <= b[0] <= t[0] + (t[2] - t[0]) * 0.5
-        # a name stays in its card; a line running past it is a bar pinned over the page
-        and b[2] <= t[2] + w * 0.05
-    ]
+    cands = []
+    if card_id is not None:
+        cands = [
+            (e, b, _text(e))
+            for e, b in texts
+            if e.get("card_id") == card_id and b[1] >= t[3] - h * 0.005
+        ]
+    if not cands:
+        cands = [
+            (e, b, _text(e))
+            for e, b in texts
+            if t[3] - h * 0.005 <= b[1] <= t[3] + h * 0.11
+            and t[0] - w * 0.04 <= b[0] <= t[0] + (t[2] - t[0]) * 0.5
+            # a name stays in its card; a line running past it is a bar pinned over the page
+            and b[2] <= t[2] + w * 0.05
+        ]
     named = [
         (e, b, s)
         for e, b, s in cands

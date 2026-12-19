@@ -159,6 +159,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/stop_point_guard.py` | `StopPointGuardMixin`: báo xong khi nút của bước cuối chưa hiện → thẻ "Đi tiếp / Dừng ở đây" (L-184) |
 | `flash/form_extras.py` | `FormExtrasMixin` + hàm thuần: nhận ô ghi chú và bộ "− số +" theo hình, hiện trên thẻ, tự điền (L-185) |
 | `flash/typed_source_guard.py` | `TypedSourceGuardMixin` + hàm thuần: chữ AI gõ vào ô phải có nguồn từ người dùng (không tính gợi ý trong ô), ca lửng lơ hỏi AI 1 câu (L-186) |
+| `flash/pick_applier.py` | `PickApplierMixin` + hàm thuần `resolve_pick_tap_target`: tự mở món người dùng chọn trên thẻ `pick_item` (bấm tên/ảnh, không bấm `+`), ghi danh tính trang do hệ thống mở `_system_opened_pick` cho L-207 (L-211) |
 | `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
 | `flash/loop_guard.py` | Chốt chặn vòng lặp |
 | `flash/workflow_hook.py` | Nối app workflow vào Flash |

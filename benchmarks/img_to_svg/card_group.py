@@ -70,11 +70,24 @@ def group_cards(svg: str, W: int, H: int) -> tuple[str, list]:
     for n, ib in sorted(thumbs, key=lambda t: (t[1][1], t[1][0])):
         w, h = ib[2] - ib[0], ib[3] - ib[1]
         tol = 0.04 * w
+        # A cropped product photo inside a card can sit slightly inset from the card's text margin (e.g. photo at
+        # x=85, title at x=48 in run adca94c7). Use half the gutter to same-row neighbours (capped at 0.10*w) and
+        # allow up to max(0.10*w, 0.04*W) on outer row edges so card titles stay inside their own card without
+        # ever crossing into an adjacent column.
+        row_peers = [
+            c for m, c in thumbs
+            if m != n and abs((ib[1] + ib[3]) - (c[1] + c[3])) / 2 < 0.25 * h
+        ]
+        left_peers = [c[2] for c in row_peers if c[2] <= ib[0] + tol]
+        right_peers = [c[0] for c in row_peers if c[0] >= ib[2] - tol]
+        outer_pad = max(0.10 * w, 0.04 * W)
+        col_left = max(ib[0] - 0.10 * w, (max(left_peers) + ib[0]) / 2) if left_peers else max(0.0, ib[0] - outer_pad)
+        col_right = min(ib[2] + 0.10 * w, (ib[2] + min(right_peers)) / 2) if right_peers else min(float(W), ib[2] + outer_pad)
         below = [c[1] for _, c in thumbs if c[1] >= ib[3] - tol and c[0] < ib[2] and c[2] > ib[0]]
         floor = min([ib[3] + 0.6 * h] + below)
         mem, under = [], []
         for m, b in boxes.items():
-            if m in taken or b[0] < ib[0] - tol or b[2] > ib[2] + tol:
+            if m in taken or b[0] < col_left or b[2] > col_right:
                 continue
             if b[1] >= ib[1] - tol and b[3] <= ib[3] + tol:
                 mem.append(m)

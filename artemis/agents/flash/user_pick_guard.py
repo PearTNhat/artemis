@@ -123,6 +123,7 @@ class UserPickGuardMixin:
         self._pick_must_do = line
         self._latest_pick = clean[0]
         self._pick_is_container = False
+        self._system_opened_pick = None
 
     # --- 1c: an item page that is not the user's pick ---------------------------------------------------
 
@@ -191,6 +192,11 @@ class UserPickGuardMixin:
         the end."""
         pick = getattr(self, "_latest_pick", None)
         if not pick or getattr(self, "_pick_is_container", False) or not listed:
+            return None
+        # Causal identity from pick_applier: the system itself tapped the user's pick to open this page,
+        # so trust it even when OCR garbles the title (e.g. 'COMBO 5 LY BEST SELLER' -> 'COMBOSLYBEST').
+        opened = getattr(self, "_system_opened_pick", None)
+        if opened and self._label_fold(opened) == self._label_fold(pick):
             return None
         if self._pick_shown(listed):
             return None

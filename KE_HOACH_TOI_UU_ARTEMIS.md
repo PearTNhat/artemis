@@ -10,6 +10,15 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.32 (Giữ `card_id` xuyên suốt từ SVG + `PickApplierMixin` tự mở món & danh tính nhân quả — 2026-12-19)
+- **Mục tiêu:** Chấm dứt chắp vá tọa độ rời rạc giữa các guard và vòng lặp AI bấm nhầm sau khi người dùng trả lời thẻ `pick_item` (`adca94c7`). Chi tiết: **L-211**.
+- **Giải pháp:**
+  1. `benchmarks/img_to_svg/card_group.py`: tính biên cột mỗi thẻ theo rãnh giữa các ảnh cùng hàng (mở biên ngoài tối đa `max(0.10*w, 0.04*W)`) để không làm rớt tên thẻ có ảnh thụt vào (Thẻ 1 của `adca94c7`).
+  2. `vision/svg_observation.py` (`_card_membership`), `agents/flash/svg_choice.py` (`_below_title`), `agents/flash/tap_guards.py` (`_mis_aimed_tap`): truyền `card_id` từ `<g data-kind="card">` xuống `elements`; ghép tên thẻ và kiểm cùng/khác thẻ dùng `card_id` trực tiếp.
+  3. Module mới `agents/flash/pick_applier.py` (`PickApplierMixin` + `resolve_pick_tap_target`): tự bấm mở mục người dùng chọn trên thẻ `pick_item` (cả `choice_handler.py` và `_open_pick_escape_card`) vào **tên hoặc ảnh thẻ** (tránh nút `+`), rồi ghi danh tính nhân quả `_system_opened_pick` cho L-207 (tự xóa khi AI rời trang / vào danh sách mới).
+  4. Đo thực nghiệm guard trên 314 phiên (`12.669` thao tác): tổng tỉ lệ guard chặn `1.37%` (`174` lượt); các nguồn chặn oan chính (`query_drift_tap` 2/2, `mis_aimed_tap` 6/25, `unasked_comparable_item` 4/22, `L-207` 2/2 phiên) đã được xử lý theo gốc; còn lại `wrong_group_pick_tap` (5/8) đáng khảo sát tiếp.
+- **Kiểm chứng:** `test_card_group.py` 6/6; thêm `test_flash_pick_applier.py` (+4 test) & kiểm `card_id` trên ảnh thật `grab_two_line_menu_grid.jpg`; toàn bộ `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/` **1551 passed, 5 skipped**.
+
 ### 📌 Bản 3.31 (Tên món 2 dòng trên lưới, nút `+` góc ảnh thẻ & đối chiếu món chịu nhiễu OCR — 2026-12-19)
 - **Dữ liệu:** Grab `adca94c7` (thẻ chọn món cắt mất dòng 2 & đọc nhầm `"Phách XL"`, `_mis_aimed_tap` chặn nhầm nút `+` `[13] (add icon)` của thẻ `COMBO 5 LY BEST`, và L-207 chặn nhầm `ask_user_choice(kind='form_options')` ở Turn 20 & 23 do OCR đọc tiêu đề món thành `"COMBOSLYBEST"` / `"COMBO SILYBEST SELLER"` khiến AI tự điền form). Chi tiết: **L-210**.
 - **Giải pháp:**

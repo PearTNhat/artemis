@@ -82,3 +82,22 @@ def test_card_is_written_after_the_page_blocks_so_they_do_not_cover_its_text():
     block = next(i for i, ln in enumerate(lines) if 'data-kind="block"' in ln)
     cards = [i for i, ln in enumerate(lines) if ln.strip() == '<g data-kind="card">']
     assert len(cards) == 2 and all(c > block for c in cards)
+
+
+def test_inset_thumbnail_still_groups_card_title_at_outer_margin():
+    """Run adca94c7 Turn 12: Card 1's photo starts at x=85 while its wrapped 2-line title starts at x=48..53;
+    both lines must join Card 1 without pulling anything from Card 2."""
+    body = [
+        _img(11, 85, 484, 512, 426),
+        _plus(12, 462, 780),
+        _txt(14, 53, 986, "Tra Sua Tran Chau Pho"),
+        _txt(16, 48, 1043, "Mai"),
+        _img(10, 683, 427, 597, 483),
+        _plus(13, 1100, 780),
+        _txt(15, 693, 986, "COMBO 5 LY BEST"),
+        _txt(17, 692, 1041, "SELLER"),
+    ]
+    out, log = group_cards(_svg(body), W, H)
+    assert [c["image"] for c in log] == ["11", "10"]
+    assert [c["members"] for c in log] == [["12", "14", "16"], ["13", "15", "17"]]
+

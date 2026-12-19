@@ -310,12 +310,21 @@ def test_grid_card_two_line_titles_are_joined_without_dropping_first_line():
 
 def test_real_screenshot_two_line_menu_grid_returns_full_titles():
     """End-to-end screenshot regression (L-210): run adca94c7 Turn 12 menu grid through SVG observation.
-    Verifies full 2-line title extraction."""
+    Verifies both card_id propagation on all 4 cards (including Card 1 whose title sits left of its
+    inset photo) and full 2-line title extraction."""
     from artemis.vision import svg_observation as so
 
     img = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "grab_two_line_menu_grid.jpg"
     so._cache.clear()
     obs = so.build_svg_observation(img.read_bytes())
+    card_texts: dict[int, list[str]] = {}
+    for el in obs["elements"]:
+        cid = el.get("card_id")
+        if cid is not None and el.get("text"):
+            card_texts.setdefault(int(cid), []).append(el["text"])
+    assert len(card_texts) == 4
+    # Card 1 must include its inset-margin title lines ('Trà Sữa Trân Châu Phô' + 'Mai') alongside its '+' icon
+    assert any("Trà Sữa Trân Châu Phô" in ts and "Mai" in ts for ts in card_texts.values())
     items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
     assert items == [
         "COMBO 5 LY BEST SELLER",

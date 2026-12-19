@@ -58,6 +58,7 @@ from artemis.core.tool_declaration import ToolDeclaration
 from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
 from artemis.agents.flash.form_applier import FormApplierMixin
+from artemis.agents.flash.pick_applier import PickApplierMixin
 from artemis.agents.flash.form_memory import FormMemoryMixin
 from artemis.agents.flash.form_probe import FormProbeMixin
 from artemis.agents.flash.banner_guard import BannerGuardMixin
@@ -370,6 +371,7 @@ class FlashRunner(
     PermissionGuardMixin,
     CommitmentGateRunnerMixin,
     FormApplierMixin,
+    PickApplierMixin,
     FormMemoryMixin,
     TapGuardsMixin,
     NamelessCardGuardMixin,
@@ -550,12 +552,15 @@ class FlashRunner(
         #: Comparable lists whose system pick card the user answered "AI chọn / bỏ qua".
         self._pick_escape_screens: set[frozenset[str]] = set()
         self._pick_escape_request: dict[str, Any] | None = None
+        self._pick_escape_applied: dict[str, Any] | None = None
         #: Taps on another item of a list the user already answered, per list (L-204).
         self._contrary_pick_taps: dict[frozenset[str], int] = {}
         #: The user's latest pick and its MUST DO line, checked on item pages (L-205, L-207).
         self._latest_pick: str | None = None
         self._pick_must_do: str | None = None
         self._pick_is_container: bool = False
+        #: Causal page identity set by PickApplierMixin when the system itself opened ``_latest_pick``.
+        self._system_opened_pick: str | None = None
         self._wrong_page_refused: set = set()
         #: Notes the system pinned itself ("go on"): not the user's words (L-207).
         self._system_note_texts: set[str] = set()
@@ -1506,6 +1511,7 @@ class FlashRunner(
                     declined_guard_name = "only_readable_card"
             if not declined_note:
                 self._pick_escape_request = None
+                self._pick_escape_applied = None
                 declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "unasked_comparable_item"
@@ -1522,29 +1528,41 @@ class FlashRunner(
                 if declined_note:
                     declined_guard_name = "pending_form_extras"
             if declined_note:
-                guard_info = getattr(self, "_last_guard_event", None)
-                if not isinstance(guard_info, dict) or not guard_info:
-                    guard_info = {
-                        "guard": declined_guard_name or "local_guard",
-                        "target": args.get("target") if isinstance(args, dict) else None,
-                        "target_desc": args.get("target_description") if isinstance(args, dict) else None,
-                    }
-                sdir, sid = self._diagnostic_log_target()
-                log_diagnostic_event(
-                    f"Guard blocked {name} ({guard_info.get('guard')})",
-                    [f"{k}={v!r}" for k, v in guard_info.items() if v is not None],
-                    session_dir=sdir,
-                    session_id=sid,
-                )
-                # A local refusal (L-081/L-083/L-084): the same result type the
-                # executor returns, so the note reaches the model verbatim.
-                exec_result = ToolExecutionResult(
-                    tool_call_id=str(tc_id),
-                    tool_name=name,
-                    status="error",
-                    text_summary=declined_note,
-                    metadata={"guard": guard_info},
-                )
+                pick_applied = getattr(self, "_pick_escape_applied", None)
+                self._pick_escape_applied = None
+                if isinstance(pick_applied, dict) and pick_applied.get("applied"):
+                    # System pick card + pick_applier already opened the user's chosen item: treat as success.
+                    exec_result = ToolExecutionResult(
+                        tool_call_id=str(tc_id),
+                        tool_name=name,
+                        status="success",
+                        text_summary=declined_note,
+                        metadata={"pick_applied": pick_applied},
+                    )
+                else:
+                    guard_info = getattr(self, "_last_guard_event", None)
+                    if not isinstance(guard_info, dict) or not guard_info:
+                        guard_info = {
+                            "guard": declined_guard_name or "local_guard",
+                            "target": args.get("target") if isinstance(args, dict) else None,
+                            "target_desc": args.get("target_description") if isinstance(args, dict) else None,
+                        }
+                    sdir, sid = self._diagnostic_log_target()
+                    log_diagnostic_event(
+                        f"Guard blocked {name} ({guard_info.get('guard')})",
+                        [f"{k}={v!r}" for k, v in guard_info.items() if v is not None],
+                        session_dir=sdir,
+                        session_id=sid,
+                    )
+                    # A local refusal (L-081/L-083/L-084): the same result type the
+                    # executor returns, so the note reaches the model verbatim.
+                    exec_result = ToolExecutionResult(
+                        tool_call_id=str(tc_id),
+                        tool_name=name,
+                        status="error",
+                        text_summary=declined_note,
+                        metadata={"guard": guard_info},
+                    )
             else:
                 form_swipe = self._form_swipe_override(name, args, index_elements)
                 if form_swipe:
@@ -1674,6 +1692,44 @@ class FlashRunner(
                     self._acted_since_last_choice = True
                     self._repeat_choice_rejects = 0
                     self._declined_choice = None
+                    # Clear causal pick-page identity if the AI navigated away (back/home/app switch,
+                    # top-bar back/close button, or bottom primary CTA tap).
+                    if getattr(self, "_system_opened_pick", None) and not (
+                        isinstance(meta, dict) and meta.get("pick_applied")
+                    ):
+                        nav_left = False
+                        if name == "manage_app":
+                            nav_left = True
+                        elif name == "press_key" and str(args.get("key") or "").strip().upper() in (
+                            "BACK", "HOME", "APP_SWITCH", "ESCAPE",
+                        ):
+                            nav_left = True
+                        elif name in ("click", "click_sequence"):
+                            from artemis.agents.flash.tap_guards import top_bar_icon
+
+                            dev_i = getattr(getattr(self, "ctx", None), "device", None)
+                            sw_i = int(getattr(dev_i, "device_width", 0) or 0) or 1000
+                            sh_i = int(getattr(dev_i, "device_height", 0) or 0) or 1000
+                            t_idxs = (
+                                [args.get("target")] if name == "click" else list(args.get("targets") or [])
+                            )
+                            for tidx in t_idxs:
+                                if not isinstance(tidx, int) or isinstance(tidx, bool):
+                                    continue
+                                tel = next(
+                                    (e for e in (index_elements or []) if isinstance(e, dict) and e.get("index") == tidx),
+                                    None,
+                                )
+                                tb = (tel or {}).get("bounds")
+                                if not (isinstance(tb, (list, tuple)) and len(tb) == 4):
+                                    continue
+                                if top_bar_icon(tb, sw_i, sh_i) or (
+                                    tb[1] >= sh_i * 0.85 and (tb[2] - tb[0]) >= sw_i * 0.25
+                                ):
+                                    nav_left = True
+                                    break
+                        if nav_left:
+                            self._system_opened_pick = None
                     if name != "swipe":
                         # "Show me more" means scrolling the SAME list. Any tap, typing,
                         # key or app action may lead to another list: the items offered

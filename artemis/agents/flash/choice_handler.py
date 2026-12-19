@@ -616,6 +616,8 @@ class ChoiceHandlerMixin:
         self._pending_comparable_pick = []
 
         apply_summary: dict[str, Any] | None = None
+        pick_apply_res: dict[str, Any] | None = None
+        pick_apply_label: str | None = None
         extras_note = ""
         if norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
             tracked: list[dict[str, Any]] = []
@@ -648,6 +650,48 @@ class ChoiceHandlerMixin:
         elif hasattr(self, "_restore_probe_top_if_at_bottom"):
             with overlay_banners_hidden(self.ctx):
                 await self._restore_probe_top_if_at_bottom(state, str(tc_id))
+
+        # Single concrete pick_item selection: auto-open the chosen item on the current screen (never '+')
+        # before the single post-resume re-observe, and record causal page identity afterwards.
+        if (
+            norm_args["kind"] == "pick_item"
+            and not norm_args.get("multi_select")
+            and hasattr(self, "_apply_pick_selection")
+        ):
+            picked_labels: list[str] = []
+            chosen_opt_idx: int | None = None
+            if answer.get("type") in ("option", "options"):
+                picked_labels = [
+                    str(x).strip()
+                    for x in (answer.get("labels") or ([answer.get("label")] if answer.get("label") else []))
+                    if str(x or "").strip()
+                ]
+                opt_id = str(answer.get("option_id") or "")
+                if opt_id:
+                    matched_opt = next(
+                        (o for o in (norm_args.get("options") or []) if isinstance(o, dict) and str(o.get("id") or "") == opt_id),
+                        None,
+                    )
+                    if isinstance(matched_opt, dict) and isinstance(matched_opt.get("index"), int):
+                        chosen_opt_idx = matched_opt["index"]
+            elif answer.get("type") == "custom":
+                from artemis.mcp.action_executor import _fold
+
+                typed_pre = _fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip()
+                pool_pre = [*(getattr(self, "_offered_pick_options", None) or []), *(norm_args.get("options") or [])]
+                hit_pre = self._match_custom_pick(typed_pre, pool_pre)
+                if hit_pre:
+                    picked_labels = [hit_pre]
+            if len(picked_labels) == 1:
+                pick_apply_label = self._strip_price_suffix(picked_labels[0]) or picked_labels[0]
+                with overlay_banners_hidden(self.ctx):
+                    pick_apply_res = await self._apply_pick_selection(
+                        pick_apply_label,
+                        state,
+                        str(tc_id),
+                        option_index=chosen_opt_idx,
+                        skip_observe=True,
+                    )
 
         new_img_bytes, new_xml_list = await self._reobserve_after_resume(state)
         self._force_image = True
@@ -753,6 +797,21 @@ class ChoiceHandlerMixin:
                 self._remember_pick_answer(
                     [str(x) for x in answer.get("labels") or ([answer.get("label")] if answer.get("label") else [])]
                 )
+
+        if isinstance(pick_apply_res, dict) and pick_apply_res.get("applied") and pick_apply_label:
+            if hasattr(self, "_finalize_system_opened_pick"):
+                # the tap ran with skip_observe and _reobserve_after_resume only takes a screenshot: build the
+                # opened page's elements first, else the identity is judged on the tapped list and never set
+                if hasattr(self, "_refresh_live_state"):
+                    try:
+                        await self._refresh_live_state(state)
+                    except Exception as e:  # pylint: disable=broad-exception-caught
+                        logger.warning(f"Pick applier: re-observe after the tap failed: {e}")
+                self._finalize_system_opened_pick(pick_apply_label, state, before=pick_apply_res.get("before"))
+            tool_msg = (
+                f"User picked '{pick_apply_label}', and the system already tapped it "
+                f"([{pick_apply_res['target']}]) to open it. Look at the new screen and proceed with the next step."
+            )
 
         if norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and matched_custom_pick is None:
             # the user named an item that was not on the card ("Món khác", an item further down the list): it is
@@ -1066,6 +1125,9 @@ class ChoiceHandlerMixin:
         if not texts:
             self._pending_comparable_pick = []
             return
+        # Back on a list/menu of comparable items: clear any prior single-item causal identity.
+        if len(texts) >= 2 and hasattr(self, "_clear_system_opened_pick"):
+            self._clear_system_opened_pick()
         self._pending_comparable_pick = list(texts)
         group = frozenset(texts)
         hinted = getattr(self, "_comparable_groups_hinted", set())

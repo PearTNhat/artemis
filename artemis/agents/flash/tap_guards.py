@@ -623,9 +623,16 @@ class TapGuardsMixin:
         dev = getattr(getattr(self, "ctx", None), "device", None)
         sw_hint = int(getattr(dev, "device_width", None) or 0)
         sh_hint = int(getattr(dev, "device_height", None) or 0)
-        # SVG observation synthesises '(add icon)' / '(close icon)' for unlabeled icon controls (L-169)
+        # SVG observation synthesises '(add icon)' / '(close icon)' for unlabeled icon controls (L-169) and
+        # preserves ``card_id`` from ``<g data-kind="card">``: when both elements carry ``card_id``, trust the
+        # SVG card structure directly (same card -> allow; different cards -> never pair geometrically).
         unlabeled_or_icon = not own or (own.startswith("(") and own.endswith(" icon)"))
-        if unlabeled_or_icon and (
+        t_card = target_el.get("card_id")
+        b_card = best[1].get("card_id")
+        if unlabeled_or_icon and t_card is not None and b_card is not None:
+            if t_card == b_card:
+                return None
+        elif unlabeled_or_icon and (
             (
                 self._elements_share_row(target_el, best[1])
                 and not top_bar_icon(target_el.get("bounds"), sw_hint, sh_hint)
@@ -1299,12 +1306,24 @@ class TapGuardsMixin:
             if isinstance(counts, dict):
                 counts.pop(list_key, None)
             labels_clean = [self._strip_price_suffix(lb) for lb in labels]
-            note = (
-                "Tap not sent: the user was shown these items and chose "
-                + ", ".join(f"'{lb}'" for lb in labels_clean)
-                + ". "
-                + where_note(labels_clean[0], getattr(state, "indexed_elements", None), self._label_fold)
-            )
+            pick_applied = None
+            if len(labels_clean) == 1 and hasattr(self, "_apply_pick_selection"):
+                pick_applied = await self._apply_pick_selection(
+                    labels_clean[0], state, "pick_escape", skip_observe=False
+                )
+            if isinstance(pick_applied, dict) and pick_applied.get("applied"):
+                self._pick_escape_applied = pick_applied
+                note = (
+                    f"User picked '{labels_clean[0]}', and the system already tapped it "
+                    f"([{pick_applied['target']}]) to open it. Look at the new screen and proceed with the next step."
+                )
+            else:
+                note = (
+                    "Tap not sent: the user was shown these items and chose "
+                    + ", ".join(f"'{lb}'" for lb in labels_clean)
+                    + ". "
+                    + where_note(labels_clean[0], getattr(state, "indexed_elements", None), self._label_fold)
+                )
         else:
             escaped = getattr(self, "_pick_escape_screens", None)
             if not isinstance(escaped, set):

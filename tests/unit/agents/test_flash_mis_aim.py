@@ -487,6 +487,27 @@ def test_card_corner_add_icon_above_own_title_is_not_refused_but_other_card_icon
     assert note2 and "'Trà Sữa Trân Châu Phô' is [14]" in note2
 
 
+def test_mis_aim_trusts_svg_card_id_directly_for_same_and_different_cards():
+    """When SVG <g data-kind='card'> attaches card_id to elements, same card_id passes directly and
+    different card_id is refused even if coordinates would otherwise look adjacent."""
+    r = _runner()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    grid = [
+        {"index": 12, "text": "(add icon)", "data_kind": "block", "bounds": [462, 780, 562, 880], "card_id": 1},
+        {"index": 13, "text": "(add icon)", "data_kind": "block", "bounds": [1100, 780, 1202, 880], "card_id": 2},
+        {"index": 14, "text": "Trà Sữa Trân Châu Phô", "bounds": [53, 954, 500, 994], "card_id": 1},
+        {"index": 15, "text": "COMBO 5 LY BEST", "bounds": [693, 953, 1096, 994], "card_id": 2},
+    ]
+    assert (
+        r._mis_aimed_tap("click", {"target": 13, "target_description": "COMBO 5 LY BEST"}, grid, None)
+        is None
+    )
+    note = r._mis_aimed_tap("click", {"target": 12, "target_description": "COMBO 5 LY BEST"}, grid, None)
+    assert note and "'COMBO 5 LY BEST' is [15]" in note
+
+
+
+
 def test_option_offered_on_a_card_answered_by_typing_is_refused_on_another_row():
     """L-178 (promo_form, run a1c38791 steps 42-43): the card was answered with typed text, so no picks
     were tracked, and "Thạch Dừa" / "Kem Trứng Khè" were not on screen: the boxes of the "Hạt Nổ Củ Năng"

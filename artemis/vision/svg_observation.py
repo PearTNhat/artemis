@@ -175,6 +175,31 @@ def _element(e: dict[str, Any]) -> dict[str, Any]:
     return el
 
 
+def _card_membership(svg: str) -> dict[int, int]:
+    """Map each ``data-i`` inside a ``<g data-kind="card">...</g>`` block to its 1-based card id."""
+    mapping: dict[int, int] = {}
+    card_id = 0
+    in_card = False
+    depth = 0
+    for line in (svg or "").splitlines():
+        s = line.strip()
+        if not in_card:
+            if s.startswith('<g data-kind="card"') and not s.endswith("</g>"):
+                card_id += 1
+                in_card = True
+                depth = 1
+            continue
+        for m in re.finditer(r'data-i="(\d+)"', s):
+            mapping[int(m.group(1))] = card_id
+        # Nested <g ...>...</g> on a single line (e.g. <g data-kind="image">...</g>) keep depth unchanged;
+        # only track unmatched open/close <g> tags.
+        depth += len(re.findall(r"<g\b", s)) - len(re.findall(r"</g>", s))
+        if depth <= 0:
+            in_card = False
+            depth = 0
+    return mapping
+
+
 def _renumber_data_i(svg: str, renum: dict[str, str]) -> str:
     """Rewrite every data-i="old" as data-i="new"; a data-i without an element entry is dropped."""
 
@@ -658,15 +683,19 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     from artemis.vision.drag_handle import mark_drag_handles
 
     trimmed, full_drawing = mark_drag_handles((trimmed, full_drawing), els, w, h)
+    card_map = _card_membership(trimmed)
     elements = [_element(e) for e in els]
     for el in elements:
-        if el.get("index") in fields:
+        idx = el.get("index")
+        if idx in card_map:
+            el["card_id"] = card_map[idx]
+        if idx in fields:
             el["editable"] = True
-        if el.get("index") in placeholders and el.get("text"):
+        if idx in placeholders and el.get("text"):
             el["hint"] = el["text"]
-        if el.get("index") in masked:
+        if idx in masked:
             el["editable"] = True
-            el["value"] = "•" * masked[el["index"]]
+            el["value"] = "•" * masked[idx]
     timings = dict(r.get("timing_s") or {})
     timings["caret"] = caret_s
     timings["svg_total"] = round(time.perf_counter() - t0, 3)
