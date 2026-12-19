@@ -623,13 +623,61 @@ def _right_title(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:
     return _named_line(_beside(t, texts, w, h))
 
 
-def _below_title(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:
-    """The name under the thumbnail (grid card): the line with the largest type among the nearest ones."""
-    return _named_line([(b, _text(e)) for e, b in texts
-                        if t[3] - h * 0.005 <= b[1] <= t[3] + h * 0.09
-                        and t[0] - w * 0.03 <= b[0] <= t[0] + (t[2] - t[0]) * 0.5
-                        # a name stays in its card; a line running past it is a bar pinned over the page
-                        and b[2] <= t[2] + w * 0.05])
+def _below_title(
+    t: tuple[int, int, int, int],
+    texts,
+    w: int,
+    h: int,
+) -> str:
+    """The name under the thumbnail (grid card), found by geometry under the thumbnail. Joins up to
+    3 consecutive wrapped title lines, stopping before prices, ratings, or differently styled lines
+    (run adca94c7: 'COMBO 5 LY BEST' + 'SELLER', 'Milo Dầm Trân Châu Hồ' + 'Phách XL')."""
+    cands = [
+        (e, b, _text(e))
+        for e, b in texts
+        if t[3] - h * 0.005 <= b[1] <= t[3] + h * 0.11
+        and t[0] - w * 0.04 <= b[0] <= t[0] + (t[2] - t[0]) * 0.5
+        # a name stays in its card; a line running past it is a bar pinned over the page
+        and b[2] <= t[2] + w * 0.05
+    ]
+    named = [
+        (e, b, s)
+        for e, b, s in cands
+        if not _PRICE.match(s) and _letters(s) >= max(2, len(s.replace(" ", "")) * 0.45)
+    ]
+    if not named:
+        return ""
+    named.sort(key=lambda it: (it[1][1], it[1][0]))
+    first_pool = named[:3]
+    tallest = max(b[3] - b[1] for _, b, _ in first_pool)
+    # Pick the top-most line unless it is a tiny tag/badge (< 0.65 of a taller title line right below it)
+    start_idx = next(
+        (i for i, (_, b, _) in enumerate(first_pool) if (b[3] - b[1]) >= tallest * 0.65),
+        0,
+    )
+    first_e, first_b, first_s = named[start_idx]
+    first_h = max(1, first_b[3] - first_b[1])
+    first_bold = _flag(first_e, "bold")
+    lines = [first_s]
+    prev_b = first_b
+    for e, b, s in named[start_idx + 1 :]:
+        if len(lines) >= 3:
+            break
+        lh = max(1, b[3] - b[1])
+        gap = b[1] - prev_b[3]
+        if gap < -4 or gap > max(prev_b[3] - prev_b[1], lh) * 0.85:
+            break
+        if abs(b[0] - first_b[0]) > w * 0.04:
+            break
+        if _flag(e, "bold") != first_bold:
+            break
+        if not (0.68 * first_h <= lh <= 1.45 * first_h):
+            break
+        if _letters(s) < max(2, len(s.replace(" ", "")) * 0.55):
+            break
+        lines.append(s)
+        prev_b = b
+    return " ".join(lines)
 
 
 def _title_for(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:

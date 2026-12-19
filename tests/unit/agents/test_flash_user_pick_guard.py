@@ -273,3 +273,24 @@ def test_store_or_cart_page_without_options_marks_pick_as_container():
     ]
     r2._note_pick_container(cart_page)
     assert r2._pick_is_container
+
+
+def test_pick_shown_tolerates_ocr_dropped_spaces_and_glyph_noise_but_rejects_wrong_digit():
+    """L-210 (run adca94c7): OCR on the opened item page read 'COMBO 5 LY BEST' / 'COMBO 5 LY BEST SELLER'
+    as 'COMBOSLYBEST' (Turn 20) and 'COMBO SILYBEST SELLER' (Turn 23). Guard L-207 must recognise the
+    picked item so ask_user_choice is not blocked, while still blocking a different combo number or a
+    short generic fragment ('COMBO' / 'SELLER')."""
+    for pick in ("COMBO 5 LY BEST", "COMBO 5 LY BEST SELLER"):
+        for ocr_title in ("COMBOSLYBEST", "COMBO SILYBEST SELLER", "COMBO5LYBEST SELLER"):
+            r = _runner()
+            r._remember_pick_answer([pick])
+            page = [_el(1, ocr_title, (53, 300, 900, 360))] + _ITEM_PAGE[1:]
+            assert r._wrong_item_page_note(page, "ask about its options") is None, (pick, ocr_title)
+
+    # Conflicting explicit digit ('COMBO 3 LY' / 'COMBO 3 LY BEST SELLER') and short fragment ('COMBO' / 'SELLER')
+    for wrong_title in ("COMBO 3 LY", "COMBO 3 LY BEST SELLER", "COMBO", "SELLER", "Trà Sữa Trân Châu Phô Mai"):
+        r = _runner()
+        r._remember_pick_answer(["COMBO 5 LY BEST SELLER"])
+        page = [_el(1, wrong_title, (53, 300, 900, 360))] + _ITEM_PAGE[1:]
+        assert r._wrong_item_page_note(page, "ask about its options") is not None, wrong_title
+

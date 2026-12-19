@@ -131,13 +131,52 @@ class UserPickGuardMixin:
         hyphen ('Trà sữa MayCha Nguyễn Duy Trinh') still match the picked row ('Trà sữa MayCha - Nguyễn Duy')."""
         return re.sub(r"[^0-9a-z]+", " ", self._label_fold(text)).strip()
 
+    def _pick_matches(self, pick: str, candidate: str) -> bool:
+        """True when ``candidate`` matches ``pick`` despite OCR dropping hyphens/spaces or misreading a
+        glyph ('COMBO 5 LY BEST' / 'COMBO 5 LY BEST SELLER' read as 'COMBOSLYBEST' or 'COMBO SILYBEST SELLER',
+        run adca94c7). Short generic fragments ('COMBO', 'SELLER') and conflicting explicit digits
+        ('COMBO 3 LY' vs 'COMBO 5 LY') never match."""
+        pf = self._pick_match_fold(pick)
+        cf = self._pick_match_fold(candidate)
+        if len(pf) < 3 or len(cf) < 3:
+            return False
+        pc = pf.replace(" ", "")
+        cc = cf.replace(" ", "")
+        min_cc = max(6, int(len(pc) * 0.55))
+        if pf in cf or (len(cc) >= min_cc and cf in pf):
+            return True
+        if pc in cc or (len(cc) >= min_cc and cc in pc):
+            return True
+        shorter, longer = (pc, cc) if len(pc) <= len(cc) else (cc, pc)
+        if len(shorter) < 6 or (shorter is cc and len(cc) < min_cc):
+            return False
+        from difflib import SequenceMatcher
+
+        best_ratio, best_win = 0.0, longer
+        if len(longer) <= len(shorter) + 2:
+            best_ratio, best_win = SequenceMatcher(None, shorter, longer).ratio(), longer
+        else:
+            win_max = len(shorter) + 1
+            for start in range(0, len(longer) - len(shorter) + 1):
+                for win_len in (len(shorter), min(win_max, len(longer) - start)):
+                    win = longer[start : start + win_len]
+                    r = SequenceMatcher(None, shorter, win).ratio()
+                    if r > best_ratio:
+                        best_ratio, best_win = r, win
+        if best_ratio < 0.82:
+            return False
+        s_digits = re.findall(r"\d+", shorter)
+        w_digits = re.findall(r"\d+", best_win)
+        if s_digits and w_digits and s_digits != w_digits:
+            return False
+        return True
+
     def _pick_shown(self, listed: list[dict] | None) -> bool:
-        pick_fold = self._label_fold(getattr(self, "_latest_pick", None) or "")
-        if len(pick_fold) < 3:
+        pick = getattr(self, "_latest_pick", None) or ""
+        if len(self._pick_match_fold(pick)) < 3:
             return True
         for el in listed or []:
-            own = self._label_fold(_own_text(el)) if isinstance(el, dict) else ""
-            if len(own) >= 3 and (pick_fold in own or own in pick_fold):
+            if isinstance(el, dict) and self._pick_matches(pick, _own_text(el)):
                 return True
         return False
 

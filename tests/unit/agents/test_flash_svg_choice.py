@@ -285,3 +285,43 @@ def test_radio_group_inside_tall_error_border_is_not_dropped():
     # invent a headerless group.
     unbridged = [e for e in els if e["index"] != 2]
     assert svg_form_groups(unbridged, width=1280, height=2772) == []
+
+
+def test_grid_card_two_line_titles_are_joined_without_dropping_first_line():
+    """L-210 (run adca94c7): grid cards with 2-line wrapped titles ('COMBO 5 LY BEST' + 'SELLER',
+    'Milo Dầm Trân Châu Hồ' + 'Phách XL' where line 2 has slightly taller glyph box) must join both
+    lines and stop before the bold price line."""
+    w, h = 1280, 2772
+    els = [
+        {"data_kind": "image", "text": "", "bounds": [683, 427, 1280, 910]},
+        {"data_kind": "text", "text": "COMBO 5 LY BEST", "bounds": [693, 954, 1096, 994]},
+        {"data_kind": "text", "text": "SELLER", "bounds": [692, 1008, 860, 1049]},
+        {"data_kind": "text", "text": "130.000", "bold": True, "bounds": [694, 1095, 860, 1135]},
+        {"data_kind": "image", "text": "", "bounds": [690, 1196, 1228, 1737]},
+        {"data_kind": "text", "text": "Milo Dầm Trân Châu Hồ", "bounds": [693, 1782, 1180, 1821]},
+        {"data_kind": "text", "text": "Phách XL", "bounds": [689, 1832, 900, 1882]},
+        {"data_kind": "text", "text": "34.000", "bold": True, "bounds": [691, 1919, 860, 1965]},
+    ]
+    assert svg_comparable_items(els, w, h) == [
+        "COMBO 5 LY BEST SELLER",
+        "Milo Dầm Trân Châu Hồ Phách XL",
+    ]
+
+
+def test_real_screenshot_two_line_menu_grid_returns_full_titles():
+    """End-to-end screenshot regression (L-210): run adca94c7 Turn 12 menu grid through SVG observation.
+    Verifies full 2-line title extraction."""
+    from artemis.vision import svg_observation as so
+
+    img = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "grab_two_line_menu_grid.jpg"
+    so._cache.clear()
+    obs = so.build_svg_observation(img.read_bytes())
+    items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
+    assert items == [
+        "COMBO 5 LY BEST SELLER",
+        "Trà Sữa Trân Châu Phô Mai",
+        "COMBO 3 LY TRÁI CÂY TƯƠI",
+        "Milo Dầm Trân Châu Hồ Phách XL",
+    ]
+
+

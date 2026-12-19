@@ -448,6 +448,45 @@ def test_unlabeled_top_bar_icon_is_not_named_by_the_title_beside_it():
     assert r._mis_aimed_tap("click", {"target": 5, "target_description": "Trà Sữa Maycha"}, bar, None) is None
 
 
+def test_card_corner_add_icon_above_own_title_is_not_refused_but_other_card_icon_is():
+    """L-210 (run adca94c7 Turn 17): tapping the '+' icon at the bottom-right corner of a grid card's photo
+    ([13] '(add icon)') while describing that card's title ([15] 'COMBO 5 LY BEST') must pass; tapping the
+    adjacent card's '+' icon ([12]) while describing 'COMBO 5 LY BEST' must still be refused."""
+    r = _runner()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    grid = [
+        {"index": 12, "text": "(add icon)", "data_kind": "block", "bounds": [462, 780, 562, 880]},
+        {"index": 13, "text": "(add icon)", "data_kind": "block", "bounds": [1100, 780, 1202, 880]},
+        {"index": 14, "text": "Trà Sữa Trân Châu Phô", "bounds": [53, 954, 500, 994]},
+        {"index": 15, "text": "COMBO 5 LY BEST", "bounds": [693, 953, 1096, 994]},
+    ]
+    assert (
+        r._mis_aimed_tap(
+            "click",
+            {"target": 13, "target_description": "Thêm COMBO 5 LY BEST vào giỏ hàng"},
+            grid,
+            None,
+        )
+        is None
+    )
+    # Cross-column '+' icon on the left card when describing the right card must still be refused.
+    note = r._mis_aimed_tap(
+        "click",
+        {"target": 12, "target_description": "Thêm COMBO 5 LY BEST vào giỏ hàng"},
+        grid,
+        None,
+    )
+    assert note and "'COMBO 5 LY BEST' is [15]" in note
+    # Right card '+' icon when describing the left card must also be refused.
+    note2 = r._mis_aimed_tap(
+        "click",
+        {"target": 13, "target_description": "Thêm Trà Sữa Trân Châu Phô vào giỏ hàng"},
+        grid,
+        None,
+    )
+    assert note2 and "'Trà Sữa Trân Châu Phô' is [14]" in note2
+
+
 def test_option_offered_on_a_card_answered_by_typing_is_refused_on_another_row():
     """L-178 (promo_form, run a1c38791 steps 42-43): the card was answered with typed text, so no picks
     were tracked, and "Thạch Dừa" / "Kem Trứng Khè" were not on screen: the boxes of the "Hạt Nổ Củ Năng"

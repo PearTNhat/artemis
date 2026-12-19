@@ -10,6 +10,14 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.31 (Tên món 2 dòng trên lưới, nút `+` góc ảnh thẻ & đối chiếu món chịu nhiễu OCR — 2026-12-19)
+- **Dữ liệu:** Grab `adca94c7` (thẻ chọn món cắt mất dòng 2 & đọc nhầm `"Phách XL"`, `_mis_aimed_tap` chặn nhầm nút `+` `[13] (add icon)` của thẻ `COMBO 5 LY BEST`, và L-207 chặn nhầm `ask_user_choice(kind='form_options')` ở Turn 20 & 23 do OCR đọc tiêu đề món thành `"COMBOSLYBEST"` / `"COMBO SILYBEST SELLER"` khiến AI tự điền form). Chi tiết: **L-210**.
+- **Giải pháp:**
+  1. `agents/flash/svg_choice.py` (`_below_title`): ghép tối đa 3 dòng tên thẻ lưới liên tiếp cùng lề trái, cùng kiểu chữ (`bold`), cỡ gần nhau và là chữ thật (dừng trước giá tiền/nhãn số).
+  2. `agents/flash/tap_guards.py`: thêm `card_corner_icon_pair` (thuần hình học: icon gọn góc dưới-phải không phải `image`/`top_bar_icon`, nằm trên tên thẻ trong phạm vi 1 bề rộng thẻ) và coi nhãn tự sinh `"(... icon)"` là icon trong `_mis_aimed_tap` (vẫn chặn chéo cột và chặn nhầm ô ảnh liền kề).
+  3. `agents/flash/user_pick_guard.py` (`_pick_matches`): so khớp tên món chịu lỗi OCR mất khoảng trắng / nhầm 1–2 ký tự bằng cửa sổ trượt đối xứng (`SequenceMatcher >= 0.82`), đòi mảnh ngắn phủ tối thiểu `max(6, 55% len(pick))` và từ chối tuyệt đối khi chữ số định danh xung đột (`3` vs `5`).
+- **Kiểm chứng:** lưu ảnh thật Turn 12 `tests/fixtures/svg_regression/grab_two_line_menu_grid.jpg` (đọc đủ cả 4 món 2 dòng), +4 test hồi quy (`test_flash_user_pick_guard.py`, `test_flash_svg_choice.py`, `test_flash_mis_aim.py`); `choice_bench.py` 14/14; toàn bộ `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/` **1546 passed, 5 skipped**.
+
 ### 📌 Bản 3.30 (Sửa chặn nhầm màn địa chỉ & chữ báo lỗi đỏ trong SVG + gộp trang thử form — 2026-12-19)
 - **Dữ liệu:** Grab `2cc0de39` (màn `"Chi tiết địa chỉ"` bị chặn mất thẻ hỏi, `query_drift_tap` chặn nhầm nút `"Kiểm tra địa chỉ"`, chữ báo lỗi đỏ dưới ô `"Thông tin khác"` không có dấu hiệu lỗi trong SVG, nhóm radio ẩn trong viền đỏ). Chi tiết: **L-209**.
 - **Giải pháp:**

@@ -71,6 +71,29 @@ def icon_caption_pair(icon_bounds: Any, label_bounds: Any) -> bool:
     gap = ly1 - iy2 if ly1 >= iy2 else (iy1 - ly2 if ly2 <= iy1 else -1)
     return 0 <= gap <= max(0.6 * ih, 8)
 
+
+def card_corner_icon_pair(icon_bounds: Any, label_bounds: Any, screen_w: int = 0) -> bool:
+    """True when a compact action icon (e.g. a '+' button at the bottom-right corner of a grid card's photo)
+    sits directly above its own card's title (run adca94c7: [13] '(add icon)' at [1100, 780, 1202, 880]
+    above [15] 'COMBO 5 LY BEST' at [693, 953, 1096, 994]). Never matches an icon in a different card column."""
+    if not (
+        isinstance(icon_bounds, (list, tuple)) and len(icon_bounds) == 4
+        and isinstance(label_bounds, (list, tuple)) and len(label_bounds) == 4
+    ):
+        return False
+    ix1, iy1, ix2, iy2 = icon_bounds
+    lx1, ly1, lx2, _ly2 = label_bounds
+    iw, ih = ix2 - ix1, iy2 - iy1
+    if iw <= 0 or ih <= 0 or not (0.5 <= iw / ih <= 2.0):
+        return False
+    sw = int(screen_w or 0) or max(ix2, lx2, 1000)
+    if iw > 0.20 * sw or ih > 0.20 * sw:
+        return False
+    gap = ly1 - iy2
+    if not (0 <= gap <= max(1.2 * ih, 20)):
+        return False
+    return lx1 <= ix1 and (ix2 - lx1) <= 0.48 * sw and ix2 <= lx2 + max(1.6 * iw, 0.16 * sw)
+
 class TapGuardsMixin:
     """Refuses mis-aimed, clipped-bottom, declined-option, and unasked-pick taps."""
 
@@ -598,20 +621,25 @@ class TapGuardsMixin:
                 desc, target, target_el, listed, state, aimed, own, _label, action_name=name
             )
         dev = getattr(getattr(self, "ctx", None), "device", None)
-        if not own and (
+        sw_hint = int(getattr(dev, "device_width", None) or 0)
+        sh_hint = int(getattr(dev, "device_height", None) or 0)
+        # SVG observation synthesises '(add icon)' / '(close icon)' for unlabeled icon controls (L-169)
+        unlabeled_or_icon = not own or (own.startswith("(") and own.endswith(" icon)"))
+        if unlabeled_or_icon and (
             (
                 self._elements_share_row(target_el, best[1])
-                and not top_bar_icon(
-                    target_el.get("bounds"),
-                    getattr(dev, "device_width", None) or 0,
-                    getattr(dev, "device_height", None) or 0,
-                )
+                and not top_bar_icon(target_el.get("bounds"), sw_hint, sh_hint)
             )
             or self._point_inside_box(target_el, best[1])
             or icon_caption_pair(target_el.get("bounds"), best[1].get("bounds"))
+            or (
+                str(target_el.get("data_kind") or "").lower() != "image"
+                and card_corner_icon_pair(target_el.get("bounds"), best[1].get("bounds"), sw_hint)
+                and not top_bar_icon(target_el.get("bounds"), sw_hint, sh_hint)
+            )
         ):
-            return None  # adjacent, enclosed or caption label names this unlabeled option/add button
-        if not own and any(
+            return None  # adjacent, enclosed, caption or card-corner label names this unlabeled option/add button
+        if unlabeled_or_icon and any(
             not self._is_input_el(el)
             and self._point_inside_box(target_el, el)
             and (
