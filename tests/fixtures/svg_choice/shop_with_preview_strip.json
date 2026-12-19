@@ -1,0 +1,1153 @@
+{
+  "width": 1280,
+  "height": 2772,
+  "elements": [
+    {
+      "index": 1,
+      "center": [
+        312,
+        220
+      ],
+      "text": "GIAO NGAY",
+      "bounds": [
+        206,
+        200,
+        419,
+        241
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 2,
+      "center": [
+        117,
+        255
+      ],
+      "text": "(left arrow icon)",
+      "bounds": [
+        84,
+        230,
+        150,
+        281
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "left arrow",
+      "is_hint": true
+    },
+    {
+      "index": 3,
+      "center": [
+        1024,
+        260
+      ],
+      "text": "(brand google fit icon)",
+      "bounds": [
+        959,
+        195,
+        1089,
+        325
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "brand google fit",
+      "is_hint": true
+    },
+    {
+      "index": 4,
+      "center": [
+        1157,
+        253
+      ],
+      "text": "",
+      "bounds": [
+        1127,
+        216,
+        1187,
+        291
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "is_hint": true
+    },
+    {
+      "index": 5,
+      "center": [
+        482,
+        287
+      ],
+      "text": "Công Ty Cp Xử Lý Môi",
+      "bounds": [
+        208,
+        260,
+        757,
+        315
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "bold": true
+    },
+    {
+      "index": 6,
+      "center": [
+        834,
+        287
+      ],
+      "text": "T...",
+      "bounds": [
+        784,
+        260,
+        885,
+        315
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_state": "low-contrast",
+      "unavailable": true
+    },
+    {
+      "index": 7,
+      "center": [
+        640,
+        451
+      ],
+      "text": "Bạn đang thèm gì nào?",
+      "bounds": [
+        52,
+        360,
+        1229,
+        543
+      ],
+      "class": "android.view.View",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "outline",
+      "data_state": "empty",
+      "editable": true,
+      "hint": "Bạn đang thèm gì nào?"
+    },
+    {
+      "index": 8,
+      "center": [
+        142,
+        450
+      ],
+      "text": "(search icon)",
+      "bounds": [
+        113,
+        421,
+        172,
+        480
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "search",
+      "is_hint": true
+    },
+    {
+      "index": 9,
+      "center": [
+        637,
+        488
+      ],
+      "text": "",
+      "bounds": [
+        0,
+        106,
+        1275,
+        871
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "image",
+      "data_state": "pictorial",
+      "is_hint": true
+    },
+    {
+      "index": 10,
+      "center": [
+        1031,
+        697
+      ],
+      "text": "ĐƯỜNG DUA",
+      "bounds": [
+        971,
+        683,
+        1092,
+        712
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "bold": true,
+      "data_state": "low-contrast",
+      "unavailable": true
+    },
+    {
+      "index": 11,
+      "center": [
+        315,
+        800
+      ],
+      "text": "Truy tìm TOP 1 Quán Trứ Danh TP.HCM",
+      "bounds": [
+        51,
+        743,
+        579,
+        857
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 12,
+      "center": [
+        312,
+        1058
+      ],
+      "text": "Giao hàng",
+      "bounds": [
+        59,
+        1008,
+        565,
+        1108
+      ],
+      "class": "android.view.View",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "block",
+      "data_state": "selected",
+      "selected": true
+    },
+    {
+      "index": 13,
+      "center": [
+        174,
+        1061
+      ],
+      "text": "(wheelchair pickup icon)",
+      "bounds": [
+        167,
+        1057,
+        181,
+        1065
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "wheelchair pickup",
+      "is_hint": true
+    },
+    {
+      "index": 14,
+      "center": [
+        912,
+        1057
+      ],
+      "text": "Đi Ăn Nhà Hàng",
+      "bounds": [
+        597,
+        1006,
+        1227,
+        1108
+      ],
+      "class": "android.view.View",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "block",
+      "data_state": "unselected"
+    },
+    {
+      "index": 15,
+      "center": [
+        724,
+        1054
+      ],
+      "text": "(room service icon)",
+      "bounds": [
+        704,
+        1039,
+        745,
+        1069
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "room service",
+      "is_hint": true
+    },
+    {
+      "index": 16,
+      "center": [
+        324,
+        1260
+      ],
+      "text": "Nhà hàng nổi tiếng",
+      "bounds": [
+        51,
+        1224,
+        598,
+        1297
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "bold": true
+    },
+    {
+      "index": 17,
+      "center": [
+        643,
+        1426
+      ],
+      "text": "Trà Sữa MayCha",
+      "bounds": [
+        463,
+        1401,
+        824,
+        1451
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 18,
+      "center": [
+        1201,
+        1423
+      ],
+      "text": "(more options icon)",
+      "bounds": [
+        1198,
+        1404,
+        1205,
+        1443
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "more options",
+      "is_hint": true
+    },
+    {
+      "index": 19,
+      "center": [
+        640,
+        1493
+      ],
+      "text": "4.5 (2K+) - S",
+      "bounds": [
+        529,
+        1473,
+        751,
+        1514
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 20,
+      "center": [
+        801,
+        1493
+      ],
+      "text": "555",
+      "bounds": [
+        755,
+        1473,
+        847,
+        1514
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_state": "low-contrast",
+      "unavailable": true
+    },
+    {
+      "index": 21,
+      "center": [
+        931,
+        1493
+      ],
+      "text": "Trà Sữa",
+      "bounds": [
+        863,
+        1473,
+        1000,
+        1514
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 22,
+      "center": [
+        490,
+        1491
+      ],
+      "text": "(star icon)",
+      "bounds": [
+        464,
+        1468,
+        516,
+        1515
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "star",
+      "is_hint": true
+    },
+    {
+      "index": 23,
+      "center": [
+        231,
+        1559
+      ],
+      "text": "",
+      "bounds": [
+        50,
+        1365,
+        412,
+        1753
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "image",
+      "is_hint": true
+    },
+    {
+      "index": 24,
+      "center": [
+        489,
+        1555
+      ],
+      "text": "(view icon)",
+      "bounds": [
+        464,
+        1540,
+        515,
+        1570
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "view",
+      "is_hint": true
+    },
+    {
+      "index": 25,
+      "center": [
+        607,
+        1555
+      ],
+      "text": "Miễn phí",
+      "bounds": [
+        530,
+        1532,
+        685,
+        1578
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 26,
+      "center": [
+        768,
+        1555
+      ],
+      "text": "10.000đ",
+      "bounds": [
+        695,
+        1532,
+        842,
+        1578
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_state": "strikethrough"
+    },
+    {
+      "index": 27,
+      "center": [
+        879,
+        1555
+      ],
+      "text": "(chevrons from axis vertical icon)",
+      "bounds": [
+        859,
+        1536,
+        899,
+        1574
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "chevrons from axis vertical",
+      "is_hint": true
+    },
+    {
+      "index": 28,
+      "center": [
+        1074,
+        1555
+      ],
+      "text": "24 phút trở lên",
+      "bounds": [
+        941,
+        1532,
+        1207,
+        1578
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 29,
+      "center": [
+        753,
+        1676
+      ],
+      "text": "Giảm 10.000",
+      "bounds": [
+        620,
+        1656,
+        886,
+        1697
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 30,
+      "center": [
+        554,
+        1716
+      ],
+      "text": "MÁYCHA",
+      "bounds": [
+        510,
+        1703,
+        598,
+        1730
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "bold": true
+    },
+    {
+      "index": 31,
+      "center": [
+        1145,
+        1701
+      ],
+      "text": "",
+      "bounds": [
+        1075,
+        1620,
+        1216,
+        1782
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "is_hint": true
+    },
+    {
+      "index": 32,
+      "center": [
+        1145,
+        1701
+      ],
+      "text": "(grab icon)",
+      "bounds": [
+        1075,
+        1620,
+        1216,
+        1782
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "grab",
+      "is_hint": true
+    },
+    {
+      "index": 33,
+      "center": [
+        812,
+        1732
+      ],
+      "text": "Đơn hàng từ 85.000",
+      "bounds": [
+        613,
+        1712,
+        1012,
+        1753
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 34,
+      "center": [
+        1195,
+        1880
+      ],
+      "text": "",
+      "bounds": [
+        1166,
+        1835,
+        1224,
+        1925
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "is_hint": true
+    },
+    {
+      "index": 35,
+      "center": [
+        242,
+        2019
+      ],
+      "text": "",
+      "bounds": [
+        57,
+        1849,
+        427,
+        2190
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "image",
+      "is_hint": true
+    },
+    {
+      "index": 36,
+      "center": [
+        640,
+        2033
+      ],
+      "text": "",
+      "bounds": [
+        455,
+        1877,
+        825,
+        2190
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "image",
+      "is_hint": true
+    },
+    {
+      "index": 37,
+      "center": [
+        642,
+        2143
+      ],
+      "text": "Giảm 20.000",
+      "bounds": [
+        466,
+        2108,
+        818,
+        2178
+      ],
+      "class": "android.view.View",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "block"
+    },
+    {
+      "index": 38,
+      "center": [
+        142,
+        2237
+      ],
+      "text": "105.000",
+      "bounds": [
+        48,
+        2214,
+        237,
+        2261
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "bold": true
+    },
+    {
+      "index": 39,
+      "center": [
+        552,
+        2238
+      ],
+      "text": "130.000",
+      "bounds": [
+        463,
+        2218,
+        641,
+        2259
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "bold": true
+    },
+    {
+      "index": 40,
+      "center": [
+        729,
+        2238
+      ],
+      "text": "150.000",
+      "bounds": [
+        656,
+        2218,
+        803,
+        2259
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_state": "strikethrough"
+    },
+    {
+      "index": 41,
+      "center": [
+        950,
+        2237
+      ],
+      "text": "33.000",
+      "bounds": [
+        867,
+        2214,
+        1033,
+        2261
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 42,
+      "center": [
+        192,
+        2316
+      ],
+      "text": "COMBO 3 LY",
+      "bounds": [
+        53,
+        2296,
+        331,
+        2337
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 43,
+      "center": [
+        599,
+        2315
+      ],
+      "text": "COMBO 5 LY",
+      "bounds": [
+        459,
+        2293,
+        739,
+        2338
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 44,
+      "center": [
+        1007,
+        2315
+      ],
+      "text": "Trà Sữa Trân",
+      "bounds": [
+        870,
+        2293,
+        1144,
+        2338
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 45,
+      "center": [
+        225,
+        2381
+      ],
+      "text": "SIGNATURE M",
+      "bounds": [
+        52,
+        2359,
+        398,
+        2404
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 46,
+      "center": [
+        605,
+        2379
+      ],
+      "text": "BEST SELLER",
+      "bounds": [
+        457,
+        2355,
+        753,
+        2404
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 47,
+      "center": [
+        1020,
+        2381
+      ],
+      "text": "Châu Phô Mai",
+      "bounds": [
+        871,
+        2359,
+        1169,
+        2404
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text"
+    },
+    {
+      "index": 48,
+      "center": [
+        127,
+        2607
+      ],
+      "text": "(restaurant icon)",
+      "bounds": [
+        95,
+        2575,
+        160,
+        2640
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "restaurant",
+      "is_hint": true
+    },
+    {
+      "index": 49,
+      "center": [
+        383,
+        2609
+      ],
+      "text": "(brand google maps icon)",
+      "bounds": [
+        355,
+        2575,
+        412,
+        2643
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "brand google maps",
+      "is_hint": true
+    },
+    {
+      "index": 50,
+      "center": [
+        639,
+        2607
+      ],
+      "text": "(tag icon)",
+      "bounds": [
+        607,
+        2575,
+        672,
+        2640
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "tag",
+      "is_hint": true
+    },
+    {
+      "index": 51,
+      "center": [
+        896,
+        2608
+      ],
+      "text": "(refresh ccw dot icon)",
+      "bounds": [
+        864,
+        2576,
+        929,
+        2641
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "refresh ccw dot",
+      "is_hint": true
+    },
+    {
+      "index": 52,
+      "center": [
+        1148,
+        2609
+      ],
+      "text": "(shopping cart copy icon)",
+      "bounds": [
+        1113,
+        2578,
+        1183,
+        2640
+      ],
+      "class": "android.widget.ImageView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "icon",
+      "data_icon": "shopping cart copy",
+      "is_hint": true
+    },
+    {
+      "index": 53,
+      "center": [
+        130,
+        2685
+      ],
+      "text": "Khám phá",
+      "bounds": [
+        48,
+        2665,
+        212,
+        2706
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_pos": "1/5",
+      "bold": true
+    },
+    {
+      "index": 54,
+      "center": [
+        386,
+        2683
+      ],
+      "text": "Gần tôi",
+      "bounds": [
+        328,
+        2664,
+        444,
+        2703
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_pos": "2/5"
+    },
+    {
+      "index": 55,
+      "center": [
+        640,
+        2683
+      ],
+      "text": "Ưu đãi",
+      "bounds": [
+        586,
+        2664,
+        695,
+        2703
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_pos": "3/5"
+    },
+    {
+      "index": 56,
+      "center": [
+        895,
+        2685
+      ],
+      "text": "Đặt lại",
+      "bounds": [
+        841,
+        2665,
+        950,
+        2706
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_pos": "4/5"
+    },
+    {
+      "index": 57,
+      "center": [
+        1151,
+        2684
+      ],
+      "text": "Giỏ hàng",
+      "bounds": [
+        1078,
+        2662,
+        1224,
+        2707
+      ],
+      "class": "android.widget.TextView",
+      "resource_id": null,
+      "is_ocr": false,
+      "is_svg": true,
+      "data_kind": "text",
+      "data_pos": "5/5"
+    }
+  ]
+}

@@ -479,6 +479,10 @@ def svg_comparable_items(
                 rows.append((o, title))
             elif title := own.get(o) or _below_title(o, texts, w, h):
                 cards.append((o, title))
+        # A horizontal strip of preview cards sitting right under a row item (with no section heading between
+        # them) belongs to that row item (e.g. a shop's preview dish photos, run a97e3859 step 10, L-208):
+        # drop those preview cards so 1 shop + preview strip is not a pick list, and 2+ shops list only shops.
+        cards = _drop_preview_strips(rows, cards, texts, w, h)
         if min(len({t for _, t in part}) for part in (rows, cards)) >= 2:
             lists = [rows, cards]
         else:  # a lone odd one is a misread neighbour, not a second layout
@@ -504,6 +508,59 @@ def _card_name(label: str) -> str:
         words.append(tok)
     name = " ".join(words).strip()
     return name if _letters(name) >= max(3, len(name) * 0.5) and not name.startswith("(") else ""
+
+
+def _drop_preview_strips(
+    rows: list[tuple[tuple[int, int, int, int], str]],
+    cards: list[tuple[tuple[int, int, int, int], str]],
+    texts: list[tuple[dict[str, Any], tuple[int, int, int, int]]],
+    w: int,
+    h: int,
+) -> list[tuple[tuple[int, int, int, int], str]]:
+    """Drop horizontal card strips that sit immediately below a row item as its preview thumbnails (L-208).
+
+    A strip of >= 2 cards on one horizontal row, within ``0.14 * h`` below a row item's bottom edge with no
+    left-aligned bold section heading between them, belongs to that row item rather than being standalone
+    choices (run a97e3859 step 10: 1 shop row over a strip of preview dishes was turned into a pick list).
+    """
+    if not rows or len(cards) < 2:
+        return cards
+    # Cluster cards into horizontal rows (strips sharing vertical overlap).
+    strips: list[list[tuple[tuple[int, int, int, int], str]]] = []
+    for item in sorted(cards, key=lambda it: (it[0][1], it[0][0])):
+        b = item[0]
+        for s in strips:
+            sb = s[0][0]
+            if min(b[3], sb[3]) > max(b[1], sb[1]):
+                s.append(item)
+                break
+        else:
+            strips.append([item])
+
+    dropped: set[tuple[int, int, int, int]] = set()
+    row_boxes = sorted((rb for rb, _ in rows), key=lambda b: b[1])
+    for s in strips:
+        if len(s) < 2:
+            continue
+        strip_top = min(b[1] for b, _ in s)
+        strip_left = min(b[0] for b, _ in s)
+        above = [rb for rb in row_boxes if rb[3] <= strip_top + h * 0.01]
+        if not above:
+            continue
+        parent = above[-1]
+        gap = strip_top - parent[3]
+        if gap > h * 0.14 or strip_left < parent[0] - w * 0.08:
+            continue
+        has_heading = any(
+            _flag(e, "bold")
+            and parent[3] - h * 0.005 <= tb[1]
+            and tb[3] <= strip_top + h * 0.005
+            and tb[0] <= strip_left + w * 0.15
+            for e, tb in texts
+        )
+        if not has_heading:
+            dropped.update(b for b, _ in s)
+    return [it for it in cards if it[0] not in dropped]
 
 
 def _without_page_header(items, texts):

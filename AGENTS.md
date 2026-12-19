@@ -79,8 +79,10 @@ Không suy đoán theo loại app, chỉ phân loại theo điều kiện mà t�
 
 Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng mới hoặc vá lỗi nào:
 
-1. **Kiểm tra hồi quy toàn diện (Regression Test):**
-   Chạy lệnh kiểm thử sau trong thư mục `artemis`:
+1. **Kiểm tra hồi quy toàn diện (Regression Test) & Lưu ảnh mẫu (Fixture):**
+   - **Lỗi liên quan đọc ảnh / OCR / SVG / bố cục / nhận diện control / đo tick / vuốt:** lưu **1 ảnh chụp thật đại diện** từ trace vào `tests/fixtures/svg_regression/` (kiểm không chứa thông tin cá nhân/nhạy cảm) kèm test hồi quy chạy xuyên suốt trên ảnh đó để tránh sau này sửa bộ đọc ảnh làm hỏng lại ca cũ; nếu cần test logic nhanh thì lưu thêm JSON phần tử vào `tests/fixtures/svg_choice/`.
+   - **Lỗi thuần logic (guard, state, prompt, API):** dùng dữ liệu dựng gọn / JSON nhỏ, không thêm ảnh thừa.
+   - Chạy lệnh kiểm thử sau trong thư mục `artemis`:
    ```bash
    uv run pytest tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/
    ```

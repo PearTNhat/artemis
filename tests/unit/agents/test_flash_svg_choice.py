@@ -92,7 +92,9 @@ def test_product_grid_and_dish_carousel_are_comparable_items():
     assert svg_comparable_items(els, w, h) == ["Áo Khoác Gió Pha", "Áo Khoác Gió Nam Nữ", "Áo thun nam dài tay"]
     els, w, h = _screen("case_07")
     assert svg_form_groups(els, width=w, height=h) == []
-    assert svg_comparable_items(els, w, h) == ["PHỞ THẬP", "PHỞ TÁI BÒ", "PHỞ TÁI NẠM"]
+    # L-208: case_07 is a two-shop search page where the phở strip belongs to the first shop;
+    # offer the two shops rather than dropping the second shop for the first shop's preview dishes.
+    assert svg_comparable_items(els, w, h) == ["Phở Bò Thuần Việt", "Phở Tuấn"]
 
 
 def test_plain_text_lines_never_form_a_group():
@@ -212,3 +214,56 @@ def test_row_picture_read_as_a_framed_box_takes_the_name_beside_it():
 def test_shop_header_and_one_dish_are_not_a_list():
     els, w, h = _screen("shop_header_over_dishes")
     assert svg_comparable_items(els, w, h) == []
+
+
+def test_single_shop_with_preview_strip_is_not_a_pick_list():
+    """Run a97e3859 step 10 (L-208): 1 shop row over a horizontal strip of preview dish photos
+    must not trigger a pick_item card mixing the shop name with its preview photos."""
+    els, w, h = _screen("shop_with_preview_strip")
+    assert svg_comparable_items(els, w, h) == []
+
+
+def test_two_shops_with_preview_strips_offer_only_the_shops():
+    """L-208: when two shops each have a horizontal preview strip of dishes right under them,
+    the comparable list contains only the two shops, not their preview photos."""
+    w, h = 1280, 2772
+    els: list[dict] = []
+    for base_y, shop, previews in (
+        (300, "Quán Trà Sữa A", ("Combo 1", "Combo 2")),
+        (1350, "Quán Trà Sữa B", ("Combo 3", "Combo 4")),
+    ):
+        els.append({"data_kind": "image", "text": "", "bounds": [50, base_y, 410, base_y + 360]})
+        els.append({"data_kind": "text", "text": shop, "bounds": [460, base_y + 30, 950, base_y + 85]})
+        for idx, dish in enumerate(previews):
+            x = 55 + idx * 400
+            y = base_y + 440
+            els.append({"data_kind": "image", "text": "", "bounds": [x, y, x + 365, y + 330]})
+            els.append({"data_kind": "text", "text": dish, "bounds": [x, y + 360, x + 320, y + 410]})
+    assert svg_comparable_items(els, w, h) == ["Quán Trà Sữa A", "Quán Trà Sữa B"]
+
+
+def test_real_card_grid_under_bold_section_heading_stays_selectable():
+    """L-208 regression guard: a shop header separated from a real dish grid by a bold section
+    heading must keep the real dish cards selectable (not dropped as a preview strip)."""
+    w, h = 1280, 2772
+    els = [
+        {"data_kind": "image", "text": "", "bounds": [50, 300, 410, 660]},
+        {"data_kind": "text", "text": "Trà Sữa MayCha", "bold": True, "bounds": [460, 330, 950, 390]},
+        {"data_kind": "text", "text": "Món ngon phải thử", "bold": True, "bounds": [50, 720, 600, 780]},
+        {"data_kind": "image", "text": "", "bounds": [55, 820, 420, 1150]},
+        {"data_kind": "text", "text": "Trà Sữa Trân Châu", "bounds": [55, 1180, 390, 1230]},
+        {"data_kind": "image", "text": "", "bounds": [455, 820, 820, 1150]},
+        {"data_kind": "text", "text": "Hồng Trà Sữa", "bounds": [455, 1180, 790, 1230]},
+    ]
+    assert svg_comparable_items(els, w, h) == ["Trà Sữa Trân Châu", "Hồng Trà Sữa"]
+
+
+def test_real_screenshot_shop_preview_strip_has_no_comparable_items():
+    """End-to-end screenshot regression (L-208): run a97e3859 step 10 image through SVG observation."""
+    from artemis.vision import svg_observation as so
+
+    img = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "grab_shop_preview_strip.jpg"
+    so._cache.clear()
+    obs = so.build_svg_observation(img.read_bytes())
+    assert svg_comparable_items(obs["elements"], obs["w"], obs["h"]) == []
+
