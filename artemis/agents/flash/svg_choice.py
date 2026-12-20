@@ -97,8 +97,8 @@ _SHAPE_ICON = re.compile(r"^\((?:square|circle)\b[^)]*icon\)$")
 def _dimmed_boxes(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A plain square / circle icon the size of the radios / checkboxes on the same screen: a tick box drawn
     faintly or in an unusual style and read as an icon. Recovering it keeps the group intact; whether it is
-    actually dimmed / unavailable is decided by element state (``unavailable``) or ``flag_dimmed_options``
-    on the screenshot, not assumed from the icon kind alone (device_pages promo_form, run 37481589, L-167)."""
+    actually dimmed / unavailable is decided by element state (``unavailable``, set from the real text pixels by
+    ``choice_controls.mark_disabled``), not assumed from the icon kind alone (device_pages promo_form, run 37481589, L-167)."""
     sizes = sorted(
         (b[2] - b[0]) for e in elements if _kind(e) in ("radio", "checkbox") and (b := _box(e))
     )
@@ -311,8 +311,10 @@ def _required(head, heads, controls, h: int) -> bool:
 
 def _multi(kind: str, opts: list[dict[str, Any]], rule: str) -> tuple[bool | None, int | None]:
     nums = [int(n) for n in re.findall(r"\d+", rule or "")]
-    if len(nums) == 1 and nums[0] == 1 and kind != "checkbox":
-        return False, 1
+    if len(nums) == 1 and nums[0] == 1:
+        # Optional max-1 checkbox group (e.g. "Không bắt buộc, tối đa 1", run de0134c1) keeps checkbox
+        # uncheckable to 0 (multi_select=True) while enforcing max_select=1 on the choice card.
+        return (True, 1) if kind == "checkbox" else (False, 1)
     if any(n > 1 for n in nums):
         return True, max(nums)
     if kind == "checkbox":

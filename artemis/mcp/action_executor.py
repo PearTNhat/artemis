@@ -85,7 +85,8 @@ AGENT_TOOL_NAMES: frozenset[str] = (
     frozenset({"read_note", "list_notes", "ask_explorer", "video_analyzer"}) | HISTORY_TOOL_NAMES
 )
 
-from artemis.mcp.stale_field_guard import ensure_target_in_place, observe_after_move
+from artemis.mcp.loading_wait import wait_out_loading
+from artemis.mcp.stale_field_guard import ensure_page_unmoved, ensure_target_in_place, observe_after_move
 from artemis.mcp.commitment_gate import (
     CommitmentBlockError,
     CommitmentGateMixin,
@@ -722,6 +723,7 @@ class McpActionExecutor(CommitmentGateMixin):
         if image_hash:
             self._last_image_hash = image_hash
         self._last_point_action = None
+        self._acted_unobserved = False
 
     @staticmethod
     def _elements_signature(elements: list[dict[str, Any]] | None) -> str:
@@ -1287,6 +1289,8 @@ class McpActionExecutor(CommitmentGateMixin):
                     and not recovered_screen_changed
                     and not getattr(self, "applier_tap", False),
                 )
+                if not recovered_screen_changed:
+                    await ensure_page_unmoved(self, session, raw_name, args)  # a swipe planned on a stale page (L-215)
                 action_started = time.monotonic()
                 if extension:
                     raw_result = await session.call_raw(wire_name, wire_args)
@@ -1316,6 +1320,8 @@ class McpActionExecutor(CommitmentGateMixin):
                         )
                     message = finalize(res) if finalize else res.message
                 action_s = time.monotonic() - action_started
+                # a burst step without its own observation: the next step's baseline frame is out of date
+                self._acted_unobserved = bool(skip_observe)
                 if res.ok:
                     self._note_interaction(raw_name, target_coordinates, target_sequence=target_sequence)
                     if raw_name == "input_text":
@@ -1350,20 +1356,16 @@ class McpActionExecutor(CommitmentGateMixin):
                             )
                             message = obs.message
                     if obs.ok:
-                        # Auto-detect skeleton / loading (<=1 text element in content area below top bar)
-                        if obs.hierarchy_ok and len(obs.elements) > 3 and (raw_name in ("manage_app", "press_key") or settle_ms >= 1000):
-                            screen_height = obs.height or 2400
-                            content_y_threshold = screen_height * 0.15
-                            content_text_elements = [
-                                el for el in obs.elements
-                                if el.get("text") and el.get("center") and el["center"][1] > content_y_threshold
-                            ]
-                            if len(content_text_elements) <= 1:
-                                logger.info(
-                                    f"Screen appears to be skeleton/loading (content area below top bar has {len(content_text_elements)} text element); waiting additional 1.0s..."
-                                )
-                                obs = await session.observe(settle_ms=1000)
-                                observe_detail.append({"why": "skeleton", **_timings(obs)})
+                        # A page still loading (skeleton bars) is observed again before the model sees it (L-215)
+                        obs, loading_note = await wait_out_loading(
+                            session,
+                            obs,
+                            legacy_check=raw_name in ("manage_app", "press_key") or settle_ms >= 1000,
+                            observe_detail=observe_detail,
+                            timings=_timings,
+                        )
+                        if loading_note and res.ok:
+                            message = f"{message}{loading_note}"
 
                         shot_path = obs.screenshot_path
                         xml_list = obs.elements_text
@@ -1588,6 +1590,34 @@ class McpActionExecutor(CommitmentGateMixin):
                                 # screen drops it. A no-change swipe on a screen with
                                 # no container stays as evidence (L-085).
                                 self._scroll_edge_hint = None
+                            if raw_name == "input_text" and res.ok:
+                                if self._svg_input_did_not_land(
+                                    str(args.get("text") or ""),
+                                    pre_elements=index_elements,
+                                    post_elements=obs.elements,
+                                    post_svg_text=obs.elements_text,
+                                ):
+                                    typed_req = str(args.get("text") or "").strip()
+                                    if hasattr(self, "_typed_values") and typed_req.casefold() in self._typed_values:
+                                        self._typed_values.remove(typed_req.casefold())
+                                    try:
+                                        from artemis.vision import caret
+
+                                        hist = getattr(caret.sticky, "typed_history", None)
+                                        if isinstance(hist, list) and typed_req in hist:
+                                            hist.remove(typed_req)
+                                    except Exception:  # pylint: disable=broad-exception-caught
+                                        pass
+                                    fail_msg = (
+                                        f"input_text failed: '{typed_req}' did not appear on screen, no keyboard "
+                                        "opened, and the page did not change — the tapped element is not an input "
+                                        "field (or a sheet/overlay is covering the page). Close any covering sheet "
+                                        "first or target a data-kind='input' field."
+                                    )
+                                    res = ActionResult.failure(
+                                        raw_name, fail_msg, code=ActionCode.INVALID_ARGS
+                                    )
+                                    message = fail_msg
                             if raw_name == "input_text" and res.ok:
                                 mismatch = self._typed_field_mismatch(
                                     target_coordinates,
@@ -2239,6 +2269,68 @@ class McpActionExecutor(CommitmentGateMixin):
             "Pass the index of an input field, or if the cursor is already blinking inside the "
             "target field, call input_text(text=...) without target."
         )
+
+    @staticmethod
+    def _svg_input_did_not_land(
+        typed_text: str,
+        *,
+        pre_elements: list[dict[str, Any]] | None,
+        post_elements: list[dict[str, Any]] | None,
+        post_svg_text: str | None = None,
+    ) -> bool:
+        """True in SVG mode when ``input_text`` clearly hit a non-input control (run dd5fe8de Turn 9:
+        tapped an orange promo banner with a ticking countdown clock 14:58 -> 14:34):
+        no keyboard opened, no field became focused, the typed text (or password dots) is absent from
+        the post-action screen, and the non-numeric worded screen labels stayed >= 80% identical."""
+        req = (typed_text or "").strip()
+        if not req or not isinstance(post_elements, list) or not post_elements:
+            return False
+        if not any(isinstance(e, dict) and e.get("data_kind") for e in post_elements):
+            return False
+        if 'data-kind="keyboard"' in (post_svg_text or ""):
+            return False
+        for el in post_elements:
+            if not isinstance(el, dict):
+                continue
+            kind = str(el.get("data_kind") or "").lower()
+            state = str(el.get("data_state") or "").lower()
+            if kind == "keyboard" or "focused" in state:
+                return False
+            val = str(el.get("value") or "")
+            if "•" in val and len(val) >= 2:
+                return False
+        from artemis.mcp.action_executor import _fold
+
+        req_fold = _fold(req).strip()
+        req_compact = re.sub(r"\s+", "", req_fold)
+        for el in post_elements:
+            if not isinstance(el, dict):
+                continue
+            txt = str(el.get("value") or el.get("text") or "").strip()
+            if not txt:
+                continue
+            tf = _fold(txt).strip()
+            tc = re.sub(r"\s+", "", tf)
+            if (len(req_fold) >= 2 and req_fold in tf) or (len(req_compact) >= 4 and req_compact in tc):
+                return False
+        if not isinstance(pre_elements, list) or not pre_elements:
+            return False
+
+        def _word_sig(els: list[dict[str, Any]]) -> set[str]:
+            out: set[str] = set()
+            for e in els:
+                if not isinstance(e, dict):
+                    continue
+                s = re.sub(r"\d+", "", _fold(str(e.get("text") or ""))).strip()
+                if sum(ch.isalpha() for ch in s) >= 3:
+                    out.add(" ".join(s.split()))
+            return out
+
+        pre_w = _word_sig(pre_elements)
+        post_w = _word_sig(post_elements)
+        if not pre_w or not post_w:
+            return False
+        return len(pre_w & post_w) / max(1, len(pre_w | post_w)) >= 0.80
 
     def _typed_field_mismatch(
         self,

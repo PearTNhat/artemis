@@ -323,8 +323,8 @@ def test_real_screenshot_two_line_menu_grid_returns_full_titles():
         if cid is not None and el.get("text"):
             card_texts.setdefault(int(cid), []).append(el["text"])
     assert len(card_texts) == 4
-    # Card 1 must include its inset-margin title lines ('Trà Sữa Trân Châu Phô' + 'Mai') alongside its '+' icon
-    assert any("Trà Sữa Trân Châu Phô" in ts and "Mai" in ts for ts in card_texts.values())
+    # Card 1 must include its merged 2-line title ('Trà Sữa Trân Châu Phô Mai') alongside its '+' icon
+    assert any("Trà Sữa Trân Châu Phô Mai" in ts for ts in card_texts.values())
     items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
     assert items == [
         "COMBO 5 LY BEST SELLER",
@@ -332,5 +332,41 @@ def test_real_screenshot_two_line_menu_grid_returns_full_titles():
         "COMBO 3 LY TRÁI CÂY TƯƠI",
         "Milo Dầm Trân Châu Hồ Phách XL",
     ]
+
+
+def test_real_screenshot_pale_photo_does_not_swallow_title_and_merges_two_lines():
+    """End-to-end screenshot regression (L-212, run de0134c1 Turn 10):
+    1. grow_photos must not expand a pale photo downward into UI text on the white page background
+       ('Trà Sữa Trân Châu Phô').
+    2. merge_paragraphs must merge wrapped 2-line titles on a 2-column grid into ONE text element."""
+    from artemis.vision import svg_observation as so
+
+    img = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "grab_pale_photo_below_title.jpg"
+    so._cache.clear()
+    obs = so.build_svg_observation(img.read_bytes())
+    texts = [el.get("text") for el in obs["elements"] if el.get("text")]
+    assert "Trà Sữa Trân Châu Phô Mai" in texts
+    assert "COMBO 5 LY BEST SELLER" in texts
+    assert "Mai" not in texts
+    items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
+    assert items == [
+        "COMBO 3 LY SIGNATURE MAYCHA",
+        "COMBO 5 LY BEST SELLER",
+        "Trà Sữa Trân Châu Phô Mai",
+    ]
+
+
+def test_optional_max_1_checkbox_group_sets_max_select_1():
+    """L-212 (run de0134c1): an optional checkbox group whose rule has a single digit '1'
+    (e.g. 'Không bắt buộc, tối đa 1' / 'Optional, max 1') keeps multi_select=True (uncheckable to 0)
+    while setting max_select=1 so the choice card blocks picking 2 options."""
+    from artemis.agents.flash.svg_choice import _multi
+    from artemis.agents.flash.user_choice import infer_group_selection_mode
+
+    assert _multi("checkbox", [{"label": "Không Đá"}, {"label": "Đá Riêng"}], "Không bắt buộc, tối đa 1") == (True, 1)
+    assert _multi("radio", [{"label": "M"}, {"label": "L"}], "Chọn 1") == (False, 1)
+    assert infer_group_selection_mode("Không bắt buộc, tối đa 1", widget_multi=True) == (True, 1)
+    assert infer_group_selection_mode("Pick 1", widget_multi=False) == (False, 1)
+
 
 

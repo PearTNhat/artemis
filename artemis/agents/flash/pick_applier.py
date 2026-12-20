@@ -1,11 +1,9 @@
-"""Apply the user's single pick_item choice directly on the current screen and record causal page identity.
+"""Apply the user's single pick_item choice directly on the current screen.
 
 Like ``form_applier`` for ``form_options``, when the user picks one concrete item from a ``pick_item`` card
 and that item is uniquely visible on the current screen, the system taps the item's title text or thumbnail
 photo (never its corner '+' action icon, which on many apps adds straight to cart instead of opening the
-detail page). When the tap succeeds and opens an item page, the system records causal identity
-(``_system_opened_pick``) so guard L-207 does not falsely block ``form_options`` if OCR garbles the opened
-page's title (e.g. 'COMBO 5 LY BEST SELLER' -> 'COMBOSLYBEST', run adca94c7).
+detail page).
 """
 
 from __future__ import annotations
@@ -14,7 +12,6 @@ import logging
 import re
 from typing import Any, Callable
 
-from artemis.agents.flash.user_choice import find_comparable_items
 from artemis.utils.ai_io_logger import log_diagnostic_event
 
 logger = logging.getLogger(__name__)
@@ -229,37 +226,7 @@ def same_screen(before: list[dict[str, Any]] | None, after: list[dict[str, Any]]
 
 
 class PickApplierMixin:
-    """Auto-opens a single user-chosen ``pick_item`` target and tracks causal page identity."""
-
-    def _finalize_system_opened_pick(
-        self, chosen_label: str, state: Any, before: list[dict[str, Any]] | None = None
-    ) -> None:
-        """After the system tapped ``chosen_label``, inspect the newly observed screen:
-        - if the screen did not change (``before`` = the elements of the tapped screen), nothing opened: no identity;
-        - if it is a store/container page (or a new comparable list), mark container / keep identity clear;
-        - if it is an item detail page (not a comparable list, not a container), record causal identity
-          ``_system_opened_pick`` so L-207 trusts this page even if OCR garbles its title.
-        ``state.indexed_elements`` must already hold the NEW screen's elements."""
-        new_listed = getattr(state, "indexed_elements", None)
-        if before is not None and same_screen(before, new_listed):
-            self._system_opened_pick = None
-            return
-        if hasattr(self, "_note_pick_container"):
-            self._note_pick_container(new_listed)
-        if getattr(self, "_pick_is_container", False):
-            self._system_opened_pick = None
-            return
-        dev = getattr(getattr(self, "ctx", None), "device", None)
-        sw = getattr(dev, "device_width", None)
-        sh = getattr(dev, "device_height", None)
-        new_items = find_comparable_items(new_listed, sw, sh)
-        if len(new_items) >= 2:
-            self._system_opened_pick = None
-            return
-        self._system_opened_pick = getattr(self, "_latest_pick", None) or chosen_label
-
-    def _clear_system_opened_pick(self) -> None:
-        self._system_opened_pick = None
+    """Auto-opens a single user-chosen ``pick_item`` target."""
 
     async def _apply_pick_selection(
         self,
@@ -337,13 +304,14 @@ class PickApplierMixin:
             return None
         if hasattr(self, "_add_evidence"):
             self._add_evidence("_acted_evidence", [chosen_label])
-        if not skip_observe:
-            self._finalize_system_opened_pick(chosen_label, state, before=listed)
         return {
             "applied": True,
             "label": chosen_label,
             "target": idx,
             "target_text": target_text,
-            # the tapped screen's elements: with skip_observe the caller refreshes the state, then finalizes
+            # the tapped screen's elements: the caller compares them with the new screen
             "before": list(listed),
+            "screenshot_bytes": getattr(res, "screenshot_bytes", None),
+            "screenshot_path": getattr(res, "screenshot_path", None),
+            "ui_elements_text": getattr(res, "ui_elements_text", None),
         }

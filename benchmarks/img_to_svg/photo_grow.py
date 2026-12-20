@@ -41,10 +41,39 @@ def _inside(a, b, frac=0.7) -> bool:
     return ov >= frac * max(1, (a[2] - a[0]) * (a[3] - a[1]))
 
 
+def _text_on_page_bg(img, box, page_bg, unit: float) -> bool:
+    """True when a text box sits cleanly on the flat page background (e.g. a product title under a pale
+    photo, run de0134c1 Turn 10), rather than being printed over a photo."""
+    H, W = img.shape[:2]
+    pad = max(2, int(2 * unit))
+    x1, y1, x2, y2 = (int(v) for v in box)
+    ax1, ay1 = max(0, x1 - pad), max(0, y1 - pad)
+    ax2, ay2 = min(W, x2 + pad), min(H, y2 + pad)
+    if ax2 - ax1 < 4 or ay2 - ay1 < 4:
+        return False
+    bg = np.asarray(page_bg, np.float32)
+    strips = [
+        img[ay1:max(ay1 + 1, y1), ax1:ax2],
+        img[min(ay2 - 1, y2):ay2, ax1:ax2],
+        img[ay1:ay2, ax1:max(ax1 + 1, x1)],
+        img[ay1:ay2, min(ax2 - 1, x2):ax2],
+    ]
+    px = np.concatenate([s.reshape(-1, 3) for s in strips if s.size], axis=0).astype(np.float32)
+    if len(px) == 0:
+        return False
+    return float((np.linalg.norm(px - bg, axis=1) < 25).mean()) >= 0.70
+
+
 def grow_photos(img, els: list, dividers: list, unit: float, page_bg=(255, 255, 255)):
     H, W = img.shape[:2]
     cell = max(4, int(4 * unit))
     busy = _busy_cells(img, cell, page_bg)
+    hb_b, wb_b = busy.shape
+    for t in els:
+        if t.kind == "text" and _text_on_page_bg(img, t.box, page_bg, unit):
+            tx1, ty1, tx2, ty2 = (int(v) for v in t.box)
+            busy[max(0, ty1 // cell):min(hb_b, (ty2 + cell - 1) // cell),
+                 max(0, tx1 // cell):min(wb_b, (tx2 + cell - 1) // cell)] = False
     num, lab = cv2.connectedComponents(busy.astype(np.uint8), connectivity=4)
     floats = [e for e in els if e.kind in ("block", "outline", "switch", "badge") and e.h <= 64 * unit]
     occupied = np.zeros(busy.shape, bool)  # ô thuộc chip/nút có nhãn (và chữ của chúng)

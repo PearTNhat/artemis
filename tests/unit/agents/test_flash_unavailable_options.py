@@ -11,26 +11,22 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""L-107: options drawn dimmed (sold out / disabled) are found from pixels and locked.
+"""L-107 / L-214: options the SVG reader marks unavailable are locked on the choice card.
 
-Element lists come from real Grab accessibility dumps (tests/fixtures/
-flash_form_screens); the screenshots are drawn here so each label's ink level
-is known: normal text at grey 21, the sold-out row at grey 82 (both measured on
-trace 6f8514ba), a coloured label in brand green.
+Element lists come from real Grab accessibility dumps (tests/fixtures/flash_form_screens). The XML-era
+pixel scanner (``dimmed_options``) is gone: ``choice_controls.mark_disabled`` measures disabled rows on the
+real text pixels, and this module only carries that ``unavailable`` flag onto the card options.
 """
 
 from __future__ import annotations
 
-import io
+import asyncio
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from PIL import Image, ImageDraw
-import pytest
-
-from artemis.agents.flash.dimmed_options import find_dimmed_options, flag_dimmed_options
 from artemis.agents.flash.runner import FlashRunner
+from artemis.agents.flash.unavailable_options import apply_unavailable_to_options, unavailable_pairs
 from artemis.agents.flash.user_choice import (
     UNAVAILABLE_NOTE,
     build_pending_choice_payload,
@@ -43,114 +39,34 @@ from artemis.agents.flash.user_choice import (
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_flash_form_groups_real import _elements, _load  # noqa: E402
 
-NORMAL = (21, 21, 21)
-DIMMED = (82, 82, 82)
-GREEN = (0, 177, 79)
 
-
-def _draw(elements, w, h, *, ink=None, bg=None, scale=1.0):
-    """White screen; every text element gets glyph-like strokes in its ink colour."""
-    ink = ink or {}
-    bg = bg or {}
-    img = Image.new("RGB", (int(w * scale), int(h * scale)), (255, 255, 255))
-    draw = ImageDraw.Draw(img)
-    for el in elements:
-        text = str(el.get("text") or "").strip()
-        b = el.get("bounds")
-        if not text or not b:
-            continue
-        l, t, r, btm = (int(v * scale) for v in b)
-        if text in bg:
-            draw.rectangle((l, t, r, btm), fill=bg[text])
-        colour = ink.get(text, NORMAL)
-        step = max(3, (btm - t) // 6)
-        for y in range(t + step, btm - step, step * 2):
-            draw.rectangle((l, y, r, y + step // 2), fill=colour)
-    return img
-
-
-def _screen(name="grab_item_ice_topping"):
+def _screen(name="grab_item_ice_topping", unavailable=()):
     tree, w, h = _load(name)
-    els = _elements(tree, w, h)
+    els = [dict(e, unavailable=True) if e.get("text") in unavailable else e for e in _elements(tree, w, h)]
     return els, w, h, extract_form_groups(els, width=w, height=h)
 
 
-def test_dimmed_label_is_found_in_its_group():
-    els, w, h, groups = _screen()
-    img = _draw(els, w, h, ink={"Đá riêng": DIMMED})
-    assert find_dimmed_options(els, groups, img, width=w, height=h) == [("Mức Đá", "Đá riêng")]
+def test_unavailable_pairs_lists_only_flagged_options_with_their_group():
+    _, _, _, groups = _screen(unavailable=("Đá riêng",))
+    assert unavailable_pairs(groups) == [("Mức Đá", "Đá riêng")]
+    _, _, _, clean = _screen()
+    assert unavailable_pairs(clean) == []
+    assert unavailable_pairs(None) == []
 
 
-def test_no_dimmed_label_means_no_flag():
-    els, w, h, groups = _screen()
-    assert find_dimmed_options(els, groups, _draw(els, w, h), width=w, height=h) == []
-
-
-def test_screenshot_scaled_from_device_pixels_and_bytes_input():
-    els, w, h, groups = _screen()
-    img = _draw(els, w, h, ink={"Đá ít": DIMMED}, scale=0.5)
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    assert find_dimmed_options(els, groups, buf.getvalue(), width=w, height=h) == [("Mức Đá", "Đá ít")]
-
-
-def test_under_bar_row_is_never_judged():
-    els, w, h, groups = _screen()
-    covered = [dict(e, under_bar=True) if e.get("text") == "Đá riêng" else e for e in els]
-    img = _draw(els, w, h, ink={"Đá riêng": DIMMED})
-    assert find_dimmed_options(covered, groups, img, width=w, height=h) == []
-
-
-def test_row_on_a_different_background_is_not_judged():
-    """A row half under a pinned bar or banner sits on another background."""
-    els, w, h, groups = _screen()
-    img = _draw(els, w, h, ink={"Đá riêng": (190, 190, 190)}, bg={"Đá riêng": (245, 245, 245)})
-    assert find_dimmed_options(els, groups, img, width=w, height=h) == []
-
-
-def test_coloured_label_is_not_dimmed():
-    els, w, h, groups = _screen()
-    img = _draw(els, w, h, ink={"Đá riêng": GREEN})
-    assert find_dimmed_options(els, groups, img, width=w, height=h) == []
-
-
-def test_small_group_dimmed_option_is_found_using_same_screen_options():
-    """L-203: a 1- or 2-option group ('Đường' on grab_item_sugar_ice, or a lone promo group) is still judged
-    against other same-background options on the same screen via largest-gap clustering."""
-    els, w, h, groups = _screen("grab_item_sugar_ice")
-    img = _draw(els, w, h, ink={"50% Ngọt": DIMMED})
-    assert find_dimmed_options(els, groups, img, width=w, height=h) == [("Đường", "50% Ngọt")]
-
-
-def test_screen_with_too_few_total_labels_is_skipped():
-    """Fewer than 3 measured options across the entire screen gives no reliable cluster."""
-    els, w, h, groups = _screen("grab_item_sugar_ice")
-    only_sugar = [g for g in groups if g["title"] == "Đường"]
-    img = _draw(els, w, h, ink={"50% Ngọt": DIMMED})
-    assert find_dimmed_options(els, only_sugar, img, width=w, height=h) == []
-
-
-def test_majority_dimmed_screen_still_separates_normal_from_dimmed():
-    """L-203: even when >50% of options on the screen are dimmed, largest-gap clustering flags all of them."""
-    els, w, h, groups = _screen("grab_item_sugar_ice")
-    all_labels = [o["label"] for g in groups for o in g["options"]]
-    keep_normal = all_labels[0]
-    dim_map = {lab: DIMMED for lab in all_labels if lab != keep_normal}
-    img = _draw(els, w, h, ink=dim_map)
-    found = {lab for _, lab in find_dimmed_options(els, groups, img, width=w, height=h)}
-    assert keep_normal not in found
-    assert found == set(dim_map)
-
-
-def test_unreadable_screenshot_flags_nothing():
-    els, w, h, groups = _screen()
-    assert flag_dimmed_options(els, groups, "/no/such/file.png", width=w, height=h) == []
-    assert not any(o.get("unavailable") for g in groups for o in g["options"])
+def test_apply_flags_card_option_by_group_and_label_only():
+    options = [
+        {"id": "1", "label": "Đá vừa", "group": "Mức Đá"},
+        {"id": "2", "label": "Đá riêng", "group": "Mức Đá"},
+        {"id": "3", "label": "Đá riêng", "group": "Topping"},  # same label, other group: untouched
+    ]
+    assert apply_unavailable_to_options(options, [("Mức Đá", "Đá riêng")]) == 1
+    assert options[1]["unavailable"] is True and options[1]["detail"] == UNAVAILABLE_NOTE
+    assert not options[0].get("unavailable") and not options[2].get("unavailable")
 
 
 def test_merge_carries_flag_and_note_to_card_options():
-    els, w, h, groups = _screen()
-    flag_dimmed_options(els, groups, _draw(els, w, h, ink={"Đá riêng": DIMMED}), width=w, height=h)
+    _, _, _, groups = _screen(unavailable=("Đá riêng",))
     merged = merge_form_options_across_screens([{"id": "1", "label": "Đá vừa"}], groups)
     opt = next(o for o in merged if o["label"] == "Đá riêng")
     assert opt["unavailable"] is True and opt["detail"] == UNAVAILABLE_NOTE
@@ -183,19 +99,12 @@ def test_unavailable_option_cannot_be_answered():
     assert err is None and out["labels"] == ["Đá vừa", "Bánh flan"]
 
 
-def _runner(w, h):
+def test_unscrollable_form_still_locks_options_the_reader_marked_unavailable():
+    els, w, h, _ = _screen(unavailable=("Đá riêng",))
     runner = object.__new__(FlashRunner)
     runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"))
     runner._user_choice_max_form_options = 60
-    return runner
-
-
-def test_unscrollable_form_still_locks_dimmed_options(tmp_path):
-    els, w, h, _ = _screen()
-    shot = tmp_path / "shot.png"
-    _draw(els, w, h, ink={"Đá riêng": DIMMED}).save(shot)
-    runner = _runner(w, h)
-    state = SimpleNamespace(screen_scrollable=False, indexed_elements=els, latest_screenshot=str(shot))
+    state = SimpleNamespace(screen_scrollable=False, indexed_elements=els, latest_screenshot=None)
     args = {
         "kind": "form_options",
         "question": "Chọn đá?",
@@ -204,66 +113,9 @@ def test_unscrollable_form_still_locks_dimmed_options(tmp_path):
             {"id": "2", "label": "Đá riêng", "group": "Mức Đá"},
         ],
     }
-    import asyncio
-
     asyncio.run(runner._collect_form_groups_across_scrolls(state, args, "tc1"))
     assert args["options"][1].get("unavailable") is True
     assert not args["options"][0].get("unavailable")
-
-
-class _ShotExecutor:
-    """Two screens; each swipe result carries the new screen's screenshot bytes."""
-
-    def __init__(self, state, screens, shots):
-        self.state, self.screens, self.shots, self.pos = state, screens, shots, 0
-        state.indexed_elements = screens[0]
-
-    async def execute(self, name, args, tc_id, state):
-        new = self.pos + (1 if args["direction"] == "down" else -1)
-        if not 0 <= new < len(self.screens):
-            return SimpleNamespace(status="success", text_summary="No visible change after scrolling.", metadata={})
-        self.pos = new
-        state.indexed_elements = self.screens[new]
-        return SimpleNamespace(status="success", text_summary="Scrolled.", metadata={}, screenshot_bytes=self.shots[new])
-
-
-@pytest.mark.asyncio
-async def test_probe_flags_option_measured_dimmed_on_a_later_screen(tmp_path):
-    """Seen normal-or-unmeasured first, dimmed on the scrolled screen: the card locks it."""
-    els, w, h, _ = _screen()
-    shifted = [dict(e, bounds=[b[0], b[1] - 40, b[2], b[3] - 40]) if (b := e.get("bounds")) else e for e in els]
-
-    def png(img):
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        return buf.getvalue()
-
-    first = tmp_path / "first.png"
-    _draw(els, w, h).save(first)  # the first screen shows nothing dimmed
-    second = png(_draw(shifted, w, h, ink={"Bánh flan": DIMMED}))
-    state = SimpleNamespace(screen_scrollable=True, indexed_elements=None, latest_screenshot=str(first))
-    runner = _runner(w, h)
-    runner.executor = _ShotExecutor(state, [els, shifted], [None, second])
-    runner._diagnostic_log_target = lambda: (None, None)
-    runner._raise_if_device_offline = lambda **_: None
-    args = {"kind": "form_options", "question": "Chọn?", "options": [{"id": "1", "label": "Đá vừa"}]}
-    await runner._collect_form_groups_across_scrolls(state, args, "tc1")
-    flan = next(o for o in args["options"] if o["label"] == "Bánh flan")
-    assert flan.get("unavailable") is True and UNAVAILABLE_NOTE in flan.get("detail", "")
-    assert not any(o.get("unavailable") for o in args["options"] if o["label"] != "Bánh flan")
-
-
-def test_required_header_with_star_keeps_the_group_above_measurable():
-    """extract_form_groups drops the trailing '*' of a required header; the span must still find it."""
-    els, w, h, _ = _screen()
-    starred = [dict(e, text="Topping *") if e.get("text") == "Topping" else e for e in els]
-    groups = extract_form_groups(starred, width=w, height=h)
-    assert [g["title"] for g in groups] == ["Mức Đá", "Topping"]
-    img = _draw(els, w, h, ink={"Đá riêng": DIMMED, "Bánh flan": DIMMED})
-    assert sorted(find_dimmed_options(starred, groups, img, width=w, height=h)) == [
-        ("Mức Đá", "Đá riêng"),
-        ("Topping", "Bánh flan"),
-    ]
 
 
 def test_model_label_with_price_does_not_duplicate_extracted_option():

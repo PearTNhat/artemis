@@ -94,6 +94,43 @@ def card_corner_icon_pair(icon_bounds: Any, label_bounds: Any, screen_w: int = 0
         return False
     return lx1 <= ix1 and (ix2 - lx1) <= 0.48 * sw and ix2 <= lx2 + max(1.6 * iw, 0.16 * sw)
 
+
+def row_thumbnail_icon_pair(icon_bounds: Any, label_bounds: Any, listed: list[dict] | None,
+                            screen_h: int = 0) -> bool:
+    """True when an action icon and a title belong to the same thumbnail list row (L-215).
+
+    A menu / result row draws a picture on one side and, beside it, the title on top, the description and
+    price under it and a '+' at the row's bottom corner (run 28e8879e: picture [30] at y 1609-1924, title
+    [28] at y 1630-1675, '(add icon)' [34] at y 1820-1922). The icon sits far under the title, so the
+    same-row and card-corner checks miss it. The row's picture ties them: both centres lie within the
+    vertical span of one row-sized picture that sits beside them, and the icon is not left of the title.
+    A '+' of another row lies outside that row's picture span, so it never pairs."""
+    if not (
+        isinstance(icon_bounds, (list, tuple)) and len(icon_bounds) == 4
+        and isinstance(label_bounds, (list, tuple)) and len(label_bounds) == 4
+    ):
+        return False
+    ix1, iy1, ix2, iy2 = icon_bounds
+    lx1, ly1, lx2, ly2 = label_bounds
+    if ix1 < lx1 or iy2 <= iy1 or ly2 <= ly1:
+        return False
+    icy, lcy = (iy1 + iy2) / 2, (ly1 + ly2) / 2
+    sh = int(screen_h or 0) or 2000
+    for el in listed or []:
+        if not isinstance(el, dict) or str(el.get("data_kind") or el.get("kind") or "").lower() != "image":
+            continue
+        b = el.get("bounds")
+        if not (isinstance(b, (list, tuple)) and len(b) == 4):
+            continue
+        px1, py1, px2, py2 = b
+        if py2 - py1 <= 0 or py2 - py1 > 0.25 * sh:
+            continue  # a banner / hero picture is not a row thumbnail
+        beside = px2 <= min(ix1, lx1) or px1 >= max(ix2, lx2)
+        if beside and py1 <= icy <= py2 and py1 <= lcy <= py2:
+            return True
+    return False
+
+
 class TapGuardsMixin:
     """Refuses mis-aimed, clipped-bottom, declined-option, and unasked-pick taps."""
 
@@ -639,6 +676,7 @@ class TapGuardsMixin:
             )
             or self._point_inside_box(target_el, best[1])
             or icon_caption_pair(target_el.get("bounds"), best[1].get("bounds"))
+            or row_thumbnail_icon_pair(target_el.get("bounds"), best[1].get("bounds"), listed, sh_hint)
             or (
                 str(target_el.get("data_kind") or "").lower() != "image"
                 and card_corner_icon_pair(target_el.get("bounds"), best[1].get("bounds"), sw_hint)
@@ -1142,12 +1180,45 @@ class TapGuardsMixin:
                 matched_item = item
                 break
         if matched_item is None and target_el is not None and isinstance(listed, list):
-            # Only infer adjacent row item when the tapped control is actually unlabeled
-            # (e.g. an icon '+' button); a labeled control like 'Basket' is not an item button.
+            # 1. SVG <g data-kind="card"> identity (L-211/L-212): tapping any element (including '(add icon)'
+            # or photo) inside the same card as a comparable item matches that item directly, even for short
+            # 2-3 char names ('Mai', 'Phở', 'Trà').
+            t_cid = target_el.get("card_id")
+            if t_cid is not None:
+                card_els = [
+                    el for el in listed
+                    if isinstance(el, dict) and el.get("card_id") == t_cid
+                    and str(el.get("data_kind") or el.get("kind") or "").lower() not in ("image", "icon")
+                ]
+                card_texts = [
+                    str(el.get("text") or "").strip()
+                    for el in card_els
+                    if str(el.get("text") or "").strip()
+                    and not (str(el.get("text") or "").strip().startswith("(") and str(el.get("text") or "").strip().endswith(" icon)"))
+                ]
+                card_joined = _fold(" ".join(card_texts)).strip()
+                if card_joined:
+                    for it in items:
+                        it_head = _fold(it).split(",")[0].strip()
+                        if len(it_head) >= 2 and (
+                            it_head == card_joined
+                            or it_head in card_joined
+                            or (len(card_joined) >= 2 and card_joined in it_head)
+                        ):
+                            matched_item = it
+                            matched_reason = "card_id_match"
+                            matched_row_el = card_els[0] if card_els else None
+                            break
+            # 2. Geometric fallback for non-card layouts: only infer adjacent row item when the tapped
+            # control is unlabeled or a synthetic SVG icon ('(add icon)'), never a named button like 'Basket'.
             target_own_text = str(target_el.get("text") or target_el.get("content_desc") or "").strip()
-            target_is_unlabeled = not target_own_text or bool(target_el.get("ocr_label"))
+            target_is_unlabeled = (
+                not target_own_text
+                or bool(target_el.get("ocr_label"))
+                or (target_own_text.startswith("(") and target_own_text.endswith(" icon)"))
+            )
             tb = target_el.get("bounds")
-            if target_is_unlabeled and isinstance(tb, (list, tuple)) and len(tb) == 4:
+            if matched_item is None and target_is_unlabeled and isinstance(tb, (list, tuple)) and len(tb) == 4:
                 for el in listed:
                     if not isinstance(el, dict) or el is target_el:
                         continue

@@ -1,4 +1,4 @@
-"""Tests for PickApplierMixin: auto-opening a single pick_item choice and causal page identity."""
+"""Tests for PickApplierMixin: auto-opening a single pick_item choice."""
 
 from __future__ import annotations
 
@@ -119,71 +119,40 @@ def test_resolve_pick_target_handles_store_rows_and_ambiguity():
 
 
 @pytest.mark.asyncio
-async def test_apply_pick_records_causal_identity_immune_to_garbled_ocr_and_clears_on_back():
-    """System-opened item page trusts causal identity even if OCR garbles the heading to total noise;
-    once cleared (e.g. AI navigates back and opens another item), L-207 catches the wrong item again."""
-    garbled_item_page = [
-        _el(1, "CITULU IVITIL", (53, 250, 700, 300)),
-        _el(3, "Chọn Ly 1", (53, 450, 500, 500)),
-        _el(10, "Trà Sữa Truyền Thống L", (150, 600, 700, 650), kind="radio", data_state="unchecked"),
-        _el(20, "Thêm vào giỏ hàng - 130.000", (80, 2480, 1200, 2640), kind="block"),
-    ]
-
+async def test_apply_pick_taps_the_card_title():
+    """The system opens the user's pick by its title [15], never the '+' [13] (L-211)."""
     async def fake_execute(name, args, tc_id, state, **kwargs):
         assert name == "click" and args["target"] == 15
-        state.indexed_elements = garbled_item_page
         return SimpleNamespace(status="success", text_summary="Tapped")
 
     executor = SimpleNamespace(execute=AsyncMock(side_effect=fake_execute), pre_screenshot_bytes=None)
     r = _runner(executor=executor)
     r._remember_pick_answer(["COMBO 5 LY BEST SELLER"])
     state = SimpleNamespace(indexed_elements=list(_CARD_GRID), latest_screenshot=None)
-
     res = await r._apply_pick_selection("COMBO 5 LY BEST SELLER", state, "tc1", skip_observe=False)
     assert res is not None and res["applied"] is True and res["target"] == 15
-    assert r._system_opened_pick == "COMBO 5 LY BEST SELLER"
 
-    # Even with totally garbled OCR heading ("CITULU IVITIL"), L-207 trusts the page the system opened!
-    assert r._wrong_item_page_note(garbled_item_page, "ask about its options") is None
 
-    # After navigating back (clearing causal identity), opening another item IS caught by L-207.
-    r._clear_system_opened_pick()
-    wrong_item_page = [
-        _el(1, "Trà Sữa Trân Châu Phô Mai", (196, 200, 920, 280)),
-        _el(3, "Chọn Topping", (53, 300, 500, 350)),
-        _el(10, "Phô Mai Tươi", (150, 600, 600, 650), kind="checkbox", data_state="unchecked"),
+def test_unasked_comparable_item_tap_catches_plus_icon_by_card_id_even_for_short_title():
+    """L-212 (run de0134c1 Turn 10): tapping '(add icon)' [27] inside card_id=3 whose title is short
+    ('Mai', 3 chars) must still be caught by _unasked_comparable_item_tap using card_id."""
+    r = _runner()
+    els = [
+        _el(25, "", (42, 1092, 597, 1650), kind="image", card_id=3),
+        _el(27, "(add icon)", (460, 1506, 562, 1607), kind="block", icon="add", card_id=3),
+        _el(31, "Mai", (46, 1728, 136, 1780), kind="text", card_id=3),
+        _el(32, "COMBO 5 LY BEST SELLER", (691, 1679, 1096, 1775), kind="text", card_id=4),
     ]
-    note = r._wrong_item_page_note(wrong_item_page, "ask about its options")
-    assert note is not None and "COMBO 5 LY BEST SELLER" in note
+    r._pending_comparable_pick = ["Mai", "COMBO 5 LY BEST SELLER"]
+    state = SimpleNamespace(indexed_elements=els)
+    note = r._unasked_comparable_item_tap(
+        "click",
+        {"target": 27, "target_description": "add button for 'Mai' drink"},
+        els,
+        state,
+    )
+    assert note is not None and "ask_user_choice(kind='pick_item')" in note
 
-
-@pytest.mark.asyncio
-async def test_apply_pick_opening_store_menu_marks_container_not_item_identity():
-    """Opening a picked store lands on its menu (>= 2 comparable items): marks container and leaves
-    _system_opened_pick empty so item pages inside the store work normally."""
-    store_menu = [
-        _el(2, "Trà sữa May Cha Nguyễn Duy Trinh", (206, 200, 1100, 280)),
-        *_CARD_GRID,
-    ]
-    stores = [
-        _el(20, "Trà sữa Sunday Basic - Nguyễn Duy Trinh", (460, 820, 1180, 870)),
-        _el(38, "Trà sữa May Cha - Nguyễn Duy Trinh", (460, 1220, 1180, 1270)),
-    ]
-
-    async def fake_execute(name, args, tc_id, state, **kwargs):
-        assert args["target"] == 38
-        state.indexed_elements = store_menu
-        return SimpleNamespace(status="success", text_summary="Tapped")
-
-    executor = SimpleNamespace(execute=AsyncMock(side_effect=fake_execute), pre_screenshot_bytes=None)
-    r = _runner(executor=executor)
-    r._remember_pick_answer(["Trà sữa May Cha - Nguyễn Duy Trinh"])
-    state = SimpleNamespace(indexed_elements=stores, latest_screenshot=None)
-
-    res = await r._apply_pick_selection("Trà sữa May Cha - Nguyễn Duy Trinh", state, "tc2", skip_observe=False)
-    assert res is not None and res["applied"] is True and res["target"] == 38
-    assert r._pick_is_container is True
-    assert r._system_opened_pick is None
 
 
 
@@ -216,12 +185,21 @@ async def _answer_pick_through_choice_handler(tmp_path, monkeypatch, opened_elem
     clicks: list[dict] = []
 
     async def fake_execute(name, args, tc_id, st, **kwargs):
-        assert name == "click" and kwargs.get("skip_observe") is True
-        clicks.append(dict(args))  # skip_observe: the executor leaves st.indexed_elements alone
-        return ToolExecutionResult(tool_call_id=tc_id, tool_name="click", status="success", text_summary="Tapped.")
+        assert name == "click" and kwargs.get("skip_observe") is False
+        clicks.append(dict(args))
+        st.indexed_elements = list(opened_elements)
+        return ToolExecutionResult(
+            tool_call_id=tc_id,
+            tool_name="click",
+            status="success",
+            text_summary="Tapped.",
+            screenshot_bytes=b"POST",
+            screenshot_path=state.latest_screenshot,
+            ui_elements_text="<svg/>",
+        )
 
     runner.executor.execute = fake_execute
-    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", ""))  # screenshot only, no elements
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", ""))
     monkeypatch.setattr(fa_mod, "observe", AsyncMock(return_value=(
         SimpleNamespace(ok=True, elements=opened_elements, screenshot_path=state.latest_screenshot, scrollable=True),
         None,
@@ -241,26 +219,20 @@ async def _answer_pick_through_choice_handler(tmp_path, monkeypatch, opened_elem
 
 
 @pytest.mark.asyncio
-async def test_real_choice_path_with_skip_observe_records_identity_on_the_opened_page(tmp_path, monkeypatch):
+async def test_real_choice_path_with_skip_observe_observes_the_opened_page(tmp_path, monkeypatch):
     runner, state, clicks = await _answer_pick_through_choice_handler(tmp_path, monkeypatch, _item_page_after_tap())
     assert [c["target"] for c in clicks] == [15]  # the title, never the '+' [13]
     assert state.indexed_elements[0]["text"] == "COMBOSLYBEST"  # the opened page was observed
-    assert runner._system_opened_pick
-    assert runner._wrong_item_page_note(state.indexed_elements, "ask about its options") is None
+    assert runner._pick_applied_this_turn is True
+    # Opening a new item form inside ask_user_choice must surface the form_options hint immediately
+    # on the very next turn (L-213, run dd5fe8de Turn 23->24).
+    notices: list[str] = []
+    runner._add_comparable_items_hint(state, notices)
+    assert any("form_options" in n for n in notices)
 
 
 @pytest.mark.asyncio
-async def test_real_choice_path_tap_that_opened_nothing_records_no_identity(tmp_path, monkeypatch):
+async def test_real_choice_path_tap_that_opened_nothing_is_not_applied(tmp_path, monkeypatch):
     runner, _state, clicks = await _answer_pick_through_choice_handler(tmp_path, monkeypatch, list(_CARD_GRID))
-    assert clicks and runner._system_opened_pick is None
-
-
-def test_finalize_without_a_screen_change_records_no_identity():
-    r = _runner()
-    r._remember_pick_answer(["COMBO 5 LY BEST SELLER"])
-    state = SimpleNamespace(indexed_elements=list(_CARD_GRID))
-    r._finalize_system_opened_pick("COMBO 5 LY BEST SELLER", state, before=list(_CARD_GRID))
-    assert r._system_opened_pick is None
-    state.indexed_elements = _item_page_after_tap()
-    r._finalize_system_opened_pick("COMBO 5 LY BEST SELLER", state, before=list(_CARD_GRID))
-    assert r._system_opened_pick
+    assert clicks
+    assert runner._pick_applied_this_turn is False

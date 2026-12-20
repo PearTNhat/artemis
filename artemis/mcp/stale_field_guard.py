@@ -12,6 +12,12 @@ before the device call. Two strengths:
   frame that was judged. A failed screenshot or a target that keeps changing is always refused.
 
 A refused step returns the new screen. It is not a forbidden step: ``commitment_blocked`` stays off.
+
+Page swipes (L-215, run 28e8879e): a swipe has no target box, so ``ensure_page_unmoved`` compares the page body
+with the frame the model saw, band by band. When most bands that hold content changed (the page finished
+loading, the user scrolled it, another screen opened) the swipe is not sent and the new screen goes back. A
+carousel or a toast changes a few bands only (measured on 14 fixture screens: carousel <= 0.32 of the content
+bands, scroll / skeleton-to-page / page jump >= 0.62).
 """
 
 from __future__ import annotations
@@ -67,6 +73,89 @@ async def ensure_target_in_place(
         raise
     except CommitmentBlockError as e:
         logger.debug(f"Target check before {raw_name} skipped: {e}")  # cannot compare: act as before
+
+
+PAGE_BANDS = 24
+PAGE_MOVED_SHARE = 0.5
+_BAND_BLANK_STD = 6.0
+_BAND_PIXEL_DIFF = 22
+_BAND_CHANGED_SHARE = 0.04
+
+
+class PageMovedError(TargetMovedError):
+    """The page changed under a swipe the model had planned on the old frame (L-215)."""
+
+    def __init__(self, share: float) -> None:
+        CommitmentBlockError.__init__(
+            self,
+            "Not sent: the page changed after you looked at it (it finished loading, was scrolled, or another "
+            f"screen opened; {share:.0%} of it is different). Nothing was swiped. The current screen follows: read "
+            "it first, the content you wanted may already be there.",
+            hard=False,
+        )
+
+
+def page_moved_share(pre: bytes | None, live: bytes | None, *, bands: int = PAGE_BANDS) -> float | None:
+    """Share of the page body's content bands (under the top bar, above the gesture bar) that changed.
+
+    Bands blank in both frames are left out. ``None`` when a frame cannot be read."""
+    if not pre or not live:
+        return None
+    try:
+        import io
+
+        import numpy as np
+        from PIL import Image
+
+        a_im = Image.open(io.BytesIO(pre)).convert("L")
+        b_im = Image.open(io.BytesIO(live)).convert("L")
+        size = (max(1, a_im.width // 4), max(1, a_im.height // 4))
+        a = np.asarray(a_im.resize(size), dtype=np.int16)
+        b = np.asarray(b_im.resize(size), dtype=np.int16)
+    except Exception as err:  # pylint: disable=broad-exception-caught
+        logger.debug(f"Page compare unavailable: {err}")
+        return None
+    h = a.shape[0]
+    edges = np.linspace(int(h * 0.12), int(h * 0.93), bands + 1).astype(int)
+    content = changed = 0
+    for y0, y1 in zip(edges[:-1], edges[1:]):
+        if y1 <= y0:
+            continue
+        ba, bb = a[y0:y1], b[y0:y1]
+        if ba.std() < _BAND_BLANK_STD and bb.std() < _BAND_BLANK_STD and abs(ba.mean() - bb.mean()) < _BAND_BLANK_STD:
+            continue
+        content += 1
+        if (np.abs(ba - bb) > _BAND_PIXEL_DIFF).mean() > _BAND_CHANGED_SHARE:
+            changed += 1
+    return changed / content if content else 0.0
+
+
+async def ensure_page_unmoved(executor: Any, session: Any, raw_name: str, args: dict[str, Any]) -> None:
+    """Raises ``PageMovedError`` when a page swipe was planned on a frame the page no longer shows.
+
+    Only plain page swipes of the model: not a swipe on a slider / list target, not the system's own probe or
+    applier swipes. Refused at most once in a row, so a page that never stops moving (video) can be swiped."""
+    if raw_name != "swipe" or args.get("target") is not None or args.get("target_text") or args.get("to_percent"):
+        return
+    if getattr(executor, "applier_tap", False) or getattr(getattr(executor, "ctx", None), "_form_probe_swipe_override", None):
+        return
+    if getattr(executor, "_acted_unobserved", False):
+        return  # an earlier step of this burst changed the page on purpose and nobody looked since
+    refused_before, executor._page_moved_refused = getattr(executor, "_page_moved_refused", False), False
+    pre = getattr(executor, "pre_screenshot_bytes", None)
+    if refused_before or not isinstance(pre, (bytes, bytearray)):
+        return
+    try:
+        live = await executor._capture_live_bytes(session)
+    except CommitmentBlockError as e:
+        logger.debug(f"Page check before swipe skipped: {e}")
+        return
+    share = page_moved_share(bytes(pre), live)
+    if share is None or share < PAGE_MOVED_SHARE:
+        return
+    logger.info(f"Page changed before the swipe ({share:.0%} of content bands): swipe not sent.")
+    executor._page_moved_refused = True
+    raise PageMovedError(share)
 
 
 async def observe_after_move(executor: Any, session: Any, state: Any) -> tuple[Any, bytes | None]:

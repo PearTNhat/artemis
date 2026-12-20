@@ -172,6 +172,9 @@ async def test_applier_right_side_radio_and_checkbox_toggle_recovery():
     assert summary is not None
     assert summary["applied_count"] == 2
     assert len(summary["remaining"]) == 1 and "unavailable" in summary["remaining"][0]
+    # App-locked/unavailable pick is released from hard CTA blocking (L-212, run de0134c1)
+    sold_out_sel = runner._pending_form_selections[2]
+    assert sold_out_sel["verified"] is True and sold_out_sel.get("unavailable_skipped") is True
     # Radio tapped once (idx 3), checkbox tapped twice (idx 5 + restore idx 5), unavailable never tapped
     assert [c["target"] for c in clicks] == [3, 5, 5]
     # tick_change received the exact RIGHT-side control boxes (x=920..972), not left of label

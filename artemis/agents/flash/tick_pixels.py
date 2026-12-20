@@ -30,7 +30,7 @@ without a tick and at least 0.079 with one.
 
 from typing import Any
 
-from artemis.agents.flash.dimmed_options import load_screenshot
+from artemis.agents.flash.probe_shots import load_screenshot
 
 _INK_DELTA = 40  # grey levels from the area's background that count as drawn
 _FILL_GAIN = 0.06  # the drawn share must grow by at least this much ...

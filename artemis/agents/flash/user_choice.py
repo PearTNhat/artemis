@@ -262,8 +262,8 @@ def infer_group_selection_mode(
     """
     rule = str(rule_text or "").strip()
     nums = [int(n) for n in re.findall(r"\d+", rule)]
-    if len(nums) == 1 and nums[0] == 1 and widget_multi is not True:
-        return False, 1
+    if len(nums) == 1 and nums[0] == 1:
+        return (True, 1) if widget_multi is True else (False, 1)
     if any(n > 1 for n in nums):
         return True, max(nums)
     if widget_multi is not None:

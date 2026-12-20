@@ -750,25 +750,33 @@ def merge_paragraphs(texts: list[El], unit: float) -> list[El]:
     texts = sorted(texts, key=lambda t: (t.box[1], t.box[0]))
     out: list[El] = []
     for t in texts:
-        prev = out[-1] if out else None
-        if prev is not None:
+        merged = False
+        # Duyệt ngược tìm dòng gần nhất phía trên trong cùng cột (lưới 2–3 cột bị xen kẽ theo thứ tự (y, x),
+        # ví dụ tên món 2 dòng ở adca94c7 và de0134c1).
+        for prev in reversed(out):
             last = prev.lines[-1][0] if prev.lines else prev.box
             lh = last[3] - last[1]
             gap = t.box[1] - last[3]
+            if gap > 2.5 * max(lh, t.h, 1):
+                continue
             same_left = abs(t.box[0] - last[0]) <= 6 * unit
             same_mid = abs((t.box[0] + t.box[2]) / 2 - (last[0] + last[2]) / 2) <= 6 * unit
-            similar_h = 0.85 <= t.h / max(1, lh) <= 1.18
+            if not (same_left or same_mid):
+                continue
+            # Giữ chặt cận dưới 0.85 để phụ đề nhỏ không gộp vào tiêu đề lớn; cận trên 1.30 chịu hộp OCR dòng ngắn có dấu.
+            similar_h = 0.85 <= t.h / max(1, lh) <= 1.30
             last_col = prev.lines[-1][2] if prev.lines else prev.color
             same_col = bool(t.color and last_col) and _dist(_bgr(t.color), _bgr(last_col)) < 45
-            if (same_left or same_mid) and similar_h and same_col and -0.2 * lh <= gap <= 0.6 * lh \
-                    and t.state == prev.state:
+            if similar_h and same_col and -0.2 * lh <= gap <= 0.6 * lh and t.state == prev.state:
                 if not prev.lines:
                     prev.lines = [(prev.box, prev.label, prev.color, prev.state)]
                 prev.lines.append((t.box, t.label, t.color, t.state))
                 prev.label = f"{prev.label} {t.label}"
                 prev.box = (min(prev.box[0], t.box[0]), prev.box[1], max(prev.box[2], t.box[2]), t.box[3])
-                continue
-        out.append(t)
+                merged = True
+            break  # chỉ xét dòng gần nhất phía trên trong cùng cột
+        if not merged:
+            out.append(t)
     return out
 
 

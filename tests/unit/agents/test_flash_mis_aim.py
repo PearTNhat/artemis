@@ -524,3 +524,27 @@ def test_option_offered_on_a_card_answered_by_typing_is_refused_on_another_row()
     r2._card_option_labels = {"thach dua"}
     note = r2._mis_aimed_tap("click", {"target": 41, "target_description": "Thạch Dừa checkbox"}, _TOPPINGS, st2)
     assert note and "row 'Sợi Pha Lê'" in note  # step 42: no shared word, not on screen
+
+
+def test_add_icon_at_the_bottom_of_a_thumbnail_row_is_named_by_the_row_title():
+    """L-215 (run 28e8879e Turn 17): a menu row has its picture on the left ([30]), the title on top ([28]),
+    the price below and the '+' at the bottom right ([34], ~145 px under the title). 'Nút thêm món Trà sữa
+    hạnh nhân vào giỏ hàng' on [34] was refused as aimed at [28]. The row's picture ties the two; the '+' of
+    the row above, outside this row's picture span, is still refused."""
+    r = _runner()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    rows = [
+        {"index": 12, "text": "(add icon)", "data_kind": "block", "bounds": [981, 1400, 1083, 1502]},
+        {"index": 13, "text": "", "data_kind": "image", "bounds": [89, 1190, 402, 1505]},
+        {"index": 14, "text": "Trà sữa trân châu", "bounds": [456, 1210, 853, 1255]},
+        {"index": 30, "text": "", "data_kind": "image", "bounds": [89, 1609, 402, 1924]},
+        {"index": 28, "text": "Trà sữa hạnh nhân", "bounds": [456, 1630, 853, 1675]},
+        {"index": 29, "text": "Trà sữa hạnh nhân thơm ngon, thêm topping hạnh nhân đặc biệt",
+         "bounds": [453, 1695, 1000, 1785]},
+        {"index": 31, "text": "22.000", "bounds": [457, 1828, 560, 1860]},
+        {"index": 34, "text": "(add icon)", "data_kind": "block", "bounds": [981, 1820, 1083, 1922]},
+    ]
+    desc = "Nút thêm món Trà sữa hạnh nhân vào giỏ hàng"
+    assert r._mis_aimed_tap("click", {"target": 34, "target_description": desc}, rows, None) is None
+    note = r._mis_aimed_tap("click", {"target": 12, "target_description": desc}, rows, None)
+    assert note and "is [28]" in note

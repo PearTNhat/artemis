@@ -35,7 +35,7 @@ from statistics import median
 import time
 from typing import Any
 
-from artemis.agents.flash.dimmed_options import load_screenshot
+from artemis.agents.flash.probe_shots import load_screenshot
 from artemis.agents.flash.scroll_anchor import (
     _anchor_texts,
     drop_pinned,
@@ -904,6 +904,12 @@ class FormApplierMixin:
                     if row["unavailable"]:
                         t_item["done"] = True
                         t_item["reason"] = "unavailable"
+                        # App itself locked/disabled this option (e.g. group cap reached or sold out,
+                        # run de0134c1): release it from the hard CTA guard so the agent does not loop
+                        # trying to tick a disabled box.
+                        t_item["sel"]["seen"] = True
+                        t_item["sel"]["verified"] = True
+                        t_item["sel"]["unavailable_skipped"] = True
                         trace_events.append(
                             {
                                 "event": "skip_unavailable",

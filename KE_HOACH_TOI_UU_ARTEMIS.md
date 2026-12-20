@@ -10,6 +10,32 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.35 (Bỏ guard "trang món sai" L-207, nút `+` của hàng có ảnh, không đưa trang đang tải cho AI & kiểm cú vuốt trên trang đã đổi — 2026-12-20)
+- **Dữ liệu:** Grab `28e8879e` (33 lượt, PASS): người dùng chọn **quán** trên thẻ `pick_item`, vào món thì 2 lần AI hỏi topping (turn 19, 21) đều bị L-207 chặn → AI tự chọn Size L và thêm vào giỏ; turn 17 `mis_aimed_tap` chặn nhầm nút `+` (mất 1 lượt); turn 14 AI vuốt trang khung xương. Rà trace: L-207 chặn ở 3 phiên, cả 3 chặn nhầm.
+- **Giải pháp:**
+  1. Bỏ L-207 (`user_pick_guard`, `choice_handler`, `runner`, `pick_applier._system_opened_pick`); giữ PHẢI LÀM và 2 chốt trong cùng form (L-205).
+  2. `tap_guards.row_thumbnail_icon_pair`: icon + tiêu đề cùng nằm trong khoảng dọc của ảnh hàng → cùng hàng.
+  3. `mcp/loading_wait.py`: thân trang ≤ 1 chữ + ≥ 3 thanh giữ chỗ → quan sát lại tới khi tải xong (≤ 8 s), còn tải thì báo AI kèm số giây.
+  4. `stale_field_guard.ensure_page_unmoved`: so 24 dải ngang trước cú vuốt trang của AI; ≥ 50% dải đổi → không vuốt, trả màn mới (banner chạy ≤ 0,32, cuộn/tải xong ≥ 0,62 trên 14 ảnh fixture).
+- **Kiểm chứng:** +11 test mới, bỏ test của L-207; `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/`: **1552 passed, 5 skipped**. Chưa chạy lại trên máy thật.
+
+### 📌 Bản 3.34 (Chặn nhiễu `dimmed_options` trên ô vuông SVG, gợi ý ngay sau `pick_applier` & bắt `input_text` trượt trên banner đếm ngược — 2026-12-19)
+- **Dữ liệu:** Grab `dd5fe8de` (Turn 9 `input_text` vào banner cam đếm ngược `14:58 → 14:34` ghi giả `[Typed so far]` làm Turn 11 bấm nhầm `Highlands Coffee`; Turn 23 `pick_applier` mở trang món nhưng Turn 24 thiếu gợi ý `form_options` nên AI tự chọn `[15]`; Turn 25 `dimmed_options` thời XML đo nhầm viền ô vuông 68×68 px làm 7 món bình thường bị báo hết hàng). Chi tiết: **L-213**.
+- **Giải pháp:**
+  1. `agents/flash/dimmed_options.py` (`_label_elements_in_span`): bỏ qua ô vuông `radio`/`checkbox`/`switch` gọn (`w <= 1.6*h`) để không đo mực nhầm trên viền ô chọn SVG (chế độ SVG đã có `choice_controls.mark_disabled` đo đúng trên chữ thật). Trên ảnh thật `down_13` của `dd5fe8de`: giảm từ 7 món báo hết hàng oan xuống **0**.
+  2. `agents/flash/runner.py` & `choice_handler.py`: thêm cờ `_pick_applied_this_turn` — khi `pick_applier` vừa mở trang mới trong lượt `ask_user_choice`, vẫn chạy `_add_comparable_items_hint` ngay cuối lượt đó để lượt kế tiếp có ngay câu nhắc `form_options` / `pick_item`.
+  3. `mcp/action_executor.py` (`_svg_input_did_not_land`): sau `input_text` ở chế độ SVG, nếu không có bàn phím, không có ô `focused`, chữ vừa gõ không xuất hiện và tập nhãn chữ (đã bỏ số đồng hồ đếm ngược) trùng `≥ 80%` với màn trước → báo lỗi rõ và gỡ khỏi `_typed_values` + `caret.sticky.typed_history` để không ghi `[Typed so far]` giả.
+- **Kiểm chứng:** +3 test hồi quy (`test_flash_dimmed_options.py`, `test_flash_pick_applier.py`, `test_input_fields.py`); xác nhận trực tiếp trên ảnh thật `down_13` (`00123fef...jpg`); toàn bộ `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/` **1563 passed, 1 skipped**.
+
+### 📌 Bản 3.33 (Sửa gốc đọc SVG lưới 2 cột + xả ô `unavailable` & `max_select=1` + tối ưu `pick_applier` — 2026-12-19)
+- **Dữ liệu:** Grab `de0134c1` (ảnh nhạt nuốt dòng 1 `'Trà Sữa Trân Châu Phô'` chỉ còn `'Mai'`, lưới 2 cột tách tên 2 dòng thành 2 `data-i`, nhóm checkbox `"Không bắt buộc, tối đa 1"` mất `max_select=1` và kẹt vòng lặp `System ticked 0 of 1` trên ô `Không Đá` bị app khoá, Turn 6→7 `pick_applier` chưa đợi chuyển màn). Chi tiết: **L-212**.
+- **Giải pháp:**
+  1. `benchmarks/img_to_svg/img_to_svg.py` (`merge_paragraphs`): duyệt ngược tìm dòng liền trên cùng cột trong `out` (thay vì chỉ `out[-1]`) → tên món 2–3 dòng trên lưới 2 cột gộp thành **1 `data-i` duy nhất**.
+  2. `benchmarks/img_to_svg/photo_grow.py` (`grow_photos`): thêm `_text_on_page_bg` xoá ô `busy` quanh chữ nằm trên nền trang phẳng trước khi nối vùng ảnh → ảnh nhạt không nuốt dòng tên món phía dưới (giữ nguyên hành vi xoá chữ in trên ảnh như `test_43_cut_thumbnail_is_one_image`).
+  3. `agents/flash/svg_choice.py` (`_multi`) & `user_choice.py` (`infer_group_selection_mode`): nhóm `checkbox` có luật duy nhất số `1` trả `(True, 1)` (vẫn bỏ chọn về 0 được, nhưng khóa tối đa 1 trên thẻ). `form_applier.py` + `choice_handler.py`: xả lựa chọn xác nhận `unavailable` trên màn sống khỏi rào chặn CTA (`verified=True, unavailable_skipped=True`) và báo rõ AI bỏ qua ô bị app khoá.
+  4. `tap_guards.py` (`_unasked_comparable_item_tap`): kiểm trực tiếp `card_id` (bắt cả `"(add icon)"` và tên ngắn `≥ 2` ký tự trong cùng thẻ). `pick_applier.py` + `choice_handler.py` + `runner.py`: dùng `skip_observe=False` (đợi chuyển màn chuẩn `expects_change=True`) và tái sử dụng ảnh/SVG quan sát được (bỏ chụp thừa ở cả hai nhánh).
+- **Kiểm chứng:** lưu ảnh thật Turn 10 `tests/fixtures/svg_regression/grab_pale_photo_below_title.jpg`, +3 test hồi quy; `benchmarks/img_to_svg/` 165/165 (sau vá `test_43_cut_thumbnail_is_one_image`); toàn bộ `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/` **1561 passed, 1 skipped**.
+
 ### 📌 Bản 3.32 (Giữ `card_id` xuyên suốt từ SVG + `PickApplierMixin` tự mở món & danh tính nhân quả — 2026-12-19)
 - **Mục tiêu:** Chấm dứt chắp vá tọa độ rời rạc giữa các guard và vòng lặp AI bấm nhầm sau khi người dùng trả lời thẻ `pick_item` (`adca94c7`). Chi tiết: **L-211**.
 - **Giải pháp:**
@@ -731,6 +757,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **App workflow** (ghi luồng + autopilot phát lại có kiểm màn đích, Flash, cờ `agent.flash.workflow.mode`) | ✅ Code + unit test W0–W4 xong (mặc định off), chờ `W5` emulator | Bản 3.10 + 3.12 (`docs/KE_HOACH_APP_WORKFLOW.md` v6): 82 unit test workflow; offline W0 `0` lỗi bấm sai không phát hiện trên 33 phiên; hồi quy 1028 pass, 2 fail có sẵn. |
 | **A.** Làm mới session agy (≥ 80k **và** tăng ≥ 15k; trần cứng 120k) | ✅ Xong | Đã thấy chạy đúng trong trace cờ vua |
 | **C.** Settle theo loại action (`manage_app` 1500ms, ENTER 1000ms, còn lại 400ms) | ✅ Xong | |
+| **Không đưa trang đang tải cho AI + kiểm cú vuốt trên trang đã đổi** (L-215) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.35; `mcp/loading_wait.py`, `stale_field_guard.ensure_page_unmoved`; 11 test mới |
+| **Bỏ guard "trang món sai" L-207** (L-215) | ✅ Xong | Bản 3.35; 3/3 lần chặn trên trace là chặn nhầm |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |
 | **C.** Nhận diện skeleton (≤ 1 text trong vùng nội dung) | ⚠️ Chưa kiểm chứng | Cần XML thật của bước 5 trace Grab |
 | **D.** Chặn bấm lặp (< 2%, màn hình không đổi), reset khi có action khác / màn hình đổi | ✅ Xong | |

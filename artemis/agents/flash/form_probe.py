@@ -20,11 +20,8 @@ from pathlib import Path
 import re
 from typing import Any
 
-from artemis.agents.flash.dimmed_options import (
-    apply_unavailable_to_options,
-    flag_dimmed_options,
-    screenshot_of,
-)
+from artemis.agents.flash.probe_shots import screenshot_of
+from artemis.agents.flash.unavailable_options import apply_unavailable_to_options, unavailable_pairs
 from artemis.agents.flash.scroll_anchor import (
     drop_pinned,
     pinned_keys,
@@ -199,17 +196,11 @@ class FormProbeMixin:
             or executor is None
             or not hasattr(executor, "execute")
         ):
-            # No probe: still lock the options drawn dimmed on this screen (L-107).
+            # No probe: still lock the options the SVG reader marked disabled on this screen (L-107, L-214).
             els = getattr(state, "indexed_elements", None)
-            dimmed = flag_dimmed_options(
-                els,
-                extract_form_groups(els, width=dev_w, height=dev_h),
-                getattr(state, "latest_screenshot", None),
-                width=dev_w,
-                height=dev_h,
-            )
-            if dimmed:
-                apply_unavailable_to_options(norm_args.get("options") or [], dimmed)
+            flagged = unavailable_pairs(extract_form_groups(els, width=dev_w, height=dev_h))
+            if flagged:
+                apply_unavailable_to_options(norm_args.get("options") or [], flagged)
             return
 
         is_permission_dialog = False
@@ -825,9 +816,6 @@ class FormProbeMixin:
             pinned_boxes = list(stitched.get("pinned_boxes") or [])
             probe_map_screens = list(stitched["probe_screens"])
             for s in screens:
-                flag_dimmed_options(
-                    s["els"], accum, s.get("shot"), width=dev_w, height=dev_h
-                )
                 step = {k: v for k, v in s.items() if k not in ("els", "shot")}
                 step.update(
                     {
@@ -863,7 +851,6 @@ class FormProbeMixin:
                 for g in batch:
                     if g.get("title") and title_is_option_text(g.get("title"), g.get("options")):
                         g["title"] = ""  # a row's badge read before its label, not a header
-                dimmed = flag_dimmed_options(probe_els, batch, s.get("shot"), width=dev_w, height=dev_h)
                 decisions: list[dict[str, Any]] = []
                 batch_group_idxs: list[int] = []
                 added = _merge_batch(batch, decisions, batch_group_idxs, where)
@@ -885,7 +872,6 @@ class FormProbeMixin:
                 step.update(
                     {
                         "groups": _batch_summary(batch),
-                        **({"dimmed": [list(d) for d in dimmed]} if dimmed else {}),
                         "merge_decisions": decisions,
                         "added_options": added,
                         "elements": _compact_els(s["els"]),

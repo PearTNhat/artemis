@@ -166,3 +166,49 @@ def test_find_input_fields_collects_placeholder_fields_only_for_pale_grey_ink():
     assert found == [1, 3, 5]
     assert placeholders == [1, 5]  # field 3 holds dark typed text -> NOT a placeholder
 
+
+def test_svg_input_did_not_land_catches_countdown_promo_sheet_and_allows_real_typing():
+    """L-213 (run dd5fe8de Turn 9): input_text into an orange promo banner with a ticking countdown
+    (14:58 -> 14:34) opens no keyboard, focuses no field, shows no typed text, and keeps the same
+    worded page labels -> detected as did_not_land. Real typing (keyboard/focused/text/page change) passes."""
+    from artemis.mcp.action_executor import McpActionExecutor
+
+    pre = [
+        {"index": 1, "data_kind": "text", "text": "Deal chớp nhoáng giảm thêm 30%"},
+        {"index": 2, "data_kind": "block", "text": "14:58"},
+        {"index": 6, "data_kind": "text", "text": "Cơm Gà Hoa Biếc - Đường Số 3"},
+        {"index": 15, "data_kind": "text", "text": "Phở Lòng Bò & Bún Bò Gia Hân"},
+    ]
+    post_same_countdown = [
+        {"index": 1, "data_kind": "text", "text": "Deal chớp nhoáng giảm thêm 30%"},
+        {"index": 2, "data_kind": "block", "text": "14:34"},
+        {"index": 6, "data_kind": "text", "text": "Cơm Gà Hoa Biếc - Đường Số 3"},
+        {"index": 15, "data_kind": "text", "text": "Phở Lòng Bò & Bún Bò Gia Hân"},
+    ]
+    assert McpActionExecutor._svg_input_did_not_land(
+        "trà sữa maycha", pre_elements=pre, post_elements=post_same_countdown, post_svg_text="<svg/>"
+    ) is True
+    # Keyboard opened -> valid typing
+    assert McpActionExecutor._svg_input_did_not_land(
+        "trà sữa maycha",
+        pre_elements=pre,
+        post_elements=post_same_countdown,
+        post_svg_text='<svg><rect data-kind="keyboard"/></svg>',
+    ) is False
+    # Typed text appeared -> valid typing
+    post_typed = post_same_countdown + [
+        {"index": 20, "data_kind": "input", "text": "trà sữa maycha", "data_state": "focused"}
+    ]
+    assert McpActionExecutor._svg_input_did_not_land(
+        "trà sữa maycha", pre_elements=pre, post_elements=post_typed, post_svg_text="<svg/>"
+    ) is False
+    # Navigated to search results (page changed) -> valid typing
+    post_results = [
+        {"index": 1, "data_kind": "text", "text": "Trà sữa MayCha - Nguyễn Duy Trinh"},
+        {"index": 2, "data_kind": "text", "text": "Trà sữa Sunday Basic"},
+    ]
+    assert McpActionExecutor._svg_input_did_not_land(
+        "trà sữa maycha", pre_elements=pre, post_elements=post_results, post_svg_text="<svg/>"
+    ) is False
+
+

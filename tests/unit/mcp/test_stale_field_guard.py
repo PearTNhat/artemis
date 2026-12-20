@@ -153,3 +153,84 @@ def test_form_applier_taps_keep_their_own_check():
     ex = _executor(session, judge=_Judge())
     ex.applier_tap = True
     assert _do(ex)[0].status == "error" and session.observed == 0
+
+
+# --- L-215: a page swipe planned on a frame the page no longer shows (run 28e8879e step 14) ---------------
+
+def _fixture_page():
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "grab_shop_preview_strip.jpg"
+    return cv2.imread(str(path))
+
+
+def _scrolled(img, dy):
+    out = img.copy()
+    top = int(img.shape[0] * 0.12)
+    out[top: img.shape[0] - dy] = img[top + dy:]
+    return out
+
+
+def _with_carousel(img):
+    out = img.copy()
+    h = img.shape[0]
+    cv2.rectangle(out, (0, int(h * 0.3)), (img.shape[1], int(h * 0.48)), (60, 60, 200), -1)
+    return out
+
+
+def _skeleton_of(img):
+    h, w = img.shape[:2]
+    out = np.full_like(img, 255)
+    out[: int(h * 0.12)] = img[: int(h * 0.12)]
+    for i in range(7):
+        y = int(h * 0.2) + i * int(h * 0.1)
+        cv2.rectangle(out, (40, y), (int(w * 0.73), y + int(h * 0.03)), (235, 235, 235), -1)
+    return out
+
+
+def test_page_share_tells_a_moved_page_from_a_carousel():
+    from artemis.mcp.stale_field_guard import PAGE_MOVED_SHARE, page_moved_share
+
+    page = _fixture_page()
+    assert page_moved_share(_png(page), _png(page)) == 0.0
+    assert page_moved_share(_png(page), _png(_with_carousel(page))) < PAGE_MOVED_SHARE
+    assert page_moved_share(_png(page), _png(_scrolled(page, page.shape[0] // 8))) >= PAGE_MOVED_SHARE
+    assert page_moved_share(_png(page), _png(_scrolled(page, page.shape[0] // 30))) >= PAGE_MOVED_SHARE
+    assert page_moved_share(_png(_skeleton_of(page)), _png(page)) >= PAGE_MOVED_SHARE
+    assert page_moved_share(None, _png(page)) is None
+
+
+def _swipe_executor(pre, live):
+    async def capture(_session):
+        return live
+
+    return SimpleNamespace(pre_screenshot_bytes=pre, _capture_live_bytes=capture, applier_tap=False, ctx=None)
+
+
+def test_swipe_on_a_page_that_loaded_meanwhile_is_not_sent_once():
+    from artemis.mcp.stale_field_guard import PageMovedError, ensure_page_unmoved
+
+    page = _fixture_page()
+    ex = _swipe_executor(_png(_skeleton_of(page)), _png(page))
+    with pytest.raises(PageMovedError) as err:
+        asyncio.run(ensure_page_unmoved(ex, None, "swipe", {"direction": "down"}))
+    assert "finished loading" in str(err.value) and not err.value.hard
+    # the model swipes again on the same picture: let it through (a page that never stops moving)
+    asyncio.run(ensure_page_unmoved(ex, None, "swipe", {"direction": "down"}))
+
+
+def test_swipe_is_not_checked_for_a_carousel_targets_bursts_or_system_swipes():
+    from artemis.mcp.stale_field_guard import ensure_page_unmoved
+
+    page = _fixture_page()
+    asyncio.run(ensure_page_unmoved(_swipe_executor(_png(page), _png(_with_carousel(page))), None, "swipe",
+                                    {"direction": "down"}))
+    moved = (_png(_skeleton_of(page)), _png(page))
+    asyncio.run(ensure_page_unmoved(_swipe_executor(*moved), None, "swipe", {"direction": "down", "target": 5}))
+    asyncio.run(ensure_page_unmoved(_swipe_executor(*moved), None, "click", {"target": 5}))
+    burst = _swipe_executor(*moved)
+    burst._acted_unobserved = True  # an earlier step of this burst changed the page on purpose
+    asyncio.run(ensure_page_unmoved(burst, None, "swipe", {"direction": "down"}))
+    applier = _swipe_executor(*moved)
+    applier.applier_tap = True
+    asyncio.run(ensure_page_unmoved(applier, None, "swipe", {"direction": "up"}))

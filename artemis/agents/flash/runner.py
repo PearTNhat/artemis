@@ -537,6 +537,7 @@ class FlashRunner(
         self._try_budget: int = 0
         self._no_progress_turns: int = 0
         self._turn_ended_by_user_choice: bool = False
+        self._pick_applied_this_turn: bool = False
         self._comparable_groups_hinted: set = set()
         self._pending_comparable_pick: list[str] = []
         self._comparable_pick_refused: set = set()
@@ -555,13 +556,9 @@ class FlashRunner(
         self._pick_escape_applied: dict[str, Any] | None = None
         #: Taps on another item of a list the user already answered, per list (L-204).
         self._contrary_pick_taps: dict[frozenset[str], int] = {}
-        #: The user's latest pick and its MUST DO line, checked on item pages (L-205, L-207).
+        #: The user's latest pick and its MUST DO line (L-205).
         self._latest_pick: str | None = None
         self._pick_must_do: str | None = None
-        self._pick_is_container: bool = False
-        #: Causal page identity set by PickApplierMixin when the system itself opened ``_latest_pick``.
-        self._system_opened_pick: str | None = None
-        self._wrong_page_refused: set = set()
         #: Notes the system pinned itself ("go on"): not the user's words (L-207).
         self._system_note_texts: set[str] = set()
         self._named_option_refused: set[tuple[str, str]] = set()
@@ -1463,13 +1460,6 @@ class FlashRunner(
                 declined_note = self._mis_aimed_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "mis_aimed_tap"
-            self._note_pick_container(
-                index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
-            )
-            if not declined_note:
-                declined_note = self._wrong_item_cta_tap(name, args, index_elements, state)
-                if declined_note:
-                    declined_guard_name = "wrong_item_page"
             if not declined_note:
                 declined_note = self._named_option_mismatch_tap(name, args, index_elements, state)
                 if declined_note:
@@ -1531,13 +1521,17 @@ class FlashRunner(
                 pick_applied = getattr(self, "_pick_escape_applied", None)
                 self._pick_escape_applied = None
                 if isinstance(pick_applied, dict) and pick_applied.get("applied"):
-                    # System pick card + pick_applier already opened the user's chosen item: treat as success.
+                    # System pick card + pick_applier already opened the user's chosen item: reuse its
+                    # observation so _capture_post_screenshot does not trigger a second redundant capture.
                     exec_result = ToolExecutionResult(
                         tool_call_id=str(tc_id),
                         tool_name=name,
                         status="success",
                         text_summary=declined_note,
-                        metadata={"pick_applied": pick_applied},
+                        screenshot_bytes=pick_applied.get("screenshot_bytes"),
+                        screenshot_path=pick_applied.get("screenshot_path"),
+                        ui_elements_text=pick_applied.get("ui_elements_text"),
+                        metadata={"pick_applied": {k: v for k, v in pick_applied.items() if k not in ("screenshot_bytes", "pre_screenshot_bytes", "ui_elements_text")}},
                     )
                 else:
                     guard_info = getattr(self, "_last_guard_event", None)
@@ -1692,44 +1686,6 @@ class FlashRunner(
                     self._acted_since_last_choice = True
                     self._repeat_choice_rejects = 0
                     self._declined_choice = None
-                    # Clear causal pick-page identity if the AI navigated away (back/home/app switch,
-                    # top-bar back/close button, or bottom primary CTA tap).
-                    if getattr(self, "_system_opened_pick", None) and not (
-                        isinstance(meta, dict) and meta.get("pick_applied")
-                    ):
-                        nav_left = False
-                        if name == "manage_app":
-                            nav_left = True
-                        elif name == "press_key" and str(args.get("key") or "").strip().upper() in (
-                            "BACK", "HOME", "APP_SWITCH", "ESCAPE",
-                        ):
-                            nav_left = True
-                        elif name in ("click", "click_sequence"):
-                            from artemis.agents.flash.tap_guards import top_bar_icon
-
-                            dev_i = getattr(getattr(self, "ctx", None), "device", None)
-                            sw_i = int(getattr(dev_i, "device_width", 0) or 0) or 1000
-                            sh_i = int(getattr(dev_i, "device_height", 0) or 0) or 1000
-                            t_idxs = (
-                                [args.get("target")] if name == "click" else list(args.get("targets") or [])
-                            )
-                            for tidx in t_idxs:
-                                if not isinstance(tidx, int) or isinstance(tidx, bool):
-                                    continue
-                                tel = next(
-                                    (e for e in (index_elements or []) if isinstance(e, dict) and e.get("index") == tidx),
-                                    None,
-                                )
-                                tb = (tel or {}).get("bounds")
-                                if not (isinstance(tb, (list, tuple)) and len(tb) == 4):
-                                    continue
-                                if top_bar_icon(tb, sw_i, sh_i) or (
-                                    tb[1] >= sh_i * 0.85 and (tb[2] - tb[0]) >= sw_i * 0.25
-                                ):
-                                    nav_left = True
-                                    break
-                        if nav_left:
-                            self._system_opened_pick = None
                     if name != "swipe":
                         # "Show me more" means scrolling the SAME list. Any tap, typing,
                         # key or app action may lead to another list: the items offered
@@ -4060,6 +4016,7 @@ class FlashRunner(
             self._pending_diff_crop = None
             turn = _TurnRecord()
             self._turn_ended_by_user_choice = False
+            self._pick_applied_this_turn = False
             before_turn_bytes = current_pre_screenshot_bytes
             before_turn_xml = current_xml_list
             (
@@ -4092,6 +4049,10 @@ class FlashRunner(
                         pending_notices=pending_notices,
                     )
                     self._add_comparable_items_hint(state, pending_notices)
+            elif final_report_from_calls is None and getattr(self, "_pick_applied_this_turn", False):
+                # pick_applier just opened a brand-new page inside ask_user_choice (e.g. item detail form
+                # or store menu, run dd5fe8de Turn 23->24): surface its form_options / pick_item hint now.
+                self._add_comparable_items_hint(state, pending_notices)
             self._stage_committed_turn(ledger, messages, turn_base)
             previous_turn = turn
             self._log_turn_timing(turns, time.monotonic() - turn_started)

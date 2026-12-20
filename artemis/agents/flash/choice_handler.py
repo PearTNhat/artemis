@@ -446,18 +446,6 @@ class ChoiceHandlerMixin:
             turn.actions.append(("ask_user_choice", "error", err_msg))
             return False, pre_screenshot_bytes, xml_list
 
-        if kind_raw == "form_options" and hasattr(self, "_wrong_item_page_note"):
-            # L-207: the options of an item the user did not pick are not asked (run a97e3859)
-            listed = getattr(state, "indexed_elements", None)
-            self._note_pick_container(listed)
-            err_msg = self._wrong_item_page_note(listed, "ask about its options")
-            if err_msg:
-                messages.append(
-                    ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=err_msg, status="error")
-                )
-                turn.actions.append(("ask_user_choice", "error", err_msg))
-                return False, pre_screenshot_bytes, xml_list
-
         if getattr(self, "image_on_demand", False) and getattr(self, "_text_only_turn", False):
             self._force_image = True
             err_msg = (
@@ -690,10 +678,19 @@ class ChoiceHandlerMixin:
                         state,
                         str(tc_id),
                         option_index=chosen_opt_idx,
-                        skip_observe=True,
+                        skip_observe=False,
                     )
 
-        new_img_bytes, new_xml_list = await self._reobserve_after_resume(state)
+        if (
+            isinstance(pick_apply_res, dict)
+            and pick_apply_res.get("applied")
+            and pick_apply_res.get("screenshot_bytes")
+            and pick_apply_res.get("ui_elements_text")
+        ):
+            new_img_bytes = pick_apply_res["screenshot_bytes"]
+            new_xml_list = pick_apply_res["ui_elements_text"]
+        else:
+            new_img_bytes, new_xml_list = await self._reobserve_after_resume(state)
         self._force_image = True
 
         tool_msg, injected_summary, short_summary = self._format_user_choice_outcome(
@@ -706,7 +703,16 @@ class ChoiceHandlerMixin:
             a_cnt = int(apply_summary.get("applied_count") or 0)
             t_cnt = int(apply_summary.get("total_count") or 0)
             a_list = ", ".join(apply_summary.get("applied") or [])
-            rem_list = "; ".join(apply_summary.get("remaining") or [])
+            raw_rem = list(apply_summary.get("remaining") or [])
+            unavail_rem = [r for r in raw_rem if "(unavailable)" in str(r)]
+            actionable_rem = [r for r in raw_rem if "(unavailable)" not in str(r)]
+            rem_list = "; ".join(actionable_rem)
+            unavail_part = (
+                f" Skipped because locked/unavailable on the app: {'; '.join(unavail_rem)} "
+                "(do not try to tap locked options)."
+                if unavail_rem
+                else ""
+            )
             empty_groups = [
                 f"{str(g.get('title') or g.get('id') or 'Group').strip()} -> (none chosen: leave unselected)"
                 for g in (answer.get("group_selections") or [])
@@ -714,8 +720,10 @@ class ChoiceHandlerMixin:
             ]
             empty_part = f" Unselected groups: {'; '.join(empty_groups)}." if empty_groups else ""
             if not rem_list:
+                applied_part = f" ({a_list})" if a_list else ""
+                verb = "all " if not unavail_rem else ""
                 tool_msg = (
-                    f"System applied all {a_cnt}/{t_cnt} user form selections ({a_list}).{empty_part} "
+                    f"System applied {verb}{a_cnt}/{t_cnt} user form selections{applied_part}.{empty_part}{unavail_part} "
                     "Verify the current screen and proceed with the next step "
                     "(do not press any forbidden final submit button)."
                 )
@@ -723,7 +731,7 @@ class ChoiceHandlerMixin:
                 reason = apply_summary.get("stop_reason") or "incomplete"
                 applied_part = f" ({a_list})" if a_list else ""
                 tool_msg = (
-                    f"System applied {a_cnt}/{t_cnt} user form selections{applied_part}.{empty_part} "
+                    f"System applied {a_cnt}/{t_cnt} user form selections{applied_part}.{empty_part}{unavail_part} "
                     f"Remaining not yet applied ({reason}): {rem_list}. "
                     "Handle only the remaining items on screen before proceeding."
                 )
@@ -799,19 +807,28 @@ class ChoiceHandlerMixin:
                 )
 
         if isinstance(pick_apply_res, dict) and pick_apply_res.get("applied") and pick_apply_label:
-            if hasattr(self, "_finalize_system_opened_pick"):
-                # the tap ran with skip_observe and _reobserve_after_resume only takes a screenshot: build the
-                # opened page's elements first, else the identity is judged on the tapped list and never set
+            from artemis.agents.flash.pick_applier import same_screen
+
+            before_els = pick_apply_res.get("before")
+            if not (pick_apply_res.get("screenshot_bytes") and pick_apply_res.get("ui_elements_text")):
+                # Fallback when executor did not return a fresh observation (e.g. mocked executor in tests).
                 if hasattr(self, "_refresh_live_state"):
                     try:
                         await self._refresh_live_state(state)
                     except Exception as e:  # pylint: disable=broad-exception-caught
                         logger.warning(f"Pick applier: re-observe after the tap failed: {e}")
-                self._finalize_system_opened_pick(pick_apply_label, state, before=pick_apply_res.get("before"))
-            tool_msg = (
-                f"User picked '{pick_apply_label}', and the system already tapped it "
-                f"([{pick_apply_res['target']}]) to open it. Look at the new screen and proceed with the next step."
-            )
+            still_same = before_els is not None and same_screen(before_els, getattr(state, "indexed_elements", None))
+            if still_same:
+                tool_msg = (
+                    f"User picked '{pick_apply_label}'. The system tapped [{pick_apply_res['target']}], "
+                    "but the screen did not visibly change — tap its picture or card directly to open it."
+                )
+            else:
+                self._pick_applied_this_turn = True
+                tool_msg = (
+                    f"User picked '{pick_apply_label}', and the system already tapped it "
+                    f"([{pick_apply_res['target']}]) to open it. Look at the new screen and proceed with the next step."
+                )
 
         if norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and matched_custom_pick is None:
             # the user named an item that was not on the card ("Món khác", an item further down the list): it is
@@ -1125,9 +1142,6 @@ class ChoiceHandlerMixin:
         if not texts:
             self._pending_comparable_pick = []
             return
-        # Back on a list/menu of comparable items: clear any prior single-item causal identity.
-        if len(texts) >= 2 and hasattr(self, "_clear_system_opened_pick"):
-            self._clear_system_opened_pick()
         self._pending_comparable_pick = list(texts)
         group = frozenset(texts)
         hinted = getattr(self, "_comparable_groups_hinted", set())

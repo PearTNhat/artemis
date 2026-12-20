@@ -142,13 +142,14 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/form_memory.py` | `FormMemoryMixin`: bộ nhớ form đã trả lời, bằng chứng tick, guard CTA, nhắc per-turn, hỏi lại (L-097, L-100) |
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
 | `flash/pick_answer.py` | Hàm thuần: câu trả lời `pick_item` giữ cho cả danh sách, chặn bấm món khác kèm chỉ số món + nút của thẻ, hỏi lại sau 3 lần bấm ngược (L-204); lời nhắc theo tên, dòng PHẢI LÀM của lựa chọn (L-205) |
-| `flash/user_pick_guard.py` | `UserPickGuardMixin`: lựa chọn món mới nhất vào PHẢI LÀM; trang chi tiết món không phải lựa chọn thì không hỏi tuỳ chọn, không bấm nút chính (L-207); chặn mô tả một lựa chọn form mà bấm lựa chọn khác, chặn tick lựa chọn người dùng không chọn (L-205) |
+| `flash/user_pick_guard.py` | `UserPickGuardMixin`: lựa chọn món mới nhất vào PHẢI LÀM; chặn mô tả một lựa chọn form mà bấm lựa chọn khác, chặn tick lựa chọn người dùng không chọn (L-205); guard "trang món sai" L-207 đã bỏ (L-215) |
 | `flash/choice_handler.py` | `ChoiceHandlerMixin`: xử lý `ask_user_choice`, định dạng câu trả lời, ghi bước user choice |
 | `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ, lưu bản đồ màn `_form_probe_map` |
 | `flash/form_stitcher.py` | Ghép cặp màn hình theo toạ độ cuộn + khử trùng Union-Find + gom nhóm 1 lần trên toàn trang theo tín hiệu thị giác (`bold`, `box`, lề trái, chip luật) (L-175) |
 | `flash/form_applier.py` | `FormApplierMixin` + hàm thuần: tự áp dụng lựa chọn `form_options` ngược từ đáy theo bản đồ màn đã lưu, kiểm `tick_pixels` + dịch dọc 1D row-profile (L-172); đo tick ở chỗ hàng đã trôi tới (L-206) |
 | `flash/scroll_anchor.py` | Hàm thuần: neo cuộn (quãng cuộn thật giữa 2 màn), chrome ghim chịu rung px, tiêu đề là nhãn món (L-167) |
-| `flash/dimmed_options.py` | Hàm thuần: nhận lựa chọn vẽ mờ (hết hàng) từ ảnh, gắn cờ `unavailable` (L-107) |
+| `flash/unavailable_options.py` | Hàm thuần: chép cờ `unavailable` (do bộ đọc SVG `choice_controls.mark_disabled` đo trên chữ thật) lên lựa chọn của thẻ hỏi (L-107, L-214; bộ quét ảnh `dimmed_options` thời XML đã xoá) |
+| `flash/probe_shots.py` | Hàm thuần: `load_screenshot`, `screenshot_of` dùng chung cho form probe / applier / tick_pixels |
 | `flash/completion_evidence.py` | `CompletionEvidenceMixin`: bằng chứng hệ thống tự ghi (nhãn đã bấm, màn đã thao tác, lựa chọn form đã áp) cho kiểm PHẢI LÀM (L-109) |
 | `flash/tick_pixels.py` | Hàm thuần: tick của ô chọn không có `checked`, đo độ lấp trên ảnh trước/sau cú bấm (L-111) |
 | `flash/user_choice.py` | Kiểm tra/chuẩn hoá `ask_user_choice`, thẻ chờ người dùng, trích nhóm form, tìm danh sách món |
@@ -159,7 +160,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/stop_point_guard.py` | `StopPointGuardMixin`: báo xong khi nút của bước cuối chưa hiện → thẻ "Đi tiếp / Dừng ở đây" (L-184) |
 | `flash/form_extras.py` | `FormExtrasMixin` + hàm thuần: nhận ô ghi chú và bộ "− số +" theo hình, hiện trên thẻ, tự điền (L-185) |
 | `flash/typed_source_guard.py` | `TypedSourceGuardMixin` + hàm thuần: chữ AI gõ vào ô phải có nguồn từ người dùng (không tính gợi ý trong ô), ca lửng lơ hỏi AI 1 câu (L-186) |
-| `flash/pick_applier.py` | `PickApplierMixin` + hàm thuần `resolve_pick_tap_target`: tự mở món người dùng chọn trên thẻ `pick_item` (bấm tên/ảnh, không bấm `+`), ghi danh tính trang do hệ thống mở `_system_opened_pick` cho L-207 (L-211) |
+| `flash/pick_applier.py` | `PickApplierMixin` + hàm thuần `resolve_pick_tap_target`: tự mở món người dùng chọn trên thẻ `pick_item` (bấm tên/ảnh, không bấm `+`) (L-211) |
 | `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
 | `flash/loop_guard.py` | Chốt chặn vòng lặp |
 | `flash/workflow_hook.py` | Nối app workflow vào Flash |
