@@ -24,6 +24,18 @@ from artemis.mcp.screen_effect import action_had_no_effect
 _MIN_SHIFT_MATCHES = 2  # texts that must agree on one content shift
 
 
+def radio_shows_empty(label_el: dict, row_els: list[dict]) -> bool:
+    """The row's radio is drawn empty: the reader marked it ``unchecked`` and nothing on the row is on."""
+    radios = [e for e in [label_el, *row_els] if isinstance(e, dict) and e.get("data_kind") == "radio"]
+    if not radios:
+        return False
+    for e in radios:
+        tokens = set(str(e.get("data_state") or "").split())
+        if "unchecked" not in tokens or e.get("checked") is True or e.get("selected") is True:
+            return False
+    return True
+
+
 def _content_shift(
     pre_list: list[dict], post_list: list[dict], fold: Any, direction: Any = None
 ) -> int | None:
@@ -253,6 +265,13 @@ class FormMemoryMixin:
                 for rc in row_els:
                     if str(rc.get("checked") or "").strip().lower() == "true" or str(rc.get("selected") or "").strip().lower() == "true":
                         sel["verified"] = True
+                if sel.get("verified") and want_group and not (tap_action and action_ok):
+                    # L-217: a radio pick shown empty under its own group's title was never ticked there:
+                    # the applier ticked a twin group's row (run 21687d99: Cup 1's pick sat in Cup 2) and
+                    # the card then told the model every pick was done
+                    if radio_shows_empty(le, row_els) and self._owning_form_group(le, post_list) == want_group:
+                        sel["verified"] = False
+                        sel["tapped"] = False
                 label_still = any(
                     all(abs(a - b) <= tol for a, b in zip(pb, lb)) for pb in pre_label_boxes.get(lbl_fold, [])
                 )
@@ -808,11 +827,42 @@ class FormMemoryMixin:
             return "above"
         return None
 
+    def _form_row_direction(self, sel: dict, elements: list[dict] | None) -> str | None:
+        """'above' / 'below' for a pick whose group is on screen but whose own row is not: the rows of that
+        group on screen come before or after it in the group's list (L-217: the group's title and the pick's row
+        had scrolled off the top, the twin row of the next cup was on screen and no way was given)."""
+        mem = getattr(self, "_form_memory", None)
+        want = self._label_fold(sel.get("group"))
+        name = self._label_fold(sel.get("label"))
+        if not isinstance(mem, dict) or not want or not name:
+            return None
+        group = next((g for g in mem.get("groups") or [] if self._label_fold(g.get("title")) == want), None)
+        order = [self._label_fold(o) for o in (group or {}).get("options") or []]
+        if name not in order:
+            return None
+        pick_pos = order.index(name)
+        els = [e for e in elements or [] if isinstance(e, dict)]
+        carried = getattr(self, "_form_scroll_group", None)
+        seen: list[int] = []
+        for e in els:
+            t = self._label_fold(e.get("text") or e.get("content_desc"))
+            if t in order and (self._owning_form_group(e, els) or carried) == want:
+                if t == name:
+                    return None  # the row itself is on screen
+                seen.append(order.index(t))
+        if not seen:
+            return None
+        if pick_pos < min(seen):
+            return "above"
+        if pick_pos > max(seen):
+            return "below"
+        return None
+
     def _form_pick_phrase(self, sel: dict, elements: list[dict] | None, *, with_direction: bool) -> str:
         group = str(sel.get("group") or "").strip()
         text = f"{group} → '{sel['label']}'" if group else f"'{sel['label']}'"
         if with_direction:
-            where = self._form_group_direction(group, elements)
+            where = self._form_group_direction(group, elements) or self._form_row_direction(sel, elements)
             if where == "below":
                 text += " (below: swipe direction='down')"
             elif where == "above":
@@ -848,7 +898,8 @@ class FormMemoryMixin:
             titles = {self._label_fold(g.get("title")): str(g.get("title"))
                       for g in (getattr(self, "_form_memory", None) or {}).get("groups") or []}
             twins = ", ".join(f"[{i}] is in '{titles.get(o, o)}'" for i, o in elsewhere[:3])
-            way = {"above": "up", "below": "down"}.get(str(self._form_group_direction(str(sel.get("group")), els)))
+            where = self._form_group_direction(str(sel.get("group")), els) or self._form_row_direction(sel, els)
+            way = {"above": "up", "below": "down"}.get(str(where))
             go = f"; swipe direction='{way}' to reach '{sel.get('group')}'" if way else ""
             return f" is NOT on this screen: the same name at {twins}, do not tap it{go}"
         if len(rows) != 1 or not isinstance(rows[0].get("index"), int):

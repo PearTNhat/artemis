@@ -733,7 +733,9 @@ class ChoiceHandlerMixin:
                 tool_msg = (
                     f"System applied {a_cnt}/{t_cnt} user form selections{applied_part}.{empty_part}{unavail_part} "
                     f"Remaining not yet applied ({reason}): {rem_list}. "
-                    "Handle only the remaining items on screen before proceeding."
+                    "Handle only the remaining items before proceeding. The line \"User's form choices still to "
+                    "apply\" under each screen says where each one is from that screen (its row, or the way to "
+                    "swipe). Tap a row only under its own group's title: other groups may list the same names."
                 )
         tool_msg += extras_note
         offered_fields = (norm_args.get("extras") or {}).get("fields") or []

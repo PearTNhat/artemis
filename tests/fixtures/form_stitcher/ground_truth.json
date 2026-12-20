@@ -797,5 +797,49 @@
         ]
       }
     ]
+  },
+  "21687d99": {
+    "description": "3 cups with the same drinks; one probe swipe flung 1182 px and the cut row at the screen edge read as OCR scraps voided the shift: 'Chọn Ly 2' came out twice, 4 + 8 options (L-217)",
+    "groups": [
+      {
+        "title": "Chọn Ly 1",
+        "multi_select": false,
+        "min_options": 8,
+        "n_options": 8,
+        "must_include": [
+          "Choco Mint The Mát M",
+          "Oreo Mint Đá Đập The Mát L"
+        ]
+      },
+      {
+        "title": "Chọn Ly 2",
+        "multi_select": false,
+        "min_options": 8,
+        "n_options": 8,
+        "must_include": [
+          "Choco Mint The Mát M",
+          "Oreo Mint Đá Đập The Mát L"
+        ]
+      },
+      {
+        "title": "Chọn Ly 3",
+        "multi_select": false,
+        "min_options": 8,
+        "n_options": 8,
+        "must_include": [
+          "Choco Mint The Mát M",
+          "Oreo Mint Đá Đập The Mát L"
+        ]
+      },
+      {
+        "title": "Chọn topping",
+        "multi_select": true,
+        "min_options": 20,
+        "must_include": [
+          "Sợi Pha Lê",
+          "Khúc Bạch Oreo Mint"
+        ]
+      }
+    ]
   }
 }

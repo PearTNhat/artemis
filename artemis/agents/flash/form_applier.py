@@ -38,6 +38,7 @@ from typing import Any
 from artemis.agents.flash.probe_shots import load_screenshot
 from artemis.agents.flash.scroll_anchor import (
     _anchor_texts,
+    _bounds,
     drop_pinned,
     same_scroll_position,
 )
@@ -47,6 +48,7 @@ from artemis.agents.flash.svg_choice import (
     _flag,
     _kind,
     _same_row,
+    _split_mark,
     _text,
 )
 from artemis.agents.flash.tick_pixels import tick_change
@@ -419,6 +421,29 @@ def _is_cut_off_or_covered(el: dict[str, Any], label_el: dict[str, Any] | None) 
     return False
 
 
+def visible_group_headings(curr_els: Any, group_title_folds: list[str]) -> list[tuple[float, int]]:
+    """``(top_y, group_idx)`` of every group heading on the live screen; a title two groups share is skipped."""
+    if not group_title_folds:
+        return []
+    out: list[tuple[float, int]] = []
+    for el in curr_els or []:
+        if not isinstance(el, dict) or (b := _bounds(el)) is None:
+            continue
+        f = fold_choice_label(_split_mark(str(el.get("text") or ""))[0])
+        if not f:
+            continue
+        hits = [i for i, tf in enumerate(group_title_folds) if tf and tf == f]
+        if len(hits) == 1:
+            out.append((float(b[1]), hits[0]))
+    return sorted(out)
+
+
+def heading_group_above(headings: list[tuple[float, int]], row_top: float) -> int | None:
+    """The group of the nearest heading above ``row_top``; None when no heading is visible above the row."""
+    above = [g for y, g in headings if y < row_top]
+    return above[-1] if above else None
+
+
 def match_screen_rows(
     curr_els: list[dict[str, Any]],
     probe_screens: list[dict[str, Any]],
@@ -426,10 +451,16 @@ def match_screen_rows(
     shift_px: float,
     width: int,
     height: int,
+    group_title_folds: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Map visible controls on ``curr_els`` to their ``group_idx`` using the matched probe screen."""
+    """Map visible controls on ``curr_els`` to their ``group_idx`` using the matched probe screen.
+
+    With ``group_title_folds``, a group heading seen on the live screen above a row decides its group: groups
+    that list the same options make the screen match ambiguous, and the heading does not lie (L-217).
+    """
     if not curr_els or not (0 <= matched_idx < len(probe_screens)):
         return []
+    headings = visible_group_headings(curr_els, group_title_folds or [])
     # Reference rows from the matched screen plus immediate neighbours (for rows near edges).
     ref_sources: list[tuple[list[dict[str, Any]], float]] = [
         (probe_screens[matched_idx].get("rows") or [], shift_px)
@@ -469,9 +500,15 @@ def match_screen_rows(
         if best_ref is None:
             continue
         ref = best_ref[1]
+        g_idx = int(ref["group_idx"])
+        owner = heading_group_above(headings, box[1])
+        if owner is not None and owner != g_idx:
+            # the screen match put this row in a twin group ("Cup 1" rows on the "Cup 2" screen, run 21687d99:
+            # Cup 1's pick was ticked in Cup 2): the heading above it on the live screen names its group
+            g_idx = owner
         matched.append(
             {
-                "group_idx": int(ref["group_idx"]),
+                "group_idx": g_idx,
                 "label": c["label"],
                 "label_fold": lf,
                 "box": box,
@@ -876,7 +913,9 @@ class FormApplierMixin:
                 matched_idx, shift_px, agree = loc
                 curr_idx = matched_idx
                 page_pos = (screen_offsets[matched_idx] + shift_px, screen_segments[matched_idx])
-                rows = match_screen_rows(curr_els, probe_screens, matched_idx, shift_px, dev_w, dev_h)
+                rows = match_screen_rows(
+                    curr_els, probe_screens, matched_idx, shift_px, dev_w, dev_h, group_title_folds
+                )
 
                 # Order visible rows along the traversal direction.
                 ordered_rows = sorted(rows, key=lambda r: r["y"], reverse=bottom_up)

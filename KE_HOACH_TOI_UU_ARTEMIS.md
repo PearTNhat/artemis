@@ -10,6 +10,16 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.37 (Thông báo nổi kính mờ trên trang có video & câu chặn không chọn món thay thế — 2026-12-20)
+- **Vấn đề:** Grab `16f0c81f`: thông báo MoMo dạng kính mờ che "Đồ ăn"; bộ dò thông báo bỏ lọt vì video quảng cáo giữa trang đổi khung và header xanh dính vào khối; AI bấm nhầm "Đi Ăn Nhà Hàng".
+- **Giải pháp (L-218):** `overlay_banner._far_changes_only` (chỉ đòi dải 0,08·H ngay dưới thông báo đứng yên, phần đổi xa ≤ 15% bỏ qua) + `changed_card` (khối từ pixel vừa đổi); `TargetMovedError` dặn không bấm món khác thay thế.
+- **Kiểm chứng:** 1492 cặp ảnh thật: chỉ ca này đổi kết quả; 2 test mới (ảnh thật); hồi quy 1568 passed, 5 skipped.
+
+### 📌 Bản 3.36 (Form nhiều ly giống nhau: ghép màn khi vuốt văng xa, tiêu đề nhóm làm chuẩn, huỷ "đã tick" sai & hướng cuộn khi bàn giao — 2026-12-20)
+- **Dữ liệu:** Grab `21687d99` (COMBO 3 LY, FAIL): thẻ có 2 nhóm "Chọn Ly 2" (4 + 8); tự áp 6/7 trong 87 s / 17 vuốt; Ly 1 bị tick vào Ly 2; AI được báo "đã tick xong".
+- **Giải pháp (L-217):** `form_stitcher._off_edge_rows` (bỏ dòng mép màn khi đếm xung đột độ cuộn); `form_applier.visible_group_headings`/`heading_group_above` (tiêu đề nhìn thấy quyết định nhóm của hàng); `form_memory.radio_shows_empty` (huỷ "đã tick" khi radio trống dưới đúng tiêu đề); `form_memory._form_row_direction` (hướng cuộn theo thứ tự hàng trong nhóm) + câu bàn giao mới.
+- **Kiểm chứng:** fixture ảnh thật 13 màn + 4 test mới; `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/`: **1570 passed, 1 skipped**. Chưa chạy lại trên máy thật.
+
 ### 📌 Bản 3.35 (Bỏ guard "trang món sai" L-207, nút `+` của hàng có ảnh, không đưa trang đang tải cho AI & kiểm cú vuốt trên trang đã đổi — 2026-12-20)
 - **Dữ liệu:** Grab `28e8879e` (33 lượt, PASS): người dùng chọn **quán** trên thẻ `pick_item`, vào món thì 2 lần AI hỏi topping (turn 19, 21) đều bị L-207 chặn → AI tự chọn Size L và thêm vào giỏ; turn 17 `mis_aimed_tap` chặn nhầm nút `+` (mất 1 lượt); turn 14 AI vuốt trang khung xương. Rà trace: L-207 chặn ở 3 phiên, cả 3 chặn nhầm.
 - **Giải pháp:**
@@ -759,6 +769,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **C.** Settle theo loại action (`manage_app` 1500ms, ENTER 1000ms, còn lại 400ms) | ✅ Xong | |
 | **Không đưa trang đang tải cho AI + kiểm cú vuốt trên trang đã đổi** (L-215) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.35; `mcp/loading_wait.py` (poll ảnh nhẹ), `stale_field_guard.ensure_page_unmoved`; 16 test mới |
 | **Bỏ guard "trang món sai" L-207** (L-215) | ✅ Xong | Bản 3.35; 3/3 lần chặn trên trace là chặn nhầm |
+| **Form nhiều nhóm giống nhau: ghép màn, tiêu đề làm chuẩn, huỷ "đã tick" sai, hướng cuộn** (L-217) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.36; fixture ảnh thật `21687d99` + 4 test |
+| **Thông báo nổi kính mờ trên trang có video tự chạy; câu chặn không chọn món thay thế** (L-218) | ✅ Xong (chưa chạy lại máy thật; SVG gộp chữ mép thông báo còn lại) | Bản 3.37; ảnh thật `16f0c81f` + 2 test |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |
 | **C.** Nhận diện skeleton (≤ 1 text trong vùng nội dung) | ⚠️ Chưa kiểm chứng | Cần XML thật của bước 5 trace Grab |
 | **D.** Chặn bấm lặp (< 2%, màn hình không đổi), reset khi có action khác / màn hình đổi | ✅ Xong | |

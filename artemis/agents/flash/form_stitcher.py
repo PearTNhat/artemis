@@ -207,6 +207,18 @@ def gap_screen_is_above(older: list[Any], prev_els: Any, curr_els: Any, gap_els:
     return any(seen.get(k) == 1 and k not in near for k, _ in _label_rows(gap_els))
 
 
+def _off_edge_rows(
+    rows_a: list[tuple[str, float]], rows_b: list[tuple[str, float]], height: int
+) -> tuple[list[tuple[str, float]], list[tuple[str, float]]]:
+    """``rows_a`` without its bottom text line and ``rows_b`` without its top one (a row cut by the edge)."""
+    edge = 0.03 * height
+    a_max = max((y for _, y in rows_a), default=0.0)
+    b_min = min((y for _, y in rows_b), default=0.0)
+    ca = [(k, y) for k, y in rows_a if y < a_max - edge]
+    cb = [(k, y) for k, y in rows_b if y > b_min + edge]
+    return ca, cb
+
+
 def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float, int] | None:
     """``(shift_px, n_agree)`` requiring >= 2 agreeing anchors (``y_prev ≈ y_curr + shift_px``).
 
@@ -229,6 +241,10 @@ def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float,
     rows_b = _label_rows(curr_els)
     a, b = _unique_map(rows_a), _unique_map(rows_b)
     tol = max(6.0, 0.006 * height)
+    # Collisions are not judged on the last text line of the screen before nor on the first line of the one
+    # after: a row cut by the screen edge comes out as OCR scraps ("chaco", "- non") that would collide with the
+    # whole row and void the true shift (run 21687d99: a long fling left "Chọn Ly 2" twice on the card, L-217)
+    ca, cb = _off_edge_rows(rows_a, rows_b, height)
 
     # 1. Try unique anchors first (requires 0 conflicts so accidental 1x-each generic labels
     #    like 'Chọn 1' + 'Bình thường' cannot alias two different groups).
@@ -243,7 +259,7 @@ def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float,
                 best_u_count = len(cluster)
                 best_u_shift = float(median(cluster))
         if best_u_shift is not None and (
-            (best_u_count >= 2 and _shift_conflict_count(rows_a, rows_b, best_u_shift, 2 * tol) == 0)
+            (best_u_count >= 2 and _shift_conflict_count(ca, cb, best_u_shift, 2 * tol) == 0)
             or (
                 best_u_count >= 3
                 and (abs(best_u_shift) <= 3 * tol or 0.18 * height <= best_u_shift <= 0.85 * height)
@@ -286,7 +302,7 @@ def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float,
         agree = len(matched_keys)
         if agree < 1:
             continue
-        conflicts = _shift_conflict_count(rows_a, rows_b, c, 2 * tol)
+        conflicts = _shift_conflict_count(ca, cb, c, 2 * tol)
         in_stride = 1.0 if (abs(c) <= 3 * tol or 0.18 * height <= c <= 0.85 * height) else 0.0
         # A short shift is normal for the last swipe at the page end (it moves only what is left): with no
         # collision it only loses ties; 4 points made a lone 1-label match beat a 4-label short one and
@@ -315,7 +331,7 @@ def pair_scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float,
         if (
             best_score[0] < 1
             or not (0.18 * height <= best_shift <= 0.85 * height)
-            or _shift_conflict_count(rows_a, rows_b, best_shift, 2 * tol) > 0
+            or _shift_conflict_count(ca, cb, best_shift, 2 * tol) > 0
         ):
             return None
     return (0.0, best_agree) if abs(best_shift) <= 3 * tol else (best_shift, best_agree)

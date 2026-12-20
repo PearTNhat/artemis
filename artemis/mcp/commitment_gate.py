@@ -98,7 +98,9 @@ class TargetMovedError(CommitmentBlockError):
         super().__init__(
             f"Not sent: the target at {where} changed on the live screen before the action (content finished "
             "loading, or something opened over it). Nothing was tapped or typed. The current screen follows: find "
-            "the target on it and act there; if a popup or ad covers the page, close it first.",
+            "the target on it and act there; if a popup, ad or notification covers the page, close it first. If "
+            "the item you meant is not on the current screen, do not tap a different item in its place: it may "
+            "still be drawing or covered (wait_for_screen_change), or be further along the page (L-218).",
             hard=False,
         )
 

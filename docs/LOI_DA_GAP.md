@@ -2270,3 +2270,33 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Test:** `test_answer_unlocks_the_dialog_when_the_session_id_is_a_uuid` (`test_flash_permission_guard.py`). Hồi quy: **1565 passed, 1 skipped**.
 - **Còn mở:** `press_key BACK` trên hộp thoại quyền không bị guard xét (test `test_app_windows_and_non_tap_actions_are_not_judged` cố ý), nên khi bị kẹt AI vẫn có thể "từ chối" bằng BACK.
 - **Bài học chung:** khoá dùng chung giữa nơi ghi và nơi đọc phải chuẩn hoá cùng một cách; test giả kiểu dữ liệu "đẹp" (`str`) che lỗi kiểu thật (`UUID`).
+
+### [L-217] Form 3 ly giống nhau: thẻ hỏi có 2 nhóm "Chọn Ly 2" (12 lựa chọn), lựa chọn Ly 1 bị tick vào Ly 2, hệ thống còn báo "đã tick xong" (Grab `21687d99`) — ĐÃ SỬA (20/12)
+- **Triệu chứng:** COMBO 3 LY: thẻ `form_options` hiện "Chọn Ly 2" với 12 lựa chọn (thật 8, 4 còn bán; người dùng thấy 5 món chọn được). Hệ thống tự áp 6/7, báo Ly 2 `not_found` sau 17 cú vuốt / 87 s. Trên máy thật thì ngược lại: **Ly 2 được tick, Ly 1 trống**. AI hỏi lại thì nhận "the system has already ticked every one of those picks (confirmed)", rồi cuộn lên xuống và báo xong.
+- **Nguyên nhân gốc:**
+  1. Một cú vuốt thăm dò bị văng 1182 px (gấp đôi bình thường). `pair_scroll_shift` loại đúng độ lệch đó vì 3 "xung đột": chữ OCR rác ("Chaco", "Mint Tha Mát", "- NON") của **hàng bị cắt ở mép dưới** màn trước rơi lên hàng nguyên "Choco Mint The Mát L" ở màn sau. Ranh giới không neo được → không khử trùng qua đó → "Chọn Ly 2" ra 2 nhóm (4 + 8), và độ lệch trang của các màn sau sai 0,65·H.
+  2. Ba ly cùng một danh sách món, bản đồ màn lệch nên `locate_on_probe_map` khớp nhầm màn của Ly 1 khi đang ở Ly 2 (`agree=2`) → cú bấm "Ly 1" rơi vào hàng của Ly 2 và được ghi là đã tick (pixel đổi thật).
+  3. Ghi nhận "đã tick" không bao giờ bị huỷ khi màn sau cho thấy hàng đó trống dưới đúng tiêu đề nhóm của nó; câu nhắc mỗi turn không cho hướng cuộn khi nhóm đang hiện một phần nhưng hàng của lựa chọn đã trôi khỏi màn.
+- **Cách sửa:**
+  1. `form_stitcher._off_edge_rows`: đếm xung đột không tính dòng chữ cuối của màn trước và dòng đầu của màn sau (hàng bị mép màn cắt). Trace này ra đúng 4 nhóm, mỗi ly 8 lựa chọn.
+  2. `form_applier.visible_group_headings` + `heading_group_above`: trong `match_screen_rows`, tiêu đề nhóm nhìn thấy phía trên hàng trên màn thật quyết định nhóm của hàng (tiêu đề hai nhóm dùng chung thì bỏ qua).
+  3. `form_memory.radio_shows_empty`: lựa chọn đã ghi "đã tick" mà radio của hàng đọc rõ `unchecked` dưới đúng tiêu đề nhóm, không phải ngay sau cú bấm → huỷ `verified`/`tapped` (chỉ radio).
+  4. `form_memory._form_row_direction`: nhóm đang hiện một phần mà hàng của lựa chọn không có → so thứ tự hàng trong nhóm, ra "swipe up/down"; câu bàn giao sau khi tự áp không còn nói "on screen" và nhắc chỉ bấm dưới đúng tiêu đề nhóm.
+- **Test:** fixture ảnh thật `tests/fixtures/form_stitcher/21687d99.json` (13 màn dựng lại từ ảnh, kiểm không có thông tin cá nhân) + `ground_truth.json` (4 nhóm, 8/8/8); `test_visible_heading_overrides_a_twin_group_screen_match` (`test_flash_form_applier.py`); `test_flash_form_twin_cup_tick.py` (3 test). Hồi quy: **1570 passed, 1 skipped**. Chưa chạy lại trên máy thật.
+- **Bài học chung:** khi nhiều nhóm có cùng danh sách tên, tên lựa chọn không định vị được; tiêu đề nhóm thì có. Mép màn là nơi OCR đọc rác: đừng để nó phủ quyết phép đo độ cuộn. "Đã xong" ghi từ một cú bấm phải bị huỷ được khi màn sau cho thấy ngược lại.
+
+### [L-218] Thông báo nổi kính mờ của app khác che hàng phím tắt, bộ dò không bắt được vì video quảng cáo giữa trang đang chạy → AI bấm "Đi Ăn Nhà Hàng" thay "Đồ ăn" (Grab `16f0c81f`) — ĐÃ SỬA (20/12)
+- **Triệu chứng:** turn 4 AI bấm "Đồ ăn" ([110, 216]); kiểm đích L-181 chặn đúng ("Not sent: the target … changed on the live screen"). Màn gửi lại cho AI không báo có thông báo nào, chữ "Đồ ăn" cũng mất (SVG gộp vùng 0..686 thành một ô `IMG`), nên AI bấm mục gần nghĩa "Đi Ăn Nhà Hàng". Ảnh thật: thông báo MoMo dạng kính mờ (nền xám trong, thấy icon phía sau) che header xanh và hàng icon.
+- **Nguyên nhân gốc:**
+  1. `banner_by_diff` đòi phần màn ngoài thông báo gần như đứng yên (≤ 1% ô đổi), nhưng video quảng cáo giữa trang đổi khung (6,6% ô) → coi là trang đổi, bỏ.
+  2. Khi tách khối thông báo, `card_in` lấy theo màu trội trong vùng: header xanh đậm không đổi có màu gần màu thông báo nên dính vào, ra khối full-width (0..1280) → không phải thẻ nổi.
+  3. Câu báo chặn L-181 bảo AI "tìm đích trên màn mới và bấm ở đó"; khi đích không còn thấy, câu này đẩy AI chọn mục khác thay thế.
+  (Chẩn đoán ban đầu "Grab vẽ lại hàng dịch vụ" là sai: đã đoán từ SVG mà không mở ảnh trong `traces/images/`.)
+- **Cách sửa:**
+  1. `overlay_banner._far_changes_only`: phần đổi ngoài thông báo được bỏ qua khi nó nằm xa phía dưới, cách một dải không đổi `QUIET_BELOW` = 0,08·H ngay dưới thông báo, và chiếm ≤ `FAR_CHANGED` = 15% ô (video/carousel). Cuộn hay chuyển trang thì dải ngay dưới cũng đổi → vẫn bỏ.
+  2. `overlay_banner.changed_card`: khối thông báo lấy từ **pixel vừa đổi** có màu trội, không lấy cả vùng cùng màu không đổi (header). Ra đúng (47, 176, 1233, 589); `card_in` giữ làm dự phòng.
+  3. `commitment_gate.TargetMovedError`: thêm "nếu món định bấm không có trên màn hiện tại thì đừng bấm món khác thay thế: có thể đang vẽ / bị che (`wait_for_screen_change`) hoặc ở chỗ khác trên trang"; "popup, ad or notification".
+- **Kiểm chứng:** chạy bộ dò cũ và mới trên 1492 cặp ảnh liên tiếp gần nhất trong `traces/images/`: chỉ đúng 1 cặp đổi kết quả, chính ca này (không có ca bắt nhầm mới).
+- **Test:** ảnh thật `tests/fixtures/heads_up_translucent_{before,after}.jpg` (màn chủ + thông báo khuyến mãi, không có thông tin cá nhân); `test_translucent_heads_up_over_a_header_is_found_while_a_video_plays_mid_page`, `test_a_banner_is_found_while_a_video_far_below_changes_but_not_when_the_page_moves_under_it` (`tests/unit/mcp/test_overlay_banner.py`; cả hai fail khi chưa sửa). Hồi quy: **1568 passed, 5 skipped**.
+- **Còn lại:** SVG vẫn gộp vùng thông báo + chữ "Đồ ăn" ở mép dưới thành một ô `IMG` (`img_to_svg`) — làm riêng sau, cần bộ ảnh hồi quy.
+- **Bài học chung:** chẩn đoán màn hình phải mở ảnh thật (`traces/images/<hash>.jpg`), không đoán từ SVG. "Phần còn lại của màn đứng yên" không đúng trên trang có nội dung tự chạy: kiểm dải ngay sát vùng đổi, không kiểm cả màn.

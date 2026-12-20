@@ -35,6 +35,9 @@ MIN_W = 0.6  # narrower banners (tablet / landscape heads-up, in-app banners) mu
 CENTRE_TOL = 0.06  # |box centre - screen centre| / width
 MIN_H = 0.045  # about one line of text with padding
 OUTSIDE_CHANGED = 0.01  # share of the cells outside the banner that may change (a blinking caret...)
+QUIET_BELOW = 0.08  # of the height: the band right under the banner must not change (the page itself did not move)
+FAR_CHANGED = 0.15  # share of the cells that may change past that quiet band: an autoplay video / carousel of the
+                    # page, apart from the banner (run 16f0c81f: a video ad mid-page changed 6.6%, L-218)
 BG_DIFF = 30  # a card pixel differs from the page background by more than this
 APPEARED = 0.5  # share of the card's pixels that changed when it is new on the page
 MIN_FILL = 0.75  # the card's outline fills this share of its box (rounded corners cut a little)
@@ -109,6 +112,39 @@ def card_in(img: np.ndarray, box: tuple[int, int, int, int]) -> tuple[int, int, 
     return x1 + x, y1 + y, x1 + x + cw, y1 + y + ch
 
 
+def changed_card(img: np.ndarray, moved: np.ndarray, box: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
+    """Box of the largest region of the changed pixels' dominant colour. Unlike ``card_in`` it leaves out an app bar
+    of a near colour that did not change, so a dark banner over a dark header is not taken for one full-width block
+    (run 16f0c81f: a translucent heads-up over a green header, L-218)."""
+    import cv2
+
+    x1, y1, x2, y2 = box
+    crop, m = img[y1:y2, x1:x2], moved[y1:y2, x1:x2]
+    flat = crop[m]
+    if flat.size == 0:
+        return None
+    q = (flat // 16).astype(np.int32)
+    keys = q[:, 0] * 256 + q[:, 1] * 16 + q[:, 2]
+    values, counts = np.unique(keys, return_counts=True)
+    colour = flat[keys == values[int(counts.argmax())]].mean(axis=0)
+    mask = ((np.abs(crop - colour).max(axis=2) <= BG_DIFF) & m).astype(np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+    x, y, cw, ch = cv2.boundingRect(max(contours, key=cv2.contourArea))
+    return x1 + x, y1 + y, x1 + x + cw, y1 + y + ch
+
+
+def _far_changes_only(cells: np.ndarray, outside: np.ndarray, below: int, h: int) -> bool:
+    """The changes outside the banner are all far below it, past a band that did not change, and cover a small
+    share of the screen: content of the page playing by itself (a video, a carousel), not the page moving."""
+    quiet_end = below + int(QUIET_BELOW * h) // CELL
+    if cells[below:quiet_end].any() or outside[:below].sum() > OUTSIDE_CHANGED * cells.size:
+        return False
+    return outside[quiet_end:].sum() <= FAR_CHANGED * cells.size
+
+
 def is_pill(mask_or_img: np.ndarray, box: tuple[int, int, int, int], fill: np.ndarray) -> bool:
     """Both ends fully rounded (search bar, toast): the corner probe at 12% of the height shows the page."""
     x1, y1, x2, y2 = box
@@ -142,10 +178,12 @@ def banner_by_diff(prev: Any, cur: Any) -> tuple[int, int, int, int] | None:
         return None
     outside = cells.copy()
     outside[tys.min(): tys.max() + 1, txs.min(): txs.max() + 1] = False
-    if outside.sum() > OUTSIDE_CHANGED * cells.size:
+    if outside.sum() > OUTSIDE_CHANGED * cells.size and not _far_changes_only(cells, outside, tys.max() + 1, h):
         return None  # the page itself changed (navigation, scroll): not an overlay
     del ys, xs
-    card = card_in(b, (int(x1), int(y1), int(x2), int(y2)))
+    card = changed_card(b, moved, (int(x1), int(y1), int(x2), int(y2)))
+    if card is None or not _banner_size(card, w, h, MIN_H):
+        card = card_in(b, (int(x1), int(y1), int(x2), int(y2)))
     if card is None or not _banner_size(card, w, h, MIN_H):
         return None
     cx1, cy1, cx2, cy2 = card

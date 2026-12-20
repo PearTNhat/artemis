@@ -210,3 +210,34 @@ def test_a_countdown_ticking_in_a_sheet_header_of_the_app_is_not_a_banner():
     fix = Path(__file__).resolve().parents[2] / "fixtures"
     before, after = (cv2.imread(str(fix / f"sheet_countdown_{n}.jpg")) for n in ("before", "after"))
     assert ob.find_banner(before, after) is None
+
+
+def test_translucent_heads_up_over_a_header_is_found_while_a_video_plays_mid_page():
+    """Run 16f0c81f (L-218): a translucent heads-up over the app's green header and service row, while a video ad
+    mid-page changed its frame. The card is the changed region alone (not the header), the video is ignored."""
+    from pathlib import Path
+
+    fix = Path(__file__).resolve().parents[2] / "fixtures"
+    before, after = (cv2.imread(str(fix / f"heads_up_translucent_{n}.jpg")) for n in ("before", "after"))
+    found = ob.find_banner(before, after)
+    assert found is not None and found[1] == "diff" and _near(found[0], (47, 176, 1233, 589))
+    assert ob.find_banner(after, before) is None  # the banner leaving uncovers the page
+    assert ob.find_banner(before, before) is None
+
+
+def _video(img, frame):
+    out = img.copy()
+    cv2.rectangle(out, (40, 900), (680, 1100), (60 + 80 * frame, 120, 200 - 60 * frame), -1)
+    return out
+
+
+def test_a_banner_is_found_while_a_video_far_below_changes_but_not_when_the_page_moves_under_it():
+    page = _page()
+    assert _near(ob.banner_by_diff(_video(page, 0), _card(_video(page, 1))), (32, 64, 688, 324))
+    # the page scrolled under the banner: the band right under it changed too, not an overlay over a still page
+    scrolled = np.roll(_video(page, 0), -90, axis=0)
+    assert ob.banner_by_diff(_video(page, 0), _card(scrolled)) is None
+    # a change far below but over a large share of the screen: a new page, not a playing video
+    big = _card(page)
+    cv2.rectangle(big, (0, 700), (720, 1200), (40, 40, 160), -1)
+    assert ob.banner_by_diff(page, big) is None

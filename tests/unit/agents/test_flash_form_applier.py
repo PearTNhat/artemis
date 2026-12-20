@@ -109,6 +109,31 @@ def test_match_screen_rows_separates_two_same_label_groups_on_one_screen():
     assert {(r["group_idx"], r["index"]) for r in it_rows} == {(4, 4), (5, 9)}
 
 
+def test_visible_heading_overrides_a_twin_group_screen_match():
+    """Cup 1 and Cup 2 list the same drinks, so the screen match can take Cup 2's rows for Cup 1's (run
+    21687d99: Cup 1's pick was ticked in Cup 2). The heading seen above the row on the live screen decides."""
+    els = [
+        {"index": 1, "data_kind": "text", "text": "Chọn Ly 2", "bounds": [40, 200, 300, 250]},
+        {"index": 2, "data_kind": "radio", "text": "", "bounds": [40, 300, 82, 342]},
+        {"index": 3, "data_kind": "text", "text": "Choco Mint M", "bounds": [110, 304, 400, 338]},
+    ]
+    # the probe map (wrongly matched to Cup 1's screen) says this row is group 0
+    probe_screens = [
+        {"screen_idx": 0, "els": els, "rows": [
+            {"label": "Choco Mint M", "label_fold": "choco mint m", "y": 321.0, "group_idx": 0, "unavailable": False}
+        ]}
+    ]
+    titles = ["chon ly 1", "chon ly 2"]
+    plain = match_screen_rows(els, probe_screens, 0, 0.0, width=1080, height=2400)
+    assert [r["group_idx"] for r in plain] == [0]
+    fixed = match_screen_rows(els, probe_screens, 0, 0.0, width=1080, height=2400, group_title_folds=titles)
+    assert [r["group_idx"] for r in fixed] == [1]
+    # no heading above the row on screen: the map is kept
+    below = [dict(els[0], bounds=[40, 600, 300, 650]), els[1], els[2]]
+    kept = match_screen_rows(below, probe_screens, 0, 0.0, width=1080, height=2400, group_title_folds=titles)
+    assert [r["group_idx"] for r in kept] == [0]
+
+
 @pytest.mark.asyncio
 async def test_applier_right_side_radio_and_checkbox_toggle_recovery():
     """Handles right-side controls (like Address details) and recovers when a checkbox toggles off."""
