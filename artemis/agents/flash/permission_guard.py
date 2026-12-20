@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from uuid import UUID
 
 from artemis.agents.flash.user_choice import user_answer_count
 from third_party.mobile_use.utils.logger import get_logger
@@ -69,6 +70,20 @@ class PermissionGuardMixin:
         self._focus_pkg_cache = (key, pkg)
         return pkg
 
+    def _answer_session_key(self) -> str | None:
+        """The session key ``wait_for_user_choice`` counts answers under: ``str`` of the data engine's
+        ``current_session_id``, which is a ``UUID`` at runtime. ``_diagnostic_log_target`` drops non-str ids, so
+        reading the session through it counted the answers under '' and the dialog stayed locked after the user
+        answered (L-216, run eb0133a2)."""
+        engine = getattr(getattr(self, "ctx", None), "data_engine", None)
+        sid = getattr(engine, "current_session_id", None) if engine is not None else None
+        if sid is not None and not isinstance(sid, (str, UUID)):
+            sid = None  # a test double, not a session id
+        if sid:
+            return str(sid)
+        target = getattr(self, "_diagnostic_log_target", None)
+        return target()[1] if callable(target) else None
+
     async def _system_permission_tap(self, name: str, args: dict, state: Any) -> str | None:
         if name not in _TAP_ACTIONS:
             return None
@@ -76,9 +91,7 @@ class PermissionGuardMixin:
         if pkg not in SYSTEM_PERMISSION_PACKAGES:
             self._permission_dialog_seen = None
             return None
-        target = getattr(self, "_diagnostic_log_target", None)
-        session_id = target()[1] if callable(target) else None
-        spoken = user_interactions(session_id, getattr(self, "user_rules", None))
+        spoken = user_interactions(self._answer_session_key(), getattr(self, "user_rules", None))
         seen = getattr(self, "_permission_dialog_seen", None)
         if not (isinstance(seen, tuple) and seen[0] == pkg):
             seen = self._permission_dialog_seen = (pkg, spoken)

@@ -548,3 +548,37 @@ def test_add_icon_at_the_bottom_of_a_thumbnail_row_is_named_by_the_row_title():
     assert r._mis_aimed_tap("click", {"target": 34, "target_description": desc}, rows, None) is None
     note = r._mis_aimed_tap("click", {"target": 12, "target_description": desc}, rows, None)
     assert note and "is [28]" in note
+
+
+def test_row_thumbnail_icon_pair_rejects_second_column_and_image_targets():
+    r = _runner()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    # Two-column layout sharing the exact same vertical band: column 1 = Món A, column 2 = Món B.
+    two_col = [
+        {"index": 1, "text": "", "data_kind": "image", "bounds": [40, 1000, 220, 1260]},
+        {"index": 2, "text": "Trà sữa hạnh nhân", "bounds": [240, 1020, 520, 1065]},
+        {"index": 3, "text": "(add icon)", "data_kind": "block", "bounds": [520, 1170, 600, 1250]},
+        {"index": 4, "text": "", "data_kind": "image", "bounds": [660, 1000, 840, 1260]},
+        {"index": 5, "text": "Trà đào cam sả", "bounds": [860, 1020, 1140, 1065]},
+        {"index": 6, "text": "(add icon)", "data_kind": "block", "bounds": [1140, 1170, 1220, 1250]},
+    ]
+    desc_a = "Nút thêm món Trà sữa hạnh nhân"
+    assert r._mis_aimed_tap("click", {"target": 3, "target_description": desc_a}, two_col, None) is None
+    # Column 2's '+' icon must NOT pair with column 1's title across column 2's thumbnail.
+    note_col2 = r._mis_aimed_tap("click", {"target": 6, "target_description": desc_a}, two_col, None)
+    assert note_col2 and "is [2]" in note_col2
+    # An image sitting below the title inside the thumbnail's vertical span is not an action icon.
+    img_below = [
+        {"index": 1, "text": "", "data_kind": "image", "bounds": [40, 1000, 340, 1340]},
+        {"index": 2, "text": "Trà sữa hạnh nhân", "bounds": [380, 1020, 820, 1065]},
+        {"index": 4, "text": "", "data_kind": "image", "bounds": [900, 1140, 1120, 1320]},
+    ]
+    note_img = r._mis_aimed_tap("click", {"target": 4, "target_description": desc_a}, img_below, None)
+    assert note_img and "is [2]" in note_img
+    # Right-thumbnail row with action icon left of the title still pairs cleanly.
+    right_thumb_row = [
+        {"index": 10, "text": "(add icon)", "data_kind": "block", "bounds": [40, 1170, 120, 1250]},
+        {"index": 11, "text": "Trà sữa hạnh nhân", "bounds": [140, 1020, 620, 1065]},
+        {"index": 12, "text": "", "data_kind": "image", "bounds": [900, 1000, 1200, 1260]},
+    ]
+    assert r._mis_aimed_tap("click", {"target": 10, "target_description": desc_a}, right_thumb_row, None) is None

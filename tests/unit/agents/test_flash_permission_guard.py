@@ -134,3 +134,21 @@ async def test_form_probe_does_not_scroll_system_permission_dialog():
     assert r._form_probe_map is not None
     assert len(r._form_probe_map["screens"]) == 1
 
+
+
+@pytest.mark.asyncio
+async def test_answer_unlocks_the_dialog_when_the_session_id_is_a_uuid():
+    """L-216 (run eb0133a2): the data engine holds a UUID session id. wait_for_user_choice counts the answer under
+    str(uuid); the guard read the session through _diagnostic_log_target, which drops non-str ids, so it looked
+    under '' and refused 'Bật' after the user picked it, until the model pressed BACK (refusing the permission)."""
+    from uuid import uuid4
+
+    sid = uuid4()
+    r = _Runner("com.google.android.gms")
+    r._diagnostic_log_target = lambda: (None, None)  # what the runner returns for a UUID id
+    r.ctx = SimpleNamespace(data_engine=SimpleNamespace(current_session_id=sid))
+    user_choice._ANSWERS_BY_SESSION.pop(str(sid), None)
+    assert await r._system_permission_tap("click", {"target": 15}, SimpleNamespace(indexed_elements=[]))
+    user_choice._ANSWERS_BY_SESSION[str(sid)] = 1  # as wait_for_user_choice(session_id=str(sid)) records it
+    assert await r._system_permission_tap("click", {"target": 15}, SimpleNamespace(indexed_elements=[])) is None
+    user_choice._ANSWERS_BY_SESSION.pop(str(sid), None)

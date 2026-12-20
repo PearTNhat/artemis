@@ -135,13 +135,13 @@ async def ensure_page_unmoved(executor: Any, session: Any, raw_name: str, args: 
 
     Only plain page swipes of the model: not a swipe on a slider / list target, not the system's own probe or
     applier swipes. Refused at most once in a row, so a page that never stops moving (video) can be swiped."""
-    if raw_name != "swipe" or args.get("target") is not None or args.get("target_text") or args.get("to_percent"):
-        return
     if getattr(executor, "applier_tap", False) or getattr(getattr(executor, "ctx", None), "_form_probe_swipe_override", None):
+        return
+    refused_before, executor._page_moved_refused = getattr(executor, "_page_moved_refused", False), False
+    if raw_name != "swipe" or args.get("target") is not None or args.get("target_text") or args.get("to_percent"):
         return
     if getattr(executor, "_acted_unobserved", False):
         return  # an earlier step of this burst changed the page on purpose and nobody looked since
-    refused_before, executor._page_moved_refused = getattr(executor, "_page_moved_refused", False), False
     pre = getattr(executor, "pre_screenshot_bytes", None)
     if refused_before or not isinstance(pre, (bytes, bytearray)):
         return
@@ -162,6 +162,16 @@ async def observe_after_move(executor: Any, session: Any, state: Any) -> tuple[A
     """The screen as it is now, handed to ``state`` and the executor like any observation."""
     logger.info("The target moved before the action: nothing sent, the screen is observed again.")
     obs = await session.observe(settle_ms=600)
+    if getattr(obs, "ok", False):
+        from artemis.mcp.loading_wait import wait_out_loading
+
+        obs, _ = await wait_out_loading(
+            session,
+            obs,
+            legacy_check=False,
+            observe_detail=[],
+            timings=lambda _o: {},
+        )
     shot = None
     if getattr(obs, "ok", False) and getattr(obs, "screenshot_path", None):
         try:

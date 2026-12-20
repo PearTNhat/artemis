@@ -96,15 +96,15 @@ def card_corner_icon_pair(icon_bounds: Any, label_bounds: Any, screen_w: int = 0
 
 
 def row_thumbnail_icon_pair(icon_bounds: Any, label_bounds: Any, listed: list[dict] | None,
-                            screen_h: int = 0) -> bool:
-    """True when an action icon and a title belong to the same thumbnail list row (L-215).
+                            screen_h: int = 0, screen_w: int = 0) -> bool:
+    """True when a compact action icon and a title belong to the same thumbnail list row (L-215).
 
     A menu / result row draws a picture on one side and, beside it, the title on top, the description and
     price under it and a '+' at the row's bottom corner (run 28e8879e: picture [30] at y 1609-1924, title
     [28] at y 1630-1675, '(add icon)' [34] at y 1820-1922). The icon sits far under the title, so the
     same-row and card-corner checks miss it. The row's picture ties them: both centres lie within the
-    vertical span of one row-sized picture that sits beside them, and the icon is not left of the title.
-    A '+' of another row lies outside that row's picture span, so it never pairs."""
+    vertical span of one row-sized picture that sits beside them, with no other row thumbnail between
+    them (so a 2-column grid cannot cross-pair column 1's title with column 2's icon)."""
     if not (
         isinstance(icon_bounds, (list, tuple)) and len(icon_bounds) == 4
         and isinstance(label_bounds, (list, tuple)) and len(label_bounds) == 4
@@ -112,10 +112,15 @@ def row_thumbnail_icon_pair(icon_bounds: Any, label_bounds: Any, listed: list[di
         return False
     ix1, iy1, ix2, iy2 = icon_bounds
     lx1, ly1, lx2, ly2 = label_bounds
-    if ix1 < lx1 or iy2 <= iy1 or ly2 <= ly1:
+    iw, ih = ix2 - ix1, iy2 - iy1
+    if iw <= 0 or ih <= 0 or ly2 <= ly1 or not (0.4 <= iw / ih <= 2.5):
+        return False
+    sw = int(screen_w or 0) or max(ix2, lx2, 1000)
+    if iw > 0.22 * sw or ih > 0.22 * sw:
         return False
     icy, lcy = (iy1 + iy2) / 2, (ly1 + ly2) / 2
     sh = int(screen_h or 0) or 2000
+    thumbs: list[tuple[float, float, float, float]] = []
     for el in listed or []:
         if not isinstance(el, dict) or str(el.get("data_kind") or el.get("kind") or "").lower() != "image":
             continue
@@ -123,10 +128,29 @@ def row_thumbnail_icon_pair(icon_bounds: Any, label_bounds: Any, listed: list[di
         if not (isinstance(b, (list, tuple)) and len(b) == 4):
             continue
         px1, py1, px2, py2 = b
-        if py2 - py1 <= 0 or py2 - py1 > 0.25 * sh:
-            continue  # a banner / hero picture is not a row thumbnail
-        beside = px2 <= min(ix1, lx1) or px1 >= max(ix2, lx2)
-        if beside and py1 <= icy <= py2 and py1 <= lcy <= py2:
+        if 0 < py2 - py1 <= 0.25 * sh:
+            thumbs.append((px1, py1, px2, py2))
+    for px1, py1, px2, py2 in thumbs:
+        if not (py1 <= icy <= py2 and py1 <= lcy <= py2):
+            continue
+        left_thumb = px2 <= min(ix1, lx1) and ix1 >= lx1
+        right_thumb = px1 >= max(ix2, lx2)
+        if not (left_thumb or right_thumb):
+            continue
+        span_lo = px2 if left_thumb else min(ix1, lx1)
+        span_hi = max(ix2, lx2) if left_thumb else px1
+        intervening = False
+        for qx1, qy1, qx2, qy2 in thumbs:
+            if (qx1, qy1, qx2, qy2) == (px1, py1, px2, py2):
+                continue
+            ov_y = min(py2, qy2) - max(py1, qy1)
+            if ov_y <= 0.3 * min(py2 - py1, qy2 - qy1):
+                continue
+            qcx = (qx1 + qx2) / 2
+            if span_lo < qcx < span_hi:
+                intervening = True
+                break
+        if not intervening:
             return True
     return False
 
@@ -676,11 +700,13 @@ class TapGuardsMixin:
             )
             or self._point_inside_box(target_el, best[1])
             or icon_caption_pair(target_el.get("bounds"), best[1].get("bounds"))
-            or row_thumbnail_icon_pair(target_el.get("bounds"), best[1].get("bounds"), listed, sh_hint)
             or (
                 str(target_el.get("data_kind") or "").lower() != "image"
-                and card_corner_icon_pair(target_el.get("bounds"), best[1].get("bounds"), sw_hint)
                 and not top_bar_icon(target_el.get("bounds"), sw_hint, sh_hint)
+                and (
+                    row_thumbnail_icon_pair(target_el.get("bounds"), best[1].get("bounds"), listed, sh_hint, sw_hint)
+                    or card_corner_icon_pair(target_el.get("bounds"), best[1].get("bounds"), sw_hint)
+                )
             )
         ):
             return None  # adjacent, enclosed, caption or card-corner label names this unlabeled option/add button

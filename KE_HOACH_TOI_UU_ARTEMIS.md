@@ -14,9 +14,9 @@
 - **Dữ liệu:** Grab `28e8879e` (33 lượt, PASS): người dùng chọn **quán** trên thẻ `pick_item`, vào món thì 2 lần AI hỏi topping (turn 19, 21) đều bị L-207 chặn → AI tự chọn Size L và thêm vào giỏ; turn 17 `mis_aimed_tap` chặn nhầm nút `+` (mất 1 lượt); turn 14 AI vuốt trang khung xương. Rà trace: L-207 chặn ở 3 phiên, cả 3 chặn nhầm.
 - **Giải pháp:**
   1. Bỏ L-207 (`user_pick_guard`, `choice_handler`, `runner`, `pick_applier._system_opened_pick`); giữ PHẢI LÀM và 2 chốt trong cùng form (L-205).
-  2. `tap_guards.row_thumbnail_icon_pair`: icon + tiêu đề cùng nằm trong khoảng dọc của ảnh hàng → cùng hàng.
-  3. `mcp/loading_wait.py`: thân trang ≤ 1 chữ + ≥ 3 thanh giữ chỗ → quan sát lại tới khi tải xong (≤ 8 s), còn tải thì báo AI kèm số giây.
-  4. `stale_field_guard.ensure_page_unmoved`: so 24 dải ngang trước cú vuốt trang của AI; ≥ 50% dải đổi → không vuốt, trả màn mới (banner chạy ≤ 0,32, cuộn/tải xong ≥ 0,62 trên 14 ảnh fixture).
+  2. `tap_guards.row_thumbnail_icon_pair`: icon gọn (không phải `image`/`top_bar_icon`) + tiêu đề cùng nằm trong khoảng dọc của ảnh hàng và không có ảnh cột khác chen giữa → cùng hàng.
+  3. `mcp/loading_wait.py`: thân trang ≤ 1 chữ + ≥ 3 thanh giữ chỗ → poll ảnh nhẹ (`screenshot_b64`, 0,5 s/lần), chỉ gọi `observe` khi pixel đổi ≥ 20% (≤ 8 s), còn tải thì báo AI kèm số giây; nối cả vào `observe_after_move`.
+  4. `stale_field_guard.ensure_page_unmoved`: so 24 dải ngang trước cú vuốt trang của AI; ≥ 50% dải đổi → không vuốt, trả màn mới (reset `_page_moved_refused` sau mọi lệnh model khác; banner chạy ≤ 0,32, cuộn/tải xong ≥ 0,62 trên 14 ảnh fixture).
 - **Kiểm chứng:** +11 test mới, bỏ test của L-207; `tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/`: **1552 passed, 5 skipped**. Chưa chạy lại trên máy thật.
 
 ### 📌 Bản 3.34 (Chặn nhiễu `dimmed_options` trên ô vuông SVG, gợi ý ngay sau `pick_applier` & bắt `input_text` trượt trên banner đếm ngược — 2026-12-19)
@@ -757,7 +757,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **App workflow** (ghi luồng + autopilot phát lại có kiểm màn đích, Flash, cờ `agent.flash.workflow.mode`) | ✅ Code + unit test W0–W4 xong (mặc định off), chờ `W5` emulator | Bản 3.10 + 3.12 (`docs/KE_HOACH_APP_WORKFLOW.md` v6): 82 unit test workflow; offline W0 `0` lỗi bấm sai không phát hiện trên 33 phiên; hồi quy 1028 pass, 2 fail có sẵn. |
 | **A.** Làm mới session agy (≥ 80k **và** tăng ≥ 15k; trần cứng 120k) | ✅ Xong | Đã thấy chạy đúng trong trace cờ vua |
 | **C.** Settle theo loại action (`manage_app` 1500ms, ENTER 1000ms, còn lại 400ms) | ✅ Xong | |
-| **Không đưa trang đang tải cho AI + kiểm cú vuốt trên trang đã đổi** (L-215) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.35; `mcp/loading_wait.py`, `stale_field_guard.ensure_page_unmoved`; 11 test mới |
+| **Không đưa trang đang tải cho AI + kiểm cú vuốt trên trang đã đổi** (L-215) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.35; `mcp/loading_wait.py` (poll ảnh nhẹ), `stale_field_guard.ensure_page_unmoved`; 16 test mới |
 | **Bỏ guard "trang món sai" L-207** (L-215) | ✅ Xong | Bản 3.35; 3/3 lần chặn trên trace là chặn nhầm |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |
 | **C.** Nhận diện skeleton (≤ 1 text trong vùng nội dung) | ⚠️ Chưa kiểm chứng | Cần XML thật của bước 5 trace Grab |

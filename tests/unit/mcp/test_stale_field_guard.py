@@ -234,3 +234,53 @@ def test_swipe_is_not_checked_for_a_carousel_targets_bursts_or_system_swipes():
     applier = _swipe_executor(*moved)
     applier.applier_tap = True
     asyncio.run(ensure_page_unmoved(applier, None, "swipe", {"direction": "up"}))
+
+
+def test_swipe_refusal_flag_resets_after_other_model_action():
+    from artemis.mcp.stale_field_guard import PageMovedError, ensure_page_unmoved
+
+    page = _fixture_page()
+    ex = _swipe_executor(_png(_skeleton_of(page)), _png(page))
+    with pytest.raises(PageMovedError):
+        asyncio.run(ensure_page_unmoved(ex, None, "swipe", {"direction": "down"}))
+    # Another model action (click) between two swipes clears the consecutive-refusal bypass.
+    asyncio.run(ensure_page_unmoved(ex, None, "click", {"target": 3}))
+    with pytest.raises(PageMovedError):
+        asyncio.run(ensure_page_unmoved(ex, None, "swipe", {"direction": "down"}))
+
+
+def test_observe_after_move_waits_out_skeleton_loading_page():
+    from pathlib import Path
+    from artemis.mcp.stale_field_guard import observe_after_move
+
+    fix = Path(__file__).resolve().parents[2] / "fixtures" / "loading_pages"
+    skeleton_svg = (fix / "search_results_skeleton_28e8879e.svg").read_text(encoding="utf-8")
+    loaded_svg = (fix / "store_menu_loaded_28e8879e.svg").read_text(encoding="utf-8")
+    skeleton = SimpleNamespace(
+        ok=True, hierarchy_ok=True, width=1280, height=2772, elements_text=skeleton_svg,
+        elements=[{"index": 2, "text": "trà sữa maycha", "center": [719, 258]}],
+        scrollable=True, screenshot_path=None,
+    )
+    loaded = SimpleNamespace(
+        ok=True, hierarchy_ok=True, width=1280, height=2772, elements_text=loaded_svg,
+        elements=[
+            {"index": 7, "text": "Trà Sữa MoonChaa", "center": [670, 660]},
+            {"index": 28, "text": "Trà sữa hạnh nhân", "center": [650, 1650]},
+        ],
+        scrollable=True, screenshot_path=None,
+    )
+
+    class _Sess:
+        def __init__(self):
+            self.frames = [skeleton, loaded]
+            self.calls = 0
+
+        async def observe(self, settle_ms=0):
+            self.calls += 1
+            return self.frames.pop(0)
+
+    sess = _Sess()
+    ex = SimpleNamespace(record_observation=lambda *_a, **_kw: None)
+    state = SimpleNamespace(indexed_points=[], indexed_elements=[], screen_scrollable=False, latest_screenshot=None)
+    obs, _ = asyncio.run(observe_after_move(ex, sess, state))
+    assert obs is loaded and sess.calls == 2 and state.indexed_elements == loaded.elements
