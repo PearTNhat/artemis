@@ -556,7 +556,7 @@ def tapped_control_evidence(
 
     width, height = screen_size or (0, 0)
     tapped = [t.index for t in tap_targets(name, args or {}, elements_before, width, height) if t.index is not None]
-    return control_evidence(control_changes(tapped, elements_before, elements_after))
+    return control_evidence(control_changes(tapped, elements_before, elements_after, for_history=True))
 
 
 # ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@
   // ☕ ARTEMIS Autonomous Agent & Framework Configuration
   // ==============================================================================
   "fresh_start_app": false,
-  "dead_end_guard": "shadow",
+  "dead_end_guard": "warn",
   // ------------------------------------------------------------------------------
   // 1. Global Default Model (Applied to all sub-agents unless overridden below)
   // ------------------------------------------------------------------------------

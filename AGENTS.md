@@ -140,6 +140,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 |---|---|
 | `flash/runner.py` | `FlashRunner`: vòng lặp turn, dựng tail, thực thi/burst, gọi guard |
 | `flash/form_memory.py` | `FormMemoryMixin`: bộ nhớ form đã trả lời, bằng chứng tick, guard CTA, nhắc per-turn, hỏi lại (L-097, L-100) |
+| `flash/control_goals.py` | Đối chiếu yêu cầu trạng thái với chuỗi thay đổi đã quan sát và trạng thái cuối (L-234) |
 | `flash/control_states.py` | Hàm thuần: trạng thái switch/checkbox/radio trước → sau cú bấm cho ToolMessage, "trang trống, có thể đang tải", bằng chứng báo xong theo trạng thái control (L-232) |
 | `flash/tap_targets.py` | Hàm thuần: mọi điểm của click/long_press/click_sequence (index hoặc toạ độ 0-1000) thành danh sách mục tiêu kèm phần tử, dùng chung cho các chốt (L-229) |
 | `flash/guard_policy.py` | Chính sách chung cho ba chốt suy đoán, giới hạn tạm dừng theo màn và thao tác (L-225); là tầng quyết định duy nhất của ba chốt đó, chốt không giữ bộ nhớ chặn riêng (L-227) |
@@ -176,3 +177,11 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/history_context.py`, `context_compressor.py`, `summarizer.py` | Lịch sử, nén context, tóm tắt bước |
 
 Các file lớn khác cũng theo quy tắc này: `mcp/action_executor.py` (~3600 dòng), `utils/visualization.py` (~2200 dòng).
+
+---
+
+## 6. Quy tắc Comment trong code
+
+- **Mặc định KHÔNG viết comment mô tả code làm gì (WHAT/HOW):** ưu tiên đặt tên hàm/biến rõ nghĩa, type hint, exception/error message rõ ràng và unit test hồi quy.
+- **Chỉ giữ/viết comment 1 dòng khi nêu lý do (WHY):** workaround cho bug Android/ROM/API, bất biến không thể thấy từ code, hoặc mã tham chiếu ngắn (vd `# L-225` trỏ tới `docs/LOI_DA_GAP.md`).
+- **Chạm file nào thì dọn file đó:** xóa comment thừa, comment đã lệch code và code bị comment-out (không quét xóa hàng loạt toàn repo).

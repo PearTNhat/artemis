@@ -114,21 +114,85 @@ class CompletionEvidenceMixin:
         del store[:-_MAX_EVIDENCE]
 
     def _record_control_evidence(self, entries: list[str]) -> None:
-        """A control's newest state replaces its older ones, so the store ends with the state it has now (L-233)."""
-        store = getattr(self, "_acted_evidence", None)
-        if store is None:
-            store = self._acted_evidence = []
+        from artemis.agents.flash.control_states import evidence_parts
+
+        history = getattr(self, "_control_history", None)
+        if history is None:
+            history = self._control_history = []
         for entry in entries:
-            key = entry.rsplit("|", 2)[0]  # "control_state:<label>"
-            store[:] = [e for e in store if not (str(e).startswith(key + "|"))]
-            store.append(entry)
-        del store[:-_MAX_EVIDENCE]
+            if evidence_parts(entry):
+                history.append(entry)
+        del history[:-_MAX_EVIDENCE]
+
+    async def _control_refresh_delay(self, name: str) -> int:
+        from inspect import iscoroutinefunction
+
+        session = getattr(self.executor, "_session", None)
+        settle = getattr(self.executor, "_wait_screen_settled", None)
+        if session is not None and iscoroutinefunction(settle):
+            if await settle(session, name, {}, 0) is not None:
+                return 0
+        return 400
+
+    def _control_page_loading(self, name: str, args: dict, before: list[dict], state: Any) -> bool:
+        from artemis.agents.flash.control_states import control_state, empty_body_note
+        from artemis.agents.flash.tap_targets import tap_targets
+
+        if name not in ("click", "long_press"):
+            return False
+        device = getattr(getattr(self, "ctx", None), "device", None)
+        height = int(getattr(device, "device_height", 0) or 0)
+        if not empty_body_note(getattr(state, "indexed_elements", None), height):
+            return False
+        width = int(getattr(device, "device_width", 0) or 0)
+        targets = tap_targets(name, args or {}, before, width, height)
+        return len(targets) == 1 and control_state(targets[0].element) is not None
+
+    def _resolve_late_control(self, elements: list[dict] | None, *, expire: bool = False) -> None:
+        from artemis.agents.flash.control_states import late_control_change
+
+        pending = getattr(self, "_pending_control", None)
+        if pending is None:
+            return
+        changes = late_control_change(pending, elements or [])
+        if changes:
+            if self._pending_unreadable and self._control_history[-1:] == self._pending_unreadable:
+                self._control_history.pop()
+            self._record_control_evidence(changes)
+        if changes or expire:
+            self._pending_control = None
+
+    def _record_control_result(
+        self, name: str, args: dict, before: list[dict], after: list[dict] | None,
+        screen_size: tuple[int, int], *, success: bool, fresh: bool,
+    ) -> None:
+        from artemis.agents.flash.control_states import _ambiguous, _label, control_state
+        from artemis.agents.flash.history_context import tapped_control_evidence
+        from artemis.agents.flash.tap_targets import tap_targets
+
+        if not success or name.startswith("wait_for_"):
+            self._resolve_late_control(after if fresh else None, expire=True)
+            return
+        self._pending_control = None
+        if not fresh:
+            return
+        entries = tapped_control_evidence(name, args, before, after, screen_size)
+        self._record_control_evidence(entries)
+        if name not in ("click", "long_press") or (entries and not entries[0].endswith("|unknown")):
+            return
+        targets = tap_targets(name, args or {}, before, *screen_size)
+        el = targets[0].element if len(targets) == 1 else None
+        if el and control_state(el) and _label(el) and not _ambiguous(el, before) and not _ambiguous(el, after or []):
+            # The first post-tap frame can precede the actual switch transition (L-234).
+            self._pending_control = dict(el)
+            self._pending_unreadable = entries
 
     def _completion_evidence(self) -> list[str]:
-        """Tapped labels and applied form picks first, then title bands of acted screens."""
-        return list(getattr(self, "_acted_evidence", None) or ()) + list(
-            getattr(self, "_acted_screen_titles", None) or ()
-        )
+        return [
+            *(getattr(self, "_acted_evidence", None) or ()),
+            *(getattr(self, "_acted_screen_titles", None) or ()),
+            *(getattr(self, "_control_history", None) or ()),
+        ]
 
     def _record_action_evidence(
         self,

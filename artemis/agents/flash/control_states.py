@@ -63,19 +63,20 @@ def _same_control(before: dict, after: list[dict], before_all: list[dict] | None
 
     cands = [e for e in after if same(e)]
     twins = [e for e in before_all or [] if same(e)]
-    if len(cands) == 1 and len(twins) <= 1:
+    if label and len(cands) == 1 and len(twins) <= 1:
         return cands[0]
     if at is None:
         return None
     near = [e for e in cands if (c := _center(e)) and abs(c[0] - at[0]) <= _NEAR_PX and abs(c[1] - at[1]) <= _NEAR_PX]
     if len(near) != 1:
         return None
-    # one-to-one: another control of the same name nearer to it in the screen before claims it first
+    # A tie cannot identify which of the two controls survived (L-234).
     c = _center(near[0])
     for twin in twins:
         t = _center(twin)
-        if twin is not before and t and c and abs(t[0] - c[0]) + abs(t[1] - c[1]) < abs(at[0] - c[0]) + abs(at[1] - c[1]):
-            return None
+        if twin is not before and t and c:
+            if abs(t[0] - c[0]) + abs(t[1] - c[1]) <= abs(at[0] - c[0]) + abs(at[1] - c[1]):
+                return None
     return near[0]
 
 
@@ -145,10 +146,28 @@ def empty_body_note(elements_after: list[dict] | None, screen_height: int | None
 CONTROL_EVIDENCE = "control_state:"
 
 
+def _ambiguous(el: dict, elements: list[dict]) -> bool:
+    return sum(_kind(e) == _kind(el) and _label(e).casefold() == _label(el).casefold() for e in elements) > 1
+
+
+def late_control_change(pending: dict, elements: list[dict]) -> list[str]:
+    if _ambiguous(pending, elements):
+        return []
+    found = _same_control(pending, elements)
+    before, after = _center(pending), _center(found) if found else None
+    if not before or not after or max(abs(a - b) for a, b in zip(before, after)) > _NEAR_PX:
+        return []
+    now = control_state(found)
+    if now is None or now == control_state(pending):
+        return []
+    return control_evidence([(_label(pending), _kind(pending), now)])
+
+
 def control_changes(
-    tapped_indexes: list[int], elements_before: list[dict] | None, elements_after: list[dict] | None
+    tapped_indexes: list[int], elements_before: list[dict] | None, elements_after: list[dict] | None,
+    *, for_history: bool = False,
 ) -> list[tuple[str, str, str]]:
-    """(label, kind, new state) of every tapped control the screen shows in a new state."""
+    """Only unambiguous transitions can prove a completed step."""
     before = [e for e in elements_before or [] if isinstance(e, dict)]
     after = [e for e in elements_after or [] if isinstance(e, dict)]
     out = []
@@ -157,7 +176,11 @@ def control_changes(
         was = control_state(el) if el else None
         now_el = _same_control(el, after, before) if was is not None else None
         now = control_state(now_el) if now_el else None
-        if now is not None and now != was and _label(el):
+        if not el or was is None or not _label(el):
+            continue
+        if for_history and (now is None or _ambiguous(el, before) or _ambiguous(el, after)):
+            out.append((_label(el), _kind(el), "unknown"))
+        elif now is not None and now != was:
             out.append((_label(el), _kind(el), now))
     return out
 
@@ -167,9 +190,16 @@ def control_evidence(changes: list[tuple[str, str, str]]) -> list[str]:
     return [f"{CONTROL_EVIDENCE}{label}|{kind}|{state}" for label, kind, state in changes]
 
 
+def evidence_parts(entry: str) -> tuple[str, str, str] | None:
+    if not isinstance(entry, str) or not entry.startswith(CONTROL_EVIDENCE):
+        return None
+    parts = entry[len(CONTROL_EVIDENCE):].rsplit("|", 2)
+    if len(parts) != 3 or parts[1] not in _CONTROL_KINDS or parts[2] not in {*_STATE_WORDS, "unknown"}:
+        return None
+    return parts[0], parts[1], parts[2]
 
 
-_KIND_WORDS = {"switch", "toggle", "checkbox", "check", "box", "radio", "button", "is", "state", "now"}
+_KIND_WORDS = {"switch", "toggle", "checkbox", "check", "box", "radio", "button", "is", "state", "now", "currently"}
 _STATE_WORDS = {
     "on": {"on", "enabled", "bat"}, "off": {"off", "disabled", "tat"},
     "checked": {"checked", "selected", "ticked"}, "unchecked": {"unchecked", "unselected", "unticked"},
@@ -206,23 +236,27 @@ def control_state_verdict(
     if claim is None:
         return None
     name, state = claim
-    shown = [e for e in current or [] if isinstance(e, dict) and control_state(e) is not None
+    shown = [e for e in current or [] if isinstance(e, dict) and _kind(e) in _CONTROL_KINDS
              and " ".join(_fold(_label(e)).split()) == name]
     if shown:
-        now = {control_state(e) for e in shown}
-        if now == {state}:
+        if len(shown) != 1 or control_state(shown[0]) is None:
+            return False, f"Cannot identify one readable control for '{name}' on this screen"
+        now = control_state(shown[0])
+        if now == state:
             return True, ""
-        return False, (f"'{_label(shown[0])}' {_kind(shown[0])} shows {', '.join(sorted(now))} on the screen now, "
+        return False, (f"'{_label(shown[0])}' {_kind(shown[0])} shows {now} on the screen now, "
                        f"not {state}. If it was {state} at an earlier step only, write on_screen='not_on_screen' "
                        "for that step")
-    last = None
+    latest = {}
     for ev in past_evidence or ():
-        if str(ev).startswith(CONTROL_EVIDENCE):
-            label, _kind_, st = str(ev)[len(CONTROL_EVIDENCE):].split("|", 2)
-            if " ".join(_fold(label).split()) == name:
-                last = st
-    if last is None:
+        parts = evidence_parts(ev)
+        if parts and " ".join(_fold(parts[0]).split()) == name:
+            latest[parts[1]] = parts[2]
+    if not latest:
         return None
+    if len(latest) != 1 or "unknown" in latest.values():
+        return False, f"No unambiguous final state for '{name}'"
+    last = next(iter(latest.values()))
     if last == state:
         return True, ""
     return False, (f"the last state the system saw for '{name}' is {last}, not {state}. If it was {state} at an "

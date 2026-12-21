@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-234** Đối chiếu các lần đổi trạng thái theo thứ tự và đích cuối với PHẢI LÀM. Ghép trùng tên thận trọng, đọc lại một lần nếu màn trống sau khi bấm. 17 test control, gồm 7 test mới. Hồi quy 1.654 pass, 1 skip do thiếu jetski cũ.
 - **L-233** Báo xong theo trạng thái control: màn cuối quyết định, ngoài màn chỉ trạng thái cuối; control trùng tên ghép theo vị trí. Hồi quy 1.642 pass. Chưa chạy lại máy ảo.
 - **L-232** Kết quả cú bấm nêu trạng thái control trước → sau, trang trống báo đang tải, trạng thái đã đạt được tính là bằng chứng báo xong. Hồi quy 1.643 pass, 1 skip.
 - **L-231** Chốt lựa chọn người dùng và chốt bấm lệch dùng `tap_targets`. Hồi quy 1.637 pass, 1 skip.
@@ -411,6 +412,19 @@
 ---
 
 ## 1. DỮ LIỆU THỰC NGHIỆM
+
+**L-234, Grab_API34, Gemini 3.1 Flash Lite (21/12/2026).** Tính cả lượt báo xong trong `turns.jsonl`. Thời gian tính từ lúc bắt đầu đến khi kết thúc trace.
+
+| Trace | Lượt AI | Giây | Kết quả |
+|---|---:|---:|---|
+| `065c288a` | 2 | 92,55 | Dừng ở thẻ xác nhận do ràng buộc bổ sung về cài đặt khác. |
+| `d0b680c8` | 9 | 53,85 | Trạng thái ON đến muộn, bản thử kết thúc chưa xác minh. Sau sửa, phát lại trạng thái với fixture xác minh được OFF → ON → OFF. |
+| `60cc995a` | 15 | 175,90 | Dừng khi AI lặp lại vì màn hình trống sau đổi giao diện. Đã bổ sung một lần quan sát lại. |
+| `5280e92c` | 10 | 70,83 | Hoàn thành ở trang Display. Ghi nhận OFF → ON → OFF, báo bước ON bằng `not_on_screen`, màn cuối OFF. |
+| `29d49a88` | 1 lượt bắt đầu | 46,78 | Dừng ở thẻ xác nhận mở Settings, chưa thao tác công tắc. |
+| `24f1fad5` | 1 lượt bắt đầu | 44,10 | Dừng vì thẻ xác nhận coi việc bật tạm thời là trái mục tiêu cuối. |
+| `1d27c663` | 8 | 57,42 | Thiếu bằng chứng ON, hai lần đọc sát nhau cùng thấy vùng trống. Đã bổ sung chờ ổn định trước khi đọc lại. |
+| `eef34999` | 4 | 44,15 | Bản cuối, bắt đầu ở trang kết quả tìm kiếm đã mở. Bấm hai lần, đọc được OFF → ON → OFF, hệ thống cuộn kiểm tra nội dung thêm một lần trước khi chấp nhận báo cáo. Android xác nhận OFF. |
 
 **L-232, máy ảo Grab_API34, Gemini 3.1 Flash Lite (21/12/2026).** Cài đặt → tìm "Dark theme" → bật rồi tắt. Trước: `5f3f6dc6` 11 lượt, bấm công tắc 6 lần, hỏi "stuck". Sau: `517241ce` 4 lượt xong; `229e515e` 6 lượt xong, 0 lần từ chối báo xong; `a5bf4568` thao tác đúng ở lượt 5 nhưng chết vì Gemini 503 kéo dài (180 giây).
 
@@ -827,7 +841,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
-| **Bằng chứng trạng thái control không che trạng thái cuối** (L-233) | 🟡 Xong code, chờ máy ảo | 4 test mới. Rủi ro: bài "bật rồi tắt" cần AI ghi `not_on_screen` cho bước bật. |
+| **Kiểm thứ tự thay đổi control** (L-234) | ✅ Xong | 17 test control. Chỉ ghi nhận chuyển trạng thái quan sát được, xử lý khung hình trễ và trống. |
+| **Bằng chứng trạng thái control không che trạng thái cuối** (L-233) | ✅ Xong | Kiểm trên máy ảo bằng trace `5280e92c` cùng L-234. |
 | **Báo trạng thái control sau cú bấm** (L-232) | ✅ Xong | Máy ảo, bài Dark theme: trước 11 lượt + kẹt; sau 4 và 6 lượt, xong. |
 | **Mọi chốt bấm dùng chung `tap_targets`** (L-231) | ✅ Xong (trừ chốt gõ chữ, để sau) | 2 test mới. Tiếp: log quyết định, tách phát hiện khỏi tự thao tác, policy gom bằng chứng ở `shadow`. |
 | **Toạ độ và index của cùng nút được xử lý như nhau** (L-230) | ✅ Xong | 3 test mới (fail khi bỏ sửa). Hồi quy 1.635 pass, 1 skip. |

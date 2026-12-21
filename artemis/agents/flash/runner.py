@@ -81,7 +81,6 @@ from artemis.agents.flash.history_context import (
     crop_changed_region_bytes,
     detect_situational_tail_hints,
     enrich_tool_outcome,
-    tapped_control_evidence,
     estimate_message_tokens,
     extract_coordinate_tap_point,
     extract_screen_identity,
@@ -1201,7 +1200,7 @@ class FlashRunner(
             )
 
     async def _capture_post_screenshot(
-        self, exec_result, name: str, action_names, state: State | None = None
+        self, exec_result, name: str, action_names, state: State | None = None, *, refresh: bool = False
     ):
         """Returns the post-action screenshot, capturing a fallback if needed.
 
@@ -1213,10 +1212,13 @@ class FlashRunner(
         elements. Nothing is captured for non-action tools.
         """
         post_img_bytes = exec_result.screenshot_bytes
-        if post_img_bytes or name not in action_names:
+        if (post_img_bytes and not refresh) or name not in action_names:
             return post_img_bytes
         try:
-            obs, screenshot_bytes = await observe(self.ctx, self.controller, settle_ms=0)
+            settle_ms = 0
+            if refresh:
+                settle_ms = await self._control_refresh_delay(name)
+            obs, screenshot_bytes = await observe(self.ctx, self.controller, settle_ms=settle_ms)
         except DeviceOfflineError:
             raise
         except Exception as shot_err:
@@ -1226,6 +1228,12 @@ class FlashRunner(
         if not obs.ok:
             logger.warning(f"Failed to capture fallback screenshot in FlashRunner: {obs.message}")
             return post_img_bytes
+        if refresh:
+            if not obs.hierarchy_ok or not screenshot_bytes or not obs.elements:
+                return post_img_bytes
+            exec_result.screenshot_bytes = screenshot_bytes
+            exec_result.ui_elements_text = obs.elements_text
+            exec_result.screenshot_path = obs.screenshot_path
         post_img_bytes = screenshot_bytes
         self._rebase_screen_baseline(obs, screenshot_bytes)
         if not exec_result.ui_elements_text:
@@ -1445,6 +1453,7 @@ class FlashRunner(
             else getattr(state, "indexed_elements", None)
         )
         pre_elements_snapshot = list(raw_pre_idx) if isinstance(raw_pre_idx, list) else []
+        self._resolve_late_control(pre_elements_snapshot)
         pre_screen = extract_screen_identity(pre_raw_obs, pre_elements_snapshot)
         shot_before_action = pre_screenshot_bytes
         try:
@@ -1607,6 +1616,9 @@ class FlashRunner(
                 finally:
                     if form_swipe:
                         self.ctx._form_probe_swipe_override = None
+                if (not skip_observe and exec_result.status == "success"
+                        and self._control_page_loading(name, args, pre_elements_snapshot, state)):
+                    await self._capture_post_screenshot(exec_result, name, action_names, state, refresh=True)
                 overshoot = self._form_swipe_overshoot_note(
                     form_swipe, getattr(state, "indexed_elements", None)
                 ) if form_swipe and getattr(exec_result, "status", "") == "success" else None
@@ -1809,10 +1821,10 @@ class FlashRunner(
                     fresh_after=not skip_observe,
                     screen_size=screen_size,
                 )
-                if not skip_observe and exec_result.status == "success":
-                    self._record_control_evidence(tapped_control_evidence(
-                        name, args, pre_elements_snapshot, post_elements_snapshot, screen_size
-                    ))
+                self._record_control_result(
+                    name, args, pre_elements_snapshot, post_elements_snapshot, screen_size,
+                    success=exec_result.status == "success", fresh=not skip_observe,
+                )
                 overlay_note = self._post_tap_overlay_dismiss_note(
                     name, args, pre_elements_snapshot, post_elements_snapshot, exec_result, state
                 )
@@ -3474,6 +3486,7 @@ class FlashRunner(
         parsed_any = parse_completion_checks(checks_raw)
         if parsed_any and any(c["match"] == "no" for c in parsed_any):
             self._completion_mismatch_seen = True
+        self._resolve_late_control(getattr(state, "indexed_elements", None))
         verdict = verify_completion_checks(
             checks_raw,
             must_do,

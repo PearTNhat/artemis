@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from artemis.agents.flash.control_states import control_state_verdict
+from artemis.agents.flash.control_goals import verify_control_goals
 
 USER_RULES_MARKER = "--- USER RULES (confirmed by the user; they outrank everything else) ---"
 CONFIRM_KIND = "confirm_rules"
@@ -913,7 +914,7 @@ def verify_completion_checks(
     """Validates ``report_task_status(checks=...)`` against MUST DO and visible state.
 
     Returns ``None`` when every check passes, or ``(kind, message)`` where ``kind``
-    is ``'missing_schema'``, ``'ungrounded'``, or ``'mismatch'``.
+    is ``'missing_schema'``, ``'control_unverified'``, ``'ungrounded'``, or ``'mismatch'``.
     """
     parsed = parse_completion_checks(checks_raw)
     if parsed is None:
@@ -936,6 +937,10 @@ def verify_completion_checks(
                 else ""
             ),
         )
+
+    control_error = verify_control_goals(must_do, past_evidence, getattr(state, "indexed_elements", None))
+    if control_error:
+        return control_error
 
     src = _build_observation_sources(
         xml_list, state=state, raw_obs=raw_obs, typed_history=typed_history, executor=executor
