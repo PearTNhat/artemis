@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-227** Bỏ bộ nhớ chặn riêng của ba chốt suy đoán, chỉ `guard_policy` quyết; lựa chọn người dùng chưa từng bấm vẫn được giữ ở nút đáy tới trần. Hồi quy 1.625 pass, 1 skip.
 - **L-226** So màn bằng `exact`/`sure`, so nhãn và khoảng cách tâm thay cho ô lưới. Tách bộ đếm bấm nút và báo xong. Thêm 6 ca, gồm một ca qua runner thật với executor mô phỏng.
 
 - Ba chốt suy đoán dùng chung một lần tạm dừng cho mỗi thao tác trên cùng trạng thái. Kết quả thao tác ghi `guard_advice` khi chuyển sang nhắc. Kiểm tra báo hoàn thành và các chốt bảo vệ vẫn chạy riêng.
@@ -818,6 +819,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Một tầng quyết định cho ba chốt suy đoán** (L-227) | ✅ Xong | Bỏ `_comparable_pick_refused`, `_wrong_group_refused`, `_form_exit_refused`. 1 test mới, 8 test cũ chạy qua policy. Hồi quy 1.625 pass, 1 skip. Chờ đo trên máy thật. |
 | **Chính sách chốt, ô ghi chú, vuốt bù và thời hạn áp form** (L-225) | ✅ Xong | Bản 3.42, 1.618 pass, 1 skip. Đã kiểm offline, chờ đo trên máy thật. |
 | **Chặn oan ở form combo + báo xong sai** (L-224) | ✅ Xong (chưa chạy lại máy thật) | Ghi chú khớp gần đúng; thanh ghim đáy không phải món; không gõ vào nút; giám khảo "unsure" vẫn hỏi người dùng; không vuốt bù trên màn khác. 6 test |
 | **Log phản ứng, giờ đã chọn và nút trùng nhãn** (L-223) | ✅ Xong | 15 test ngõ cụt, mặc định `shadow`. Hồi quy 1.603 pass, 5 skip. |

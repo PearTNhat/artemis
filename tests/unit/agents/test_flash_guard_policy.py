@@ -61,7 +61,7 @@ async def test_runner_retries_same_cta_across_ocr_and_position_drift():
         device=SimpleNamespace(device_width=1000, device_height=1000),
         data_engine=None, last_raw_observation=None,
     )
-    runner._pending_form_selections = [{"label": "X", "verified": False, "seen": False}]
+    runner._pending_form_selections = [{"label": "X", "verified": False, "seen": True, "tapped": True}]
     runner._capture_post_screenshot = AsyncMock(return_value=None)
     execute = AsyncMock(return_value=ToolExecutionResult(
         tool_call_id="retry", tool_name="click", status="success", text_summary="Tapped."
@@ -111,3 +111,25 @@ def test_movement_is_measured_from_first_pause_and_near_or_changed_state_cannot_
     assert policy.decide(event, first) == "pause_once"
     assert policy.decide(event, signature(50)) == "warn"
     assert policy.decide(event, signature(90)) == "pause_once"
+
+
+def test_a_user_pick_never_tapped_is_not_released_by_a_resend():
+    """Runs 62a3f568 / ec488adf (L-103, L-104): the CTA passed with the user's picks never applied. A pick that
+    was never seen or never tapped is a fact, not a guess: the policy keeps it; only the guard's own cap ends it."""
+    from artemis.agents.flash.runner import FlashRunner
+
+    runner = object.__new__(FlashRunner)
+    runner._reset_user_choice_state()
+    runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    runner._pending_form_selections = [{"group": "G", "label": "X", "verified": False, "seen": False}]
+    els = [{"index": 5, "text": "Apply", "bounds": [100, 900, 900, 980]}]
+    st = SimpleNamespace(indexed_elements=els)
+    runner._guard_advice = {}
+
+    def tap():
+        runner._last_guard_event = None
+        note = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+        return runner._guard_response(note, "click", {"target": 5}, els)
+
+    answers = [tap() for _ in range(runner._FORM_UNSEEN_MAX_REFUSALS + 1)]
+    assert all(answers[:-1]) and answers[-1] is None

@@ -869,14 +869,9 @@ class TapGuardsMixin:
             owner = self._owning_form_group(row_el, listed)
             if owner is None or owner not in chosen_in or lab in chosen_in[owner]:
                 continue
-            refused = getattr(self, "_wrong_group_refused", None)
-            if not isinstance(refused, set):
-                refused = self._wrong_group_refused = set()
-            key = (idx, lab, owner)
+            # no memory of its own: guard_policy pauses a guess once and lets the resend run with a note; a tap
+            # that would replace the user's pick is always refused (L-227)
             replaces_pick = self._tap_replaces_user_pick(owner, row_el, listed)
-            if key in refused and not replaces_pick:
-                return None
-            refused.add(key)
             owner_title = next(
                 (str(g.get("title")) for g in mem["groups"] if self._label_fold(g.get("title")) == owner), owner
             )
@@ -1336,23 +1331,8 @@ class TapGuardsMixin:
                 listed if isinstance(listed, list) else None, self._label_fold,
             )
 
-        refused = getattr(self, "_comparable_pick_refused", None)
-        if not isinstance(refused, set):
-            refused = self._comparable_pick_refused = set()
-        sig = (frozenset(items), _fold(matched_item))
-        if sig in refused:
-            # L-100 step 1: resending the refused tap used to slip past the
-            # question; now the system shows the user the list itself.
-            self._pick_escape_request = {"items": list(items), "matched": matched_item, "list_key": list_key}
-            self._last_guard_event = {
-                "guard": "unasked_comparable_item",
-                "reason": "resend_opens_pick_card",
-                "target": target,
-                "matched_item": matched_item,
-                "candidate_count": len(items),
-            }
-            return "Tap not sent: the user is choosing from these items."
-        refused.add(sig)
+        # no memory of its own (the resend used to open the pick card here): guard_policy pauses the tap once
+        # and lets the resend run with a note (L-227)
         self._last_guard_event = {
             "guard": "unasked_comparable_item",
             "reason": matched_reason,

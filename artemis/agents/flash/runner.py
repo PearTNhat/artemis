@@ -552,7 +552,6 @@ class FlashRunner(
         self._pick_applied_this_turn: bool = False
         self._comparable_groups_hinted: set = set()
         self._pending_comparable_pick: list[str] = []
-        self._comparable_pick_refused: set = set()
         self._chosen_pick_items: set[str] = set()
         self._offered_pick_options: list[dict[str, Any]] = []
         self._pending_form_selections: list[dict[str, Any]] = []

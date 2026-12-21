@@ -2128,15 +2128,13 @@ def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
         _el("", (857, 278, 979, 334), cls="android.widget.Button", index=19),
     ]
     st = SimpleNamespace(indexed_elements=els)
-    refusal = runner._unasked_comparable_item_tap(
-        "click", {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}, els, st
-    )
+    tap = {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}
+    refusal = _through_policy(runner, lambda: runner._unasked_comparable_item_tap("click", tap, els, st), "click", tap, els)
     assert refusal is not None and "ask_user_choice(kind='pick_item')" in refusal
-    # L-100: resending no longer slips past; the system asks the user itself.
-    resend = runner._unasked_comparable_item_tap(
-        "click", {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}, els, st
-    )
-    assert resend is not None and runner._pick_escape_request["matched"].startswith("Trà Sữa Kem Trứng Khè M")
+    # L-227: a resend means the model judged the goal names this item: it runs with a note, no card
+    resend = _through_policy(runner, lambda: runner._unasked_comparable_item_tap("click", tap, els, st), "click", tap, els)
+    assert resend is None and runner._pick_escape_request is None
+    assert "Several options" in " ".join(runner._guard_advice.values())
 
 
 @pytest.mark.asyncio
@@ -2580,6 +2578,19 @@ def test_pending_form_selections_verify_tick_and_block_unselected_cta_once():
 # --- L-096 follow-up: form-selection evidence, overlay note, custom pick matching ---
 
 
+def _through_policy(runner, call, name, args, els):
+    """A guard's refusal as the runner applies it: guard_policy pauses a guess once, a resend runs (L-227)."""
+    runner._guard_advice = {}
+    runner._last_guard_event = None
+    return runner._guard_response(call(), name, args, els)
+
+
+def _escape_request(items, matched):
+    from artemis.mcp.action_executor import _fold
+
+    return {"items": list(items), "matched": matched, "list_key": frozenset(_fold(it).strip() for it in items)}
+
+
 def _sel_runner():
     from artemis.agents.flash.runner import FlashRunner
 
@@ -2656,9 +2667,14 @@ def test_tapped_pick_without_tick_blocks_cta_once():
     runner._pending_form_selections = _pending("Ít Đá")
     runner._pending_form_selections[0].update(seen=True, tapped=True)
     st = SimpleNamespace(indexed_elements=_form(0))
-    msg = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+    cta = {"target": 5}
+
+    def check():
+        return runner._check_pending_form_selections_guard("click", cta, st, context="cta")
+
+    msg = _through_policy(runner, check, "click", cta, st.indexed_elements)
     assert msg is not None and "no tick seen" in msg
-    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
+    assert _through_policy(runner, check, "click", cta, st.indexed_elements) is None  # resent: runs with a note
 
 
 def test_leaving_the_form_clears_pending_selections():
@@ -2920,7 +2936,11 @@ def test_form_cta_and_completion_have_independent_refusals(first, tapped):
 
     def check(context):
         if context == "cta":
-            return runner._check_pending_form_selections_guard("click", {"target": 5}, state, context=context)
+            return _through_policy(
+                runner,
+                lambda: runner._check_pending_form_selections_guard("click", {"target": 5}, state, context=context),
+                "click", {"target": 5}, state.indexed_elements,
+            )
         return runner._check_pending_form_selections_guard(
             "report_task_status", {"status": "completed"}, state, context=context
         )
@@ -2985,7 +3005,7 @@ async def test_resent_unasked_pick_opens_system_card_and_auto_frees_the_list(mon
     monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
     tap = {"target": 5, "target_description": "Trà Sữa Kem Trứng Khè M"}
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
-    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    runner._pick_escape_request = _escape_request(items, items[0])  # the card the system shows (L-100)
     note = await runner._open_pick_escape_card(st)
     assert shown[0]["kind"] == "pick_item" and [o["label"] for o in shown[0]["options"]] == items
     assert "Trà Sữa Truyền Thống M" in note
@@ -3040,7 +3060,7 @@ async def test_answered_pick_list_is_not_asked_again_and_names_the_pick(monkeypa
     monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
     tap = {"target": 12, "target_description": "add Trà Sữa Trân Châu Phô Mai to cart"}
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
-    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    runner._pick_escape_request = _escape_request(items, items[1])  # the card the system shows (L-100)
     note = await runner._open_pick_escape_card(st)
     assert len(shown) == 1 and "'COMBO 5 LY BEST' is on this screen" in note and "[13]" not in note
     # Tapping the other item again: refused with the pick's place, no new card.
@@ -3111,9 +3131,12 @@ def test_unseen_refusal_does_not_use_up_the_no_tick_refusal():
     for sel in runner._pending_form_selections:
         sel["seen"] = True
         sel["tapped"] = True
-    msg = runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+    def check():
+        return runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta")
+
+    msg = _through_policy(runner, check, "click", {"target": 5}, st.indexed_elements)
     assert msg is not None and "no tick seen" in msg
-    assert runner._check_pending_form_selections_guard("click", {"target": 5}, st, context="cta") is None
+    assert _through_policy(runner, check, "click", {"target": 5}, st.indexed_elements) is None
 
 
 def test_auto_answer_is_once_per_group_and_tied_option_sets_are_not_guessed():
@@ -3227,9 +3250,14 @@ def test_pick_of_another_group_is_refused_once_in_this_group():
     st = SimpleNamespace(indexed_elements=els)
     # The user's cup-1 pick passes; cup 2's 'Trân Châu Trắng' tapped under cup 1 is refused.
     assert runner._wrong_group_pick_tap("click", {"target": 41}, els, st) is None
-    note = runner._wrong_group_pick_tap("click_sequence", {"targets": [41, 43]}, els, st)
+    seq = {"targets": [41, 43]}
+
+    def tap():
+        return runner._wrong_group_pick_tap("click_sequence", seq, els, st)
+
+    note = _through_policy(runner, tap, "click_sequence", seq, els)
     assert note and "'Chọn Topping ly 1'" in note and "'Chọn Topping ly 2'" in note
-    assert runner._wrong_group_pick_tap("click_sequence", {"targets": [41, 43]}, els, st) is None  # insisted
+    assert _through_policy(runner, tap, "click_sequence", seq, els) is None  # insisted: runs with a note
 
 
 def test_label_under_another_group_title_is_not_counted_for_this_pick():
@@ -3266,7 +3294,7 @@ async def test_typed_answer_naming_no_item_keeps_the_list_guarded(monkeypatch):
     monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
     tap = {"target": 5, "target_description": items[0]}
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
-    assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+    runner._pick_escape_request = _escape_request(items, items[0])  # the card the system shows (L-100)
     note = await runner._open_pick_escape_card(st)
     assert "did not pick any of these items" in note
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None  # still guarded

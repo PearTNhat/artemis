@@ -426,12 +426,7 @@ class FormMemoryMixin:
                 missing_exit = [sel for sel in pending if not sel.get("verified")]
                 if not missing_exit:
                     return None
-                exit_refused = getattr(self, "_form_exit_refused", None)
-                if not isinstance(exit_refused, set):
-                    exit_refused = self._form_exit_refused = set()
-                if exit_key in exit_refused:
-                    return None  # reminded once; allow intentional exit on repeat
-                exit_refused.add(exit_key)
+                # paused once, passed on a resend: decided by guard_policy for every tap guard (L-227)
                 self._last_guard_event = {
                     "guard": "pending_form_selections",
                     "context": "exit_form",
@@ -473,6 +468,8 @@ class FormMemoryMixin:
             if counts.get(context, 0) >= self._FORM_UNSEEN_MAX_REFUSALS:
                 return None
             counts[context] = counts.get(context, 0) + 1
+        elif context == "cta":
+            pass  # only "tapped, no tick seen" left, a guess: guard_policy pauses once, a resend runs (L-227)
         elif sig in refused:
             return None
         else:
@@ -482,6 +479,9 @@ class FormMemoryMixin:
         self._last_guard_event = {
             "guard": "pending_form_selections",
             "context": context,
+            # a pick of the user never tapped is a fact, not a guess: guard_policy does not release it on a resend
+            # (L-103/L-104: runs 62a3f568, ec488adf added the item without the user's choices); the hard cap does
+            "unapplied_user_choice": bool(unseen_now),
             "unverified": [sel["label"] for sel in missing],
             "reasons": [
                 "no_effect_near_bottom"
@@ -525,7 +525,6 @@ class FormMemoryMixin:
         self._pending_form_selections = []
         self._pending_form_extras = {}
         self._form_selection_refused = set()
-        self._form_exit_refused = set()
         self._form_memory = None
         self._form_probe_map = None
         self._form_unseen_refusals = {}

@@ -91,7 +91,8 @@ class GuardPolicy:
 
     def decide(self, event: dict[str, Any], signature: ActionSignature) -> str:
         guard = event.get("guard")
-        if guard not in _ADVICE or event.get("replaces_pick") or event.get("screen_moved"):
+        if guard not in _ADVICE or event.get("replaces_pick") or event.get("screen_moved") \
+                or event.get("unapplied_user_choice"):
             return "protect"
         if event.get("reason") == "contrary_to_user_pick":
             return "protect"

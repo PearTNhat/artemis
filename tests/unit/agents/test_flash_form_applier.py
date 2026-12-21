@@ -530,18 +530,25 @@ def test_pending_form_guard_reminds_once_on_top_icon_and_back():
     ]
     st = SimpleNamespace(indexed_elements=listed)
 
-    # Top-bar icon at y=96 (4% <= 15%) refused once, then allowed on repeat
-    note1 = r._check_pending_form_selections_guard("click", {"target": 1}, st, index_elements=listed, context="cta")
+    r._guard_advice = {}
+
+    def through_policy(name, args):
+        r._last_guard_event = None
+        note = r._check_pending_form_selections_guard(name, args, st, index_elements=listed, context="cta")
+        return r._guard_response(note, name, args, listed)
+
+    # Top-bar icon at y=96 (4% <= 15%) paused once by guard_policy, then allowed on repeat (L-227)
+    note1 = through_policy("click", {"target": 1})
     assert note1 and "Large" in note1
-    assert r._check_pending_form_selections_guard("click", {"target": 1}, st, index_elements=listed, context="cta") is None
+    assert through_policy("click", {"target": 1}) is None
 
     # Mid-screen icon is NOT refused
     assert r._check_pending_form_selections_guard("click", {"target": 2}, st, index_elements=listed, context="cta") is None
 
     # BACK key refused once, then allowed on repeat
-    note_back = r._check_pending_form_selections_guard("press_key", {"key": "back"}, st, index_elements=listed, context="cta")
+    note_back = through_policy("press_key", {"key": "back"})
     assert note_back and "Large" in note_back
-    assert r._check_pending_form_selections_guard("press_key", {"key": "back"}, st, index_elements=listed, context="cta") is None
+    assert through_policy("press_key", {"key": "back"}) is None
 
 
 def test_pending_form_guard_counts_a_tapped_switch_the_screen_shows_on():

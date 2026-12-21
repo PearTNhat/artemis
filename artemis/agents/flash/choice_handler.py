@@ -625,7 +625,6 @@ class ChoiceHandlerMixin:
             self._pending_form_selections = tracked
             self._form_reapply_tries = 0
             self._form_selection_refused = set()
-            self._form_exit_refused = set()
             self._remember_form_answer(norm_args, answer)
             if tracked and hasattr(self, "_apply_form_selections"):
                 with overlay_banners_hidden(self.ctx):

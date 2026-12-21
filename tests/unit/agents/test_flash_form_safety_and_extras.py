@@ -99,7 +99,17 @@ def test_tap_that_replaces_a_users_pick_is_refused_until_the_user_writes():
         note = r._wrong_group_pick_tap("click", {"target": 16}, els, st)
         assert note and "would replace" in note and "direction='up'" in note
     r.user_rules.notes.append("đổi ly 2")
-    assert r._wrong_group_pick_tap("click", {"target": 16}, els, st) is None
+    # the user wrote since the card: no longer a protected pick, only a guess guard_policy pauses once (L-227)
+    r._guard_advice = {}
+
+    def tap():
+        r._last_guard_event = None
+        note = r._wrong_group_pick_tap("click", {"target": 16}, els, st)
+        return r._guard_response(note, "click", {"target": 16}, els)
+
+    note = tap()
+    assert note and "would replace" not in note
+    assert tap() is None
 
 
 # --- the applier ---
