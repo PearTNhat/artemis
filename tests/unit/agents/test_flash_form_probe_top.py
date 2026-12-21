@@ -41,3 +41,14 @@ def test_probe_stops_at_the_top_when_a_swipe_moves_nothing():
     r.executor = _Exec([True, False, True])
     r._own_scroll_down = 3
     assert asyncio.run(r._undo_own_scroll(SimpleNamespace(), "t")) == 1 and r.executor.calls == ["up", "up"]
+
+
+def test_probe_does_not_undo_scrolls_made_on_another_page():
+    """Run 37370bba: the model scrolled the menu, the user's pick opened the item; the probe pulled the item down."""
+    r = _R()
+    r.executor = _Exec([True])
+    r._own_scroll_down = 1
+    r._own_scroll_keys = frozenset({"menu a", "menu b", "menu c"})
+    item = SimpleNamespace(indexed_elements=[{"text": t} for t in ("combo 3 ly", "chọn ly 1", "topping")])
+    assert asyncio.run(r._undo_own_scroll(item, "t")) == 0
+    assert r.executor.calls == [] and r._own_scroll_down == 0

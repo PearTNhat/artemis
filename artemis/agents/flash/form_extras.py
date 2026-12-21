@@ -386,6 +386,26 @@ def fields_instruction(fields: list[dict[str, Any]], offered: list[dict[str, Any
 
 
 
+def note_seen(note: str, texts: Any) -> bool:
+    """The typed note is on screen, allowing what reading a text box from a picture loses: the caret drawn right
+    after the last letter (run 37370bba read "Dừng lại đi hết hàng r|" as "... hết hàng"), a line wrap, a cut
+    end. Compared without accents, spaces or punctuation; up to 2 letters (or 10%) may be missing at the end."""
+    import unicodedata
+
+    def flat(t: str) -> str:
+        t = unicodedata.normalize("NFKD", str(t or "").replace("đ", "d").replace("Đ", "d").casefold())
+        return re.sub(r"\W+", "", "".join(c for c in t if not unicodedata.combining(c)))
+
+    want = flat(note)
+    if not want:
+        return False
+    seen = flat(" ".join(str(t) for t in texts or ()))
+    if want in seen:
+        return True
+    slack = max(2, len(want) // 10) if len(want) >= 6 else 0
+    return any(want[:-k] in seen for k in range(1, slack + 1) if len(want) - k >= 5)
+
+
 # --------------------------------------------------------------------------- mixin
 
 
@@ -501,8 +521,7 @@ class FormExtrasMixin:
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
         await self._refresh_live_state(state)
-        seen = re.sub(r"\W+", "", " ".join(_fold(_text(e)) for e in getattr(state, "indexed_elements", None) or []))
-        return re.sub(r"\W+", "", _fold(note)) in seen
+        return note_seen(note, (_text(e) for e in getattr(state, "indexed_elements", None) or []))
 
     def _pending_extras_tap(self, name: str, args: dict, listed: Any) -> str | None:
         """Refuse the form's main button (wide, at the bottom) while the note / quantity is not done; at most
@@ -523,11 +542,12 @@ class FormExtrasMixin:
         if not box or box[1] < 0.85 * h or box[2] - box[0] < 0.25 * w:
             return None
         if "note" in left:
-            from artemis.mcp.action_executor import _fold
-
-            want = _fold(str(left["note"])).strip()
             typed = getattr(self, "_typed_field_history", None) or []
-            if any(want and want in _fold(str(t)) for t in typed):
+            # typed by the model, or already in a box on this screen (the system typed it and its read-back
+            # was cut by the caret, run 37370bba): not asked again
+            if any(note_seen(str(left["note"]), [t]) for t in typed) or note_seen(
+                str(left["note"]), (_text(e) for e in els if isinstance(e, dict))
+            ):
                 left.pop("note")
         self._form_extras_refusals = int(getattr(self, "_form_extras_refusals", 0) or 0) + 1
         if not left or self._form_extras_refusals > _MAX_EXTRA_REFUSALS:

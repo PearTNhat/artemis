@@ -183,9 +183,12 @@ class StopPointGuardMixin:
             elements=elements,
             ctx=getattr(self, "ctx", None),
         )
-        if verdict.verdict != "safe":
-            return None
-        return await self._ask_go_on(next_el, state)
+        if verdict.verdict == "forbid":
+            return None  # the button that leads on is the forbidden one: the stop point is reached
+        # "unsure" (the judge timed out, run 37370bba) does not make the report true: the user still decides, but
+        # the system taps only a button the judge called safe; otherwise the model taps it and the commitment gate
+        # judges that tap
+        return await self._ask_go_on(next_el, state, auto_tap=verdict.verdict == "safe")
 
     async def _tap_go_on(self, next_el: dict[str, Any], label: str, state: Any) -> bool:
         """The user said "go on" through ``next_el``: the system taps it, the model does not get to report "done"
@@ -230,7 +233,7 @@ class StopPointGuardMixin:
         args["status"] = "failed"
         args["explanation"] = stopped_short_explanation(label, str(args.get("explanation") or ""))
 
-    async def _ask_go_on(self, next_el: dict[str, Any], state: Any) -> str | None:
+    async def _ask_go_on(self, next_el: dict[str, Any], state: Any, auto_tap: bool = True) -> str | None:
         from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
 
         label = element_label(next_el)
@@ -262,7 +265,7 @@ class StopPointGuardMixin:
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
-            tapped = await self._tap_go_on(next_el, label, state) if not open_items else False
+            tapped = await self._tap_go_on(next_el, label, state) if (auto_tap and not open_items) else False
             # pinned to the tail of every later prompt, where the model reads the user's words (the tool reply
             # alone sat above a long screen and was ignored 3 times, run a97e3859)
             rules = getattr(self, "user_rules", None)

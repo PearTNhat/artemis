@@ -131,3 +131,41 @@ def query_drift_verdict(
             ),
         }
     return None
+
+
+#: kinds that are never a text box: a tap on them presses or ticks something
+_NOT_A_BOX = frozenset({"checkbox", "radio", "switch", "icon", "slider", "drag-handle", "nav-bar", "keyboard"})
+
+
+def typing_target_note(
+    name: str, args: dict[str, Any] | None, elements: list[dict[str, Any]] | None, width: int, height: int
+) -> str | None:
+    """Refuse ``input_text`` aimed at something that is surely not a text box (run 37370bba step 80: the note was
+    "typed" at the form's main button, which put the item in the basket). ``input_text`` taps its target first, so
+    the target is pressed. Only clear cases: a control kind that is never a box, or the wide action button pinned
+    at the bottom of the screen. An undetected box (a search bar read as a block) is never refused."""
+    if name != "input_text" or not isinstance(args, dict):
+        return None
+    idx = args.get("target")
+    if not isinstance(idx, int) or isinstance(idx, bool):
+        return None
+    el = next((e for e in elements or () if isinstance(e, dict) and e.get("index") == idx), None)
+    if el is None or el.get("editable"):
+        return None
+    kind = str(el.get("data_kind") or el.get("kind") or "").lower()
+    if kind == "input":
+        return None
+    b = el.get("bounds")
+    bottom_bar = (
+        isinstance(b, (list, tuple)) and len(b) == 4 and width and height
+        and b[1] >= 0.8 * height and (b[2] - b[0]) >= 0.5 * width
+    ) or bool(el.get("pinned_bar"))
+    if kind not in _NOT_A_BOX and not bottom_bar:
+        return None
+    label = str(el.get("text") or el.get("content_desc") or el.get("hint") or "").strip()
+    what = "the action button pinned at the bottom" if bottom_bar else f"a {kind or 'control'}"
+    return (
+        f"Not typed: [{idx}] '{label[:60]}' is {what}, not a text box; typing taps the target first, so it would "
+        "press it. Find the text box by its hint or the title above it (scroll to it if it is not on screen) and "
+        "type into that box."
+    )

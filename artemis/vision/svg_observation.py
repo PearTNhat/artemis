@@ -200,6 +200,27 @@ def _card_membership(svg: str) -> dict[int, int]:
     return mapping
 
 
+_RECT_RE = re.compile(r'<rect\b[^>]*\bdata-kind="(?:block|outline)"[^>]*>')
+_NUM_ATTR = {k: re.compile(rf'\b{k}="(-?\d+(?:\.\d+)?)"') for k in ("x", "y", "width", "height")}
+
+
+def pinned_bottom_bars(svg: str, w: int, h: int) -> list[tuple[int, int, int, int]]:
+    """Boxes of sticky bottom action bars drawn in the SVG (numbered or not): a block / outline >= 80% of the
+    width whose top is in the bottom 30% of the screen ("Basket · 2 items  464.000" bar, run 37370bba). What is
+    printed on such a bar belongs to the bar, not to the page content scrolling under it."""
+    out = []
+    for m in _RECT_RE.finditer(svg or ""):
+        tag = m.group(0)
+        vals = {k: rx.search(tag) for k, rx in _NUM_ATTR.items()}
+        if not all(vals.values()):
+            continue
+        x, y, bw, bh = (float(vals[k].group(1)) for k in ("x", "y", "width", "height"))
+        # it reaches the bottom of the screen (above the nav bar): a list row higher up is page content
+        if bw >= 0.8 * w and y >= 0.7 * h and bh <= 0.2 * h and y + bh >= 0.88 * h:
+            out.append((int(x), int(y), int(x + bw), int(y + bh)))
+    return out
+
+
 def _renumber_data_i(svg: str, renum: dict[str, str]) -> str:
     """Rewrite every data-i="old" as data-i="new"; a data-i without an element entry is dropped."""
 
@@ -698,7 +719,14 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     trimmed, full_drawing = mark_drag_handles((trimmed, full_drawing), els, w, h)
     card_map = _card_membership(trimmed)
     elements = [_element(e) for e in els]
+    bars = pinned_bottom_bars(full_drawing, w, h)
     for el in elements:
+        b = el.get("bounds")
+        if bars and isinstance(b, (list, tuple)) and len(b) == 4:
+            cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            # a text or icon on the bar (not the bar itself): part of the pinned action bar
+            if any(x1 <= cx <= x2 and y1 <= cy <= y2 and (b[2] - b[0]) < 0.8 * (x2 - x1) for x1, y1, x2, y2 in bars):
+                el["pinned_bar"] = True
         idx = el.get("index")
         if idx in card_map:
             el["card_id"] = card_map[idx]

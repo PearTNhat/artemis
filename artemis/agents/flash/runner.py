@@ -1461,6 +1461,16 @@ class FlashRunner(
                 if declined_note:
                     declined_guard_name = "tap_under_banner"
             if not declined_note:
+                from artemis.agents.flash.typed_field_guard import typing_target_note
+
+                dev = getattr(getattr(self, "ctx", None), "device", None)
+                declined_note = typing_target_note(
+                    name, args, index_elements if isinstance(index_elements, list) else None,
+                    int(getattr(dev, "device_width", 0) or 0), int(getattr(dev, "device_height", 0) or 0),
+                )
+                if declined_note:
+                    declined_guard_name = "typing_target"
+            if not declined_note:
                 declined_note = await self._unsourced_text(name, args, state)
                 if declined_note:
                     declined_guard_name = "unsourced_text"
@@ -1619,6 +1629,10 @@ class FlashRunner(
                 # a card asked after the model scrolled still starts at the top groups (run 665aac6d)
                 step = own_scroll_step(args, exec_result)  # page scrolls only, not a sheet/slider drag (L-168)
                 self._own_scroll_down = max(0, int(getattr(self, "_own_scroll_down", 0) or 0) + step)
+                from artemis.agents.flash.stop_point_guard import screen_keys
+
+                # the page those scrolls were on: undone only while it is still the screen (run 37370bba)
+                self._own_scroll_keys = screen_keys(getattr(state, "indexed_elements", None) or [])
             elif name in action_names:
                 self._scroll_streak = 0
                 if name not in ("click", "tap", "input_text", "wait_for_screen_change", "wait_for_delay"):

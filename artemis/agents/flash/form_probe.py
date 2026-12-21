@@ -1093,6 +1093,15 @@ class FormProbeMixin:
         the card lacked "Kích cỡ" and "Lượng đá"). Never more swipes than the model made: an extra pull at the
         top of a page would refresh it. Returns the swipes made."""
         n = int(getattr(self, "_own_scroll_down", 0) or 0)
+        keys = getattr(self, "_own_scroll_keys", None)
+        if n and keys:
+            from artemis.agents.flash.stop_point_guard import same_screen, screen_keys
+
+            if not same_screen(keys, screen_keys(getattr(state, "indexed_elements", None) or [])):
+                # the model scrolled another page (a menu), then a tap opened this one (the item's options):
+                # pulling this one down would refresh or close it (run 37370bba)
+                self._own_scroll_down = 0
+                return 0
         executor = getattr(self, "executor", None)
         done = 0
         for k in range(1, min(n, 8) + 1):

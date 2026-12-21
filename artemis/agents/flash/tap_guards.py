@@ -1213,6 +1213,8 @@ class TapGuardsMixin:
                     target_el = el
                     parts.append(str(el.get("text") or el.get("content_desc") or ""))
                     break
+        if isinstance(target_el, dict) and target_el.get("pinned_bar"):
+            return None  # the sticky bottom bar (basket, checkout) is not an item of the list (run 37370bba)
         aimed = _fold(" ".join(parts))
         if not aimed.strip():
             return None

@@ -804,6 +804,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **"Đi tiếp" do hệ thống tự bấm, không hỏi lại; đếm từ chối báo xong theo màn** (L-221) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.40; 4 test |
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
+| **Chặn oan ở form combo + báo xong sai** (L-224) | ✅ Xong (chưa chạy lại máy thật) | Ghi chú khớp gần đúng; thanh ghim đáy không phải món; không gõ vào nút; giám khảo "unsure" vẫn hỏi người dùng; không vuốt bù trên màn khác. 6 test |
 | **Log phản ứng, giờ đã chọn và nút trùng nhãn** (L-223) | ✅ Xong | 15 test ngõ cụt, mặc định `shadow`. Hồi quy 1.603 pass, 5 skip. |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |
 | **C.** Nhận diện skeleton (≤ 1 text trong vùng nội dung) | ⚠️ Chưa kiểm chứng | Cần XML thật của bước 5 trace Grab |

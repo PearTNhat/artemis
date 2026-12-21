@@ -153,7 +153,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/completion_evidence.py` | `CompletionEvidenceMixin`: bằng chứng hệ thống tự ghi (nhãn đã bấm, màn đã thao tác, lựa chọn form đã áp) cho kiểm PHẢI LÀM (L-109) |
 | `flash/tick_pixels.py` | Hàm thuần: tick của ô chọn không có `checked`, đo độ lấp trên ảnh trước/sau cú bấm (L-111) |
 | `flash/user_choice.py` | Kiểm tra/chuẩn hoá `ask_user_choice`, thẻ chờ người dùng, trích nhóm form, tìm danh sách món |
-| `flash/typed_field_guard.py` | Hàm thuần: chặn 1 lần cú bấm vào ô nhập đang chứa chữ agent đã gõ (L-174) và hàng gợi ý/kết quả thiếu chữ đã gõ (L-176); có đúng 1 hàng đọc đúng câu đã gõ thì tự dời cú bấm sang đó, không có hàng đúng thì không chặn (L-219) |
+| `flash/typed_field_guard.py` | Hàm thuần: chặn 1 lần cú bấm vào ô nhập đang chứa chữ agent đã gõ (L-174) và hàng gợi ý/kết quả thiếu chữ đã gõ (L-176); có đúng 1 hàng đọc đúng câu đã gõ thì tự dời cú bấm sang đó, không có hàng đúng thì không chặn (L-219); chặn `input_text` vào ô chọn/icon/nút ghim đáy (L-224) |
 | `flash/permission_guard.py` | `PermissionGuardMixin`: hộp thoại quyền hệ thống (theo gói cửa sổ focus) phải hỏi người dùng trước khi bấm (L-176) |
 | `flash/nameless_card_guard.py` | `NamelessCardGuardMixin` + hàm thuần: chặn bấm ảnh thẻ món (danh sách thẻ cùng cỡ) khi tên thẻ chưa hiện trên màn (L-178), và bấm món duy nhất đọc được tên khi các thẻ khác chưa hiện tên (L-179) |
 | `flash/banner_guard.py` | `BannerGuardMixin` + hàm thuần: cú bấm/gõ rơi vào thông báo nổi đè lên app → vuốt ẩn 1 lần rồi để AI ngắm lại (L-178) |

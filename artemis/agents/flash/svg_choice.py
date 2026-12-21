@@ -480,6 +480,7 @@ def svg_comparable_items(
                 if e.get("card_id") is not None:
                     thumb_card[b] = int(e["card_id"])
     texts = [(e, b) for e in els if _kind(e) in ("text", "block") and _letters(_text(e)) >= 1
+             and not _flag(e, "pinned_bar")  # the basket bar pinned over the page names no item (run 37370bba)
              for b in [_box(e)] if b]  # short tags too ("Ad"): the name may stand right after one
     best: list[tuple[tuple[int, int, int, int], str]] = []
     for t in thumbs:
