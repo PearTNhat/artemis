@@ -2368,7 +2368,13 @@ class FlashRunner(
                             )
                         )
                     return None, pre_screenshot_bytes, xml_list, action_sequence
+                self._stop_point_tapped = False
                 stopped_short = await self._stopped_short_refusal(args, state)
+                if stopped_short is not None and getattr(self, "_stop_point_tapped", False):
+                    # the system tapped the user's "go on" button: the next turn must see the new screen, not
+                    # the one before the tap (L-221)
+                    self._stop_point_tapped = False
+                    pre_screenshot_bytes, xml_list = await self._reobserve_after_resume(state)
                 if stopped_short is not None:
                     for t_call, text in [(tc_id, stopped_short)] + [
                         (rem.get("id") or str(uuid.uuid4()), "Action skipped: the task goes on.")
@@ -3449,6 +3455,15 @@ class FlashRunner(
             fail_line = f"Completion failed verification ({detail})."
             args["explanation"] = f"{fail_line}\n\n{orig_exp}".strip() if orig_exp else fail_line
             return None
+        # counted per screen: refusals on the cart screen must not end the run on the next screen, where the
+        # model reports for the first time (run 900accb5 ended "failed" on "Chi tiết địa chỉ", L-221)
+        from artemis.agents.flash.stop_point_guard import same_screen, screen_keys
+
+        keys = screen_keys(getattr(state, "indexed_elements", None) or [])
+        prev_keys = getattr(self, "_completion_check_keys", None)
+        if prev_keys is None or not same_screen(prev_keys, keys):
+            self._completion_check_refusals = 0
+        self._completion_check_keys = keys
         refusals = int(getattr(self, "_completion_check_refusals", 0) or 0) + 1
         self._completion_check_refusals = refusals
         if refusals >= 3:

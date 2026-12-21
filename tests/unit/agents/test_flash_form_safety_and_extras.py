@@ -588,3 +588,91 @@ def test_each_group_comes_once_with_its_own_heading():
     assert [(g["title"], len(g["options"])) for g in groups] == [
         ("Kích cỡ", 3), ("Lượng đá", 3), ("Lượng đường", 3), ("Loại sữa", 4), ("Topping", 7), ("Lớp kem phủ", 3),
         ("Ghi chú thêm", 3)]
+
+
+# --- run 900accb5 (L-221): "go on" means go on ---
+
+
+@pytest.mark.asyncio
+async def test_go_on_is_tapped_by_the_system_and_not_asked_again_by_the_safety_check():
+    """Run 900accb5: the user chose "go on", the model reported done twice more and then the safety check showed
+    a second card for the same 'Kiểm tra địa chỉ'."""
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
+    taps = []
+
+    async def click(idx, what, frame, tc_id, state):
+        taps.append((idx, what))
+        return True
+
+    r._system_click = click
+    text = await _report(r, wait, judge)
+    assert taps == [(32, "Kiểm tra địa chỉ")]
+    assert r._stop_point_tapped  # the runner captures the new screen before the next turn
+    assert "the system tapped [32] 'Kiểm tra địa chỉ'" in text and "never tap that one" in text
+    # the model taps it itself (tap failed): the "unsure" safety card is not shown a second time
+    st = SimpleNamespace(indexed_elements=_SUMMARY, latest_screenshot=None)
+    with patch("artemis.agents.flash.commitment_gate._wait_for_user_choice_fn", lambda: wait):
+        allowed, note = await r._confirm_flagged_tap(
+            action_name="click", target_label="Kiểm tra địa chỉ", verdict="unsure", reason="r", state=st)
+        assert allowed and note is None and wait.await_count == 1
+        # a forbidden verdict, or another control, is still asked
+        await r._confirm_flagged_tap(
+            action_name="click", target_label="Đặt đơn", verdict="unsure", reason="r", state=st)
+    assert wait.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_go_on_tap_failure_falls_back_to_telling_the_model():
+    r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
+
+    async def click(*a):
+        raise RuntimeError("no executor")
+
+    r._system_click = click
+    assert "tap [32] 'Kiểm tra địa chỉ' now" in await _report(r, wait, judge)
+
+
+def test_completion_refusals_are_counted_per_screen():
+    """Run 900accb5: refusals on the cart screen ended the run "failed" at the first report on the address
+    screen."""
+    r = _runner()
+    r.user_rules = SimpleNamespace(must_do=['User pick: "Shop A"'])
+    r._completion_checks_armed = lambda: True
+    r._completion_evidence = lambda: None
+    cart = SimpleNamespace(indexed_elements=_SUMMARY)
+    address = SimpleNamespace(indexed_elements=[
+        {"index": 1, "text": "Chi tiết địa chỉ"}, {"index": 2, "text": "Xác nhận địa chỉ"},
+        {"index": 3, "text": "Hướng dẫn giao đơn"}])
+    with patch("artemis.agents.flash.runner.verify_completion_checks", return_value=("ungrounded", "omitted")):
+        for _ in range(2):
+            assert r._check_completion_verification({"status": "completed"}, cart, None)
+        args = {"status": "completed"}
+        assert r._check_completion_verification(args, address, None) and args["status"] == "completed"
+
+
+@pytest.mark.asyncio
+async def test_runner_reads_the_new_screen_after_the_system_go_on_tap(tmp_path):
+    """L-221 review: the runner returned the screenshot and SVG from before the system tap, so the next turn
+    would have aimed at the old screen."""
+    from artemis.agents.flash.runner import FlashRunner, _TurnRecord
+    from artemis.graph.state import State
+    from test_flash_user_choice import _make_context
+
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    ctx.device = SimpleNamespace(device_width=1280, device_height=2772)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        r = FlashRunner(ctx, goal="đi tới trang đặt hàng thì dừng")
+
+    async def refusal(args, state):
+        r._stop_point_tapped = True
+        return "Not finished yet: the user chose to go on, so the system tapped [32] 'Kiểm tra địa chỉ' for you."
+
+    r._stopped_short_refusal = refusal
+    r._reobserve_after_resume = AsyncMock(return_value=(b"NEW", "<svg new/>"))
+    state = State.initial("x")
+    state.indexed_elements = list(_SUMMARY)
+    call = {"id": "tc1", "name": "report_task_status", "args": {"status": "completed", "explanation": "x"}}
+    msgs: list = []
+    out = await r._process_tool_calls([call], state, msgs, "t", {}, b"OLD", "<svg old/>", 0, _TurnRecord())
+    assert out[0] is None and out[1] == b"NEW" and out[2] == "<svg new/>"
+    assert "system tapped" in msgs[-1].content and not r._stop_point_tapped

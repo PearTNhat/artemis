@@ -133,6 +133,11 @@ class CommitmentGateRunnerMixin:
                 "Do not repeat it; continue another way or stop and report.",
             )
 
+        if verdict == "unsure" and self._go_on_approved(target_label, state):
+            # the user just said "go on" through this very control on this screen (stop-point card, which offers
+            # only a control the safety judge called safe): asking again was a second card for one answer (L-221)
+            return True, None
+
         if not getattr(self, "user_choice_enabled", False):
             if soft:
                 return False, (
@@ -193,6 +198,20 @@ class CommitmentGateRunnerMixin:
         if not soft:
             self._forbidden_tap_blocked = True
         return False, None
+
+    def _go_on_approved(self, target_label: str, state: Any) -> bool:
+        """The user answered "go on" on the stop-point card for ``target_label`` on the current screen."""
+        from artemis.agents.flash.stop_point_guard import same_screen, screen_keys
+
+        prev = getattr(self, "_stop_point_go_on", None)
+        if not isinstance(prev, dict) or not target_label:
+            return False
+        if " ".join(str(prev.get("label") or "").split()).casefold() != " ".join(target_label.split()).casefold():
+            return False
+        a, b = prev.get("keys") or frozenset(), screen_keys(getattr(state, "indexed_elements", None) or [])
+        # the same page, maybe scrolled a little since the card (the label itself is on it, checked by the caller's
+        # target): half the texts in common, looser than same_screen
+        return same_screen(a, b) or (bool(a and b) and len(a & b) >= 0.5 * min(len(a), len(b)))
 
     def _should_break_burst_for_commitment(
         self,

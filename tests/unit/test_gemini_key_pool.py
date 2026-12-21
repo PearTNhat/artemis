@@ -193,14 +193,116 @@ async def test_model_factory_does_not_bypass_locked_pool_with_settings_key(monke
 
 
 @pytest.mark.asyncio
-async def test_rotates_all_six_keys_on_503_and_timeout_without_pausing(monkeypatch, tmp_path):
+async def test_503_and_timeout_do_not_lock_keys_and_retry_with_backoff(monkeypatch, tmp_path):
+    from unittest.mock import AsyncMock, patch
+    from artemis.services import llm as llm_service
+
+    monkeypatch.setattr(llm_service, "PAUSE_FILE", tmp_path / ".artemis_paused")
+    llm_service._ENDPOINT_BREAKER._states.clear()
+
+    keys = ["key_1", "key_2"]
+    pool = GeminiKeyPool()
+    pool._keys = list(keys)
+    pool._current_index = 0
+    pool._initialized = True
+    pool._disabled_keys.clear()
+    pool._permanent_bad_keys.clear()
+
+    model = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", api_key="key_1")
+    wrapper = RobustChatModelWrapper(model)
+
+    calls = 0
+
+    async def transient_then_ok():
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("503 Service Unavailable: high demand")
+        if calls == 2:
+            raise TimeoutError("request timed out")
+        return "ok_after_retry"
+
+    with (
+        patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool),
+        patch("artemis.services.llm.asyncio.sleep", new_callable=AsyncMock) as mock_sleep,
+    ):
+        result = await _run_with_recovery(
+            transient_then_ok,
+            provider="google",
+            endpoint_key="google:gemini-3.1-flash-lite",
+            model_wrapper=wrapper,
+        )
+
+    assert result == "ok_after_retry"
+    assert calls == 3
+    assert mock_sleep.await_count == 2
+    assert not pool._permanent_bad_keys
+    assert not pool._disabled_keys
+    assert not llm_service.PAUSE_FILE.exists()
+
+
+@pytest.mark.asyncio
+async def test_auth_failure_locks_key_permanently_and_503_on_live_key_retries(
+    monkeypatch, tmp_path
+):
+    from unittest.mock import AsyncMock, patch
+    from artemis.services import llm as llm_service
+
+    monkeypatch.setattr(llm_service, "PAUSE_FILE", tmp_path / ".artemis_paused")
+    llm_service._ENDPOINT_BREAKER._states.clear()
+
+    pool = GeminiKeyPool()
+    pool._keys = ["bad_key", "live_key"]
+    pool._current_index = 0
+    pool._initialized = True
+    pool._disabled_keys.clear()
+    pool._permanent_bad_keys.clear()
+
+    model = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", api_key="bad_key")
+    wrapper = RobustChatModelWrapper(model)
+
+    class Coded401(Exception):
+        code = 401
+
+    tried: list[str] = []
+
+    async def call_fn():
+        cur_k = pool.find_google_model(wrapper).google_api_key.get_secret_value()
+        tried.append(cur_k)
+        if cur_k == "bad_key":
+            raise Coded401("API key not valid")
+        if len(tried) == 2:
+            raise RuntimeError("503 Service Unavailable: high demand")
+        return "ok_live_key"
+
+    with (
+        patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool),
+        patch("artemis.services.llm.asyncio.sleep", new_callable=AsyncMock),
+    ):
+        res = await _run_with_recovery(
+            call_fn,
+            provider="google",
+            endpoint_key="google:gemini-3.1-flash-lite",
+            model_wrapper=wrapper,
+        )
+
+    assert res == "ok_live_key"
+    assert tried == ["bad_key", "live_key", "live_key"]
+    assert pool.is_permanently_blocked("bad_key")
+    assert not pool.is_permanently_blocked("live_key")
+
+
+@pytest.mark.asyncio
+async def test_rpm_429_temporarily_cools_down_key_and_reset_session_reopens_all(
+    monkeypatch, tmp_path
+):
     from unittest.mock import patch
     from artemis.services import llm as llm_service
 
     monkeypatch.setattr(llm_service, "PAUSE_FILE", tmp_path / ".artemis_paused")
     llm_service._ENDPOINT_BREAKER._states.clear()
 
-    keys = [f"key_{i}" for i in range(1, 7)]
+    keys = ["key_1", "key_2"]
     pool = GeminiKeyPool()
     pool._keys = list(keys)
     pool._current_index = 0
@@ -213,98 +315,28 @@ async def test_rotates_all_six_keys_on_503_and_timeout_without_pausing(monkeypat
 
     tried: list[str] = []
 
-    async def call_fn():
+    async def rpm_once():
         cur_k = pool.find_google_model(wrapper).google_api_key.get_secret_value()
         tried.append(cur_k)
-        if len(tried) <= 3:
-            raise RuntimeError("503 Service Unavailable: high demand")
-        if len(tried) <= 5:
-            raise TimeoutError("request timed out")
-        return "ok_on_sixth_key"
-
-    with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
-        result = await _run_with_recovery(
-            call_fn,
-            provider="google",
-            endpoint_key="google:gemini-3.1-flash-lite",
-            model_wrapper=wrapper,
-        )
-
-    assert result == "ok_on_sixth_key"
-    assert len(tried) == 6
-    assert set(tried) == set(keys)
-    assert not llm_service.PAUSE_FILE.exists()
-
-
-@pytest.mark.asyncio
-async def test_single_failure_locks_key_for_session_and_reset_session_reopens_all(
-    monkeypatch, tmp_path
-):
-    from unittest.mock import patch
-    from artemis.llm.reliability import LLMPermanentError
-    from artemis.services import llm as llm_service
-
-    monkeypatch.setattr(llm_service, "PAUSE_FILE", tmp_path / ".artemis_paused")
-    llm_service._ENDPOINT_BREAKER._states.clear()
-
-    keys = [f"key_{i}" for i in range(1, 7)]
-    pool = GeminiKeyPool()
-    pool._keys = list(keys)
-    pool._current_index = 0
-    pool._initialized = True
-    pool._disabled_keys.clear()
-    pool._permanent_bad_keys.clear()
-
-    model = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", api_key="key_1")
-    wrapper = RobustChatModelWrapper(model)
-
-    # 1. All 6 keys fail once -> no retry on any key, fail fast after 6 attempts
-    tried_fail: list[str] = []
-
-    async def always_503():
-        cur_k = pool.find_google_model(wrapper).google_api_key.get_secret_value()
-        tried_fail.append(cur_k)
-        raise RuntimeError("503 Service Unavailable")
-
-    with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
-        with pytest.raises(LLMPermanentError):
-            await _run_with_recovery(
-                always_503,
-                provider="google",
-                endpoint_key="google:gemini-3.1-flash-lite",
-                model_wrapper=wrapper,
-            )
-    assert len(tried_fail) == 6
-    assert set(tried_fail) == set(keys)
-    assert pool.all_keys_permanently_blocked()
-    assert not llm_service.PAUSE_FILE.exists()
-
-    # 2. Starting a new session reopens all keys
-    pool.reset_session()
-    assert not pool.all_keys_permanently_blocked()
-    assert pool.active_key_count() == 6
-
-    tried_new_session: list[str] = []
-
-    async def succeed_on_second_key():
-        cur_k = pool.find_google_model(wrapper).google_api_key.get_secret_value()
-        tried_new_session.append(cur_k)
-        if len(tried_new_session) == 1:
+        if len(tried) == 1:
             raise RuntimeError("429 RESOURCE_EXHAUSTED: rate limit exceeded")
-        return "ok_new_session"
+        return "ok_second_key"
 
     with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
         res = await _run_with_recovery(
-            succeed_on_second_key,
+            rpm_once,
             provider="google",
             endpoint_key="google:gemini-3.1-flash-lite",
             model_wrapper=wrapper,
         )
-    assert res == "ok_new_session"
-    assert len(tried_new_session) == 2
-    assert tried_new_session[0] != tried_new_session[1]
-    assert pool.is_permanently_blocked(tried_new_session[0])
-    assert not pool.is_permanently_blocked(tried_new_session[1])
+    assert res == "ok_second_key"
+    assert tried == ["key_1", "key_2"]
+    assert pool.is_temporarily_disabled("key_1")
+    assert not pool.is_permanently_blocked("key_1")
+
+    pool.reset_session()
+    assert not pool.is_temporarily_disabled("key_1")
+    assert pool.active_key_count() == 2
 
 
 def test_no_retry_http_options_and_update_model_key():
@@ -323,10 +355,10 @@ def test_no_retry_http_options_and_update_model_key():
 
 
 @pytest.mark.asyncio
-async def test_explorer_native_rotates_immediately_without_retry_sleep():
-    from unittest.mock import patch
+async def test_explorer_native_rotates_on_rpm_without_permanent_lock():
+    from unittest.mock import AsyncMock, patch
     from artemis.agents.explorer.native_runner import _generate_content_with_reliability
-    from artemis.llm.reliability import LLMPermanentError
+    from artemis.llm.reliability import LLMExhaustedError
 
     pool = GeminiKeyPool()
     pool._keys = ["exp_k1", "exp_k2"]
@@ -353,22 +385,28 @@ async def test_explorer_native_rotates_immediately_without_retry_sleep():
 
     assert res == "explorer_ok"
     assert tried == ["exp_k1", "exp_k2"]
-    assert pool.is_permanently_blocked("exp_k1")
+    assert pool.is_temporarily_disabled("exp_k1")
+    assert not pool.is_permanently_blocked("exp_k1")
 
-    # If the remaining key also fails, fail fast without retrying
+    # If the remaining key also hits RPM, it retries with backoff instead of locking permanently
     async def always_fail():
         tried.append(active["key"])
         raise RuntimeError("429 RESOURCE_EXHAUSTED: RPM exceeded")
 
-    with patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool):
-        with pytest.raises(LLMPermanentError):
+    with (
+        patch("artemis.llm.google.key_pool.get_key_pool", return_value=pool),
+        patch(
+            "artemis.agents.explorer.native_runner.asyncio.sleep",
+            new_callable=AsyncMock,
+        ),
+    ):
+        with pytest.raises(LLMExhaustedError):
             await _generate_content_with_reliability(
                 always_fail,
                 on_rotate=lambda new_k: active.__setitem__("key", new_k),
                 current_key_getter=lambda: active["key"],
             )
-    assert tried == ["exp_k1", "exp_k2", "exp_k2"]
-    assert pool.all_keys_permanently_blocked()
+    assert not pool.all_keys_permanently_blocked()
 
 
 @pytest.mark.asyncio

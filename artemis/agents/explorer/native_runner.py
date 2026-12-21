@@ -55,15 +55,6 @@ logger = get_logger(__name__)
 ImagePartGetter = Callable[[str], Awaitable[types.Part]]
 
 
-_NON_KEY_EXPLORER_FAILURES = frozenset(
-    {
-        FailureCategory.CANCELLED,
-        FailureCategory.BAD_REQUEST,
-        FailureCategory.MALFORMED_OUTPUT,
-    }
-)
-
-
 async def _generate_content_with_reliability(
     operation,
     *,
@@ -95,15 +86,15 @@ async def _generate_content_with_reliability(
         except Exception as call_err:
             attempt += 1
             failure = classify_failure(call_err)
-            if (
-                pool.has_keys()
-                and failure.category not in _NON_KEY_EXPLORER_FAILURES
-            ):
+            from artemis.llm.google.key_pool import classify_google_key_rotation
+
+            should_rotate, permanent = classify_google_key_rotation(failure)
+            if pool.has_keys() and should_rotate:
                 cur_key = current_key_getter() if current_key_getter else None
                 next_k = pool.rotate_key(
                     current_key=cur_key,
                     reason=f"{failure.category.value}: {str(call_err)[:100]}",
-                    permanent=True,
+                    permanent=permanent,
                 )
                 if next_k and on_rotate is not None:
                     on_rotate(next_k)

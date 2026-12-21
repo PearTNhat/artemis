@@ -2342,7 +2342,11 @@ export class AgentStreamComponent implements AfterViewInit {
   public isDisplayableLLMFailure(tool: any): boolean {
     return tool?.type === 'llm_call'
       && tool?.status === 'failed'
-      && (tool?.name === 'llm_pause' || tool?.payload?.pause === true);
+      && (
+        tool?.name === 'llm_pause'
+        || tool?.name === 'llm_gave_up'
+        || tool?.payload?.pause === true
+      );
   }
 
   /** Mid-run change of the UI-hierarchy source (helper <-> UIAutomator2). */

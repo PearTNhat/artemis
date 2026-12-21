@@ -27,9 +27,27 @@ import threading
 import time
 from typing import Any
 
-from artemis.llm.reliability import is_daily_quota_message
+from artemis.llm.reliability import Failure, FailureCategory, is_daily_quota_message
 
 logger = logging.getLogger("artemis.llm.google.key_pool")
+
+
+def classify_google_key_rotation(failure: Failure) -> tuple[bool, bool]:
+    """Return ``(should_rotate, permanent_lock)`` for a Gemini failure.
+
+    Only key-scoped errors rotate the key pool:
+    - ``AUTHENTICATION`` (401/403, invalid/unbilled key) and non-retryable
+      ``RATE_LIMIT`` (daily quota) lock the key for the session and switch.
+    - Retryable ``RATE_LIMIT`` (RPM/TPM) puts the key on temporary cooldown
+      and switches to another active key if available.
+    - Server/network/transient failures (503/5xx, timeout, connection, unknown)
+      do NOT lock the key so the caller's retry/backoff/pause policy runs.
+    """
+    if failure.category is FailureCategory.AUTHENTICATION:
+        return (True, True)
+    if failure.category is FailureCategory.RATE_LIMIT:
+        return (True, not failure.retryable)
+    return (False, False)
 
 
 def no_retry_http_options(existing: Any = None) -> Any:

@@ -207,6 +207,20 @@ describe('getUniqueGenericTools retry aggregation', () => {
 
     expect(result.map(tool => tool.name)).toEqual(['llm_pause']);
   });
+
+  it('keeps terminal llm_gave_up traces visible as failures', () => {
+    const result = getUniqueGenericTools([
+      {
+        trace_id: 'gave-up-1',
+        type: 'llm_call',
+        name: 'llm_gave_up',
+        status: 'failed',
+        payload: { error: '503 high demand', category: 'provider_unavailable', retryable: false }
+      }
+    ]);
+
+    expect(result.map(tool => tool.name)).toEqual(['llm_gave_up']);
+  });
 });
 
 describe('video analysis timeline formatting', () => {

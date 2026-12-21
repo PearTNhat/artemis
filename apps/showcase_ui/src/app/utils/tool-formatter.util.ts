@@ -401,8 +401,12 @@ export function getUniqueGenericTools(tools: any[] | undefined): any[] {
 
     if (tool.type === 'llm_call' && tool.status === 'failed') {
       // Callback-level attempt errors are implementation details. The wrapper
-      // emits one terminal llm_pause trace after retries are exhausted.
-      if (tool.name === 'llm_pause' || tool?.payload?.pause === true) {
+      // emits terminal llm_pause / llm_gave_up traces when a call stops.
+      if (
+        tool.name === 'llm_pause'
+        || tool.name === 'llm_gave_up'
+        || tool?.payload?.pause === true
+      ) {
         result.push(tool);
       }
       continue;

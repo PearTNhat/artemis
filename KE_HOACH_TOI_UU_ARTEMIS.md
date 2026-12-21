@@ -10,6 +10,11 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.40 ("Đi tiếp" là đi tiếp: hệ thống tự bấm, không hỏi lại, đếm từ chối theo màn — 2026-12-21)
+- **Vấn đề (Grab `900accb5`, L-221):** người dùng chọn "Đi tiếp" mà AI vẫn báo xong thêm 2 lần, chốt cam kết hỏi lại cùng nút, và bộ đếm từ chối báo xong cộng dồn từ màn giỏ hàng làm run kết thúc failed ngay ở màn địa chỉ, trước điểm dừng.
+- **Giải pháp:** `stop_point_guard._tap_go_on` để hệ thống tự bấm nút kế tiếp sau "Đi tiếp" (khi form không còn mục thiếu). `commitment_gate._go_on_approved` bỏ thẻ `unsure` thứ hai cho đúng nút đó. `_completion_check_refusals` đặt lại khi sang màn mới.
+- **Kiểm chứng:** 4 test mới (có test chụp lại màn sau cú bấm của hệ thống); hồi quy 1590 passed, 1 skipped. Chưa chạy lại trên máy thật.
+
 ### 📌 Bản 3.39 (Lỗi form: ô nhập nhiều dòng, báo lỗi sau cú bấm, chốt nút đáy & thẻ có ô nhập — 2026-12-21)
 - **Vấn đề:** Grab `4a244be7`: AI bấm "Xác nhận địa chỉ" qua nhóm bắt buộc chưa chọn; thẻ hỏi thiếu ô "Thông tin khác", nhóm hiện `g1`; dòng đỏ dưới ô "Thêm hướng dẫn… *" không được gắn lỗi, AI bấm lại 3 lần rồi báo xong (FAIL).
 - **Giải pháp (L-220):** `multiline_field_boxes` (ô nhập nhiều dòng); `form_errors.tap_form_error_note` (lỗi `error` mới + tín hiệu nhân quả sau khi bấm nút); `required_field_guard` (chặn 1 lần nút đáy khi có ô/nhóm báo lỗi hoặc radio chưa chọn; không dựa vào dấu `*`); `go_on_text` hỏi form trước; thẻ form tự thêm ô nhập trống vào `text_fields`, ô ghi chú bỏ thẻ có ảnh; UI không hiện mã nhóm.
@@ -785,6 +790,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Chốt gợi ý tìm kiếm: tự dời cú bấm sang hàng đúng tên, không chặn khi không có hàng đúng** (L-219) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.38; 3 test |
 | **Lỗi form: ô nhiều dòng, báo lỗi sau cú bấm, chốt nút đáy, thẻ có ô nhập** (L-220) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.39; 9 test, 2 ảnh thật; golden 134 |
 | **Đo dấu `*` bắt buộc khi OCR làm rơi** | ⏸️ Để sau | Thử ở L-220, bắt nhầm mũi tên "⌄"/">" và icon sau toast |
+| **"Đi tiếp" do hệ thống tự bấm, không hỏi lại; đếm từ chối báo xong theo màn** (L-221) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.40; 4 test |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |
 | **C.** Nhận diện skeleton (≤ 1 text trong vùng nội dung) | ⚠️ Chưa kiểm chứng | Cần XML thật của bước 5 trace Grab |
 | **D.** Chặn bấm lặp (< 2%, màn hình không đổi), reset khi có action khác / màn hình đổi | ✅ Xong | |

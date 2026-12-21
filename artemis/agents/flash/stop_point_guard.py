@@ -31,6 +31,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from artemis.agents.flash.user_rules import CONFIRM_TAP_KIND
+from artemis.clients.screen_client_factory import DeviceOfflineError
 from artemis.mcp.tap_safety_judge import (
     TapSafetyJudge,
     _extract_reply_text,
@@ -71,6 +72,15 @@ def go_on_text(index: Any, label: str, open_items: list[str] | None = None) -> s
         f"Not finished yet: the user wants to go on. This screen does not show the final button yet, and {target} "
         f"is not it: tap {target} now to reach the next step. Report completed only when the control for the "
         "forbidden final action is visible, and never tap that one."
+    )
+
+
+def go_on_tapped_text(index: Any, label: str) -> str:
+    target = f"[{index}] '{label}'" if index is not None else f"'{label}'"
+    return (
+        f"Not finished yet: the user chose to go on, so the system tapped {target} for you. Look at the new "
+        "screen and keep going toward the stop point. Report completed only when the control for the forbidden "
+        "final action is visible, and never tap that one."
     )
 
 
@@ -177,6 +187,22 @@ class StopPointGuardMixin:
             return None
         return await self._ask_go_on(next_el, state)
 
+    async def _tap_go_on(self, next_el: dict[str, Any], label: str, state: Any) -> bool:
+        """The user said "go on" through ``next_el``: the system taps it, the model does not get to report "done"
+        again first (run 900accb5: two more reports, then a second card for the same button, L-221). The control
+        was called safe by the safety judge before the card was shown."""
+        idx = next_el.get("index")
+        click = getattr(self, "_system_click", None)
+        if not isinstance(idx, int) or isinstance(idx, bool) or not callable(click):
+            return False
+        try:
+            return bool(await click(idx, label, None, "stop_point_go_on", state))
+        except DeviceOfflineError:
+            raise
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug(f"Go-on tap skipped: {exc}")
+            return False
+
     def _go_on_already_answered(self, elements: list[dict[str, Any]]) -> str | None:
         """The user already said "go on" on this screen: say it again without a new card (run 06fb4b07 asked 3
         times). After two reminders on the same screen the report is accepted, so a stuck run still ends."""
@@ -236,6 +262,7 @@ class StopPointGuardMixin:
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
+            tapped = await self._tap_go_on(next_el, label, state) if not open_items else False
             # pinned to the tail of every later prompt, where the model reads the user's words (the tool reply
             # alone sat above a long screen and was ignored 3 times, run a97e3859)
             rules = getattr(self, "user_rules", None)
@@ -250,6 +277,9 @@ class StopPointGuardMixin:
                 if not open_items:
                     text = (f"Go on: tap '{label}' (it is not the final button), and stop only when the final "
                             "button shows.")
+                if tapped:
+                    text = (f"Go on: the system already tapped '{label}' for the user; keep going and stop only "
+                            "when the final button shows.")
                 system = getattr(self, "_system_note_texts", None)
                 if not isinstance(system, set):
                     system = self._system_note_texts = set()
@@ -258,6 +288,9 @@ class StopPointGuardMixin:
                     rules.notes[:] = [n for n in rules.notes if unpack_note(n)[1] not in system]
                 system.add(text)
                 self._note_user_instruction(text, ledger.elapsed_label() if ledger else "", kind=NOTE_KIND_INSTRUCTION)
+            if tapped:
+                self._stop_point_tapped = True
+                return go_on_tapped_text(next_el.get("index"), label)
             return go_on_text(next_el.get("index"), label, open_items)
         self._stop_point_settled = True
         return None

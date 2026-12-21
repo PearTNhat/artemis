@@ -460,36 +460,30 @@ def _ensure_active_google_key(provider: str | None, model_wrapper: Any) -> None:
     )
 
 
-_NON_KEY_FAILURE_CATEGORIES = frozenset(
-    {
-        FailureCategory.CANCELLED,
-        FailureCategory.BAD_REQUEST,
-        FailureCategory.MALFORMED_OUTPUT,
-    }
-)
-
-
 def _try_rotate_google_key(
     provider: str | None,
     model_wrapper: Any,
     error: Exception,
     failure: Failure,
 ) -> bool:
-    """Lock the failing Google API key for the current session and switch immediately.
+    """Rotate the failing Google API key only for key-scoped errors.
 
-    Any key/provider/network failure (rate limit, auth/permission, 5xx/unavailable,
-    timeout, connection, unknown) locks the failing key for the remainder of the
-    current session (no retries on the same key) and hot-swaps to the next active
-    key. Non-key errors (cancelled, 4xx bad request, malformed model output) are
-    never rotated. Returns True when another active key was hot-swapped onto
-    ``model_wrapper`` and the caller should call immediately on the new key.
+    Key-scoped failures (401/403 auth, daily quota) lock the key for the
+    session and hot-swap immediately. Retryable rate limits (RPM/TPM 429) put
+    the key on temporary cooldown and hot-swap if another key is available.
+    Provider/network transient failures (5xx/503, timeout, connection, unknown)
+    are NOT rotated or locked so the retry / backoff / pause policy runs.
+    Returns True when another active key was hot-swapped onto ``model_wrapper``
+    and the caller should call immediately on the new key.
     """
     if not is_google_provider(provider) or model_wrapper is None:
         return False
-    if failure.category in _NON_KEY_FAILURE_CATEGORIES:
-        return False
 
-    from artemis.llm.google.key_pool import get_key_pool
+    from artemis.llm.google.key_pool import classify_google_key_rotation, get_key_pool
+
+    should_rotate, permanent = classify_google_key_rotation(failure)
+    if not should_rotate:
+        return False
 
     pool = get_key_pool()
     target_model = getattr(model_wrapper, "base_model", model_wrapper)
@@ -503,7 +497,7 @@ def _try_rotate_google_key(
     next_k = pool.rotate_key(
         current_key=current_k,
         reason=f"{failure.category.value}: {str(error)[:100]}",
-        permanent=True,
+        permanent=permanent,
     )
     if next_k:
         pool.update_model_key(target_model, next_k)
