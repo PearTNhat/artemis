@@ -93,6 +93,24 @@ class GuardPolicy:
 
     def __init__(self):
         self.paused: list[ActionSignature] = []
+        self.typing_refusals: dict[str, int] = {}
+
+    def typing_refused(self, field: str | None) -> bool:
+        """Text the user never gave was already refused for this field: no need to judge the new text."""
+        return bool(field) and self.typing_refusals.get(field, 0) > 0
+
+    def decide_typing(self, field: str | None) -> str:
+        """Unsourced typing (L-236): ``protect`` the first time, ``ask_user`` once on the same field after that,
+        then ``protect`` again. Never ``warn``: text the user did not give is never let through. A field with no
+        name (``None``) is not counted: two such boxes would share one budget."""
+        if not field:
+            return "protect"
+        count = self.typing_refusals.get(field, 0) + 1
+        self.typing_refusals[field] = count
+        return "ask_user" if count == 2 else "protect"
+
+    def clear_typing(self, field: str | None) -> None:
+        self.typing_refusals.pop(field or "", None)
 
     def decide(self, event: dict[str, Any], signature: ActionSignature) -> str:
         guard = event.get("guard")

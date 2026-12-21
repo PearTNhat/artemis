@@ -143,7 +143,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/control_goals.py` | Đối chiếu yêu cầu trạng thái với chuỗi thay đổi đã quan sát và trạng thái cuối (L-234) |
 | `flash/control_states.py` | Hàm thuần: trạng thái switch/checkbox/radio trước → sau cú bấm cho ToolMessage, "trang trống, có thể đang tải", bằng chứng báo xong theo trạng thái control (L-232) |
 | `flash/tap_targets.py` | Hàm thuần: mọi điểm của click/long_press/click_sequence (index hoặc toạ độ 0-1000) thành danh sách mục tiêu kèm phần tử, dùng chung cho các chốt (L-229) |
-| `flash/guard_policy.py` | Chính sách chung cho ba chốt suy đoán, giới hạn tạm dừng theo màn và thao tác (L-225); là tầng quyết định duy nhất của ba chốt đó, chốt không giữ bộ nhớ chặn riêng (L-227) |
+| `flash/guard_policy.py` | Chính sách chung cho ba chốt suy đoán, giới hạn tạm dừng theo màn và thao tác (L-225); là tầng quyết định duy nhất của ba chốt đó, chốt không giữ bộ nhớ chặn riêng (L-227); bộ nhớ gõ chữ bịa theo ô: `protect` → `ask_user` → `protect`, không bao giờ `warn` (L-236) |
 | `flash/form_progress.py` | Tiến triển theo bản đồ form, mục tiêu và thời gian bàn giao (L-225) |
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
 | `flash/pick_answer.py` | Hàm thuần: câu trả lời `pick_item` giữ cho cả danh sách, chặn bấm món khác kèm chỉ số món + nút của thẻ, hỏi lại sau 3 lần bấm ngược (L-204); lời nhắc theo tên, dòng PHẢI LÀM của lựa chọn (L-205) |

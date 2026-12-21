@@ -133,3 +133,119 @@ def test_a_user_pick_never_tapped_is_not_released_by_a_resend():
 
     answers = [tap() for _ in range(runner._FORM_UNSEEN_MAX_REFUSALS + 1)]
     assert all(answers[:-1]) and answers[-1] is None
+
+
+# --- L-236: unsourced typing has its own per-field memory in the policy, and never "warn" ---------------------
+
+import json as _json
+from types import SimpleNamespace as _NS
+
+from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin, typing_field
+
+_NOTE = "Thêm hướng dẫn để giúp tài xế giao nhanh hơn"
+
+
+def _box(index, label=_NOTE, top=1540):
+    return {"index": index, "text": label, "data_kind": "input", "data_state": "empty",
+            "bounds": [55, top, 1228, top + 375]}
+
+
+class _Typing(TypedSourceGuardMixin):
+    def __init__(self, ask=True, answer="", verdict=False):
+        self.goal = "đặt trà sữa, dừng trước khi đặt"
+        self.user_rules = None
+        self.user_choice_enabled = ask
+        self.judge_calls = 0
+        self.cards = []
+        self._verdict = verdict
+        self._answer = answer
+
+    def _resolve_safety_judge_llm(self):
+        guard = self
+
+        class _Llm:
+            async def ainvoke(self, _msgs):
+                guard.judge_calls += 1
+                return _NS(content=_json.dumps({"from_user": guard._verdict, "reason": "x"}))
+
+        return _Llm()
+
+    async def _ask_for_box(self, label, note, state, tc_id, *, reason, lead):
+        self.cards.append(label)
+        if self._answer:
+            self._remember_user_text(self._answer)
+            return f"{lead} The user was asked and gave '{self._answer}'.", self._answer
+        return f"{lead} The user was asked and gave no text for it.", ""
+
+
+def _type(g, text, els, target=None):
+    args = {"text": text, **({"target": target} if target is not None else {})}
+    return g._unsourced_text("input_text", args, _NS(indexed_elements=els), els)
+
+
+def test_unsourced_text_never_resolves_to_warn():
+    p = GuardPolicy()
+    assert [p.decide_typing("note#0") for _ in range(5)] == ["protect", "ask_user", "protect", "protect", "protect"]
+    assert {p.decide_typing(None) for _ in range(3)} == {"protect"}
+    assert p.typing_refused("note#0") and not p.typing_refused(None)
+
+
+@pytest.mark.asyncio
+async def test_second_unsourced_typing_into_the_same_field_asks_the_user_even_with_new_text():
+    g = _Typing()
+    els = [_box(20)]
+    first = await _type(g, "Giao đến sảnh tòa nhà", els, 20)
+    assert first.startswith("Typing not sent") and g.cards == [] and g.judge_calls == 1
+    # the keyboard opened: the same box has a new index; the model reworded its made-up text
+    second = await _type(g, "Gọi khi đến nơi", [_box(23)], 23)
+    assert g.cards == [_NOTE] and "The user was asked" in second
+    assert g.judge_calls == 1  # a refused field is not judged again
+    assert g._last_guard_event["policy"] == "ask_user" and g._form_error_handover is True
+
+
+@pytest.mark.asyncio
+async def test_unsourced_typing_into_another_field_starts_fresh():
+    g = _Typing()
+    els = [_box(20), _box(21, "Tên tòa nhà", top=2000)]
+    await _type(g, "Giao đến sảnh", els, 20)
+    assert (await _type(g, "Tòa A", els, 21)).startswith("Typing not sent") and g.cards == []
+    assert g._last_guard_event["policy"] == "protect"
+
+
+def test_two_boxes_with_one_name_are_two_fields_and_a_focused_box_is_found():
+    els = [_box(5, top=500), _box(9, top=1500)]
+    assert typing_field({"target": 5}, els)[0] != typing_field({"target": 9}, els)[0]
+    focused = [_box(5), {**_box(6, "Ghi chú", top=2000), "data_state": "focused"}]
+    key, box = typing_field({}, focused)
+    assert box["index"] == 6 and key.endswith("#0")
+    assert typing_field({"target": 7}, [{"index": 7, "text": "", "data_kind": "input"}])[0] is None
+
+
+@pytest.mark.asyncio
+async def test_a_value_given_after_the_refusal_is_typed_and_the_field_is_freed():
+    g = _Typing(answer="cổng sau")
+    els = [_box(20)]
+    await _type(g, "Giao đến sảnh", els, 20)
+    await _type(g, "Gọi khi đến", els, 20)
+    assert g.cards == [_NOTE] and not g._typing_policy().typing_refused(f"{_fold_label()}#0")
+    assert await _type(g, "cổng sau", els, 20) is None
+
+
+def _fold_label():
+    from artemis.agents.flash.typed_source_guard import _fold
+
+    return _fold(_NOTE)
+
+
+@pytest.mark.asyncio
+async def test_without_asking_or_after_the_user_was_asked_the_refusal_stands():
+    g = _Typing(ask=False)
+    els = [_box(20)]
+    for _ in range(4):
+        assert (await _type(g, "Giao đến sảnh", els, 20)).startswith("Typing not sent")
+    assert g.cards == []
+    g = _Typing()
+    g._asked_box_labels = {_fold_label()}  # P0.1 already asked for this box after the app's error
+    await _type(g, "Giao đến sảnh", els, 20)
+    msg = await _type(g, "Giao đến sảnh", els, 20)
+    assert "already asked" in msg and g.cards == []

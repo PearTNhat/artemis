@@ -113,6 +113,31 @@ def user_requests(goal: str) -> list[str]:
     return [s for s in out if s.strip()]
 
 
+def typing_field(args: dict, elements: Any) -> tuple[str | None, dict | None]:
+    """``(key, box)`` of the text box ``input_text`` writes into: its ``target``, else the focused box. The key is
+    the box's name, with its rank among boxes of that name, so it survives the keyboard renumbering the screen.
+    ``(None, box)`` for a box with no name."""
+    from artemis.utils.screen_diff import flatten_hierarchy
+
+    els = [e for e in flatten_hierarchy(elements) if isinstance(e, dict)]
+    raw = args.get("target")
+    box = None
+    if not isinstance(raw, bool) and isinstance(raw, (int, str)) and str(raw).strip().isdigit():
+        box = next((e for e in els if e.get("index") == int(str(raw).strip())), None)
+    if box is None and raw is None:
+        box = next((e for e in els if is_text_box(e) and (
+            e.get("focused") is True or "focused" in str(e.get("data_state") or "").split())), None)
+    if box is None:
+        return None, None
+    name = _fold(str(box.get("text") or ""))
+    if not name:
+        return None, box
+    twins = sorted((e for e in els if is_text_box(e) and _fold(str(e.get("text") or "")) == name),
+                   key=lambda e: (_bounds(e) or (0, 0, 0, 0))[1])
+    rank = next((i for i, e in enumerate(twins) if e is box), 0)
+    return f"{name}#{rank}", box
+
+
 def parse_from_user(raw: str) -> bool | None:
     text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL | re.IGNORECASE)
     start = text.find("{")
@@ -141,12 +166,23 @@ class TypedSourceGuardMixin:
         return [*user_requests(str(getattr(self, "goal", "") or "")), *notes,
                 *(getattr(self, "_user_given_texts", None) or [])]
 
-    async def _unsourced_text(self, name: str, args: dict, state: Any) -> str | None:
+    def _typing_policy(self):
+        from artemis.agents.flash.guard_policy import GuardPolicy
+
+        policy = getattr(self, "_guard_policy", None)
+        if policy is None:
+            policy = self._guard_policy = GuardPolicy()
+        return policy
+
+    async def _unsourced_text(self, name: str, args: dict, state: Any, index_elements: Any = None) -> str | None:
         if name != "input_text" or not isinstance(args, dict):
             return None
         text = str(args.get("text") or "").strip()
         if not text:
             return None
+        field, box = typing_field(args, index_elements if index_elements is not None
+                                  else getattr(state, "indexed_elements", None))
+        policy = self._typing_policy()
         said = self._user_words()
         # once the user answered a form card with its text boxes, screen text is no source: an option label the
         # user picked ("Gặp mặt ở sảnh") is a tap, not text for another box (device run ffacd29d, L-198)
@@ -154,15 +190,24 @@ class TypedSourceGuardMixin:
             getattr(state, "indexed_elements", None))
         if text_in_sources(text, said + screen):
             return None
-        checked = getattr(self, "_typed_source_verdicts", None)
-        if not isinstance(checked, dict):
-            checked = self._typed_source_verdicts = {}
-        key = _fold(text)
-        if key not in checked:
-            checked[key] = await self._ask_from_user(text, said)
-        if checked[key]:
-            return None
-        self._last_guard_event = {"guard": "unsourced_text", "text": text[:120]}
+        # a field already refused needs no judge for the model's next made-up text (L-236)
+        if not policy.typing_refused(field):
+            checked = getattr(self, "_typed_source_verdicts", None)
+            if not isinstance(checked, dict):
+                checked = self._typed_source_verdicts = {}
+            key = _fold(text)
+            if key not in checked:
+                checked[key] = await self._ask_from_user(text, said)
+            if checked[key]:
+                return None
+        decision = policy.decide_typing(field)
+        self._last_guard_event = {"guard": "unsourced_text", "text": text[:120], "field": field, "policy": decision}
+        if decision == "ask_user":
+            asked, given = await self._ask_unsourced_box(text, box, state)
+            if given:
+                policy.clear_typing(field)
+            if asked:
+                return asked
         where = str(args.get("target_description") or "this box")
         left_empty = list(getattr(self, "_fields_left_empty", None) or [])
         if left_empty:
@@ -185,6 +230,26 @@ class TypedSourceGuardMixin:
             "(such as one that leaves the box out) as an option, together with the form's option groups the user "
             "has not chosen yet."
         )
+
+    async def _ask_unsourced_box(self, text: str, box: dict | None, state: Any) -> tuple[str | None, str]:
+        """The model made up text for this box twice: the user is asked for it on a one-box card (L-236).
+        ``(None, "")`` when no card can be shown: the plain refusal stands."""
+        label = str((box or {}).get("text") or "").strip()
+        if not label or not getattr(self, "user_choice_enabled", False) or not hasattr(self, "_ask_for_box"):
+            return None, ""
+        if _fold(label) in (getattr(self, "_asked_box_labels", None) or set()):
+            return (f"Typing not sent: the user never gave '{text}'. The user was already asked for '{label}' and "
+                    "gave no text for it: type nothing into it."), ""
+        from artemis.agents.flash.form_error_ask import matches_note
+
+        note = getattr(self, "_card_note_offer", None)
+        self._form_error_handover = True
+        out, given = await self._ask_for_box(
+            label, note if matches_note(label, note) else None, state, "unsourced",
+            reason="AI định tự điền ô này nhưng bạn chưa cho nội dung.",
+            lead=f"Typing not sent: the user never gave '{text}' for '{label}'.",
+        )
+        return out.strip(), given
 
     async def _ask_from_user(self, text: str, sources: list[str]) -> bool:
         """The short question; ``False`` when it cannot be asked: the user is asked instead of a guess."""

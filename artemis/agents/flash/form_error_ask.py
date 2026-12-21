@@ -140,9 +140,17 @@ class FormErrorAskMixin:
         if given:
             typed = await self._type_into_error_box(label, given, state, tc_id, is_note)
             return fill_note(label, given) if typed else self._not_typed_note(label, given)
-        return await self._ask_error_box(label, message, note if is_note else None, state, tc_id)
+        out, _ = await self._ask_for_box(
+            label, note if is_note else None, state, tc_id,
+            reason=f"Ứng dụng báo: {message}", lead=f" The app rejected the form: '{message}' under '{label}'.",
+        )
+        return out
 
-    async def _ask_error_box(self, label: str, message: str, note: dict | None, state: Any, tc_id: str) -> str:
+    async def _ask_for_box(
+        self, label: str, note: dict | None, state: Any, tc_id: str, *, reason: str, lead: str
+    ) -> tuple[str, str]:
+        """One card for one text box; the answer is typed in by the system. ``(tool note, text the user gave)``;
+        ``lead`` opens every tool note."""
         from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
 
         engine = getattr(getattr(self, "ctx", None), "data_engine", None)
@@ -153,29 +161,32 @@ class FormErrorAskMixin:
             kind="form_options",
             question=f"Ứng dụng cần bạn điền '{label}'. Bạn muốn ghi gì?",
             options=[],
-            reason=f"Ứng dụng báo: {message}",
+            reason=reason,
             screenshot_path=getattr(state, "latest_screenshot", None),
             data_engine=engine,
             poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
             extras={"fields": [{"id": FIELD_ID, "label": label, "required": True}]},
         )
+        asked = getattr(self, "_asked_box_labels", None)
+        if not isinstance(asked, set):
+            asked = self._asked_box_labels = set()
+        asked.add(_fold(label))
         kind = answer.get("type")
         if kind == "custom":
             text = str(answer.get("text") or "").strip()
             if text:
                 ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
                 await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
-                return (f" The app rejected the form: '{message}' under '{label}'. The user was asked for it and "
-                        f'answered "{text}". Do what the user said; type nothing the user did not give.')
+                return (f'{lead} The user was asked for it and answered "{text}". Do what the user said; type '
+                        "nothing the user did not give."), ""
         if kind == "manual":
-            return (f" The app rejected the form: '{message}' under '{label}'. The user will fill it on the phone "
-                    "themselves: wait for the screen to change, then check the form.")
+            return (f"{lead} The user will fill it on the phone themselves: wait for the screen to change, then "
+                    "check the form."), ""
         value = next((str(f.get("text") or "").strip() for f in answer.get("fields") or []
                       if isinstance(f, dict) and f.get("id") == FIELD_ID), "")
         if not value:
-            return (f" The app rejected the form: '{message}' under '{label}'. The user was asked and gave no text "
-                    "for it: type nothing into it. If the form offers another option that needs no text, that is "
-                    "the user's to choose: ask them.")
+            return (f"{lead} The user was asked and gave no text for it: type nothing into it. If the form offers "
+                    "another option that needs no text, that is the user's to choose: ask them."), ""
         if note is not None:
             note["given"] = value
         else:
@@ -189,8 +200,8 @@ class FormErrorAskMixin:
         if isinstance(left, list):
             self._fields_left_empty = [x for x in left if _fold(x) != _fold(label)]
         typed = await self._type_into_error_box(label, value, state, tc_id, note is not None)
-        lead = f" The app rejected the form: '{message}' under '{label}'. The user was asked and gave '{value}'."
-        return lead + (fill_note(label, value) if typed else self._not_typed_note(label, value))
+        note_text = fill_note(label, value) if typed else self._not_typed_note(label, value)
+        return f"{lead} The user was asked and gave '{value}'.{note_text}", value
 
     def _not_typed_note(self, label: str, text: str) -> str:
         return (f" The system could not type '{text}' into '{label}' (the box was not found once, empty, on the "

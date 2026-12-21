@@ -33,7 +33,7 @@ Phạm vi: Flash. Giải pháp phải tổng quát theo trạng thái UI, không
 |---|---|---|---|
 | P0.1a ✅ | Hỏi và điền lại đúng ô ghi chú báo lỗi (xong 21/12, 20 test, chưa chạy lại máy thật) | L-235 (ghi chú) | `fix(flash): ask for a missing note after validation fails` |
 | P0.1b ✅ | Mở rộng sang ô nhập thường sau khi kiểm tra đích và nguồn (xong 21/12, +6 test) | L-235 (ô thường) | `fix(flash): apply a verified answer to the rejected input` |
-| P0.2 | `unsourced_text` vào `guard_policy`, thêm kết quả `ask_user`, khoá theo ô | L-236 | `fix(flash): repeated unsourced typing into one field asks the user` |
+| P0.2 ✅ | (xong 21/12, 6 test) `unsourced_text` vào `guard_policy`, thêm kết quả `ask_user`, khoá theo ô | L-236 | `fix(flash): repeated unsourced typing into one field asks the user` |
 | P0.3 | Lời chặn nêu đúng ô; tính cả `extras.note` bỏ trống | L-237 | `fix(flash): left-empty note names only the field being typed into` |
 | P1.1a | Lọc cặp neo sai vai trò dùng chung, giữ ngưỡng từng nơi gọi | L-238 | `fix(flash): assess list overlap using compatible anchors` |
 | P1.1b | Thử `hold_ms` khi đọc danh sách và báo khi chưa xác minh được vùng chồng lấp | L-239 | `feat(flash): list swipes drag without fling and report uncertain overlap` |

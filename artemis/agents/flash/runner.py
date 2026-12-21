@@ -1488,7 +1488,7 @@ class FlashRunner(
                 if declined_note:
                     declined_guard_name = "typing_target"
             if not declined_note:
-                declined_note = await self._unsourced_text(name, args, state)
+                declined_note = await self._unsourced_text(name, args, state, index_elements)
                 if declined_note:
                     declined_guard_name = "unsourced_text"
             if not declined_note:
