@@ -56,8 +56,17 @@ def same_screen(a: frozenset[str], b: frozenset[str]) -> bool:
     return bool(a and b) and len(a & b) >= 0.7 * len(a | b)
 
 
-def go_on_text(index: Any, label: str) -> str:
+def go_on_text(index: Any, label: str, open_items: list[str] | None = None) -> str:
     target = f"[{index}] '{label}'" if index is not None else f"'{label}'"
+    if open_items:
+        # never send the model through a form it has not filled (run 4a244be7 tapped past an unanswered
+        # required group because this text said "tap now", L-220)
+        return (
+            "Not finished yet: the user wants to go on, but the form on this screen is not complete: "
+            f"{'; '.join(open_items)}. Ask the user for these first with ask_user_choice (kind='form_options'; "
+            f"list text boxes in text_fields), apply the answers, then tap {target}. Report completed only when "
+            "the control for the forbidden final action is visible, and never tap that one."
+        )
     return (
         f"Not finished yet: the user wants to go on. This screen does not show the final button yet, and {target} "
         f"is not it: tap {target} now to reach the next step. Report completed only when the control for the "
@@ -183,7 +192,9 @@ class StopPointGuardMixin:
             return None
         prev["repeats"] += 1
         el = next((e for e in elements if element_label(e) == prev["label"]), None)
-        return go_on_text(el.get("index") if el else None, prev["label"])
+        from artemis.agents.flash.form_errors import open_required_items
+
+        return go_on_text(el.get("index") if el else None, prev["label"], open_required_items(elements))
 
     def _mark_stopped_short(self, args: dict[str, Any]) -> None:
         """Turn the accepted report of a run that stopped before the user's stop point into a failure."""
@@ -219,6 +230,9 @@ class StopPointGuardMixin:
                 ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
                 await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
                 return f'Not finished yet: the user answered "{text}". Do what the user said.'
+        from artemis.agents.flash.form_errors import open_required_items
+
+        open_items = open_required_items(getattr(state, "indexed_elements", None) or [])
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
@@ -231,8 +245,11 @@ class StopPointGuardMixin:
                 from artemis.agents.flash.user_rules import unpack_note
 
                 ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
-                text = (f"Go on: tap '{label}' (it is not the final button), and stop only when the final button "
-                        "shows.")
+                text = (f"Go on: fill what the form on this screen still asks (ask the user for it), then tap '{label}' "
+                        "(it is not the final button), and stop only when the final button shows.")
+                if not open_items:
+                    text = (f"Go on: tap '{label}' (it is not the final button), and stop only when the final "
+                            "button shows.")
                 system = getattr(self, "_system_note_texts", None)
                 if not isinstance(system, set):
                     system = self._system_note_texts = set()
@@ -241,6 +258,6 @@ class StopPointGuardMixin:
                     rules.notes[:] = [n for n in rules.notes if unpack_note(n)[1] not in system]
                 system.add(text)
                 self._note_user_instruction(text, ledger.elapsed_label() if ledger else "", kind=NOTE_KIND_INSTRUCTION)
-            return go_on_text(next_el.get("index"), label)
+            return go_on_text(next_el.get("index"), label, open_items)
         self._stop_point_settled = True
         return None

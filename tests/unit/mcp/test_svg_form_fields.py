@@ -192,3 +192,47 @@ def test_real_address_error_form_marks_red_text_input_and_preserves_radio_group(
     assert [o["label"] for o in groups[0]["options"]] == ["Gặp mặt ở sảnh", "Khác"]
 
 
+
+
+def test_real_multiline_field_is_a_field_and_the_red_line_under_it_is_an_error():
+    """L-220 (run 4a244be7): a tall box holding a two-line pale hint and a "0/255" counter was no field, so the
+    red line under it ("Vui lòng cho tài xế biết …") reached the model as plain text."""
+    cv2 = pytest.importorskip("cv2")
+    from artemis.vision.svg_observation import build_svg_observation
+
+    img = cv2.imread(str(FIX / "grab_address_multiline_field_error.jpg"))
+    obs = build_svg_observation(cv2.imencode(".jpg", img)[1].tobytes())
+    els = obs["elements"]
+    box = next(e for e in els if e.get("editable") and "Thêm hướng dẫn" in (e.get("text") or ""))
+    assert box["bounds"][3] - box["bounds"][1] > 300  # the whole tall box, not one hint line
+    assert {"empty", "error"} <= set((box.get("data_state") or "").split())
+    line = next(e for e in els if "tài xế biết" in (e.get("text") or ""))
+    assert "error" in (line.get("data_state") or "").split()
+    # the dimmed "Giao gián tiếp" card is neither a field nor an error
+    indirect = [e for e in els if "Giao gián tiếp" in (e.get("text") or "")]
+    assert indirect and all(not e.get("editable") and "error" not in (e.get("data_state") or "") for e in indirect)
+
+
+def test_multiline_field_needs_a_pale_hint_at_its_top_left():
+    """A tall card with dark text (a product card, a summary box) is never a multi-line field."""
+    np = pytest.importorskip("numpy")
+    from artemis.vision.input_fields import multiline_field_boxes
+
+    cv2 = pytest.importorskip("cv2")
+
+    def page(ink: int):
+        img = np.full((2772, 1280, 3), 255, np.uint8)
+        cv2.putText(img, "Vi du: tang 2 sau do", (105, 1645), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (ink,) * 3, 4)
+        return img
+
+    svg = '<rect data-kind="block" x="55" y="1540" width="1173" height="375" rx="55"/>'
+    dark = [{"index": 1, "kind": "text", "label": "Tổng cộng 3 món", "bounds": [100, 1595, 700, 1654]}]
+    assert multiline_field_boxes(svg, dark, page(20), 1280) == []  # dark ink: a card
+    img = page(170)  # pale ink: a hint
+    hint = [{"index": 1, "kind": "text", "label": "Ví dụ: tầng 2", "bounds": [100, 1595, 700, 1654]},
+            {"index": 2, "kind": "text", "label": "0/255", "bounds": [1063, 1812, 1180, 1856]}]
+    out = multiline_field_boxes(svg, hint, img, 1280)
+    assert [o[0] for o in out] == [(55, 1540, 1228, 1915)] and out[0][2] == [1]
+    hint[1]["bounds"] = [100, 1700, 300, 1740]  # a "counter" at the left is just a dark number line
+    assert multiline_field_boxes(svg, hint, img, 1280) == []
+

@@ -961,7 +961,7 @@ limitations under the License.
                                             @for (grp of ucGroups; track grp.id || $index) {
                                               <div class="uch-group-box" [class.is-sys-group]="grp.id === 'sys'">
                                                 <div class="uch-group-header">
-                                                  <span class="uch-group-title">{{ grp.title || grp.id || 'Tùy chọn khác' }}</span>
+                                                  <span class="uch-group-title">{{ grp.title || 'Tùy chọn khác' }}</span>
                                                   @if (grp.rule) {
                                                     <span class="uch-group-rule">{{ grp.rule }}</span>
                                                   }

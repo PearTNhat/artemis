@@ -1005,7 +1005,19 @@ class FormProbeMixin:
                 logger.warning(f"[FormProbe] note / quantity detection failed: {exc}")
                 extras = {}
             if extras:
-                norm_args["extras"] = {**(norm_args.get("extras") or {}), **extras}
+                from artemis.agents.flash.form_extras import merge_text_fields
+
+                prev = dict(norm_args.get("extras") or {})
+                merged = {**prev, **extras}
+                # the model's boxes and the boxes found on the page, once each (L-220)
+                fields = merge_text_fields(
+                    [f for f in extras.get("fields") or []], prev.get("fields"), merged.get("note"),
+                )
+                if fields:
+                    merged["fields"] = fields
+                else:
+                    merged.pop("fields", None)
+                norm_args["extras"] = merged
 
         if not accum:
             return

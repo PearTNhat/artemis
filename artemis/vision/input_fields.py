@@ -239,6 +239,63 @@ def empty_field_boxes(svg: str, elements: list[dict[str, Any]], img: np.ndarray 
     return out
 
 
+_COUNTER = re.compile(r"^\s*\d{1,4}\s*/\s*\d{1,5}\s*$")
+
+
+def multiline_field_boxes(svg: str, elements: list[dict[str, Any]], img: np.ndarray | None,
+                          width: int) -> list[tuple[tuple[int, int, int, int], str, list[int]]]:
+    """Unnumbered tall boxes that are multi-line text inputs (L-220, Grab ``4a244be7``: "Thêm hướng dẫn…" box
+    holding a two-line pale hint and a "0/255" counter was never a field, so the red error under it was lost).
+
+    A box is one when it is wide, taller than a one-line field, has a neutral fill, and everything inside it is
+    a pale hint starting at its top-left padding, plus at most a character counter ("0/255") at its
+    bottom-right. A card (dark title text) or a button (centred / coloured) never qualifies. Returns
+    (box, name, indexes of the hint elements inside); the name is the form label right above the box, else
+    the hint itself."""
+    if img is None:
+        return []
+    unit = max(1.0, width / 360.0)
+    h_img = img.shape[0]
+    out = []
+    for m in _RECT.finditer(svg):
+        a = _attrs(m.group(1))
+        if "data-i" in a or a.get("data-kind") not in ("block", "outline"):
+            continue
+        try:
+            x, y, w, h = (int(float(a[k])) for k in ("x", "y", "width", "height"))
+        except (KeyError, ValueError):
+            continue
+        box = (x, y, x + w, y + h)
+        if w < 0.6 * width or not (80 * unit < h <= 0.3 * h_img) or _saturated(img, box):
+            continue
+        inside = [e for e in elements if e.get("bounds")
+                  and x <= (e["bounds"][0] + e["bounds"][2]) / 2 <= x + w
+                  and y <= (e["bounds"][1] + e["bounds"][3]) / 2 <= y + h]
+        if not inside or any(e.get("kind") not in ("text", None) for e in inside):
+            continue
+        counters = [e for e in inside if _COUNTER.match(str(e.get("label") or ""))]
+        hints = [e for e in inside if e not in counters]
+        if not hints or len(counters) > 1:
+            continue
+        if any(c["bounds"][0] < x + 0.6 * w or c["bounds"][1] < y + 0.5 * h for c in counters):
+            continue  # a counter sits at the bottom-right corner
+        top = min(hints, key=lambda e: e["bounds"][1])
+        if top["bounds"][0] - x > 0.12 * w or top["bounds"][1] - y > 0.35 * h:
+            continue  # a hint starts at the top-left padding
+        pale = True
+        for e in hints:
+            c = _ink_contrast(img, tuple(int(v) for v in e["bounds"]))
+            if c is None or c >= 160:
+                pale = False
+                break
+        if not pale:
+            continue
+        label = _label_above(box, elements, unit, max_gap=20 * unit)
+        name = label or " ".join(str(e.get("label") or "") for e in sorted(hints, key=lambda e: e["bounds"][1]))
+        out.append((box, name.strip(), [int(e["index"]) for e in hints]))
+    return out
+
+
 def _overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
     """Intersection over union (a field box inside a big section box is not the same box)."""
     ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))

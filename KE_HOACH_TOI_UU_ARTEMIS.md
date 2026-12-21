@@ -10,10 +10,21 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.39 (Lỗi form: ô nhập nhiều dòng, báo lỗi sau cú bấm, chốt nút đáy & thẻ có ô nhập — 2026-12-21)
+- **Vấn đề:** Grab `4a244be7`: AI bấm "Xác nhận địa chỉ" qua nhóm bắt buộc chưa chọn; thẻ hỏi thiếu ô "Thông tin khác", nhóm hiện `g1`; dòng đỏ dưới ô "Thêm hướng dẫn… *" không được gắn lỗi, AI bấm lại 3 lần rồi báo xong (FAIL).
+- **Giải pháp (L-220):** `multiline_field_boxes` (ô nhập nhiều dòng); `form_errors.tap_form_error_note` (lỗi `error` mới + tín hiệu nhân quả sau khi bấm nút); `required_field_guard` (chặn 1 lần nút đáy khi có ô/nhóm báo lỗi hoặc radio chưa chọn; không dựa vào dấu `*`); `go_on_text` hỏi form trước; thẻ form tự thêm ô nhập trống vào `text_fields`, ô ghi chú bỏ thẻ có ảnh; UI không hiện mã nhóm.
+- **Kiểm chứng:** 9 test mới (2 ảnh thật); hồi quy 1582 passed, 5 skipped; golden `img_to_svg` 134 passed; A/B 379 màn: ô nhiều dòng chỉ nhận 2 màn đúng. Đo dấu `*` OCR làm rơi: thử rồi bỏ (bắt nhầm mũi tên/icon), để sau. Chưa chạy lại trên máy thật.
+
+### 📌 Bản 3.38 (Chốt gợi ý tìm kiếm tự dời cú bấm sang hàng đúng tên — 2026-12-21)
+- **Vấn đề:** Grab `4a244be7` bước 8: gõ "trà sữa maycha", AI bấm "Trà Sữa Matcha"; chốt L-176 chặn và để AI tự tìm lại dù hàng "Trà Sữa Maycha" có sẵn (thêm 1 lượt AI ~18 s).
+- **Giải pháp (L-219):** `typed_field_guard.query_drift_verdict` nhìn mọi hàng trên màn: không hàng nào đủ chữ → cho bấm; đúng 1 hàng đọc đúng câu đã gõ → tự dời cú bấm; còn lại chặn 1 lần kèm danh sách hàng đúng.
+- **Kiểm chứng:** 3 test (bố cục thật bước 8); hồi quy 1577 passed, 1 skipped. Chưa chạy lại trên máy thật.
+
 ### 📌 Bản 3.37 (Thông báo nổi kính mờ trên trang có video & câu chặn không chọn món thay thế — 2026-12-20)
 - **Vấn đề:** Grab `16f0c81f`: thông báo MoMo dạng kính mờ che "Đồ ăn"; bộ dò thông báo bỏ lọt vì video quảng cáo giữa trang đổi khung và header xanh dính vào khối; AI bấm nhầm "Đi Ăn Nhà Hàng".
 - **Giải pháp (L-218):** `overlay_banner._far_changes_only` (chỉ đòi dải 0,08·H ngay dưới thông báo đứng yên, phần đổi xa ≤ 15% bỏ qua) + `changed_card` (khối từ pixel vừa đổi); `TargetMovedError` dặn không bấm món khác thay thế.
 - **Kiểm chứng:** 1492 cặp ảnh thật: chỉ ca này đổi kết quả; 2 test mới (ảnh thật); hồi quy 1568 passed, 5 skipped.
+- **Phần 2 (21/12):** `photo_grow.grow_photos` không nuốt chữ giao diện (≥ 3 dòng trên nền phẳng → không nới; chữ trên nền đặc không xoá). A/B 806 màn: 18 tốt hơn, 2 đánh đổi (chữ in trên ảnh bìa hiện lại); golden 152/152; hồi quy 1571 passed, 5 skipped.
 
 ### 📌 Bản 3.36 (Form nhiều ly giống nhau: ghép màn khi vuốt văng xa, tiêu đề nhóm làm chuẩn, huỷ "đã tick" sai & hướng cuộn khi bàn giao — 2026-12-20)
 - **Dữ liệu:** Grab `21687d99` (COMBO 3 LY, FAIL): thẻ có 2 nhóm "Chọn Ly 2" (4 + 8); tự áp 6/7 trong 87 s / 17 vuốt; Ly 1 bị tick vào Ly 2; AI được báo "đã tick xong".
@@ -770,7 +781,10 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Không đưa trang đang tải cho AI + kiểm cú vuốt trên trang đã đổi** (L-215) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.35; `mcp/loading_wait.py` (poll ảnh nhẹ), `stale_field_guard.ensure_page_unmoved`; 16 test mới |
 | **Bỏ guard "trang món sai" L-207** (L-215) | ✅ Xong | Bản 3.35; 3/3 lần chặn trên trace là chặn nhầm |
 | **Form nhiều nhóm giống nhau: ghép màn, tiêu đề làm chuẩn, huỷ "đã tick" sai, hướng cuộn** (L-217) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.36; fixture ảnh thật `21687d99` + 4 test |
-| **Thông báo nổi kính mờ trên trang có video tự chạy; câu chặn không chọn món thay thế** (L-218) | ✅ Xong (chưa chạy lại máy thật; SVG gộp chữ mép thông báo còn lại) | Bản 3.37; ảnh thật `16f0c81f` + 2 test |
+| **Thông báo nổi kính mờ trên trang có video tự chạy; câu chặn không chọn món thay thế** (L-218) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.37; ảnh thật `16f0c81f` + 5 test; A/B `grow_photos` 806 màn |
+| **Chốt gợi ý tìm kiếm: tự dời cú bấm sang hàng đúng tên, không chặn khi không có hàng đúng** (L-219) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.38; 3 test |
+| **Lỗi form: ô nhiều dòng, báo lỗi sau cú bấm, chốt nút đáy, thẻ có ô nhập** (L-220) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.39; 9 test, 2 ảnh thật; golden 134 |
+| **Đo dấu `*` bắt buộc khi OCR làm rơi** | ⏸️ Để sau | Thử ở L-220, bắt nhầm mũi tên "⌄"/">" và icon sau toast |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |
 | **C.** Nhận diện skeleton (≤ 1 text trong vùng nội dung) | ⚠️ Chưa kiểm chứng | Cần XML thật của bước 5 trace Grab |
 | **D.** Chặn bấm lặp (< 2%, màn hình không đổi), reset khi có action khác / màn hình đổi | ✅ Xong | |

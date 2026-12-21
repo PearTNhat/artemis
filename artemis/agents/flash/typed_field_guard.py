@@ -48,52 +48,86 @@ def own_query_field_note(
     )
 
 
-def query_drift_note(
+def _covers(words: list[str], row: str) -> list[str]:
+    """The typed words found in ``row`` (folded), spacing-insensitive ("maycha" in "May Cha")."""
+    row_words = set(row.split())
+    joined = row.replace(" ", "")
+    return [w for w in words if w in row_words or w in row or w in joined]
+
+
+def query_drift_verdict(
     name: str,
     target: Any,
     row_text: str,
     typed_values: list[str] | None,
     refused: set,
     screen_text: str = "",
-) -> str | None:
-    """A tap on a suggestion / result row that drops a word of what the agent typed (run acd1d347).
+    other_rows: list[tuple[int, str]] | None = None,
+) -> dict | None:
+    """A tap on a suggestion / result row that drops a word of what the agent typed (runs acd1d347, 4a244be7).
 
-    The agent typed "trà sữa maycha"; the suggestion list offered "Trà Sữa Matcha", "Trà Sữa Sacha";
-    the model tapped the first one and went on with another product. A row that shares some words
-    with the typed query but misses one of them (>= 3 letters) is refused once, naming the missing
-    words; tapping again goes through (the app may spell the name differently). Only while the query
-    is still shown on the screen (search field / "results for ..."): inside a shop the menu rows never
-    repeat the shop's name.
+    The agent typed "trà sữa maycha"; the suggestion list offered "Trà Sữa Maycha", "Trà Sữa Matcha",
+    "Trà Sữa Sacha"; the model tapped "Trà Sữa Matcha" and went on with another product. Judged only while
+    the query is still shown on the screen (search field): inside a shop the menu rows never repeat it.
+
+    - No other row on the screen holds every typed word: the tap goes through (``None``); the app may
+      spell the name differently and there is nothing better to tap (L-219).
+    - Exactly one other row reads the whole query and nothing more (spacing aside): the tap is moved onto
+      it, ``{"action": "redirect", "index", "row", "note"}`` -- no AI turn spent (L-219).
+    - Otherwise the tap is refused once, naming the rows that do hold every word,
+      ``{"action": "refuse", "note"}``; sent again it goes through.
     """
     if name not in ("click", "long_press"):
         return None
     row = _fold(row_text)
     if not row:
         return None
-    row_words = set(row.split())
     screen = _fold(screen_text)
     for value in reversed(typed_values or []):
-        words = [w for w in _fold(value).split() if len(w) >= 3]
+        query = _fold(value)
+        words = [w for w in query.split() if len(w) >= 3]
         if len(words) < 2:
             continue
-        if _fold(value) not in screen:
+        if query not in screen:
             return None
-        # spacing differs between what was typed and the app's name: "maycha" is "May Cha" (run 17c78cf3)
-        row_joined = row.replace(" ", "")
-        present = [w for w in words if w in row_words or w in row or w in row_joined]
+        present = _covers(words, row)
         missing = [w for w in words if w not in present]
         if not present or not missing:
             return None
         key = (target, row)
         if key in refused:
             return None
-        refused.add(key)
+        full = [
+            (i, " ".join(str(t or "").split()))
+            for i, t in other_rows or []
+            if i != target and _fold(t) and len(_covers(words, _fold(t))) == len(words)
+        ]
+        if not full:
+            return None
         shown = " ".join(str(row_text or "").split())
-        return (
-            f"Tap not sent: [{target}] reads '{shown}', which does not contain "
-            f"{', '.join(repr(w) for w in missing)} from what you typed ('{value}'). It is a different "
-            "name. Look for a row that contains every word; if there is none, search the exact words "
-            "(press_key ENTER, or the row that repeats your whole query). If this row really is the one "
-            "the user means, send the same action again."
-        )
+        q_flat = query.replace(" ", "")
+        exact = [(i, t) for i, t in full if _fold(t).replace(" ", "") == q_flat]
+        if len(exact) == 1:
+            idx, txt = exact[0]
+            return {
+                "action": "redirect",
+                "index": idx,
+                "row": txt,
+                "note": (
+                    f"System moved your tap from [{target}] '{shown}' (it lacks "
+                    f"{', '.join(repr(w) for w in missing)} of what you typed, '{value}') to [{idx}] '{txt}', "
+                    "the row that reads your whole query."
+                ),
+            }
+        refused.add(key)
+        listed = ", ".join(f"[{i}] '{t}'" for i, t in full[:4])
+        return {
+            "action": "refuse",
+            "note": (
+                f"Tap not sent: [{target}] reads '{shown}', which does not contain "
+                f"{', '.join(repr(w) for w in missing)} from what you typed ('{value}'). It is a different "
+                f"name. These rows hold every word: {listed}; tap the one the user means. If [{target}] "
+                "really is the one the user means, send the same action again."
+            ),
+        }
     return None

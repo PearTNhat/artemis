@@ -281,7 +281,7 @@ def _add_textless_fields(r: dict, els: list[dict], img: Any, width: int, svgs: t
     draws them but numbers only boxes with text, so an empty Email / Password box could not be tapped."""
     from html import escape
 
-    from artemis.vision.input_fields import empty_field_boxes, underline_fields
+    from artemis.vision.input_fields import empty_field_boxes, multiline_field_boxes, underline_fields
 
     trimmed, full = svgs
     indexes: list[int] = []
@@ -303,6 +303,19 @@ def _add_textless_fields(r: dict, els: list[dict], img: Any, width: int, svgs: t
         els.append({"index": nxt, "kind": "block", "label": label, "bounds": list(box), "state": ""})
         indexes.append(nxt)
         nxt += 1
+    hinted: list[int] = []
+    # a tall box holding only a pale hint (+ a "0/255" counter): a multi-line text field (L-220)
+    for box, label, _hints in multiline_field_boxes(trimmed, els, img, width):
+        x1, y1, x2, y2 = box
+        pat = re.compile(rf'<rect\b(?![^>]*data-i=)([^>]*\bx="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}"[^>]*)>')
+        if not pat.search(trimmed):
+            continue
+        tag = f' data-i="{nxt}" data-label="{escape(label, quote=True)}"'
+        trimmed, full = (pat.sub(lambda m: "<rect" + tag + m.group(1) + ">", t, count=1) for t in (trimmed, full))
+        els.append({"index": nxt, "kind": "block", "label": label, "bounds": list(box), "state": ""})
+        indexes.append(nxt)
+        hinted.append(nxt)
+        nxt += 1
     dividers = []
     for e in r.get("elements") or []:
         if e.get("kind") == "divider" and e.get("box"):
@@ -320,7 +333,7 @@ def _add_textless_fields(r: dict, els: list[dict], img: Any, width: int, svgs: t
         els.append({"index": nxt, "kind": "block", "label": label, "bounds": list(box), "state": ""})
         indexes.append(nxt)
         nxt += 1
-    return {"svgs": (trimmed, full), "indexes": indexes}
+    return {"svgs": (trimmed, full), "indexes": indexes, "hinted": hinted}
 
 
 def _mark_input(svg: str, index: int) -> str:
@@ -547,7 +560,7 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     fields = set(find_input_fields(els, trimmed, img, w, shaped, placeholders=placeholder_list)) | {
         renum_new for renum_new in (int(renum[str(i)]) for i in new_fields["indexes"])
     }
-    placeholders = set(placeholder_list)
+    placeholders = set(placeholder_list) | {int(renum[str(i)]) for i in new_fields.get("hinted", [])}
     # a form read as a column: fields holding a value, fields drawn without a box (L-164)
     from artemis.vision.form_fields import (
         column_fields,

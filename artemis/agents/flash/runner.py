@@ -66,6 +66,7 @@ from artemis.agents.flash.nameless_card_guard import NamelessCardGuardMixin
 from artemis.agents.flash.form_extras import FormExtrasMixin
 from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
+from artemis.agents.flash.required_field_guard import RequiredFieldGuardMixin
 from artemis.agents.flash.user_pick_guard import UserPickGuardMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
 from artemis.agents.flash.history_context import (
@@ -382,6 +383,7 @@ class FlashRunner(
     FormProbeMixin,
     CompletionEvidenceMixin,
     UserPickGuardMixin,
+    RequiredFieldGuardMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
@@ -1441,6 +1443,7 @@ class FlashRunner(
             else:
                 rule_check_raw = None
             declined_guard_name = ""
+            self._query_drift_redirect_note = None  # set by _query_drift_tap when it moves the tap (L-219)
             declined_note = await self._rule_check_tap(name, args, rule_check_raw, state)
             if declined_note:
                 declined_guard_name = "rule_check_tap"
@@ -1517,6 +1520,10 @@ class FlashRunner(
                 declined_note = self._pending_extras_tap(name, args, index_elements)
                 if declined_note:
                     declined_guard_name = "pending_form_extras"
+            if not declined_note:
+                declined_note = self._required_field_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "required_field_tap"
             if declined_note:
                 pick_applied = getattr(self, "_pick_escape_applied", None)
                 self._pick_escape_applied = None
@@ -1558,6 +1565,8 @@ class FlashRunner(
                         metadata={"guard": guard_info},
                     )
             else:
+                drift_redirect = getattr(self, "_query_drift_redirect_note", None)
+                self._query_drift_redirect_note = None
                 form_swipe = self._form_swipe_override(name, args, index_elements)
                 if form_swipe:
                     self.ctx._form_probe_swipe_override = form_swipe
@@ -1574,6 +1583,8 @@ class FlashRunner(
                 ) if form_swipe and getattr(exec_result, "status", "") == "success" else None
                 if overshoot:
                     exec_result.text_summary = f"{exec_result.text_summary or ''}\n{overshoot}".strip()
+                if drift_redirect and getattr(exec_result, "status", "") == "success":
+                    exec_result.text_summary = f"{drift_redirect}\n{exec_result.text_summary or ''}".strip()
             if name == "input_text" and getattr(exec_result, "status", "") == "success":
                 self._record_typed_field_entry(
                     args,

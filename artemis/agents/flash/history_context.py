@@ -490,6 +490,25 @@ def enrich_tool_outcome(
             if new_items:
                 summary = f"{summary} New: {', '.join(new_items)}."
 
+    if name in ("click", "long_press") and elements_after is not None:
+        # the form answered the tap with a validation message: say so, not just "New: …" (L-220)
+        from artemis.agents.flash.form_errors import tap_form_error_note
+
+        pre_title, pre_pkg = pre_screen
+        post_title, post_pkg = post_screen
+        tapped = next(
+            (e for e in elements_before or [] if isinstance(e, dict) and idx is not None and e.get("index") == idx),
+            None,
+        )
+        note = tap_form_error_note(
+            elements_before, elements_after,
+            same_screen=(post_title, post_pkg) == (pre_title, pre_pkg) or not (post_title or post_pkg),
+            unchanged="(no visible change" in summary,
+            tapped=tapped,
+        )
+        if note:
+            summary = f"{summary}{note}"
+
     return summary
 
 

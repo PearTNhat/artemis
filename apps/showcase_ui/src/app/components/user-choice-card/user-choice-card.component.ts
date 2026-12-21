@@ -101,7 +101,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                   @for (grp of choiceGroups(); track grp.id) {
                     <div class="uc-group-box">
                       <div class="uc-group-header">
-                        <span class="uc-group-title">{{ grp.title || grp.id }}</span>
+                        <span class="uc-group-title">{{ grp.title || 'Tùy chọn khác' }}</span>
                         <div class="uc-group-meta">
                           @if (grp.rule) {
                             <span class="uc-group-rule">{{ grp.rule }}</span>

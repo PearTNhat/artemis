@@ -21,34 +21,77 @@ def test_other_taps_are_left_alone():
     assert own_query_field_note("input_text", 2, field, True, ["Maycha"], set()) is None  # typing into it
 
 
-def test_suggestion_that_drops_a_typed_word_is_refused_once():
-    """Run acd1d347: typed "trà sữa maycha", tapped the suggestion "Trà Sữa Matcha"."""
+def _runner(typed="trà sữa maycha"):
     from artemis.agents.flash.runner import FlashRunner
 
     r = FlashRunner.__new__(FlashRunner)
-    r.executor = SimpleNamespace(_typed_values=["trà sữa maycha"])
+    r.executor = SimpleNamespace(_typed_values=[typed])
+    return r
+
+
+_FIELD = {"index": 8, "text": "trà sữa maycha", "data_kind": "input", "bounds": [200, 160, 1100, 300]}
+
+
+def test_suggestion_that_drops_a_typed_word_moves_to_the_one_exact_row():
+    """Run 4a244be7: typed "trà sữa maycha"; the list held "Trà Sữa Maycha" and the model tapped
+    "Trà Sữa Matcha". The one row reading the whole query gets the tap, without an AI turn (L-219)."""
+    r = _runner()
     listed = [
-        {"index": 8, "text": "trà sữa maycha", "data_kind": "input", "bounds": [200, 560, 1100, 640]},
+        _FIELD,
+        {"index": 9, "text": "Trà Sữa Maycha", "bounds": [210, 560, 560, 620]},
+        {"index": 10, "text": "Trà Sữa Matcha", "bounds": [210, 745, 560, 805]},
+        {"index": 11, "text": "Trà Sữa Sacha", "bounds": [210, 930, 530, 990]},
+        {"index": 18, "text": 'Tìm kiếm "trà sữa maycha" trong Nhà hàng', "bounds": [66, 1285, 990, 1335]},
+        {"index": 19, "text": 'Tìm kiếm "trà sữa maycha" trong chén đĩa', "bounds": [66, 1420, 975, 1470]},
+    ]
+    args = {"target": 10, "target_description": "Trà Sữa"}
+    assert r._query_drift_tap("click", args, listed, None) is None
+    assert args["target"] == 9 and args["target_description"] == "Trà Sữa Maycha"
+    assert "[9] 'Trà Sữa Maycha'" in r._query_drift_redirect_note
+    assert r._query_drift_tap("click", {"target": 9}, listed, None) is None  # every word there
+
+
+def test_suggestion_that_drops_a_typed_word_is_refused_once_when_several_rows_hold_the_query():
+    """Run acd1d347: no row reads only the query, but "search ... in" rows hold every word: name them."""
+    r = _runner()
+    listed = [
+        _FIELD,
         {"index": 10, "text": "Trà Sữa", "bounds": [210, 760, 370, 800]},
         {"index": 11, "text": "Matcha", "bounds": [391, 760, 520, 800]},
-        {"index": 13, "text": "Trà Sữa Maycha", "bounds": [210, 950, 520, 990]},
+        {"index": 13, "text": "Trà Sữa Maycha - Q2", "bounds": [210, 950, 620, 990]},
+        {"index": 14, "text": 'Tìm kiếm "trà sữa maycha" trong Nhà hàng', "bounds": [66, 1285, 990, 1335]},
     ]
     note = r._query_drift_tap("click", {"target": 10}, listed, None)
     assert note and "'maycha'" in note and "Trà Sữa Matcha" in note
+    assert "[13] 'Trà Sữa Maycha - Q2'" in note and "[14]" in note
     assert r._query_drift_tap("click", {"target": 10}, listed, None) is None  # insisted
     assert r._query_drift_tap("click", {"target": 13}, listed, None) is None  # every word there
     # inside a shop the query is no longer on screen: menu rows are not judged
     shop = [{"index": 3, "text": "Trà Sữa Trân Châu", "bounds": [100, 900, 700, 950]}]
     assert r._query_drift_tap("click", {"target": 3}, shop, None) is None
     # the app writes the shop name with a space: "maycha" typed, "May Cha" shown (run 17c78cf3)
-    spaced = [listed[0], {"index": 39, "text": "Trà sữa May Cha - Nguyễn Duy Tr", "bounds": [210, 1150, 900, 1190]}]
+    spaced = [_FIELD, {"index": 39, "text": "Trà sữa May Cha - Nguyễn Duy Tr", "bounds": [210, 1150, 900, 1190]}]
     assert r._query_drift_tap("click", {"target": 39}, spaced, None) is None
     # a row the user picked on a card is their choice, whatever its spelling (run 17c78cf3)
-    picked = [listed[0], {"index": 40, "text": "Trà Sữa Matcha", "bounds": [210, 1250, 900, 1290]}]
+    picked = [_FIELD, {"index": 40, "text": "Trà Sữa Matcha", "bounds": [210, 1250, 900, 1290]},
+              {"index": 41, "text": "Trà Sữa Maycha - Q2", "bounds": [210, 1400, 900, 1440]}]
     r._query_drift_refused = set()
     assert r._query_drift_tap("click", {"target": 40}, picked, None)
     r._query_drift_refused, r._chosen_pick_items = set(), {"tra sua matcha"}
     assert r._query_drift_tap("click", {"target": 40}, picked, None) is None
+
+
+def test_suggestion_is_not_refused_when_no_row_holds_the_typed_query():
+    """L-219: nothing on the screen carries every typed word, so there is nothing better to tap."""
+    r = _runner()
+    listed = [
+        _FIELD,
+        {"index": 10, "text": "Trà Sữa Matcha", "bounds": [210, 745, 560, 805]},
+        {"index": 11, "text": "Trà Sữa Sacha", "bounds": [210, 930, 530, 990]},
+    ]
+    args = {"target": 10}
+    assert r._query_drift_tap("click", args, listed, None) is None
+    assert args["target"] == 10 and not getattr(r, "_query_drift_redirect_note", None)
 
 
 def test_query_drift_ignores_off_search_screens_and_bottom_cta_buttons():

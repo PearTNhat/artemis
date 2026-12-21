@@ -64,6 +64,28 @@ def _text_on_page_bg(img, box, page_bg, unit: float) -> bool:
     return float((np.linalg.norm(px - bg, axis=1) < 25).mean()) >= 0.70
 
 
+UI_TEXT_FLAT = 0.7  # share of a text's surrounding ring near one colour: the text sits on a fill of the UI
+KEEP_TEXT_FLAT = 0.9  # ... on a solid fill (toast, chip, search field, status bar): never printed on a photo
+UI_TEXT_LINES = 3  # this many UI text lines in the part a grow would add: that part is UI, not the rest of a photo
+
+
+def _ring_flat(img, box, unit: float) -> float:
+    """Share of the ring around a text box that is near the ring's median colour. Text printed on a photo has a
+    textured ring; a UI label sits on a fill (a toast, a chip, a translucent notification, the page under a scrim)."""
+    H, W = img.shape[:2]
+    pad = max(3, int(3 * unit))
+    x1, y1, x2, y2 = (int(v) for v in box)
+    ax1, ay1, ax2, ay2 = max(0, x1 - pad), max(0, y1 - pad), min(W, x2 + pad), min(H, y2 + pad)
+    strips = [img[ay1:max(ay1 + 1, y1), ax1:ax2], img[min(ay2 - 1, y2):ay2, ax1:ax2],
+              img[ay1:ay2, ax1:max(ax1 + 1, x1)], img[ay1:ay2, min(ax2 - 1, x2):ax2]]
+    parts = [s.reshape(-1, 3) for s in strips if s.size]
+    if not parts:
+        return 0.0
+    px = np.concatenate(parts).astype(np.float32)
+    med = np.median(px, axis=0)
+    return float((np.linalg.norm(px - med, axis=1) < 25).mean())
+
+
 def grow_photos(img, els: list, dividers: list, unit: float, page_bg=(255, 255, 255)):
     H, W = img.shape[:2]
     cell = max(4, int(4 * unit))
@@ -122,11 +144,20 @@ def grow_photos(img, els: list, dividers: list, unit: float, page_bg=(255, 255, 
                for o in els):
             continue  # nuốt ảnh khác (lưới ảnh): không nới
         old = (x1, y1, x2, y2)
+        # chữ nằm trong phần sắp nới: nhiều dòng trên nền phẳng là giao diện (hàng nhãn dưới một thông báo kính mờ,
+        # thanh dịch trang của trình duyệt), không phải phần còn lại của ảnh -> không nới (run 16f0c81f, L-218)
+        flat = {id(e): _ring_flat(img, e.box, unit) for e in els
+                if e.kind == "text" and _inside(e.box, nb, 0.7) and not _inside(e.box, old, 0.7)}
+        if sum(f >= UI_TEXT_FLAT for f in flat.values()) >= UI_TEXT_LINES:
+            continue
         im.box = nb
         keep = []
         for e in els:
             if e is im or e.kind in ("image",) or e in floats:
                 keep.append(e)
+                continue
+            if flat.get(id(e), 0.0) >= KEEP_TEXT_FLAT:
+                keep.append(e)  # chữ trên nền đặc (toast, chip, ô tìm kiếm): của giao diện, giữ
                 continue
             if _inside(e.box, nb, 0.7) and not _inside(e.box, old, 0.7):
                 continue  # chữ/icon in trên phần ảnh mới phủ

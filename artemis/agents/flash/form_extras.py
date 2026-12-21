@@ -156,6 +156,16 @@ def find_stepper(elements: Any, img: np.ndarray | None) -> dict[str, Any] | None
     return {"minus": minus, "plus": plus, "value": value, "box": box}
 
 
+def _holds_picture(b: tuple[int, int, int, int], els: list[tuple]) -> bool:
+    """An icon / image inside the box at least a third of its height: a card's picture, not a field's glyph."""
+    bh = b[3] - b[1]
+    return any(
+        _kind(o) in ("icon", "image") and b[0] <= (ob[0] + ob[2]) / 2 <= b[2] and b[1] <= (ob[1] + ob[3]) / 2 <= b[3]
+        and ob[3] - ob[1] >= 0.33 * bh
+        for o, ob in els
+    )
+
+
 def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | None:
     """``{"el", "title", "hint", "box"}`` of the lowest empty text box on the screen, else ``None``."""
     if img is None:
@@ -167,6 +177,8 @@ def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | Non
         hint = _text(e)
         if _kind(e) not in ("block", "outline", "input") or not hint:
             continue
+        if _holds_picture(b, els):
+            continue  # a dimmed card ("Giao gián tiếp" + its picture, run 4a244be7) looks empty too (L-220)
         bw, bh = b[2] - b[0], b[3] - b[1]
         if bw < 0.6 * w or not 0.035 * h <= bh <= 0.3 * h or b[1] < 0.1 * h:
             continue
@@ -191,9 +203,54 @@ def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | Non
         ]
         # the bold heading over the box wins over a grey rule line under it ("Lưu ý cho quán" / "Không bắt buộc")
         title = max(titles, key=lambda t: (t[2], t[0][3], -t[0][0]))[1] if titles else ""
+        # the pale line inside the box is its hint; the box's own name may be its label above (L-220)
+        inner_hint = " ".join(
+            _text(t) for t, tb in sorted(els, key=lambda x: x[1][1])
+            if _kind(t) == "text" and _text(t) and b[0] <= (tb[0] + tb[2]) / 2 <= b[2]
+            and b[1] <= (tb[1] + tb[3]) / 2 <= b[3] and "low-contrast" in str(t.get("data_state") or "").split()
+        )
         if best is None or b[1] > best["box"][1]:
-            best = {"el": e, "title": title, "hint": hint, "box": b}
+            best = {"el": e, "title": title, "hint": inner_hint or hint, "box": b}
     return best
+
+
+def find_text_boxes(elements: Any, height: int) -> list[dict[str, Any]]:
+    """Empty text boxes of the form on one screen (L-220): ``data_kind='input'`` with no text of its own inside
+    (or a hint only), below the header band. ``{"label", "required", "box"}``; the label is the box's name (its
+    label above or its hint), ``required`` when that name or the line above ends with '*'."""
+    from artemis.agents.flash.form_errors import _empty_box, _required_label
+
+    els = [(e, b) for e in without_overlay(elements) if (b := _box(e))]
+    plain = [e for e, _ in els]
+    width = max((b[2] for _, b in els), default=1080) or 1080
+    unit = max(1.0, width / 360.0)
+    out = []
+    for e, b in els:
+        if not is_text_box(e) or b[1] < 0.15 * height or not _empty_box(e, plain):
+            continue
+        label = _text(e).rstrip(" *").strip()
+        if label:
+            out.append({"label": label, "required": _required_label(e, plain, unit), "box": b})
+    return out
+
+
+def merge_text_fields(found: list[dict[str, Any]], given: list[dict[str, Any]] | None,
+                      note: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The model's ``text_fields`` plus the boxes found on the page, once each, without the note box."""
+    out = [dict(f) for f in given or []]
+    taken = [_fold_text(f.get("label") or "") for f in out]
+    note_names = [_fold_text(str((note or {}).get(k) or "")) for k in ("title", "hint")]
+    for f in found:
+        key = _fold_text(f["label"])
+        if not key or any(key == t or key in t or t in key for t in taken if t):
+            continue
+        if any(n and (key == n or key in n or n in key) for n in note_names):
+            continue
+        taken.append(key)
+        out.append({"label": f["label"][:80], "required": bool(f.get("required"))})
+    for i, f in enumerate(out[:8], start=1):
+        f["id"] = f"f{i}"
+    return out[:8]
 
 
 def detect_form_extras(screens: list[tuple[Any, Any]]) -> dict[str, Any]:
@@ -209,6 +266,14 @@ def detect_form_extras(screens: list[tuple[Any, Any]]) -> dict[str, Any]:
             out["quantity"] = {"value": st["value"]}
         if "note" not in out and (nb := find_note_box(els, img)):
             out["note"] = {"title": nb["title"], "hint": nb["hint"]}
+    found: list[dict[str, Any]] = []
+    for els, shot in screens:
+        img = decode_shot(shot)
+        if img is not None:
+            found.extend(find_text_boxes(els, img.shape[0]))
+    fields = merge_text_fields(found, [], out.get("note"))
+    if fields:
+        out["fields"] = fields
     return out
 
 

@@ -519,7 +519,7 @@ class TapGuardsMixin:
 
     def _query_drift_tap(self, name: str, args: dict, index_elements: Any, state: Any) -> str | None:
         """Refuse once a row that drops a word of the agent's typed query (``typed_field_guard``)."""
-        from artemis.agents.flash.typed_field_guard import query_drift_note
+        from artemis.agents.flash.typed_field_guard import query_drift_verdict
 
         target = args.get("target") if isinstance(args, dict) else None
         if isinstance(target, list) and len(target) == 1:
@@ -543,16 +543,7 @@ class TapGuardsMixin:
         if (t_kind in ("block", "outline") and isinstance(tb, (list, tuple)) and len(tb) == 4
                 and tb[1] >= sh * 0.82 and (tb[2] - tb[0]) >= sw * 0.45):
             return None
-        row = [target_el] + [
-            el for el in listed or []
-            if isinstance(el, dict) and el is not target_el and not el.get("is_keyboard")
-            and not self._is_input_el(el)
-            and self._elements_share_row(target_el, el)
-            and isinstance(el.get("bounds"), (list, tuple)) and isinstance(tb, (list, tuple))
-            and el["bounds"][0] >= tb[0]
-        ]
-        row.sort(key=lambda el: el["bounds"][0] if isinstance(el.get("bounds"), (list, tuple)) else 0)
-        row_text = " ".join(str(el.get("text") or el.get("content_desc") or "") for el in row).strip()
+        row_text = self._row_text_from(target_el, listed)
         # the user picked this row on a card: the search is done, the choice is theirs (Grab run 17c78cf3)
         from artemis.mcp.action_executor import _fold
 
@@ -586,10 +577,40 @@ class TapGuardsMixin:
             for el in search_fields
             for k in ("text", "content_desc", "data_label")
         )
-        return query_drift_note(
+        other_rows = [
+            (int(el["index"]), self._row_text_from(el, listed))
+            for el in listed or []
+            if isinstance(el, dict) and isinstance(el.get("index"), int) and el is not target_el
+            and not el.get("is_keyboard") and not self._is_input_el(el)
+            and str(el.get("data_kind") or "") != "input"
+        ]
+        verdict = query_drift_verdict(
             name, target, row_text, getattr(getattr(self, "executor", None), "_typed_values", None), refused,
-            screen_text=screen_text,
+            screen_text=screen_text, other_rows=other_rows,
         )
+        if not verdict:
+            return None
+        if verdict["action"] == "redirect":
+            # one row reads the whole query: tap it instead of spending an AI turn (L-219)
+            args["target"] = verdict["index"]
+            args["target_description"] = verdict["row"]
+            self._query_drift_redirect_note = verdict["note"]
+            return None
+        return verdict["note"]
+
+    def _row_text_from(self, el: dict, listed: Any) -> str:
+        """``el``'s text followed by the texts on its row to its right (a suggestion / result row)."""
+        eb = el.get("bounds")
+        row = [el] + [
+            o for o in listed or []
+            if isinstance(o, dict) and o is not el and not o.get("is_keyboard")
+            and not self._is_input_el(o)
+            and self._elements_share_row(el, o)
+            and isinstance(o.get("bounds"), (list, tuple)) and isinstance(eb, (list, tuple))
+            and o["bounds"][0] >= eb[0]
+        ]
+        row.sort(key=lambda o: o["bounds"][0] if isinstance(o.get("bounds"), (list, tuple)) else 0)
+        return " ".join(str(o.get("text") or o.get("content_desc") or "") for o in row).strip()
 
     def _mis_aimed_tap(
         self,
