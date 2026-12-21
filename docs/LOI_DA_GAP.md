@@ -2393,6 +2393,13 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-230] Cùng một nút: bấm bằng toạ độ bị chặn oan hoặc bị tạm dừng lần hai; trần chặn hoàn nhầm (21/12/2026)
+
+- **Triệu chứng (review offline).** `click(target=[55, 890])` vào checkbox sát đáy bị coi là nút đáy, còn `click(target=8)` vào đúng checkbox đó thì qua. AI bấm lại nút bị tạm dừng bằng toạ độ thay vì index thì bị tạm dừng lần nữa. Bấm nút đáy bị chặn rồi bấm nút thoát form (hệ thống tự tick lại) thì lượt chặn của nút đáy bị hoàn lại.
+- **Nguyên nhân.** Điểm ở 15% dưới đáy được coi là nút đáy trước khi xét phần tử dưới điểm. `guard_policy.action_signature` tự đọc mục tiêu, không dùng `tap_targets`. Hoàn lượt dựa vào biến `_last_unseen_budget` chỉ được đặt lại ở một nhánh.
+- **Sửa.** Có phần tử dưới điểm thì xét theo phần tử; ô chọn/ô nhập không bao giờ là nút đáy; vị trí chỉ dùng khi không biết phần tử. `action_signature` dùng `tap_targets`, điểm không trúng phần tử nào so theo pixel ±40 px. Chốt form tách "xem" (`commit=False`) và "đếm" (`_commit_form_refusal`): chỉ đếm khi hệ thống không tự tick lại được; bỏ `_last_unseen_budget`.
+- **Test.** `test_checkbox_near_the_bottom_tapped_by_point_is_not_a_cta`, `test_policy_sees_index_then_coordinates_on_the_same_button_as_one_resend`, `test_exit_after_a_cta_refusal_does_not_refund_the_cta_budget` (cả ba fail khi bỏ phần sửa).
+
 ### [L-229] Chuỗi [nút thoát, nút đáy] mất bảo vệ nút đáy; chốt nhóm bỏ qua toạ độ (21/12/2026)
 
 - **Triệu chứng (review offline).** `click_sequence(targets=[7, 5])` (7 = icon thoát form, 5 = nút đáy) với lựa chọn chưa từng áp: bị xử lý như thoát form, chặn 1 lần rồi cho qua. `click_sequence(sequence=[[273, 620]])` vào hàng thay lựa chọn người dùng lọt chốt sai nhóm (chỉ đọc index). Trần chặn bị tính cả lần hệ thống tự tick lại thành công.

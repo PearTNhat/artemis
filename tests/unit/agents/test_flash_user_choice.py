@@ -3494,3 +3494,32 @@ def test_wrong_group_guard_resolves_coordinates():
     st = SimpleNamespace(indexed_elements=els)
     note = runner._wrong_group_pick_tap("click_sequence", {"sequence": [[273, 715]]}, els, st)
     assert note and "would replace" in note and "[62]" in note
+
+
+def test_checkbox_near_the_bottom_tapped_by_point_is_not_a_cta():
+    """L-229: a point in the bottom 15% was taken as the CTA even on a known checkbox row."""
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("A")
+    els = _form(0) + [{"index": 8, "data_kind": "checkbox", "text": "Thêm đá", "bounds": [20, 870, 600, 910]}]
+    st = SimpleNamespace(indexed_elements=els)
+    assert runner._check_pending_form_selections_guard("click", {"target": 8}, st, context="cta") is None
+    assert runner._check_pending_form_selections_guard("click", {"target": [55, 890]}, st, context="cta") is None
+    # a bottom point over nothing known still counts as the CTA
+    assert runner._check_pending_form_selections_guard("click", {"target": [500, 995]}, st, context="cta")
+
+
+def test_policy_sees_index_then_coordinates_on_the_same_button_as_one_resend():
+    """L-229: the model resent the paused tap by coordinates and was paused a second time."""
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("A")
+    runner._pending_form_selections[0].update(seen=True, tapped=True)  # a guess: pause once
+    els = _form(0) + [_el("Add", (100, 900, 900, 980), index=9)]
+    st = SimpleNamespace(indexed_elements=els)
+
+    def send(args):
+        return _through_policy(
+            runner, lambda: runner._check_pending_form_selections_guard("click", args, st, context="cta"), "click", args, els
+        )
+
+    assert send({"target": 9})
+    assert send({"target": [500, 960]}) is None

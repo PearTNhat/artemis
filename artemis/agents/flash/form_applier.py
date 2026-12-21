@@ -763,18 +763,15 @@ class FormApplierMixin:
     ) -> str | None:
         """The pending-form-picks guard, after the system tried to tick those picks itself."""
         note = self._check_pending_form_selections_guard(
-            name, args, state, index_elements=index_elements, context=context
+            name, args, state, index_elements=index_elements, context=context, commit=False
         )
         if note is None:
             return None
-        budget = getattr(self, "_last_unseen_budget", None)
         done = await self._reapply_pending_form_selections(state, f"guard_{name}")
         if done is None:
+            self._commit_form_refusal()  # counted only when the system could not do the work itself (L-229)
             return note
-        # the system did the work itself: this refusal does not count toward the model's cap (L-229)
-        counts = getattr(self, "_form_unseen_refusals", None)
-        if budget is not None and isinstance(counts, dict) and counts.get(budget):
-            counts[budget] -= 1
+        self._form_refusal_to_commit = None
         if context != "complete":
             # Never let a retry budget release a tap aimed at the old page.
             self._last_guard_event = {"guard": "pending_form_selections", "screen_moved": True}

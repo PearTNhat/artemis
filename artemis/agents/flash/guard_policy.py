@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from artemis.agents.flash.navigation_memory import ScreenSig, match_level, screen_sig
+from artemis.agents.flash.tap_targets import tap_targets as tap_targets_of
 from artemis.mcp.tap_safety_judge import element_label
 from artemis.utils.screen_diff import flatten_hierarchy
 
@@ -63,23 +64,27 @@ def _screen(elements: list[dict], svg: str | None) -> ScreenSig:
     return ScreenSig(texts, frozenset(states))
 
 
-def action_signature(name: str, args: dict, elements: list[dict], svg: str | None = None) -> ActionSignature:
-    """Compare resolved targets in order. Unresolved coordinates stay in their original units."""
+def action_signature(
+    name: str, args: dict, elements: list[dict], svg: str | None = None, width: int = 0, height: int = 0
+) -> ActionSignature:
+    """Compare targets in order, resolved by the shared ``tap_targets`` (L-229): the same button sent by index
+    and then by coordinates is the same target. A point over no known element is compared by its pixel place."""
     flat = flatten_hierarchy(elements)
-    indexed = {e["index"]: e for e in flat if isinstance(e.get("index"), int)}
     targets = []
-    points = args.get("targets") or args.get("sequence") or [args.get("target", args.get("coordinates"))]
-    for point in points:
-        el = indexed.get(point) if isinstance(point, int) else None
-        label = element_label(el) or str(args.get("target_text") or args.get("key") or "")
-        label = " ".join(label.casefold().split())
-        bounds = (el or {}).get("bounds")
+    resolved = tap_targets_of(name, args, flat, width, height)
+    for t in resolved:
+        label = " ".join((element_label(t.element) if t.element else "").casefold().split())
+        bounds = (t.element or {}).get("bounds")
         if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
             left, top, right, bottom = bounds
-            center = ((left + right) / 2, (top + bottom) / 2)
-            targets.append(TapTarget(label, center))
+            targets.append(TapTarget(label, ((left + right) / 2, (top + bottom) / 2)))
+        elif t.point is not None and width and height:
+            targets.append(TapTarget("", (t.point[0] * width / 1000.0, t.point[1] * height / 1000.0)))
         else:
-            targets.append(TapTarget(label, None, str(point)))
+            targets.append(TapTarget(label, None, str(t.index if t.index is not None else t.point)))
+    if not resolved:  # press_key, input_text...: what the action names
+        label = " ".join(str(args.get("target_text") or args.get("key") or "").casefold().split())
+        targets.append(TapTarget(label, None, str(args.get("target", args.get("coordinates")))))
     return ActionSignature(_screen(flat, svg), name, tuple(targets))
 
 
@@ -114,7 +119,12 @@ class GuardPolicyMixin:
         policy = getattr(self, "_guard_policy", None)
         if policy is None:
             policy = self._guard_policy = GuardPolicy()
-        decision = policy.decide(event, action_signature(name, args, elements, svg))
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        signature = action_signature(
+            name, args, elements, svg,
+            int(getattr(dev, "device_width", 0) or 0), int(getattr(dev, "device_height", 0) or 0),
+        )
+        decision = policy.decide(event, signature)
         event["policy"] = decision
         if decision != "warn":
             return note

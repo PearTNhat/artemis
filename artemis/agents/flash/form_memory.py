@@ -346,6 +346,24 @@ class FormMemoryMixin:
             )
         return " ".join(notes[:2]) or None
 
+    def _commit_form_refusal(self) -> None:
+        """Count the refusal the last ``_check_pending_form_selections_guard`` found (L-229)."""
+        pending = getattr(self, "_form_refusal_to_commit", None)
+        self._form_refusal_to_commit = None
+        if not pending:
+            return
+        kind, key = pending
+        if kind == "count":
+            counts = getattr(self, "_form_unseen_refusals", None)
+            if not isinstance(counts, dict):
+                counts = self._form_unseen_refusals = {}
+            counts[key] = counts.get(key, 0) + 1
+        else:
+            refused = getattr(self, "_form_selection_refused", None)
+            if not isinstance(refused, set):
+                refused = self._form_selection_refused = set()
+            refused.add(key)
+
     def _check_pending_form_selections_guard(
         self,
         name: str,
@@ -354,8 +372,13 @@ class FormMemoryMixin:
         *,
         index_elements: list[dict] | None = None,
         context: str = "cta",
+        commit: bool = True,
     ) -> str | None:
-        """Refuse once if user-selected form options were never seen or failed near bottom bar."""
+        """Refuse once if user-selected form options were never seen or failed near bottom bar.
+
+        ``commit=False`` only looks: the refusal is not counted until ``_commit_form_refusal`` (L-229), so a
+        refusal the system then resolves by re-ticking the picks itself never spends the model's budget."""
+        self._form_refusal_to_commit = None
         pending = getattr(self, "_pending_form_selections", None)
         if not pending:
             return None
@@ -401,9 +424,15 @@ class FormMemoryMixin:
                 # click_sequence (L-228/L-229: one resolver, shared with the other tap guards)
                 for targ in tap_targets(name, args, listed, sw, sh):
                     tb = (targ.element or {}).get("bounds")
-                    if targ.point is not None and targ.point[1] >= 850:
-                        is_bottom_cta = True
+                    if targ.element is None:
+                        # nothing known under the point: its place on screen is all there is (L-229: a point on a
+                        # known row is judged by that row, so a checkbox near the bottom is not a CTA)
+                        if targ.point is not None and targ.point[1] >= 850:
+                            is_bottom_cta = True
                     elif isinstance(tb, (list, tuple)) and len(tb) == 4:
+                        kind = str(targ.element.get("data_kind") or targ.element.get("kind") or "").lower()
+                        if kind in ("checkbox", "radio", "switch", "input"):
+                            continue  # a choice or a field is never the CTA, wherever it sits (L-229)
                         if tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
                             is_bottom_cta = True
                         elif (
@@ -438,7 +467,6 @@ class FormMemoryMixin:
         if not missing:
             return None
 
-        self._last_unseen_budget = None
         # A tap advisory must never spend a completion check, or vice versa (L-226).
         sig = (context, frozenset((sel.get("group"), sel["label"]) for sel in missing))
         refused = getattr(self, "_form_selection_refused", None)
@@ -462,8 +490,7 @@ class FormMemoryMixin:
             budget = (context, frozenset((sel.get("group"), sel["label"]) for sel in unseen_now))
             if counts.get(budget, 0) >= self._FORM_UNSEEN_MAX_REFUSALS:
                 return None
-            counts[budget] = counts.get(budget, 0) + 1
-            self._last_unseen_budget = budget
+            self._form_refusal_to_commit = ("count", budget)
         elif context == "cta":
             pass  # only "tapped, no tick seen" left, a guess: guard_policy pauses once, a resend runs (L-227)
         elif sig in refused:
@@ -471,7 +498,9 @@ class FormMemoryMixin:
         else:
             # Only the seen-but-unticked refusal is once per set: a refusal for a
             # never-seen pick must not use up the later "no tick seen" one.
-            refused.add(sig)
+            self._form_refusal_to_commit = ("once", sig)
+        if commit:
+            self._commit_form_refusal()
         self._last_guard_event = {
             "guard": "pending_form_selections",
             "context": context,
