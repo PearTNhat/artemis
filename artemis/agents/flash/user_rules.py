@@ -25,6 +25,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
+from artemis.agents.flash.control_states import control_state_covered
+
 USER_RULES_MARKER = "--- USER RULES (confirmed by the user; they outrank everything else) ---"
 CONFIRM_KIND = "confirm_rules"
 CONFIRM_OPTION_LABEL = "Đúng, bắt đầu chạy"
@@ -955,6 +957,8 @@ def verify_completion_checks(
 
         if asked_user_covered(on_screen, past_evidence):
             continue  # "asked the user with a card": a step the system recorded, not text on the screen
+        if control_state_covered(on_screen, past_evidence):
+            continue  # a switch / checkbox state the system saw the control reach earlier (L-232)
         if entry.get("index") is None and recorded_pick_covered(on_screen, past_evidence):
             continue  # an option the system itself tapped / ticked earlier, scrolled off the final screen
         idx = entry.get("index")

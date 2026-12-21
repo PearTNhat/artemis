@@ -81,6 +81,7 @@ from artemis.agents.flash.history_context import (
     crop_changed_region_bytes,
     detect_situational_tail_hints,
     enrich_tool_outcome,
+    tapped_control_evidence,
     estimate_message_tokens,
     extract_coordinate_tap_point,
     extract_screen_identity,
@@ -1793,6 +1794,8 @@ class FlashRunner(
             meta = getattr(exec_result, "metadata", None) or {}
             if name in action_names and isinstance(content, str):
                 post_screen = extract_screen_identity(post_raw_obs, post_elements_snapshot)
+                dev = getattr(self.ctx, "device", None)
+                screen_size = (int(getattr(dev, "device_width", 0) or 0), int(getattr(dev, "device_height", 0) or 0))
                 content = enrich_tool_outcome(
                     name,
                     args,
@@ -1803,7 +1806,13 @@ class FlashRunner(
                     pre_screen=pre_screen,
                     post_screen=post_screen,
                     status=exec_result.status,
+                    fresh_after=not skip_observe,
+                    screen_size=screen_size,
                 )
+                if not skip_observe and exec_result.status == "success":
+                    self._add_evidence("_acted_evidence", tapped_control_evidence(
+                        name, args, pre_elements_snapshot, post_elements_snapshot, screen_size
+                    ))
                 overlay_note = self._post_tap_overlay_dismiss_note(
                     name, args, pre_elements_snapshot, post_elements_snapshot, exec_result, state
                 )

@@ -452,6 +452,8 @@ def enrich_tool_outcome(
     pre_screen: tuple[str, str] = ("", ""),
     post_screen: tuple[str, str] = ("", ""),
     status: str = "success",
+    screen_size: tuple[int, int] | None = None,
+    fresh_after: bool = True,
 ) -> str:
     """Adds real element label + screen transition summary to Flash ToolMessage.
 
@@ -459,7 +461,13 @@ def enrich_tool_outcome(
     tests remain unaffected.
     """
     summary = str(base_summary or "").strip()
-    if status != "success" or name not in ("click", "long_press", "input_text"):
+    if status != "success":
+        return summary
+    if name == "click_sequence":
+        if not fresh_after:
+            return summary
+        return summary + _control_notes(name, args, None, elements_before, elements_after, screen_size)
+    if name not in ("click", "long_press", "input_text"):
         return summary
 
     idx, label = resolve_target_label(args, target_semantics, elements_before)
@@ -509,7 +517,46 @@ def enrich_tool_outcome(
         if note:
             summary = f"{summary}{note}"
 
+    if name in ("click", "long_press") and fresh_after:  # a burst tap's screen is not read yet: say nothing
+        summary += _control_notes(name, args, idx, elements_before, elements_after, screen_size)
     return summary
+
+
+def _control_notes(
+    name: str,
+    args: dict[str, Any] | None,
+    idx: int | None,
+    elements_before: list[dict[str, Any]] | None,
+    elements_after: list[dict[str, Any]] | None,
+    screen_size: tuple[int, int] | None,
+) -> str:
+    """On/off state of the tapped controls before → after, and an empty page body (L-232)."""
+    from artemis.agents.flash.control_states import control_change_note, empty_body_note
+    from artemis.agents.flash.tap_targets import tap_targets
+
+    width, height = screen_size or (0, 0)
+    tapped = [t.index for t in tap_targets(name, args or {}, elements_before, width, height) if t.index is not None]
+    if not tapped and idx is not None:
+        tapped = [idx]
+    if elements_after is None:
+        return ""
+    return control_change_note(tapped, elements_before, elements_after) + empty_body_note(elements_after, height)
+
+
+def tapped_control_evidence(
+    name: str,
+    args: dict[str, Any] | None,
+    elements_before: list[dict[str, Any]] | None,
+    elements_after: list[dict[str, Any]] | None,
+    screen_size: tuple[int, int] | None,
+) -> list[str]:
+    """Completion evidence for every tapped control the fresh screen shows in a new state (L-232)."""
+    from artemis.agents.flash.control_states import control_changes, control_evidence
+    from artemis.agents.flash.tap_targets import tap_targets
+
+    width, height = screen_size or (0, 0)
+    tapped = [t.index for t in tap_targets(name, args or {}, elements_before, width, height) if t.index is not None]
+    return control_evidence(control_changes(tapped, elements_before, elements_after))
 
 
 # ---------------------------------------------------------------------------

@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-232** Kết quả cú bấm nêu trạng thái control trước → sau, trang trống báo đang tải, trạng thái đã đạt được tính là bằng chứng báo xong. Hồi quy 1.643 pass, 1 skip.
 - **L-231** Chốt lựa chọn người dùng và chốt bấm lệch dùng `tap_targets`. Hồi quy 1.637 pass, 1 skip.
 - **L-230** Toạ độ xét theo phần tử dưới điểm, policy dùng `tap_targets`, chốt form chỉ đếm khi hệ thống không tự tick được. Hồi quy 1.635 pass, 1 skip.
 - **L-229** Bộ phân giải mục tiêu bấm dùng chung (`tap_targets.py`), chuỗi có nút đáy giữ mức nút đáy, toạ độ qua chốt nhóm, trần không tính lần hệ thống tự tick. Hồi quy 1.632 pass, 1 skip.
@@ -409,6 +410,8 @@
 ---
 
 ## 1. DỮ LIỆU THỰC NGHIỆM
+
+**L-232, máy ảo Grab_API34, Gemini 3.1 Flash Lite (21/12/2026).** Cài đặt → tìm "Dark theme" → bật rồi tắt. Trước: `5f3f6dc6` 11 lượt, bấm công tắc 6 lần, hỏi "stuck". Sau: `517241ce` 4 lượt xong; `229e515e` 6 lượt xong, 0 lần từ chối báo xong; `a5bf4568` thao tác đúng ở lượt 5 nhưng chết vì Gemini 503 kéo dài (180 giây).
 
 **L-226, offline.** Trên SVG bước 80, 81, 82 của `37370bba`, thay một ký tự ngoài nút để mô phỏng OCR. Cả ba cặp đạt `sure`, chính sách thử với sự kiện suy đoán cho `pause_once → warn`. Không gọi AI, không đo độ trễ thao tác máy.
 
@@ -823,6 +826,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Báo trạng thái control sau cú bấm** (L-232) | ✅ Xong | Máy ảo, bài Dark theme: trước 11 lượt + kẹt; sau 4 và 6 lượt, xong. |
 | **Mọi chốt bấm dùng chung `tap_targets`** (L-231) | ✅ Xong (trừ chốt gõ chữ, để sau) | 2 test mới. Tiếp: log quyết định, tách phát hiện khỏi tự thao tác, policy gom bằng chứng ở `shadow`. |
 | **Toạ độ và index của cùng nút được xử lý như nhau** (L-230) | ✅ Xong | 3 test mới (fail khi bỏ sửa). Hồi quy 1.635 pass, 1 skip. |
 | **Bộ phân giải mục tiêu bấm dùng chung** (L-229) | ✅ Xong | 4 test mới. Hồi quy 1.632 pass, 1 skip. Chờ chạy máy thật. |

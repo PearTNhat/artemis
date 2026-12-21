@@ -1,0 +1,439 @@
+{
+ "switch_on": [
+  {
+   "index": 1,
+   "text": "(left arrow icon)",
+   "data_kind": "icon",
+   "bounds": [
+    32,
+    96,
+    63,
+    127
+   ]
+  },
+  {
+   "index": 2,
+   "text": "Dark theme",
+   "data_kind": "text",
+   "bounds": [
+    142,
+    93,
+    316,
+    129
+   ]
+  },
+  {
+   "index": 3,
+   "text": "(list x icon)",
+   "data_kind": "icon",
+   "bounds": [
+    650,
+    98,
+    677,
+    125
+   ]
+  },
+  {
+   "index": 4,
+   "text": "Dark theme",
+   "data_kind": "text",
+   "bounds": [
+    46,
+    218,
+    260,
+    263
+   ]
+  },
+  {
+   "index": 5,
+   "text": "Dark theme",
+   "data_kind": "switch",
+   "data_state": "on",
+   "bounds": [
+    576,
+    233,
+    689,
+    292
+   ]
+  },
+  {
+   "index": 6,
+   "text": "Display",
+   "data_kind": "text",
+   "bounds": [
+    44,
+    276,
+    142,
+    317
+   ]
+  },
+  {
+   "index": 7,
+   "text": "Choose theme",
+   "data_kind": "text",
+   "bounds": [
+    48,
+    390,
+    313,
+    431
+   ]
+  },
+  {
+   "index": 8,
+   "text": "Messages Settings",
+   "data_kind": "text",
+   "bounds": [
+    45,
+    446,
+    293,
+    485
+   ]
+  },
+  {
+   "index": 9,
+   "text": "Schedule",
+   "data_kind": "text",
+   "bounds": [
+    44,
+    556,
+    221,
+    601
+   ]
+  },
+  {
+   "index": 10,
+   "text": "Display S Dark theme",
+   "data_kind": "text",
+   "bounds": [
+    47,
+    616,
+    316,
+    651
+   ]
+  },
+  {
+   "index": 11,
+   "text": "Screen optionsatbedtime",
+   "data_kind": "text",
+   "bounds": [
+    145,
+    731,
+    620,
+    768
+   ]
+  },
+  {
+   "index": 12,
+   "text": "(remote control icon)",
+   "data_kind": "icon",
+   "bounds": [
+    58,
+    748,
+    85,
+    791
+   ]
+  },
+  {
+   "index": 13,
+   "text": "Digital Wellbeing SBedtime mode scree.",
+   "data_kind": "text",
+   "bounds": [
+    145,
+    786,
+    680,
+    818
+   ]
+  },
+  {
+   "index": 14,
+   "text": "Bedtime mode",
+   "data_kind": "text",
+   "bounds": [
+    145,
+    900,
+    406,
+    936
+   ]
+  },
+  {
+   "index": 15,
+   "text": "(snooze icon)",
+   "data_kind": "icon",
+   "bounds": [
+    50,
+    923,
+    93,
+    952
+   ]
+  },
+  {
+   "index": 16,
+   "text": "Digital Wellbeing SBedtime mode",
+   "data_kind": "text",
+   "bounds": [
+    145,
+    956,
+    568,
+    987
+   ]
+  },
+  {
+   "index": 17,
+   "text": "When you set up Face Unlockand Fingerprint Unlock, oor phone will",
+   "data_kind": "text",
+   "bounds": [
+    46,
+    1065,
+    676,
+    1161
+   ]
+  },
+  {
+   "index": 18,
+   "text": "Face & Fingerprint Unlock",
+   "data_kind": "text",
+   "bounds": [
+    46,
+    1174,
+    376,
+    1208
+   ]
+  }
+ ],
+ "switch_off": [
+  {
+   "index": 1,
+   "text": "(left arrow icon)",
+   "data_kind": "icon",
+   "bounds": [
+    32,
+    96,
+    63,
+    127
+   ]
+  },
+  {
+   "index": 2,
+   "text": "Dark theme",
+   "data_kind": "text",
+   "bounds": [
+    143,
+    93,
+    315,
+    128
+   ]
+  },
+  {
+   "index": 3,
+   "text": "(close icon)",
+   "data_kind": "icon",
+   "bounds": [
+    650,
+    98,
+    677,
+    125
+   ]
+  },
+  {
+   "index": 4,
+   "text": "Dark theme",
+   "data_kind": "text",
+   "bounds": [
+    47,
+    218,
+    259,
+    262
+   ]
+  },
+  {
+   "index": 5,
+   "text": "Dark theme",
+   "data_kind": "switch",
+   "data_state": "off",
+   "bounds": [
+    576,
+    233,
+    689,
+    292
+   ]
+  },
+  {
+   "index": 6,
+   "text": "Display",
+   "data_kind": "text",
+   "bounds": [
+    45,
+    274,
+    142,
+    316
+   ]
+  },
+  {
+   "index": 7,
+   "text": "Choose theme",
+   "data_kind": "text",
+   "bounds": [
+    49,
+    390,
+    312,
+    430
+   ]
+  },
+  {
+   "index": 8,
+   "text": "Messages Settings",
+   "data_kind": "text",
+   "bounds": [
+    47,
+    446,
+    291,
+    482
+   ]
+  },
+  {
+   "index": 9,
+   "text": "Schedule",
+   "data_kind": "text",
+   "bounds": [
+    47,
+    559,
+    220,
+    599
+   ]
+  },
+  {
+   "index": 10,
+   "text": "Display 5 Dark theme",
+   "data_kind": "text",
+   "bounds": [
+    49,
+    617,
+    314,
+    648
+   ]
+  },
+  {
+   "index": 11,
+   "text": "Screen options at bedtime",
+   "data_kind": "text",
+   "bounds": [
+    145,
+    730,
+    618,
+    767
+   ]
+  },
+  {
+   "index": 12,
+   "text": "(camera moon icon)",
+   "data_kind": "icon",
+   "bounds": [
+    58,
+    748,
+    85,
+    791
+   ]
+  },
+  {
+   "index": 13,
+   "text": "Digital Wellbeing S Bedtime mode scree.",
+   "data_kind": "text",
+   "bounds": [
+    147,
+    787,
+    679,
+    817
+   ]
+  },
+  {
+   "index": 14,
+   "text": "Bedtime mode",
+   "data_kind": "text",
+   "bounds": [
+    145,
+    899,
+    404,
+    935
+   ]
+  },
+  {
+   "index": 15,
+   "text": "(snooze icon)",
+   "data_kind": "icon",
+   "bounds": [
+    50,
+    923,
+    93,
+    952
+   ]
+  },
+  {
+   "index": 16,
+   "text": "Digital Wellbeing s Bedtime mode",
+   "data_kind": "text",
+   "bounds": [
+    144,
+    956,
+    567,
+    987
+   ]
+  },
+  {
+   "index": 17,
+   "text": "When you set up Face Unlockand Fingerprint Unlock, your phone will",
+   "data_kind": "text",
+   "bounds": [
+    48,
+    1067,
+    674,
+    1159
+   ]
+  },
+  {
+   "index": 18,
+   "text": "Face & Fingerprint Unlock",
+   "data_kind": "text",
+   "bounds": [
+    48,
+    1176,
+    374,
+    1205
+   ]
+  }
+ ],
+ "loading": [
+  {
+   "index": 1,
+   "text": "(left arrow icon)",
+   "data_kind": "icon",
+   "bounds": [
+    32,
+    96,
+    63,
+    127
+   ]
+  },
+  {
+   "index": 2,
+   "text": "Dark theme",
+   "data_kind": "text",
+   "bounds": [
+    142,
+    90,
+    315,
+    130
+   ]
+  },
+  {
+   "index": 3,
+   "text": "(close icon)",
+   "data_kind": "icon",
+   "bounds": [
+    650,
+    98,
+    677,
+    125
+   ]
+  }
+ ]
+}
