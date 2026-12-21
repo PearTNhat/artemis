@@ -3449,3 +3449,48 @@ def test_unseen_cap_is_per_set_of_picks():
     assert check() is None
     runner._pending_form_selections[0]["verified"] = True  # A applied, B still missing: a new budget
     assert check()
+
+
+def test_tap_targets_reads_every_shape():
+    from artemis.agents.flash.tap_targets import tap_targets
+
+    els = [_el("Row", (0, 600, 1000, 640), index=3), _el("Btn", (100, 900, 900, 980), index=9)]
+    got = tap_targets("click_sequence", {"sequence": [[500, 620], 9]}, els, 1000, 1000)
+    assert [t.index for t in got] == [3, 9] and got[0].point == (500.0, 620.0)
+    assert [t.index for t in tap_targets("click", {"target": [500, 940]}, els, 1000, 1000)] == [9]
+    assert [t.index for t in tap_targets("click", {"target": [9]}, els, 1000, 1000)] == [9]
+    assert tap_targets("swipe", {"direction": "down"}, els, 1000, 1000) == []
+
+
+def test_sequence_with_back_icon_and_cta_is_held_as_a_cta():
+    """L-229: [exit icon, CTA] was judged an exit (pause once, then passes) and the CTA's protection was lost."""
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("A")  # never seen: protected at the CTA
+    els = _form(0) + [
+        _el("Add", (100, 900, 900, 980), index=5),
+        {"index": 7, "data_kind": "icon", "text": "(close icon)", "bounds": [20, 40, 90, 110]},
+    ]
+    st = SimpleNamespace(indexed_elements=els)
+    for order in ([7, 5], [5, 7]):
+        runner._form_unseen_refusals = {}
+        runner._last_guard_event = None
+        note = runner._check_pending_form_selections_guard("click_sequence", {"targets": order}, st, context="cta")
+        assert note and "Pressing Back" not in note
+        assert runner._last_guard_event.get("unapplied_user_choice") is True
+
+
+def test_wrong_group_guard_resolves_coordinates():
+    """L-229: click_sequence(sequence=[[x, y]]) on a row that replaces the user's pick passed the guard."""
+    runner = _two_topping_groups()
+    runner._form_memory["groups"].append(
+        {"title": "Chọn Ly 1", "options": ["Trà Đào", "Trà Vải"], "chosen": ["Trà Đào"], "multi_select": False}
+    )
+    runner._form_memory["notes_at_answer"] = 0
+    runner.user_rules = SimpleNamespace(notes=[])
+    runner._pending_form_selections.append(
+        {"group": "Chọn Ly 2", "label": "Trà Vải", "verified": False, "seen": False, "no_effect_near_bottom": False}
+    )
+    els = _cup1_toppings() + [_el("Chọn Ly 1", (40, 560, 435, 600), index=60), _el("Trà Vải", (172, 700, 374, 730), index=62)]
+    st = SimpleNamespace(indexed_elements=els)
+    note = runner._wrong_group_pick_tap("click_sequence", {"sequence": [[273, 715]]}, els, st)
+    assert note and "would replace" in note and "[62]" in note

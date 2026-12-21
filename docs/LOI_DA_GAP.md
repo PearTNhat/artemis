@@ -2393,6 +2393,13 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-229] Chuỗi [nút thoát, nút đáy] mất bảo vệ nút đáy; chốt nhóm bỏ qua toạ độ (21/12/2026)
+
+- **Triệu chứng (review offline).** `click_sequence(targets=[7, 5])` (7 = icon thoát form, 5 = nút đáy) với lựa chọn chưa từng áp: bị xử lý như thoát form, chặn 1 lần rồi cho qua. `click_sequence(sequence=[[273, 620]])` vào hàng thay lựa chọn người dùng lọt chốt sai nhóm (chỉ đọc index). Trần chặn bị tính cả lần hệ thống tự tick lại thành công.
+- **Nguyên nhân.** Nhánh thoát form xét trước nút đáy. Mỗi chốt tự đọc `target`/`targets`/`sequence` theo cách riêng. Bộ đếm tăng trước khi tự tick lại.
+- **Sửa.** Module mới `flash/tap_targets.py`: một bộ phân giải cho mọi dạng thao tác bấm (index hoặc toạ độ 0-1000, mọi vị trí trong chuỗi, toạ độ → phần tử nhỏ nhất chứa điểm). Chốt nhóm và chốt form dùng chung. Chuỗi có cả thoát form và nút đáy được giữ như nút đáy. Lần chặn mà hệ thống tự tick lại được thì hoàn lại vào trần.
+- **Test.** `test_tap_targets_reads_every_shape`, `test_sequence_with_back_icon_and_cta_is_held_as_a_cta`, `test_wrong_group_guard_resolves_coordinates`, `test_refusal_the_system_resolved_itself_does_not_spend_the_cap` (3 test sau fail khi bỏ phần sửa).
+
 ### [L-228] Thứ tự trong click_sequence quyết định có bảo vệ lựa chọn người dùng hay không (21/12/2026)
 
 - **Triệu chứng (review offline).** `click_sequence(targets=[43, 62])`: 43 chỉ là nghi chọn sai nhóm, 62 thay lựa chọn người dùng đã chọn. Lần gửi lại được `guard_policy` cho qua, trong khi `[62, 43]` bị giữ. `click_sequence(targets=[5])` vào nút đáy không qua chốt form; chỉ `sequence` toạ độ và điểm cuối được đọc. Trần 4 lần chặn dùng chung cho mọi lựa chọn trong cùng ngữ cảnh.

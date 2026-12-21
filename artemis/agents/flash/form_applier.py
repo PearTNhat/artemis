@@ -767,9 +767,14 @@ class FormApplierMixin:
         )
         if note is None:
             return None
+        budget = getattr(self, "_last_unseen_budget", None)
         done = await self._reapply_pending_form_selections(state, f"guard_{name}")
         if done is None:
             return note
+        # the system did the work itself: this refusal does not count toward the model's cap (L-229)
+        counts = getattr(self, "_form_unseen_refusals", None)
+        if budget is not None and isinstance(counts, dict) and counts.get(budget):
+            counts[budget] -= 1
         if context != "complete":
             # Never let a retry budget release a tap aimed at the old page.
             self._last_guard_event = {"guard": "pending_form_selections", "screen_moved": True}

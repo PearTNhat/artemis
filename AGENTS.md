@@ -140,6 +140,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 |---|---|
 | `flash/runner.py` | `FlashRunner`: vòng lặp turn, dựng tail, thực thi/burst, gọi guard |
 | `flash/form_memory.py` | `FormMemoryMixin`: bộ nhớ form đã trả lời, bằng chứng tick, guard CTA, nhắc per-turn, hỏi lại (L-097, L-100) |
+| `flash/tap_targets.py` | Hàm thuần: mọi điểm của click/long_press/click_sequence (index hoặc toạ độ 0-1000) thành danh sách mục tiêu kèm phần tử, dùng chung cho các chốt (L-229) |
 | `flash/guard_policy.py` | Chính sách chung cho ba chốt suy đoán, giới hạn tạm dừng theo màn và thao tác (L-225); là tầng quyết định duy nhất của ba chốt đó, chốt không giữ bộ nhớ chặn riêng (L-227) |
 | `flash/form_progress.py` | Tiến triển theo bản đồ form, mục tiêu và thời gian bàn giao (L-225) |
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |

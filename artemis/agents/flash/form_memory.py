@@ -16,6 +16,7 @@
 
 from typing import Any
 
+from artemis.agents.flash.tap_targets import tap_targets
 from artemis.agents.flash.tick_pixels import control_boxes, tick_change
 
 from artemis.mcp.screen_effect import action_had_no_effect
@@ -397,38 +398,23 @@ class FormMemoryMixin:
                     is_exit_form = True
             elif name in ("click", "click_sequence"):
                 # every point of the action counts, index or coordinate, whatever its place in a
-                # click_sequence (L-228: targets=[5] skipped the guard, only the last coordinate was read)
-                points: list[Any] = []
-                for key in ("target", "targets", "sequence"):
-                    val = args.get(key)
-                    if isinstance(val, list) and val and not (
-                        len(val) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in val)
-                        and key == "target"
-                    ):
-                        points += val
-                    elif val is not None:
-                        points.append(val)
-                for targ in points:
-                    if isinstance(targ, int) and not isinstance(targ, bool):
-                        tel = next((e for e in listed if isinstance(e, dict) and e.get("index") == targ), None)
-                        tb = tel.get("bounds") if isinstance(tel, dict) else None
-                        if isinstance(tb, (list, tuple)) and len(tb) == 4:
-                            if tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
-                                is_bottom_cta = True
-                            elif (
-                                str(tel.get("data_kind") or tel.get("kind") or "").lower() == "icon"
-                                and tb[1] <= sh * 0.15
-                                and (tb[2] - tb[0]) <= sw * 0.15
-                            ):
-                                is_exit_form = True
-                    elif (
-                        isinstance(targ, (list, tuple)) and len(targ) >= 2
-                        and isinstance(targ[1], (int, float)) and float(targ[1]) >= 850
-                    ):
+                # click_sequence (L-228/L-229: one resolver, shared with the other tap guards)
+                for targ in tap_targets(name, args, listed, sw, sh):
+                    tb = (targ.element or {}).get("bounds")
+                    if targ.point is not None and targ.point[1] >= 850:
                         is_bottom_cta = True
+                    elif isinstance(tb, (list, tuple)) and len(tb) == 4:
+                        if tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
+                            is_bottom_cta = True
+                        elif (
+                            str(targ.element.get("data_kind") or targ.element.get("kind") or "").lower() == "icon"
+                            and tb[1] <= sh * 0.15
+                            and (tb[2] - tb[0]) <= sw * 0.15
+                        ):
+                            is_exit_form = True
             if not is_bottom_cta and not is_exit_form:
                 return None
-            if is_exit_form:
+            if is_exit_form and not is_bottom_cta:  # a sequence with both is held as a CTA, the stricter one (L-229)
                 missing_exit = [sel for sel in pending if not sel.get("verified")]
                 if not missing_exit:
                     return None
@@ -452,6 +438,7 @@ class FormMemoryMixin:
         if not missing:
             return None
 
+        self._last_unseen_budget = None
         # A tap advisory must never spend a completion check, or vice versa (L-226).
         sig = (context, frozenset((sel.get("group"), sel["label"]) for sel in missing))
         refused = getattr(self, "_form_selection_refused", None)
@@ -476,6 +463,7 @@ class FormMemoryMixin:
             if counts.get(budget, 0) >= self._FORM_UNSEEN_MAX_REFUSALS:
                 return None
             counts[budget] = counts.get(budget, 0) + 1
+            self._last_unseen_budget = budget
         elif context == "cta":
             pass  # only "tapped, no tick seen" left, a guess: guard_policy pauses once, a resend runs (L-227)
         elif sig in refused:

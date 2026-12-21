@@ -1160,3 +1160,18 @@ def test_tick_is_read_where_the_page_jump_carried_the_row():
     assert tick_after_layout_shift(pre, post, box, 0.0, 1280, 2772, "cleared") == ("cleared", False)
     assert tick_after_layout_shift(pre, post, box, -900.0, 1280, 2772, "cleared") == ("cleared", False)
     assert tick_after_layout_shift(pre, post, box, dy, 1280, 2772, "filled") == ("filled", False)
+
+
+@pytest.mark.asyncio
+async def test_refusal_the_system_resolved_itself_does_not_spend_the_cap():
+    """L-229: the never-applied cap was spent before the system re-ticked the picks itself."""
+    r = object.__new__(FlashRunner)
+    r._reset_user_choice_state()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    r._pending_form_selections = [{"group": "G", "label": "A", "verified": False, "seen": False}]
+    els = [{"index": 5, "text": "Add", "bounds": [100, 900, 900, 980]}]
+    st = SimpleNamespace(indexed_elements=els)
+    r._reapply_pending_form_selections = AsyncMock(return_value="System ticked 0 of the 1 form picks still to apply.")
+    for _ in range(r._FORM_UNSEEN_MAX_REFUSALS + 2):
+        assert await r._pending_picks_refusal("click", {"target": 5}, st, index_elements=els, context="cta")
+    assert all(v == 0 for v in r._form_unseen_refusals.values())

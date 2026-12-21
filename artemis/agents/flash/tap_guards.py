@@ -18,6 +18,7 @@ import re
 import sys
 from typing import Any
 
+from artemis.agents.flash.tap_targets import tap_targets
 from artemis.agents.flash.user_choice import wait_for_user_choice
 from artemis.mcp.screen_effect import action_had_no_effect
 from artemis.utils.ai_io_logger import log_diagnostic_event
@@ -829,14 +830,13 @@ class TapGuardsMixin:
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
         if not isinstance(listed, list):
             return None
-        targets: list[int] = []
-        t = args.get("target")
-        if isinstance(t, list) and len(t) == 1:
-            t = t[0]
-        if isinstance(t, int) and not isinstance(t, bool):
-            targets.append(t)
-        for key in ("targets", "sequence"):
-            targets += [x for x in (args.get(key) or []) if isinstance(x, int) and not isinstance(x, bool)]
+        # index or [x, y], anywhere in a click_sequence: one resolver for every guard (L-229)
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        targets = [
+            t.index for t in tap_targets(
+                name, args, listed, int(getattr(dev, "device_width", 0) or 0), int(getattr(dev, "device_height", 0) or 0)
+            ) if t.index is not None
+        ]
         chosen_in = {
             self._label_fold(g.get("title")): {self._label_fold(c) for c in g.get("chosen") or []}
             for g in mem["groups"]
