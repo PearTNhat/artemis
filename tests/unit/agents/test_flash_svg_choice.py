@@ -370,3 +370,38 @@ def test_optional_max_1_checkbox_group_sets_max_select_1():
 
 
 
+
+
+# --- L-240: an ad tag read as a small icon before a shop name (run f8fa4fee turn 6) ----------------------------
+
+_F8 = json.loads((FIX / "shops_icon_tag_f8fa4fee.json").read_text(encoding="utf-8"))
+_SHOPS = ["KOI THé - TTTM Estella", "Trà sữa MayCha - Nguyễn Duy Tr..", "Trà Hú - Trà Sữa Đậm Hú Hồ.."]
+
+
+def test_full_width_row_between_store_groups_is_not_a_candidate():
+    """The first shop's "QC" tag came out as a letter icon: its name started past the tag zone, the shop got no
+    name beside its picture, and the "see all 13 shops" line under the picture became its title."""
+    titles = svg_comparable_items(_F8, 1280, 2772)
+    assert titles == _SHOPS
+    assert not any(t.startswith("Xem tất cả") for t in titles)
+
+
+def test_a_star_icon_before_the_rating_does_not_take_the_name():
+    assert svg_comparable_items(_F8, 1280, 2772)[0] == "KOI THé - TTTM Estella"  # the rating line is below it
+
+
+def test_a_wide_icon_is_no_tag():
+    els = [dict(e) for e in _F8]
+    for e in els:
+        if e.get("data_icon") == "letter q":
+            e["bounds"] = [420, 960, 540, 1010]  # 120 px: a picture-sized icon, not a tag
+    assert "KOI THé - TTTM Estella" not in svg_comparable_items(els, 1280, 2772)
+
+
+def test_real_search_screen_lists_the_three_shops():
+    pytest.importorskip("cv2")
+    from artemis.vision.svg_observation import build_svg_observation
+
+    img = (Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
+           / "grab_search_shops_icon_tag_f8fa4fee.jpg").read_bytes()
+    assert svg_comparable_items(build_svg_observation(img)["elements"], 1280, 2772) == _SHOPS

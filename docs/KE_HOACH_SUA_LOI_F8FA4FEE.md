@@ -37,7 +37,7 @@ Phạm vi: Flash. Giải pháp phải tổng quát theo trạng thái UI, không
 | P0.3 ✅ | (xong 21/12, 5 test) Lời chặn nêu đúng ô; tính cả `extras.note` bỏ trống | L-237 | `fix(flash): left-empty note names only the field being typed into` |
 | P1.1a ✅ | (xong 21/12, 4 test, 886 cặp probe không đổi) Lọc cặp neo sai vai trò dùng chung, giữ ngưỡng từng nơi gọi | L-238 | `fix(flash): assess list overlap using compatible anchors` |
 | P1.1b | Thử `hold_ms` khi đọc danh sách và báo khi chưa xác minh được vùng chồng lấp | L-239 | `feat(flash): list swipes drag without fling and report uncertain overlap` |
-| P1.2 | Loại hàng điều hướng khỏi ứng viên `pick_item` | L-240 | `fix(flash): navigation rows are not comparable items` |
+| P1.2 ✅ | Loại hàng điều hướng khỏi ứng viên `pick_item` (xong 22/12; gốc là nhãn QC đọc thành icon, sửa `_beside`) | L-240 | `fix(flash): navigation rows are not comparable items` |
 | P2 | List Memory / "Xem thêm", neo bằng ảnh, tự mở `pick_item`, tự định vị lại nút bị dịch | — | Kế hoạch riêng, sau khi P1 ổn định |
 
 Mỗi mục: một commit riêng trên nhánh `flash/f8fa4fee-fixes`, chạy

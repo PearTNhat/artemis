@@ -482,6 +482,7 @@ def svg_comparable_items(
     texts = [(e, b) for e in els if _kind(e) in ("text", "block") and _letters(_text(e)) >= 1
              and not _flag(e, "pinned_bar")  # the basket bar pinned over the page names no item (run 37370bba)
              for b in [_box(e)] if b]  # short tags too ("Ad"): the name may stand right after one
+    tags = tuple(b for e in els if _kind(e) == "icon" and (b := _box(e)) and b[2] - b[0] <= w * 0.05)
     best: list[tuple[tuple[int, int, int, int], str]] = []
     for t in thumbs:
         tw = t[2] - t[0]
@@ -497,7 +498,7 @@ def svg_comparable_items(
             # picture (a logo), the item's name is the line beside it (run bb54c25d, L-179). In a grid of
             # framed cards the line beside belongs to the next card: the box's own label is the name.
             beside = texts if o not in own else [(e, b) for e, b in texts if not any(_holds(x, b) for x in thumbs)]
-            title = _right_title(o, beside, w, h)
+            title = _right_title(o, beside, w, h, tags)
             if title:
                 rows.append((o, title))
             elif title := own.get(o) or _below_title(o, texts, w, h, card_id=thumb_card.get(o)):
@@ -604,13 +605,17 @@ def _holds(outer: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bo
     return outer[0] <= (b[0] + b[2]) / 2 <= outer[2] and outer[1] <= (b[1] + b[3]) / 2 <= outer[3]
 
 
-def _beside(t: tuple[int, int, int, int], texts, w: int, h: int) -> list[tuple[tuple[int, int, int, int], str]]:
+def _beside(
+    t: tuple[int, int, int, int], texts, w: int, h: int, tags: tuple[tuple[int, int, int, int], ...] = ()
+) -> list[tuple[tuple[int, int, int, int], str]]:
     """Lines in the top half of the row right of the thumbnail. A short tag may stand before the name on its
-    line ("Ad  Name of the shop"): the name then starts further right, just after the tag."""
+    line ("Ad  Name of the shop"): the name then starts further right, just after the tag. The tag may be read
+    as a small icon rather than as text (``tags``; run f8fa4fee turn 6: an ad tag read as a letter icon left
+    the shop with no name, and the "see all" line under its picture took its place, L-240)."""
     near, far = t[2] - w * 0.01, t[2] + w * 0.08
-    rows = [(b, _text(e)) for e, b in texts
-            if b[0] >= near and b[1] >= t[1] - h * 0.01 and b[1] <= t[1] + (t[3] - t[1]) * 0.5]
-    heads = [b for b, _ in rows if b[0] <= far]
+    top, mid = t[1] - h * 0.01, t[1] + (t[3] - t[1]) * 0.5
+    rows = [(b, _text(e)) for e, b in texts if b[0] >= near and top <= b[1] <= mid]
+    heads = [b for b, _ in rows if b[0] <= far] + [b for b in tags if near <= b[0] <= far and top <= b[1] <= mid]
     return [(b, s) for b, s in rows
             if b[0] <= far or any(_same_row(b, a) and 0 <= b[0] - a[2] <= w * 0.04 and a[2] - a[0] <= w * 0.15
                                   for a in heads)]
@@ -627,8 +632,9 @@ def _named_line(cands: list[tuple[tuple[int, int, int, int], str]]) -> str:
     return next(s for b, s in first if (b[3] - b[1]) >= tallest * 0.85)
 
 
-def _right_title(t: tuple[int, int, int, int], texts, w: int, h: int) -> str:
-    return _named_line(_beside(t, texts, w, h))
+def _right_title(t: tuple[int, int, int, int], texts, w: int, h: int,
+                 tags: tuple[tuple[int, int, int, int], ...] = ()) -> str:
+    return _named_line(_beside(t, texts, w, h, tags))
 
 
 def _below_title(
