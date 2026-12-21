@@ -196,12 +196,29 @@ class FormErrorAskMixin:
             values[label] = value
         if hasattr(self, "_remember_user_text"):
             self._remember_user_text(value)
-        left = getattr(self, "_fields_left_empty", None)
-        if isinstance(left, list):
-            self._fields_left_empty = [x for x in left if _fold(x) != _fold(label)]
+        self._drop_left_empty(label)
         typed = await self._type_into_error_box(label, value, state, tc_id, note is not None)
         note_text = fill_note(label, value) if typed else self._not_typed_note(label, value)
         return f"{lead} The user was asked and gave '{value}'.{note_text}", value
+
+    def _drop_left_empty(self, label: str) -> None:
+        """The user now gave text for a box they had left empty: forget that, and the pinned instruction too."""
+        from artemis.agents.flash.form_extras import left_empty_note
+        from artemis.agents.flash.typed_source_guard import left_empty_match
+        from artemis.agents.flash.user_rules import NOTE_KIND_INSTRUCTION, unpack_note
+
+        left = list(getattr(self, "_fields_left_empty", None) or [])
+        gone = left_empty_match({"text": label}, [], left)
+        if gone is None:
+            return
+        keep = [x for x in left if x != gone]
+        self._fields_left_empty = keep
+        rules = getattr(self, "user_rules", None)
+        notes = getattr(rules, "notes", None)
+        if isinstance(notes, list):
+            notes[:] = [n for n in notes if unpack_note(n)[1] != left_empty_note(left)]
+        if keep and hasattr(self, "_note_user_instruction"):
+            self._note_user_instruction(left_empty_note(keep), "card", kind=NOTE_KIND_INSTRUCTION)
 
     def _not_typed_note(self, label: str, text: str) -> str:
         return (f" The system could not type '{text}' into '{label}' (the box was not found once, empty, on the "

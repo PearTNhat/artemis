@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-237** Lời chặn gõ chữ nêu đúng ô đang gõ, tính cả ô ghi chú để trống, bỏ "đi tiếp" khi ô đang lỗi. 5 test mới, hồi quy 1.687 pass.
 - **L-236** Chữ bịa gõ lại vào cùng một ô: lần 2 hệ thống hỏi người dùng, không gọi judge lại, không bao giờ cho qua. 6 test mới, hồi quy 1.682 pass. Chưa chạy lại máy thật.
 - **L-235** Lỗi form mới dưới ô ghi chú của thẻ vừa trả lời: hệ thống tự hỏi người dùng đúng ô, tự gõ, không qua AI (trace `f8fa4fee`, 7 lượt AI gõ chữ bịa). P0.1b mở rộng sang ô nhập thường (một ô duy nhất bị báo lỗi). 26 test mới, hồi quy 1.676 pass, 5 skip. Chưa chạy lại máy thật.
 - **L-234** Đối chiếu các lần đổi trạng thái theo thứ tự và đích cuối với PHẢI LÀM. Ghép trùng tên thận trọng, đọc lại một lần nếu màn trống sau khi bấm. 17 test control, gồm 7 test mới. Hồi quy 1.654 pass, 1 skip do thiếu jetski cũ.
@@ -843,8 +844,9 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Lời chặn gõ chữ nêu đúng ô** (L-237, P0.3) | ✅ Xong (chưa chạy lại máy thật) | 5 test; ô để trống khớp theo tên ô hoặc nhãn trên ô. |
 | **Chữ bịa lặp vào một ô → hỏi người dùng** (L-236, P0.2) | ✅ Xong (chưa chạy lại máy thật) | 6 test; `guard_policy.decide_typing` không có nhánh `warn`. |
-| **Lỗi form sau cú bấm → hỏi người dùng đúng ô** (L-235, P0.1a + P0.1b của `docs/KE_HOACH_SUA_LOI_F8FA4FEE.md`) | ✅ Xong (chưa chạy lại máy thật) | 26 test, JSON turn 18 `f8fa4fee`. P0.3, P1 còn lại. |
+| **Lỗi form sau cú bấm → hỏi người dùng đúng ô** (L-235, P0.1a + P0.1b của `docs/KE_HOACH_SUA_LOI_F8FA4FEE.md`) | ✅ Xong (chưa chạy lại máy thật) | 26 test, JSON turn 18 `f8fa4fee`. P1 còn lại. |
 | **Kiểm thứ tự thay đổi control** (L-234) | ✅ Xong | 17 test control. Chỉ ghi nhận chuyển trạng thái quan sát được, xử lý khung hình trễ và trống. |
 | **Bằng chứng trạng thái control không che trạng thái cuối** (L-233) | ✅ Xong | Kiểm trên máy ảo bằng trace `5280e92c` cùng L-234. |
 | **Báo trạng thái control sau cú bấm** (L-232) | ✅ Xong | Máy ảo, bài Dark theme: trước 11 lượt + kẹt; sau 4 và 6 lượt, xong. |

@@ -521,6 +521,7 @@ async def test_made_up_text_and_the_box_example_are_refused():
     assert msg and "text_fields" in msg and "as an option" in msg and g._last_guard_event["guard"] == "unsourced_text"
     assert await g._unsourced_text("input_text", {"text": made_up}, _st()) and g.calls == 1  # asked once
     hint = SimpleNamespace(indexed_elements=[
+        {"index": 13, "text": "Tòa nhà, số tầng, số phòng", "data_kind": "text", "bounds": [30, 496, 340, 526]},
         {"index": 14, "text": "VD: Tòa A, tầng 3, phòng 302", "data_kind": "block", "editable": True,
          "bounds": [33, 537, 689, 624]},
         {"text": "VD: Tòa A, tầng 3, phòng 302", "bounds": [58, 565, 500, 600]},
@@ -529,7 +530,13 @@ async def test_made_up_text_and_the_box_example_are_refused():
     # the user already left that box empty on the card: no new question, go on (device run 5e9c05a2, L-198)
     g._fields_left_empty = ["Tòa nhà, số tầng, số phòng"]
     msg = await g._unsourced_text("input_text", {"text": "Tòa A, tầng 3, phòng 302", "target": 14}, hint)
-    assert "left 'Tòa nhà, số tầng, số phòng' empty on purpose" in msg and "ask_user_choice" not in msg
+    assert "left 'Tòa nhà, số tầng, số phòng' empty: do not type" in msg and "ask_user_choice" not in msg
+    assert "Go on with the next step" in msg
+    # a box the card's empty answer cannot be tied to: no claim about it, no question (L-237)
+    other = SimpleNamespace(indexed_elements=[{"index": 30, "text": "Mã giảm giá", "data_kind": "input",
+                                               "bounds": [33, 900, 689, 980]}])
+    msg = await g._unsourced_text("input_text", {"text": "Tòa A, tầng 3, phòng 302", "target": 30}, other)
+    assert "if this box is one of them" in msg and "ask_user_choice" not in msg
     # an option the user picked on that card is on screen, but it is not text for another box (device run ffacd29d)
     picked = _st("Gặp mặt ở sảnh")
     g._fields_left_empty, g._typed_source_verdicts = [], {}

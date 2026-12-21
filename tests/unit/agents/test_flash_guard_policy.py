@@ -249,3 +249,70 @@ async def test_without_asking_or_after_the_user_was_asked_the_refusal_stands():
     await _type(g, "Giao đến sảnh", els, 20)
     msg = await _type(g, "Giao đến sảnh", els, 20)
     assert "already asked" in msg and g.cards == []
+
+
+# --- L-237: the refusal names the box being typed into ----------------------------------------------------------
+
+from artemis.agents.flash.form_extras import left_empty_labels, left_empty_note
+
+
+def test_note_left_empty_counts_as_left_empty():
+    fields = [{"id": "f1", "label": "Thông tin khác"}]
+    note = {"title": _NOTE, "hint": "Ví dụ: …", "given": ""}
+    picked = {"type": "options", "option_ids": ["1", "3"]}
+    assert left_empty_labels(fields, picked, note) == ["Thông tin khác", _NOTE]
+    assert left_empty_labels([], picked, {**note, "given": "cổng sau"}) == []
+    assert left_empty_labels([], picked, note) == [_NOTE]  # a card with only the note box
+    for other in ({"type": "custom", "text": "x"}, {"type": "manual"}, {"type": "auto"}):
+        assert left_empty_labels(fields, other, note) == []
+
+
+@pytest.mark.asyncio
+async def test_left_empty_reason_only_for_the_field_being_typed():
+    g = _Typing()
+    g._fields_left_empty = ["Thông tin khác"]
+    msg = await _type(g, "Giao đến sảnh tòa nhà", [_box(20)], 20)
+    assert "'Thông tin khác'" in msg and "if this box is one of them" in msg and "already applied" not in msg
+    g = _Typing()
+    g._fields_left_empty = ["Thông tin khác", _NOTE]
+    msg = await _type(g, "Giao đến sảnh tòa nhà", [_box(20)], 20)
+    assert f"left '{_NOTE}' empty: do not type" in msg and "'Thông tin khác'" not in msg
+
+
+@pytest.mark.asyncio
+async def test_no_go_on_advice_while_the_field_shows_an_error():
+    g = _Typing()
+    g._fields_left_empty = [_NOTE]
+    errored = [{**_box(20), "data_state": "empty error"}]
+    msg = await _type(g, "Giao đến sảnh tòa nhà", errored, 20)
+    assert "Go on" not in msg and "marks it as needed" in msg
+    assert "Go on with the next step" in await _type(g, "Giao đến sảnh tòa nhà", [_box(20)], 20)
+
+
+@pytest.mark.asyncio
+async def test_a_box_left_empty_on_purpose_is_never_asked_for_by_the_typing_guard():
+    g = _Typing()
+    g._fields_left_empty = [_NOTE]
+    for _ in range(3):
+        await _type(g, "Giao đến sảnh", [_box(20)], 20)
+    assert g.cards == []
+
+
+def test_a_later_answer_drops_the_box_from_the_left_empty_memory_and_its_pinned_line():
+    from artemis.agents.flash.form_error_ask import FormErrorAskMixin
+    from artemis.agents.flash.user_rules import UserRules
+
+    class _R(FormErrorAskMixin):
+        def _note_user_instruction(self, text, label="", *, kind="prohibition"):
+            self.user_rules.add_note(text, label, kind=kind)
+
+    r = _R()
+    r.user_rules = UserRules()
+    r._fields_left_empty = ["Thông tin khác", _NOTE]
+    r._note_user_instruction(left_empty_note(r._fields_left_empty), "card", kind="instruction")
+    r._drop_left_empty(_NOTE)
+    assert r._fields_left_empty == ["Thông tin khác"]
+    from artemis.agents.flash.user_rules import unpack_note
+
+    texts = [unpack_note(n)[1] for n in r.user_rules.notes]
+    assert texts == [left_empty_note(["Thông tin khác"])]

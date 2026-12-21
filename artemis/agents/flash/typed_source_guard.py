@@ -138,6 +138,37 @@ def typing_field(args: dict, elements: Any) -> tuple[str | None, dict | None]:
     return f"{name}#{rank}", box
 
 
+def box_names(box: dict | None, elements: Any) -> list[str]:
+    """What a text box is called: its own name (often its grey example) and the label line right above it."""
+    from artemis.utils.screen_diff import flatten_hierarchy
+
+    if not isinstance(box, dict):
+        return []
+    names = [str(box.get("text") or "")]
+    bb = _bounds(box)
+    if bb:
+        els = [e for e in flatten_hierarchy(elements) if isinstance(e, dict)]
+        unit = max(1.0, max((b[2] for e in els if (b := _bounds(e))), default=1080) / 360.0)
+        above = [
+            (bb[1] - b[3], str(e.get("text") or "")) for e in els
+            if e is not box and not is_text_box(e) and (b := _bounds(e)) and str(e.get("text") or "").strip()
+            and -4 * unit <= bb[1] - b[3] <= 40 * unit and min(b[2], bb[2]) > max(b[0], bb[0])
+        ]
+        if above:
+            names.append(min(above)[1])
+    return [n for n in names if n.strip()]
+
+
+def left_empty_match(box: dict | None, elements: Any, left_empty: list[str]) -> str | None:
+    """The box the user left empty on the card that this box is, matched by name (L-237)."""
+    def same(a: str, b: str) -> bool:
+        a, b = _fold(a).rstrip(" *"), _fold(b).rstrip(" *")
+        return bool(a and b) and (a == b or (min(len(a), len(b)) >= 8 and (a in b or b in a)))
+
+    names = box_names(box, elements)
+    return next((left for left in left_empty if any(same(left, n) for n in names)), None)
+
+
 def parse_from_user(raw: str) -> bool | None:
     text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL | re.IGNORECASE)
     start = text.find("{")
@@ -180,8 +211,8 @@ class TypedSourceGuardMixin:
         text = str(args.get("text") or "").strip()
         if not text:
             return None
-        field, box = typing_field(args, index_elements if index_elements is not None
-                                  else getattr(state, "indexed_elements", None))
+        els = index_elements if index_elements is not None else getattr(state, "indexed_elements", None)
+        field, box = typing_field(args, els)
         policy = self._typing_policy()
         said = self._user_words()
         # once the user answered a form card with its text boxes, screen text is no source: an option label the
@@ -200,25 +231,31 @@ class TypedSourceGuardMixin:
                 checked[key] = await self._ask_from_user(text, said)
             if checked[key]:
                 return None
+        left_empty = list(getattr(self, "_fields_left_empty", None) or [])
+        left = left_empty_match(box, els, left_empty)
         decision = policy.decide_typing(field)
         self._last_guard_event = {"guard": "unsourced_text", "text": text[:120], "field": field, "policy": decision}
-        if decision == "ask_user":
+        # a box the user left empty on purpose is not asked for again (L-198): only the app's error asks (L-235)
+        if decision == "ask_user" and left is None:
             asked, given = await self._ask_unsourced_box(text, box, state)
             if given:
                 policy.clear_typing(field)
             if asked:
                 return asked
         where = str(args.get("target_description") or "this box")
-        left_empty = list(getattr(self, "_fields_left_empty", None) or [])
-        if left_empty:
+        if left is not None:
             # device run 5e9c05a2: after the user left the box empty (and turned on its "not applicable" switch),
             # the model typed the box's example text twice more, was told to ask again, and gave up (L-198)
+            head = (f"Typing not sent: the user never gave '{text}'. On the card they just answered, the user left "
+                    f"'{left}' empty: do not type into it (its grey text is only an example).")
+            if "error" in str((box or {}).get("data_state") or "").split():
+                return (f"{head} The app now marks it as needed: only the user can give its text. Ask them with "
+                        "ask_user_choice kind='form_options', this box in text_fields; type nothing of your own.")
+            return f"{head} Go on with the next step of the form."
+        if left_empty:
             names = ", ".join(f"'{n}'" for n in left_empty[:4])
-            return (
-                f"Typing not sent: the user never gave '{text}'. On the card they just answered, the user left "
-                f"{names} empty on purpose: do not type into it (its grey text is only an example). If the form "
-                "has a switch or option for that, it is already applied. Go on with the next step of the form."
-            )
+            return (f"Typing not sent: the user never gave '{text}' for {where}. Do not invent it. On the card they "
+                    f"answered, the user left {names} empty: if this box is one of them, type nothing into it.")
         if not getattr(self, "user_choice_enabled", False):
             return (
                 f"Typing not sent: the user never gave '{text}' for {where}. Do not invent it; if the form cannot "

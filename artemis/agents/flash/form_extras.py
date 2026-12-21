@@ -590,6 +590,21 @@ def _same_mid(b: tuple[int, int, int, int], row: tuple[int, int, int, int]) -> b
     return abs((b[1] + b[3]) / 2 - (row[1] + row[3]) / 2) <= 0.4 * (row[3] - row[1])
 
 
+def left_empty_labels(offered_fields: list[dict[str, Any]], answer: dict[str, Any],
+                      note_offer: dict[str, Any] | None) -> list[str]:
+    """The boxes a form card's answer left empty: its text fields with no text, and its note box when the answer
+    has no note (L-237). Only an answer that picked on the card says so: custom, manual or auto say nothing."""
+    if answer.get("type") not in ("option", "options"):
+        return []
+    given = {f.get("id") for f in answer.get("fields") or [] if isinstance(f, dict)}
+    out = [str(f["label"]) for f in offered_fields or [] if f.get("label") and f.get("id") not in given]
+    if isinstance(note_offer, dict) and not note_offer.get("given"):
+        name = note_offer.get("title") or note_offer.get("hint")
+        if name:
+            out.append(str(name))
+    return out
+
+
 def left_empty_note(labels: list[str]) -> str:
     """The user instruction pinned to every turn once the card left text boxes empty: it outranks a MUST DO such as
     "fill the empty boxes", which kept the model typing the box's example text (device run b793b108, L-198)."""
