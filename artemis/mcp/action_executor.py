@@ -156,14 +156,13 @@ def live_still_zones(
 
 def _content_held_still(pre: list[dict[str, Any]] | None, post: list[dict[str, Any]] | None, height: int) -> bool:
     """A vertical scroll moved nothing: at least 5 texts found once on both screens, and none of them moved."""
-    from artemis.agents.flash.scroll_anchor import _anchor_texts
+    from artemis.agents.flash.scroll_anchor import shared_anchors
 
     if not pre or not post or height <= 0:
         return False
-    a, b = _anchor_texts(pre), _anchor_texts(post)
-    shared = a.keys() & b.keys()
+    shared = shared_anchors(pre, post)
     tol = max(6.0, 0.006 * height)
-    return len(shared) >= 5 and all(abs(a[k] - b[k]) <= tol for k in shared)
+    return len(shared) >= 5 and all(abs(ya - yb) <= tol for ya, yb in shared.values())
 
 
 class _ArgError(ValueError):

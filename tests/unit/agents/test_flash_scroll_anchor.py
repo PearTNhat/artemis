@@ -387,3 +387,55 @@ def test_a_price_repeated_on_every_row_is_not_pinned():
     ]
     keys = pinned_keys(screens, 2772)
     assert "mua1mónmớitặng1be" in keys and "7000" not in keys
+
+
+# --- L-238: a heading and the chip of a tab bar pinned after the swipe are not one anchor (run f8fa4fee turn 8) ---
+
+from pathlib import Path as _Path
+
+from artemis.agents.flash.scroll_anchor import pinned_keys, same_role, scroll_shift, shared_anchors
+
+_REG = _Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
+
+
+def _t(text, top, kind="text", left=55, width=400, height=60):
+    return {"text": text, "data_kind": kind, "bounds": [left, top, left + width, top + height]}
+
+
+def test_heading_matched_to_a_newly_pinned_tab_chip_is_not_a_scroll_shift():
+    """Real screens, read by the SVG reader end to end: store page, then the menu grid with a pinned tab bar."""
+    pytest.importorskip("cv2")
+    from artemis.vision.svg_observation import build_svg_observation
+
+    pre, post = (build_svg_observation((_REG / f"list_scroll_pinned_tab_f8fa4fee_{w}.jpg").read_bytes())["elements"]
+                 for w in ("pre", "post"))
+    shift, n = scroll_shift(pre, post, 2772)
+    assert n == 0 and shift is None  # no shared row: not evidence of any distance (form probe recovers on 0)
+    assert "dành cho bạn" not in shared_anchors(pre, post)
+    assert pinned_keys([pre, post], 2772) == set()
+
+
+def test_role_needs_both_a_kind_change_and_a_width_change():
+    heading, chip = _t("Dành cho bạn", 2039, width=394), _t("Dành cho bạn", 359, "outline", width=681)
+    assert not same_role(heading, chip)
+    assert same_role(_t("Size M", 900), _t("Size M", 400, "outline", width=440))  # a kind flip alone: kept
+    assert same_role(_t("Bánh", 900, "outline", width=600), _t("Bánh", 400, "block", width=300))  # both framed
+    assert same_role(_t("Bánh", 900), _t("Bánh", 400, "icon", width=100))  # not text vs framed
+
+
+def test_two_independent_anchors_still_give_the_distance():
+    pre = [_t("Trà A", 1500), _t("Trà B", 1700), _t("Dành cho bạn", 2039, width=394)]
+    post = [_t("Trà A", 900), _t("Trà B", 1100), _t("Dành cho bạn", 359, "outline", width=681)]
+    shift, n = scroll_shift(pre, post, 2772)
+    assert n == 2 and shift == 600
+
+
+def test_executor_still_screen_check_ignores_a_role_changed_label():
+    from artemis.mcp.action_executor import _content_held_still
+
+    rows = [_t(f"Món {i}", 600 + 150 * i) for i in range(5)]
+    pre = rows + [_t("Dành cho bạn", 2039, width=394)]
+    post = rows + [_t("Dành cho bạn", 359, "outline", width=681)]
+    assert _content_held_still(pre, post, 2772)  # the five rows did not move; the heading/chip pair is no row
+    moved = [_t(f"Món {i}", 400 + 150 * i) for i in range(5)]
+    assert not _content_held_still(pre, moved + [post[-1]], 2772)

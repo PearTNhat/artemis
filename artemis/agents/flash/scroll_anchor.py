@@ -68,18 +68,57 @@ def _bounds(el: Any) -> tuple[int, int, int, int] | None:
     return None
 
 
-def _anchor_texts(els: Any) -> dict[str, float]:
-    """Texts that occur exactly once on the screen, mapped to their vertical centre."""
+def _anchor_elements(els: Any) -> dict[str, dict]:
+    """Elements whose text occurs exactly once on the screen, by that text."""
     counts: dict[str, int] = {}
-    pos: dict[str, float] = {}
+    found: dict[str, dict] = {}
     for el in els or []:
         b = _bounds(el)
         k = _key(el.get("text") if isinstance(el, dict) else "")
         if b is None or len(k) < 3 or _ICON.match(k) or _NUMERIC.match(k):
             continue
         counts[k] = counts.get(k, 0) + 1
-        pos[k] = (b[1] + b[3]) / 2
-    return {k: y for k, y in pos.items() if counts[k] == 1}
+        found[k] = el
+    return {k: el for k, el in found.items() if counts[k] == 1}
+
+
+def _anchor_texts(els: Any) -> dict[str, float]:
+    """Texts that occur exactly once on the screen, mapped to their vertical centre."""
+    return {k: (b[1] + b[3]) / 2 for k, el in _anchor_elements(els).items() if (b := _bounds(el))}
+
+
+_FRAMED_KINDS = frozenset({"outline", "block", "input", "chip", "button"})
+_ROLE_WIDTH_RATIO = 1.3
+
+
+def _kind_family(el: dict) -> str:
+    kind = str(el.get("data_kind") or el.get("kind") or "")
+    return "framed" if kind in _FRAMED_KINDS else ("text" if kind in ("", "text") else kind)
+
+
+def same_role(a: dict, b: dict) -> bool:
+    """Two elements with one text on two screens can be the same element. False only on evidence of two roles:
+    plain text on one, a framed control on the other, and widths that differ (a section heading in the page,
+    then the same words on a chip of a tab bar that got pinned, run f8fa4fee turn 8, L-238). A kind alone may
+    flip between two readings of one element; its width does not change when the screen edge cuts it."""
+    if {_kind_family(a), _kind_family(b)} != {"text", "framed"}:
+        return True
+    ba, bb = _bounds(a), _bounds(b)
+    if ba is None or bb is None:
+        return True
+    wa, wb = ba[2] - ba[0], bb[2] - bb[0]
+    return min(wa, wb) <= 0 or max(wa, wb) / min(wa, wb) <= _ROLE_WIDTH_RATIO
+
+
+def shared_anchors(prev_els: Any, curr_els: Any) -> dict[str, tuple[float, float]]:
+    """``text -> (y_prev, y_curr)`` for texts found once on each screen, on elements of the same role."""
+    a, b = _anchor_elements(prev_els), _anchor_elements(curr_els)
+    out = {}
+    for k in a.keys() & b.keys():
+        ba, bb = _bounds(a[k]), _bounds(b[k])
+        if ba and bb and same_role(a[k], b[k]):
+            out[k] = ((ba[1] + ba[3]) / 2, (bb[1] + bb[3]) / 2)
+    return out
 
 
 def scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float | None, int]:
@@ -88,9 +127,8 @@ def scroll_shift(prev_els: Any, curr_els: Any, height: int) -> tuple[float | Non
     Pinned texts (offset ~0) and moving texts both appear, so the shift is the median
     of the offsets that are clearly non-zero; ``(None, 0)`` when no text moved.
     """
-    a, b = _anchor_texts(prev_els), _anchor_texts(curr_els)
     tol = max(6.0, 0.006 * height)
-    dys = [a[k] - b[k] for k in a.keys() & b.keys()]
+    dys = [ya - yb for ya, yb in shared_anchors(prev_els, curr_els).values()]
     moving = [d for d in dys if abs(d) > 3 * tol]
     if not moving:
         return None, 0
@@ -180,8 +218,10 @@ def own_scroll_step(args: Any, exec_result: Any) -> int:
 def same_scroll_position(a: Any, b: Any, height: int) -> bool:
     """Both screens show the page at the same scroll offset: at least 3 texts found once on each sit
     at the same height. Scrolling back stops here: one more pull at the top of a page reloads it."""
-    pa, pb = _anchor_texts(a), _anchor_texts(b)
-    common = pa.keys() & pb.keys()
+    shared = shared_anchors(a, b)
+    pa = {k: ya for k, (ya, _) in shared.items()}
+    pb = {k: yb for k, (_, yb) in shared.items()}
+    common = shared.keys()
     tol = max(6.0, 0.006 * height)
     # pinned chrome (address bar, a pinned title, a sticky action bar) sits at the same height at every
     # offset: only texts in the middle of the screen tell the offset (run f45553c3 stopped 11 swipes

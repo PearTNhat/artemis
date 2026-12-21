@@ -152,7 +152,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/form_probe.py` | `FormProbeMixin`: cuộn thăm dò gom nhóm `form_options` trước khi hiện thẻ, lưu bản đồ màn `_form_probe_map` |
 | `flash/form_stitcher.py` | Ghép cặp màn hình theo toạ độ cuộn + khử trùng Union-Find + gom nhóm 1 lần trên toàn trang theo tín hiệu thị giác (`bold`, `box`, lề trái, chip luật) (L-175) |
 | `flash/form_applier.py` | `FormApplierMixin` + hàm thuần: tự áp dụng lựa chọn `form_options` ngược từ đáy theo bản đồ màn đã lưu, kiểm `tick_pixels` + dịch dọc 1D row-profile (L-172); đo tick ở chỗ hàng đã trôi tới (L-206) |
-| `flash/scroll_anchor.py` | Hàm thuần: neo cuộn (quãng cuộn thật giữa 2 màn), chrome ghim chịu rung px, tiêu đề là nhãn món (L-167) |
+| `flash/scroll_anchor.py` | Hàm thuần: neo cuộn (quãng cuộn thật giữa 2 màn), chrome ghim chịu rung px, tiêu đề là nhãn món (L-167); `shared_anchors` bỏ cặp neo đổi vai trò chữ ↔ khung (L-238) |
 | `flash/unavailable_options.py` | Hàm thuần: chép cờ `unavailable` (do bộ đọc SVG `choice_controls.mark_disabled` đo trên chữ thật) lên lựa chọn của thẻ hỏi (L-107, L-214; bộ quét ảnh `dimmed_options` thời XML đã xoá) |
 | `flash/probe_shots.py` | Hàm thuần: `load_screenshot`, `screenshot_of` dùng chung cho form probe / applier / tick_pixels |
 | `flash/completion_evidence.py` | `CompletionEvidenceMixin`: bằng chứng hệ thống tự ghi (nhãn đã bấm, màn đã thao tác, lựa chọn form đã áp) cho kiểm PHẢI LÀM (L-109) |

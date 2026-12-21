@@ -252,12 +252,14 @@ def extract_probe_screen_rows(
 
 def _anchor_match(saved_els: Any, curr_els: Any, height: int) -> tuple[float, int] | None:
     """``(shift_px, agree)`` where ``y_saved ≈ y_curr + shift_px`` (works even when ``shift_px ≈ 0``)."""
+    from artemis.agents.flash.scroll_anchor import shared_anchors
+
     a, b = _anchor_texts(saved_els), _anchor_texts(curr_els)
-    common = a.keys() & b.keys()
+    common = shared_anchors(saved_els, curr_els)
     if not common:
         return None
     tol = max(6.0, 0.006 * height)
-    dys = [a[k] - b[k] for k in common]
+    dys = [ya - yb for ya, yb in common.values()]
     m = float(median(dys))
     agree = sum(1 for d in dys if abs(d - m) <= 3 * tol)
     min_req = 1 if (len(a) <= 2 or len(b) <= 2) else 2
