@@ -66,6 +66,8 @@ from artemis.agents.flash.nameless_card_guard import NamelessCardGuardMixin
 from artemis.agents.flash.form_extras import FormExtrasMixin
 from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
+from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
+from artemis.agents.flash.fresh_start import FreshStartMixin
 from artemis.agents.flash.required_field_guard import RequiredFieldGuardMixin
 from artemis.agents.flash.user_pick_guard import UserPickGuardMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
@@ -384,6 +386,8 @@ class FlashRunner(
     CompletionEvidenceMixin,
     UserPickGuardMixin,
     RequiredFieldGuardMixin,
+    FreshStartMixin,
+    DeadEndGuardMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
@@ -412,6 +416,8 @@ class FlashRunner(
             self.model_image_cfg = getattr(cfg.flash, "model_image", FlashModelImageConfig())
             self.compact_list = getattr(cfg.flash, "element_list", "full") == "compact"
             self.final_summary_wait_s = float(getattr(cfg.flash, "final_summary_wait_s", 3.0))
+            self.fresh_start_app = bool(getattr(cfg.flash, "fresh_start_app", True))
+            self.dead_end_mode = str(getattr(cfg.flash, "dead_end_guard", "shadow") or "shadow")
             self.media_resolution = _gemini_image_resolution(ctx)
             self.memory_runtime_cfg = cfg.memory.runtime
             self.transcript_cfg = cfg.memory.transcript
@@ -443,6 +449,8 @@ class FlashRunner(
             self.model_image_cfg = FlashModelImageConfig()
             self.compact_list = False
             self.final_summary_wait_s = 3.0
+            self.fresh_start_app = True
+            self.dead_end_mode = "shadow"
             self.media_resolution = None
             self.memory_runtime_cfg = MemoryRuntimeConfig()
             self.transcript_cfg = MemoryTranscriptConfig()
@@ -1443,6 +1451,7 @@ class FlashRunner(
             else:
                 rule_check_raw = None
             declined_guard_name = ""
+            args = self._fresh_start_args(name, args)  # first launch of the run opens the app fresh (L-222)
             self._query_drift_redirect_note = None  # set by _query_drift_tap when it moves the tap (L-219)
             declined_note = await self._rule_check_tap(name, args, rule_check_raw, state)
             if declined_note:
@@ -1524,6 +1533,10 @@ class FlashRunner(
                 declined_note = self._required_field_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "required_field_tap"
+            if not declined_note:
+                declined_note = self._dead_end_tap(name, args, index_elements, xml_list)
+                if declined_note:
+                    declined_guard_name = "dead_end_tap"
             if declined_note:
                 pick_applied = getattr(self, "_pick_escape_applied", None)
                 self._pick_escape_applied = None
@@ -1585,6 +1598,13 @@ class FlashRunner(
                     exec_result.text_summary = f"{exec_result.text_summary or ''}\n{overshoot}".strip()
                 if drift_redirect and getattr(exec_result, "status", "") == "success":
                     exec_result.text_summary = f"{drift_redirect}\n{exec_result.text_summary or ''}".strip()
+                if getattr(exec_result, "status", "") == "success":
+                    route_note = self._dead_end_after(
+                        name, args, index_elements, xml_list, getattr(exec_result, "ui_elements_text", None),
+                        getattr(state, "indexed_elements", None),
+                    )
+                    if route_note:
+                        exec_result.text_summary = f"{exec_result.text_summary or ''}\n{route_note}".strip()
             if name == "input_text" and getattr(exec_result, "status", "") == "success":
                 self._record_typed_field_entry(
                     args,
@@ -1956,6 +1976,8 @@ class FlashRunner(
             name = tc["name"].split(":")[-1] if ":" in tc["name"] else tc["name"]
             args = tc.get("args") or {}
             tc_id = tc.get("id") or str(uuid.uuid4())
+            if idx == 0:  # later calls in this burst were chosen before the model saw any new note
+                self._dead_end_follow(name, args, index_elements)
             is_last = (idx == total_calls - 1)
             is_wait_tool = name in ("wait_for_text", "wait_for_screen_change", "wait_until_gone")
 
@@ -2156,6 +2178,7 @@ class FlashRunner(
                 continue
 
             if name == "ask_user_choice":
+                self._dead_end_user_turn()  # no dead-end route is counted across the user's answer (L-222)
                 ended_turn, pre_screenshot_bytes, xml_list = await self._handle_ask_user_choice(
                     args=args,
                     tc_id=tc_id,

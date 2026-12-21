@@ -2340,3 +2340,40 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Test:** `test_go_on_is_tapped_by_the_system_and_not_asked_again_by_the_safety_check`, `test_go_on_tap_failure_falls_back_to_telling_the_model`, `test_completion_refusals_are_counted_per_screen`, `test_runner_reads_the_new_screen_after_the_system_go_on_tap` (`tests/unit/agents/test_flash_form_safety_and_extras.py`). Hồi quy **1590 passed, 1 skipped**.
 - **Bài học chung:** một câu trả lời của người dùng phải được thực hiện đúng 1 lần, không hỏi lại qua một chốt khác. Bộ đếm "lặp lại" phải gắn với trạng thái (màn hình), không cộng dồn cả run.
 
+### [L-222] Yêu cầu mới bắt đầu ở trang cũ, và AI đi vòng "Giao hàng → hộp thoại → quay lại" 4 lần (Grab `22d349df`) — ĐÃ SỬA (21/12; chốt ngõ cụt đang ở chế độ chỉ ghi log)
+- **Triệu chứng:** `manage_app launch` chỉ đưa Grab lên trước, nên run mở ra đúng trang quán còn lại từ run trước. Trên trang quán, AI bấm "Chi tiết", bấm "Giao hàng", gặp hộp thoại "Quán này hiện chỉ cung cấp lựa chọn Giao…", đóng nó (lúc bằng "Đã hiểu", lúc bằng Back) rồi lại bấm "Giao hàng". Vòng này lặp 4 lần, `loop_guard` chỉ cảnh báo 1 lần, và người dùng phải tự dừng run.
+- **Nguyên nhân gốc:**
+  1. Lệnh launch chỉ đưa app lên trước, không tắt app; không có lệnh nào dừng rồi mở lại app ở trang chủ.
+  2. `loop_guard` khóa theo chữ ký "màn + thao tác + thao tác trước đó". Cách quay về đổi giữa các vòng ("Đã hiểu" ↔ Back), nên chữ ký không lặp đúng. Màn quay về lần đầu cũng lệch 1 nhãn tải chậm ("Bình Trưng") so với màn xuất phát.
+- **Cách sửa:**
+  1. `actuators/adb.manage_app("restart")`: force-stop rồi launch. `flash/fresh_start.py` (`FreshStartMixin`) đổi lần `manage_app(launch)` đầu tiên của run thành `restart`; các lần launch sau giữ nguyên. Cấu hình `flash.fresh_start_app` (mặc định bật). Mô tả tool cho model không đổi.
+  2. `flash/navigation_memory.py`: khóa một "đường đi" theo màn xuất phát + thao tác đầu tiên (click/long_press). Đường được tính khi run quay về màn đó mà màn không đổi gì, và cách quay về không quan trọng. So màn bằng chữ + trạng thái điều khiển trong SVG, có 3 mức:
+     - `exact`: giống hệt.
+     - `sure`: cùng trạng thái, lệch ≤ 2 nhãn và ≤ 15%, nhãn lệch không có chữ số.
+     - `near`: Jaccard ≥ 0,7.
+     Các trường hợp không tính là đường: thao tác đóng một đường không mở đường mới; đường có `input_text` hoặc `ask_user_choice` là có làm việc; đã về màn xuất phát từ trước thì không đếm lại.
+  3. `flash/dead_end_guard.py` (`DeadEndGuardMixin`), cấu hình `flash.dead_end_guard` gồm `off` / `shadow` (mặc định) / `warn` / `block`:
+     - `shadow`: chỉ ghi `dead_end.jsonl` trong thư mục trace.
+     - `warn`: khi đóng một đường `exact`/`sure`, kết quả cú bấm kèm "Route note… Other ways: …". Chỉ liệt kê hướng có thật trên màn: cuộn, tab khác, ô nhập `[n]`.
+     - `block`: thêm việc chặn 1 lần cùng thao tác đầu tiên trên cùng màn, sau 2 đường đều khớp chắc chắn. Mức `near` chỉ được ghi log.
+- **Chạy lại offline** (`benchmarks/navigation/replay_dead_end.py`, 146 run / 1310 thao tác của AI trong `traces/data_engine.db`):
+  - Chặn: **1 lần**, đúng (`22d349df` bước 9, lần "Giao hàng" thứ 3).
+  - Nhắc (`exact`/`sure`): 9 lần trên 5 run. 8 lần là vòng thừa thật: 3 lần ở `22d349df`; `10ffc5dd` xoá ô tìm rồi bấm lại cùng gợi ý, và bấm "Tìm" rồi Back; `4f5f3bff` bấm mở/đóng cùng báo thức 2 lần; `091abac1`. 1 lần là nhắc thừa: `020d63ce`, mục tiêu chính là chuyển tab rồi quay về; câu nhắc viết trung tính ("If that is not what the task needs…").
+  - Run form `900accb5` (21 thao tác): không nhắc, không chặn.
+  - Lần chạy thử đầu còn bắt nhầm danh bạ "lưu xong về danh sách" (`e2eb8a81`) và một vòng đếm trùng sau khi vuốt. Đã sửa bằng luật "có gõ chữ/hỏi người dùng thì không tính" và "đã về từ trước thì không đếm lại".
+- **Test:** `tests/unit/agents/test_flash_fresh_start.py` (2), `tests/unit/agents/test_flash_dead_end_guard.py` (5, dùng SVG thật của `22d349df` trong `tests/fixtures/navigation/run_22d349df_route_loop.json`, số điện thoại đã che). Hồi quy **1597 passed, 1 skipped**.
+- **Sửa sau review (21/12):**
+  - *Gợi ý hướng khác chỉ theo bằng chứng:* trước đây câu nhắc luôn có "scroll the page" và "another tab or control" kể cả trên hộp thoại không cuộn được, AI có thể chuyển sang vuốt lặp. Giờ chỉ gợi ý cuộn khi một lần vuốt trước trên cùng màn đã làm màn đổi (`NavigationMemory.scrolls`), hoặc ảnh có nội dung bị cắt ở mép dưới (`svg_scrollable`); vuốt rồi mà màn không đổi thì ghi "đã thử cuộn" vào "Already tried". Bỏ gợi ý tab (SVG không có loại phần tử tab). Không còn hướng nào thì gợi ý quay lại màn trước.
+  - *Nút cùng nhãn trên nhiều hàng là nhiều đường:* khóa đường cũ là `click:<nhãn>`, nên 3 nút "Chi tiết" của 3 món bị gộp làm một và món thứ 3 sẽ bị chặn nhầm. `route_key` ghép thêm chữ gần nhất cùng hàng (hoặc ngay phía trên, hoặc vị trí làm tròn) khi nhãn trùng với phần tử khác hoặc chỉ là icon.
+  - *Chặn 1 lần thật sự là 1 lần:* ghi nhớ "đã chặn" trước dùng `hash(chữ của màn)`, lệch 1 nhãn OCR là chặn thêm lần nữa. Giờ so bằng `match_level` (`exact`/`sure`) như khi nhận đường. Đồng hồ/đếm ngược (`12:30`, `02:31:05`) đọc thành một ký hiệu chung nên không làm màn thành "màn mới".
+  - *Log thao tác ngay sau câu nhắc/chặn* (`after_note`, ghi cả ở `shadow`): AI đổi đường hay lặp lại, để so `shadow` với `warn`.
+  - Test thêm 6 (`test_flash_dead_end_guard.py`, tổng 11). Chạy lại offline 146 run: vẫn chặn 1 (đúng, `22d349df` bước 9), nhắc 9. Hồi quy **1599 passed, 5 skipped**.
+- **Bài học chung:** khóa một vòng lặp theo điểm xuất phát và kết quả, không theo cả chuỗi thao tác, vì model nhỏ hay đổi bước giữa mà vẫn lặp cùng một sai lầm. Bật một chốt mới ở chế độ chỉ ghi log trước, rồi đếm đúng/sai trên run thật.
+
+
+### [L-223] Phản ứng sau cảnh báo, giờ đã chọn và nút trùng nhãn (21/12/2026)
+
+- **Triệu chứng:** chế độ `warn` ghi phản ứng sau `block`. Giờ vừa đổi vẫn khớp `exact`. Hai hàng có cùng thuộc tính phụ dùng chung khóa nút.
+- **Nguyên nhân:** quyết định dự kiến ghi đè cảnh báo đang chờ, mọi chuỗi giờ đều bị thay thế, nhãn gần nhất có thể lặp ở nhiều hàng.
+- **Sửa:** ghi lựa chọn đầu lượt trước các guard, thêm `delivered` cho `after_note`, chỉ theo dõi chặn khi thực sự từ chối. Replay dừng khi đường đi phân nhánh. Chỉ chuẩn hóa giờ có dấu hiệu thanh trạng thái hoặc timer. Chọn nhãn riêng cùng hàng, loại khóa mơ hồ khỏi số vòng đủ điều kiện chặn.
+- **Hồi quy:** `test_warn_and_shadow_keep_both_warning_responses`, `test_block_logs_attempt_before_refusal_then_waits_for_next_choice`, `test_selected_time_preserves_progress`, `test_shared_attribute_does_not_merge_rows`.

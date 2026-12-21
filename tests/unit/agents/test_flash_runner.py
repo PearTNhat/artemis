@@ -398,6 +398,7 @@ async def test_visual_lens_receives_the_recorded_action_shape(mock_context):
 
     with patch("artemis.controllers.unified_controller.get_driver"):
         runner = FlashRunner(mock_context, goal="g")
+    runner.fresh_start_app = False  # the first launch would become "restart" (L-222); this test is about the shape
     runner.summarizer = Mock()
     runner.executor.execute = AsyncMock(
         return_value=ToolExecutionResult(

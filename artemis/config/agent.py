@@ -1064,6 +1064,23 @@ class FlashProfileConfig(BaseModel):
         ),
     )
 
+    fresh_start_app: bool = Field(
+        default=True,
+        description=(
+            "The first manage_app(launch) of a run force-stops the app before opening it, so a new request"
+            " starts on the app's home screen, not on the page an earlier run left open (L-222)."
+        ),
+    )
+
+    dead_end_guard: Literal["off", "shadow", "warn", "block"] = Field(
+        default="shadow",
+        description=(
+            "Routes that led away from a screen and back with nothing changed (L-222). 'shadow' only logs to"
+            " dead_end.jsonl in the trace folder; 'warn' tells the model; 'block' also refuses once the same"
+            " first tap after two such routes."
+        ),
+    )
+
     final_summary_wait_s: float = Field(
         default=3.0,
         ge=0,

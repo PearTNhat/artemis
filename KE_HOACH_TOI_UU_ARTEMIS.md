@@ -10,6 +10,15 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.41 (Mở app sạch + nhớ đường đi / ngõ cụt, chế độ chỉ ghi log — 2026-12-21)
+- **L-223 (21/12/2026)** Ghi quyết định đầu lượt trước guard. Phân biệt cảnh báo thật và dự kiến bằng `delivered`. Giữ giá trị giờ khi thiếu dấu hiệu timer hoặc thanh trạng thái. Chỉ chặn khi nhận diện được hàng. Thêm 4 test hồi quy.
+- **Vấn đề (Grab `22d349df`, L-222):** run mở ra ở trang quán của run trước, rồi đi vòng "Giao hàng → hộp thoại → quay lại" 4 lần. `loop_guard` không bắt được vì cách quay về đổi giữa các vòng.
+- **Giải pháp:**
+  - `fresh_start.py` đổi lần launch đầu của run thành `restart` (force-stop + launch).
+  - `navigation_memory.py` nhớ đường theo màn xuất phát + thao tác đầu tiên, so màn ở 3 mức `exact` / `sure` / `near`.
+  - `dead_end_guard.py` có các chế độ `shadow` / `warn` / `block`. Mặc định là `shadow` (chỉ ghi `dead_end.jsonl`).
+- **Kiểm chứng:** 7 test mới; hồi quy 1597 passed. Chạy lại offline 146 run / 1310 thao tác: chặn 1 lần (đúng); nhắc 9 lần trên 5 run, 8 đúng và 1 thừa (`020d63ce`, mục tiêu là quay về tab cũ); run form `900accb5` không bị đụng. Chưa chạy máy thật. Bước tiếp theo: chạy vài run thật ở `shadow`, rồi bật `warn`, sau đó `block`.
+
 ### 📌 Bản 3.40 ("Đi tiếp" là đi tiếp: hệ thống tự bấm, không hỏi lại, đếm từ chối theo màn — 2026-12-21)
 - **Vấn đề (Grab `900accb5`, L-221):** người dùng chọn "Đi tiếp" mà AI vẫn báo xong thêm 2 lần, chốt cam kết hỏi lại cùng nút, và bộ đếm từ chối báo xong cộng dồn từ màn giỏ hàng làm run kết thúc failed ngay ở màn địa chỉ, trước điểm dừng.
 - **Giải pháp:** `stop_point_guard._tap_go_on` để hệ thống tự bấm nút kế tiếp sau "Đi tiếp" (khi form không còn mục thiếu). `commitment_gate._go_on_approved` bỏ thẻ `unsure` thứ hai cho đúng nút đó. `_completion_check_refusals` đặt lại khi sang màn mới.
@@ -387,6 +396,8 @@
 ---
 
 ## 1. DỮ LIỆU THỰC NGHIỆM
+
+**L-223, replay offline 21/12/2026** — 142 run, 1.285 thao tác, 39 vòng quay về, 1 lần chặn ở bước 9 của `22d349df`. Replay dừng tại lần chặn đầu vì các bước sau phụ thuộc vào cú bấm đó. `900accb5` có 21 thao tác, 0 nhắc, 0 chặn. Không gọi AI mới. Thời gian và phản ứng của model trên máy thật chưa đo.
 
 ### 1.1. Trace Grab — `0cdd2531-b4ff-4a81-b2f1-d485dccbd1c2` (trước tối ưu)
 
@@ -791,6 +802,9 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Lỗi form: ô nhiều dòng, báo lỗi sau cú bấm, chốt nút đáy, thẻ có ô nhập** (L-220) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.39; 9 test, 2 ảnh thật; golden 134 |
 | **Đo dấu `*` bắt buộc khi OCR làm rơi** | ⏸️ Để sau | Thử ở L-220, bắt nhầm mũi tên "⌄"/">" và icon sau toast |
 | **"Đi tiếp" do hệ thống tự bấm, không hỏi lại; đếm từ chối báo xong theo màn** (L-221) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.40; 4 test |
+| **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
+| **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
+| **Log phản ứng, giờ đã chọn và nút trùng nhãn** (L-223) | ✅ Xong | 15 test ngõ cụt, mặc định `shadow`. Hồi quy 1.603 pass, 5 skip. |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |
 | **C.** Nhận diện skeleton (≤ 1 text trong vùng nội dung) | ⚠️ Chưa kiểm chứng | Cần XML thật của bước 5 trace Grab |
 | **D.** Chặn bấm lặp (< 2%, màn hình không đổi), reset khi có action khác / màn hình đổi | ✅ Xong | |

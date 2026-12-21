@@ -349,7 +349,13 @@ class AdbActuator:
             )
         target_pkg = pkg
 
-        if action.lower() == "launch":
+        restarted = action.lower() == "restart"
+        if restarted and hasattr(self.controller, "terminate_app"):
+            # force-stop first: the app opens on its home screen, not on a page left open earlier (L-222)
+            res_term = self.controller.terminate_app(target_pkg)
+            if inspect.iscoroutine(res_term):
+                await res_term
+        if action.lower() in ("launch", "restart"):
             res_launch = launch_app_with_retries(self.ctx, target_pkg)
             if inspect.iscoroutine(res_launch):
                 res_launch = await res_launch
@@ -359,9 +365,10 @@ class AdbActuator:
                 success, error_msg = bool(res_launch), ""
 
             if success:
+                how = "Restarted app (fresh start, home screen)" if restarted else "Launched app"
                 return ActionResult.success(
                     "manage_app",
-                    f"Launched app '{app_name}' ({target_pkg}); foreground confirmed.",
+                    f"{how} '{app_name}' ({target_pkg}); foreground confirmed.",
                 )
             return ActionResult.failure(
                 "manage_app",

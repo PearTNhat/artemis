@@ -163,6 +163,9 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/pick_applier.py` | `PickApplierMixin` + hàm thuần `resolve_pick_tap_target`: tự mở món người dùng chọn trên thẻ `pick_item` (bấm tên/ảnh, không bấm `+`) (L-211) |
 | `flash/form_errors.py` | Hàm thuần: lỗi form sau cú bấm (dòng `error` mới, hoặc câu mới ngay dưới ô/nhóm sau khi bấm nút) và danh sách mục bắt buộc còn thiếu trên màn (L-220) |
 | `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |
+| `flash/fresh_start.py` | `FreshStartMixin` + hàm thuần: lần `manage_app(launch)` đầu của run thành `restart` (force-stop + launch) (L-222) |
+| `flash/navigation_memory.py` | Hàm thuần + `NavigationMemory`: chữ ký màn từ SVG (`exact`/`sure`/`near`), đường đi theo màn xuất phát + thao tác đầu tiên quay về màn không đổi (L-222) |
+| `flash/dead_end_guard.py` | `DeadEndGuardMixin`: ghi log / nhắc / chặn 1 lần đường ngõ cụt theo `flash.dead_end_guard` (L-222) |
 | `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
 | `flash/loop_guard.py` | Chốt chặn vòng lặp |
 | `flash/workflow_hook.py` | Nối app workflow vào Flash |
