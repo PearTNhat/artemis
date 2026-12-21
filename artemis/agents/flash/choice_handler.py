@@ -742,6 +742,13 @@ class ChoiceHandlerMixin:
         offered_fields = (norm_args.get("extras") or {}).get("fields") or []
         if norm_args.get("kind") == "form_options":
             self._fields_left_empty = []
+            offered_note = (norm_args.get("extras") or {}).get("note")
+            # the note box of the card the user answered: an app error under it later is asked about (L-235)
+            self._card_note_offer = (
+                {"title": str(offered_note.get("title") or ""), "hint": str(offered_note.get("hint") or ""),
+                 "given": str(answer.get("note") or "")}
+                if isinstance(offered_note, dict) and answer.get("type") in ("option", "options") else None
+            )
             self._form_fields_answered = bool(offered_fields) and answer.get("type") in ("option", "options")
         if offered_fields and answer.get("type") in ("option", "options"):
             from artemis.agents.flash.form_extras import fields_instruction

@@ -67,6 +67,7 @@ from artemis.agents.flash.form_extras import FormExtrasMixin
 from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
+from artemis.agents.flash.form_error_ask import FormErrorAskMixin
 from artemis.agents.flash.fresh_start import FreshStartMixin
 from artemis.agents.flash.guard_policy import GuardPolicyMixin
 from artemis.agents.flash.required_field_guard import RequiredFieldGuardMixin
@@ -390,6 +391,7 @@ class FlashRunner(
     RequiredFieldGuardMixin,
     FreshStartMixin,
     DeadEndGuardMixin,
+    FormErrorAskMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
@@ -564,6 +566,8 @@ class FlashRunner(
         #: Comparable lists whose system pick card the user answered "AI chọn / bỏ qua".
         self._pick_escape_screens: set[frozenset[str]] = set()
         self._pick_escape_request: dict[str, Any] | None = None
+        self._card_note_offer: dict[str, Any] | None = None
+        self._form_error_handover = False
         self._pick_escape_applied: dict[str, Any] | None = None
         #: Taps on another item of a list the user already answered, per list (L-204).
         self._contrary_pick_taps: dict[frozenset[str], int] = {}
@@ -1842,6 +1846,10 @@ class FlashRunner(
                 )
                 if form_sel_note:
                     content = f"{content} {form_sel_note}"
+                content += await self._ask_after_form_error(
+                    name, args, pre_elements_snapshot, post_elements_snapshot, pre_screen, post_screen,
+                    success=exec_result.status == "success", fresh=not skip_observe, state=state, tc_id=str(tc_id),
+                )
             visual_hints_on = bool(
                 getattr(getattr(self, "history_cfg", None), "visual_hints_enabled", False)
             )
@@ -2522,6 +2530,20 @@ class FlashRunner(
                     index_elements = getattr(state, "indexed_elements", None) or index_elements
             elif name not in action_names:
                 index_elements = self._extend_index_snapshot(state, index_elements, before_len)
+
+            if self._form_error_handover:
+                # the user was just asked about a rejected form: the rest of the burst was planned before that
+                self._form_error_handover = False
+                if not is_last:
+                    for rem_tc in tool_calls[idx + 1:]:
+                        messages.append(ToolMessage(
+                            tool_call_id=rem_tc.get("id") or str(uuid.uuid4()),
+                            name=rem_tc.get("name", "").split(":")[-1],
+                            content="Action not executed: the user was asked about the form the app rejected; "
+                                    "returning to AI to read the screen again.",
+                            status="error",
+                        ))
+                    break
 
             # Safety check: if action failed mid-burst, abort remaining actions to prevent blind execution
             if turn.actions and turn.actions[-1][1] in ("error", "failure") and not is_last:

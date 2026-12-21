@@ -1,0 +1,251 @@
+"""A form the app rejects after a tap: the user is asked for the note box it marked (L-235, run f8fa4fee)."""
+
+import copy
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
+
+import pytest
+from langchain_core.messages import ToolMessage
+
+from artemis.agents.flash.form_error_ask import (
+    FormErrorAskMixin,
+    askable_error_field,
+    find_text_box,
+    matches_note,
+)
+from artemis.agents.flash.form_errors import tap_form_error_note, tap_form_errors
+
+_FIX = json.loads(
+    (Path(__file__).parents[2] / "fixtures" / "svg_choice" / "form_error_note_f8fa4fee.json").read_text()
+)
+BEFORE, AFTER = _FIX["before_tap"], _FIX["after_tap"]
+TAPPED = next(e for e in BEFORE if e["index"] == _FIX["tapped_index"])
+LABEL = "Thêm hướng dẫn để giúp tài xế giao nhanh hơn"
+MESSAGE = "Vui lòng cho tài xế biết họ cần đến đâu"
+NOTE = {"title": LABEL, "hint": "Ví dụ: Rẽ phải ở lối vào, đi thang máy lên tầng 2", "given": ""}
+SCREEN = ("Chi tiết địa chỉ", "com.example")
+
+
+def _errors(before=BEFORE, after=AFTER, same_screen=True):
+    return tap_form_errors(before, after, same_screen=same_screen, unchanged=False, tapped=TAPPED)
+
+
+def test_turn_18_error_is_new_and_belongs_to_the_empty_note_box():
+    err = askable_error_field(_errors(), AFTER)
+    assert err is not None and err.owner["index"] == 20 and err.line["text"] == MESSAGE
+    assert matches_note(err.owner["text"], NOTE)
+
+
+def test_tool_message_text_is_unchanged_by_the_refactor():
+    note = tap_form_error_note(BEFORE, AFTER, same_screen=True, unchanged=False, tapped=TAPPED)
+    assert note.startswith(f" Form error on screen: '{MESSAGE}' under [20] '{LABEL}' (empty). The form was not")
+
+
+def test_error_present_before_the_tap_is_not_new():
+    assert askable_error_field(_errors(before=AFTER), AFTER) is None
+    assert tap_form_errors(AFTER, AFTER, same_screen=True, unchanged=True, tapped=TAPPED)[0].is_new is False
+
+
+def test_another_screen_or_a_filled_box_is_not_askable():
+    assert _errors(same_screen=False) == []
+    filled = copy.deepcopy(AFTER)
+    box = next(e for e in filled if e["index"] == 20)
+    box["data_state"] = "error"
+    filled.append({"index": 99, "text": "abc", "data_kind": "text", "bounds": [100, 1600, 200, 1650]})
+    assert askable_error_field(_errors(after=filled), filled) is None
+
+
+def test_two_boxes_with_the_same_message_are_two_errors():
+    after = copy.deepcopy(AFTER)
+    after.append({"index": 30, "text": "Tên tòa nhà", "data_kind": "input", "data_state": "empty error",
+                  "bounds": [55, 2300, 1228, 2400]})
+    after.append({"index": 31, "text": MESSAGE, "data_kind": "text", "data_state": "error",
+                  "bounds": [53, 2410, 657, 2448]})
+    before = copy.deepcopy(AFTER)  # the first box's error was already there
+    errors = _errors(before=before, after=after)
+    assert [e.owner["index"] for e in errors] == [30]
+
+
+def test_a_sentence_seen_only_after_a_button_tap_is_not_asked_about():
+    after = [e for e in AFTER if e["index"] != 14]
+    after.append({"index": 14, "text": MESSAGE + " ngay", "data_kind": "text", "bounds": [53, 1944, 657, 1982]})
+    errors = _errors(after=after)
+    assert errors and not errors[0].marked_error
+    assert askable_error_field(errors, after) is None
+
+
+def test_note_match_needs_the_card_note():
+    assert not matches_note(LABEL, None)
+    assert not matches_note("Thông tin khác", NOTE)
+    assert find_text_box(AFTER, LABEL)["index"] == 20
+
+
+class _Runner(FormErrorAskMixin):
+    def __init__(self, answer):
+        self.user_choice_enabled = True
+        self.ctx = SimpleNamespace(data_engine=None, transcript_ledger=None)
+        self._card_note_offer = dict(NOTE)
+        self._fields_left_empty = ["Thông tin khác", LABEL]
+        self._pending_form_selections = [{"group": "g", "label": "Khác"}]
+        self._user_given_texts = []
+        self._form_error_handover = False
+        self.answer = answer
+        self.cards = []
+        self._type_note = AsyncMock(return_value=True)
+        self._refresh_live_state = AsyncMock()
+        self._classify_and_note_user_instruction = AsyncMock()
+        self._apply_form_selections = AsyncMock(side_effect=AssertionError("no form re-apply"))
+
+    def _user_choice_trace_dir(self):
+        return "/tmp"
+
+    def _remember_user_text(self, *texts):
+        self._user_given_texts.extend(texts)
+
+    async def wait(self, **kw):
+        self.cards.append(kw)
+        return self.answer, 0.0
+
+    async def run(self, before=BEFORE, after=AFTER, fresh=True):
+        state = SimpleNamespace(indexed_elements=copy.deepcopy(after), latest_screenshot=None)
+        with patch("artemis.agents.flash.commitment_gate._wait_for_user_choice_fn", return_value=self.wait):
+            return await self._ask_after_form_error(
+                "click", {"target": 16}, before, after, SCREEN, SCREEN,
+                success=True, fresh=fresh, state=state, tc_id="tc",
+            )
+
+
+_TYPED = {"type": "options", "option_ids": [], "fields": [{"id": "f1", "label": LABEL, "text": "abc"}]}
+
+
+@pytest.mark.asyncio
+async def test_new_error_under_an_empty_field_opens_a_card_for_that_field():
+    r = _Runner(_TYPED)
+    note = await r.run()
+    assert len(r.cards) == 1
+    card = r.cards[0]
+    assert card["kind"] == "form_options" and card["options"] == []
+    assert card["extras"] == {"fields": [{"id": "f1", "label": LABEL, "required": True}]}
+    assert MESSAGE in card["reason"]
+    assert "gave 'abc'" in note and "typed the user's text 'abc'" in note
+    assert r._form_error_handover is True
+
+
+@pytest.mark.asyncio
+async def test_note_repair_applies_once_without_touching_form_choices():
+    r = _Runner(_TYPED)
+    await r.run()
+    r._type_note.assert_awaited_once()
+    args, kwargs = r._type_note.call_args
+    assert args[0] == "abc" and kwargs["target"]["index"] == 20
+    assert r._pending_form_selections == [{"group": "g", "label": "Khác"}]
+    assert r._user_given_texts == ["abc"] and r._fields_left_empty == ["Thông tin khác"]
+    assert r._card_note_offer["given"] == "abc"
+
+
+@pytest.mark.asyncio
+async def test_same_issue_does_not_reopen():
+    r = _Runner({"type": "options", "option_ids": [], "fields": []})
+    first = await r.run()
+    assert "gave no text" in first
+    assert await r.run() == ""
+    assert len(r.cards) == 1
+    r._type_note.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer,expect", [
+    ({"type": "custom", "text": "chọn Gặp mặt ở sảnh"}, "Do what the user said"),
+    ({"type": "manual"}, "fill it on the phone"),
+    ({"type": "auto"}, "gave no text"),
+])
+async def test_answers_that_give_no_text_type_nothing(answer, expect):
+    r = _Runner(answer)
+    note = await r.run()
+    assert expect in note
+    r._type_note.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_value_the_user_already_gave_is_typed_without_asking():
+    r = _Runner(_TYPED)
+    r._card_note_offer["given"] = "ở sảnh"
+    note = await r.run()
+    assert r.cards == [] and "typed the user's text 'ở sảnh'" in note
+
+
+@pytest.mark.asyncio
+async def test_nothing_happens_without_a_fresh_screen_or_card_note_or_asking():
+    r = _Runner(_TYPED)
+    assert await r.run(fresh=False) == ""
+    r._card_note_offer = None
+    assert await r.run() == ""
+    r._card_note_offer = dict(NOTE)
+    r.user_choice_enabled = False
+    assert await r.run() == ""
+    assert r.cards == [] and r._form_error_handover is False
+
+
+@pytest.mark.asyncio
+async def test_box_gone_or_filled_before_typing_is_not_typed_into():
+    r = _Runner(_TYPED)
+    r._refresh_live_state = AsyncMock(side_effect=lambda state: state.indexed_elements.clear())
+    note = await r.run()
+    assert "could not type 'abc'" in note
+    r._type_note.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_card_answer_lands_in_the_tap_tool_message_and_stops_the_burst():
+    from artemis.agents.flash.runner import FlashRunner, _TurnRecord
+    from artemis.context import ArtemisContext
+
+    ctx = Mock(spec=ArtemisContext)
+    ctx.llm_config = Mock()
+    ctx.llm_config.get_agent.return_value = Mock(model="m", temperature=0.1)
+    ctx.device = Mock(device_width=1280, device_height=2772)
+    ctx.data_engine = None
+    ctx.adb_client = None
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        r = FlashRunner(ctx, goal="g")
+
+    async def tap(name, args, tc_id, state, messages, *a, **k):
+        messages.append(ToolMessage(tool_call_id=tc_id, name=name, content="Tapped. The user was asked."))
+        r._form_error_handover = True
+        turn = a[-1]
+        turn.actions.append((name, "success", "Tapped."))
+        return b"", "", 0
+
+    r._execute_and_record_action = tap
+    calls = [
+        {"id": "a", "name": "click", "args": {"target": 16}},
+        {"id": "b", "name": "click", "args": {"target": 21}},
+        {"id": "c", "name": "input_text", "args": {"text": "x"}},
+    ]
+    msgs: list = []
+    state = SimpleNamespace(indexed_elements=list(AFTER), indexed_points=[], latest_screenshot=None)
+    await r._process_tool_calls(calls, state, msgs, "t", {}, b"", "", 0, _TurnRecord())
+    tool_msgs = [m for m in msgs if isinstance(m, ToolMessage)]
+    assert [m.tool_call_id for m in tool_msgs] == ["a", "b", "c"]
+    assert all("Action not executed" in str(m.content) for m in tool_msgs[1:])
+    assert r._form_error_handover is False
+
+
+@pytest.mark.parametrize("values,expect", [
+    ([{"id": "f1", "text": "  abc  "}], [{"id": "f1", "label": LABEL, "text": "abc"}]),
+    ([{"id": "f9", "text": "abc"}], None),
+    ([{"id": "f1", "text": "   "}], None),
+])
+def test_the_repair_card_payload_and_its_answers_pass_the_real_validator(values, expect):
+    from artemis.agents.flash.user_choice import _validate_answer_for_pending, build_pending_choice_payload
+
+    pending = build_pending_choice_payload(
+        choice_id="c", session_id="s", kind="form_options", question="q", options=[], reason=MESSAGE,
+        extras={"fields": [{"id": "f1", "label": LABEL, "required": True}]},
+    )
+    assert [o["kind"] for o in pending["options"]] == ["auto", "custom", "manual"]
+    out = _validate_answer_for_pending(
+        {"choice_id": "c", "type": "options", "option_ids": [], "field_values": values}, pending)
+    assert (out or {}).get("fields") == expect

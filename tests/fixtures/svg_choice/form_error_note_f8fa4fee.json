@@ -1,0 +1,316 @@
+{
+"before_tap": [
+{
+"index": 1,
+"text": "(left arrow icon)",
+"data_kind": "icon",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"data_icon": "left arrow"
+},
+{
+"index": 2,
+"text": "Chi tiết địa chỉ",
+"data_kind": "text",
+"bounds": [
+209,
+229,
+577,
+286
+]
+},
+{
+"index": 3,
+"text": "Không áp dụng cho địa chỉ này",
+"data_kind": "text",
+"bounds": [
+51,
+464,
+703,
+520
+]
+},
+{
+"index": 5,
+"text": "Hướng dẫn giao đơn",
+"data_kind": "text",
+"bounds": [
+52,
+715,
+502,
+777
+]
+},
+{
+"index": 6,
+"text": "(shopping bag share icon)",
+"data_kind": "icon",
+"bounds": [
+117,
+882,
+246,
+1021
+],
+"data_icon": "shopping bag share"
+},
+{
+"index": 7,
+"text": "Giao trực tiếp đến tôi",
+"data_kind": "text",
+"bounds": [
+299,
+931,
+805,
+988
+]
+},
+{
+"index": 10,
+"text": "Giao gián tiếp 0",
+"data_kind": "block",
+"bounds": [
+53,
+1492,
+1230,
+1764
+],
+"data_state": "low-contrast"
+},
+{
+"index": 11,
+"text": "(shopping bag icon)",
+"data_kind": "icon",
+"bounds": [
+128,
+1555,
+246,
+1684
+],
+"data_icon": "shopping bag"
+},
+{
+"index": 12,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"data_kind": "text",
+"bounds": [
+51,
+1822,
+997,
+1875
+]
+},
+{
+"index": 13,
+"text": "Ví dụ: Rẽ phải ở lối vào, đi thang máy lên tầng 2 sau đó rẽ trái 0/255",
+"data_kind": "block",
+"bounds": [
+55,
+1915,
+1228,
+2288
+]
+},
+{
+"index": 16,
+"text": "Xác nhận địa chỉ",
+"data_kind": "block",
+"bounds": [
+82,
+2519,
+1202,
+2692
+]
+}
+],
+"after_tap": [
+{
+"index": 1,
+"text": "(left arrow icon)",
+"data_kind": "icon",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"data_icon": "left arrow"
+},
+{
+"index": 2,
+"text": "Chi tiết địa chỉ",
+"data_kind": "text",
+"bounds": [
+206,
+225,
+598,
+286
+]
+},
+{
+"index": 3,
+"text": "Hương oan giao đơn",
+"data_kind": "text",
+"bounds": [
+51,
+350,
+420,
+401
+]
+},
+{
+"index": 4,
+"text": "(shopping bag share icon)",
+"data_kind": "icon",
+"bounds": [
+117,
+507,
+246,
+646
+],
+"data_icon": "shopping bag share"
+},
+{
+"index": 5,
+"text": "Giao trực tiếp đến tôi",
+"data_kind": "text",
+"bounds": [
+302,
+558,
+764,
+610
+]
+},
+{
+"index": 8,
+"text": "Giao gián tiếp 0",
+"data_kind": "block",
+"bounds": [
+53,
+1116,
+1230,
+1388
+],
+"data_state": "low-contrast"
+},
+{
+"index": 9,
+"text": "(shopping bag up icon)",
+"data_kind": "icon",
+"bounds": [
+128,
+1180,
+246,
+1309
+],
+"data_icon": "shopping bag up"
+},
+{
+"index": 10,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"data_kind": "text",
+"bounds": [
+53,
+1448,
+977,
+1500
+]
+},
+{
+"index": 11,
+"text": "Ví dụ: Rẽ phải ở lối vào, đi thang máy lên tầng 2",
+"data_kind": "text",
+"bounds": [
+100,
+1596,
+1227,
+1653
+],
+"data_state": "low-contrast"
+},
+{
+"index": 12,
+"text": "sau đó rẽ trái",
+"data_kind": "text",
+"bounds": [
+103,
+1667,
+348,
+1710
+]
+},
+{
+"index": 13,
+"text": "0/255",
+"data_kind": "text",
+"bounds": [
+1063,
+1813,
+1148,
+1855
+]
+},
+{
+"index": 14,
+"text": "Vui lòng cho tài xế biết họ cần đến đâu",
+"data_kind": "text",
+"bounds": [
+53,
+1944,
+657,
+1982
+],
+"data_state": "error"
+},
+{
+"index": 17,
+"text": "(photo plus icon)",
+"data_kind": "icon",
+"bounds": [
+175,
+2127,
+246,
+2198
+],
+"data_icon": "photo plus"
+},
+{
+"index": 18,
+"text": "Thêm ảnh",
+"data_kind": "text",
+"bounds": [
+113,
+2219,
+249,
+2261
+]
+},
+{
+"index": 19,
+"text": "Xác nhận địa chỉ",
+"data_kind": "block",
+"bounds": [
+82,
+2519,
+1202,
+2692
+]
+},
+{
+"index": 20,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"data_kind": "input",
+"bounds": [
+55,
+1540,
+1228,
+1915
+],
+"data_state": "empty error"
+}
+],
+"tapped_index": 16
+}

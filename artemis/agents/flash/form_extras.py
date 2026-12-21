@@ -521,11 +521,19 @@ class FormExtrasMixin:
         await self._refresh_live_state(state)
         return have == want
 
-    async def _type_note(self, note: str, state: Any, tc_id: str) -> bool:
+    async def _type_note(self, note: str, state: Any, tc_id: str, target: dict[str, Any] | None = None) -> bool:
+        """``target``: a box the caller already matched on the live screen; typed into as is, not searched for."""
         from artemis.mcp.actuators.adb import _keyboard_shown
 
         shot = getattr(state, "latest_screenshot", None)
-        box = find_note_box(getattr(state, "indexed_elements", None), decode_shot(shot))
+        if target is not None:
+            bounds = target.get("bounds")
+            if not isinstance(target.get("index"), int) or not isinstance(bounds, (list, tuple)) or len(bounds) != 4:
+                return False
+            box = {"el": target, "box": tuple(int(v) for v in bounds), "title": str(target.get("text") or ""),
+                   "hint": ""}
+        else:
+            box = find_note_box(getattr(state, "indexed_elements", None), decode_shot(shot))
         if box is None:
             return False
         self._note_box_bounds = box["box"]

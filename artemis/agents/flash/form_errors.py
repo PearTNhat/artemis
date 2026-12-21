@@ -15,7 +15,10 @@ Two signals, both read from the element list only (no words, no app):
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Any
+
+from artemis.utils.screen_diff import flatten_hierarchy
 
 _FIELD_KINDS = ("input", "outline", "radio", "checkbox", "switch")
 
@@ -100,6 +103,57 @@ def error_lines(elements: list[dict] | None) -> list[tuple[dict, dict | None]]:
     ]
 
 
+@dataclass(frozen=True)
+class FormError:
+    """A validation message the form showed after a tap, with the field / group it sits under."""
+
+    line: dict
+    owner: dict | None
+    is_new: bool
+    marked_error: bool  # an ``error`` line of the SVG reader; False: a new sentence under a field after a button tap
+
+
+def _error_key(line: dict, owner: dict | None) -> tuple[str, str]:
+    # field + message: two boxes with the same message are two errors, not one seen before
+    return (_fold(_text(owner)) if owner is not None else "", _fold(_text(line)))
+
+
+def tap_form_errors(
+    before: list[dict] | None,
+    after: list[dict] | None,
+    *,
+    same_screen: bool,
+    unchanged: bool,
+    tapped: dict | None = None,
+) -> list[FormError]:
+    """The validation messages a tap's result should mention (see ``tap_form_error_note``)."""
+    if not same_screen or after is None:
+        return []
+    before_flat = flatten_hierarchy(before) if before is not None else None
+    after_flat = flatten_hierarchy(after)
+    before_keys = {_error_key(e, o) for e, o in error_lines(before_flat)}
+    errs = error_lines(after_flat)
+    new = [FormError(e, o, True, True) for e, o in errs if _error_key(e, o) not in before_keys]
+    if new:
+        return new
+    if errs and unchanged:
+        return [FormError(e, o, False, True) for e, o in errs]
+    if before_flat is None or not isinstance(tapped, dict) or _kind(tapped) != "block":
+        return []
+    els = [e for e in after_flat if isinstance(e, dict)]
+    unit = max(1.0, _width(els) / 360.0)
+    old = {_fold(_text(e)) for e in before_flat if isinstance(e, dict)}
+    out = []
+    for e in els:
+        t = _text(e)
+        if _kind(e) != "text" or not t or _fold(t) in old or not _sentence(t):
+            continue
+        owner = _owner_above(e, els, unit)
+        if owner is not None:
+            out.append(FormError(e, owner, True, False))
+    return out
+
+
 def tap_form_error_note(
     before: list[dict] | None,
     after: list[dict] | None,
@@ -115,34 +169,16 @@ def tap_form_error_note(
       option group of the same page, after a tap on a button (``tapped`` drawn as a block): a tap on a field or
       an option opens / changes that control, and what appears under it is not a verdict.
     """
-    if not same_screen or after is None:
+    errors = tap_form_errors(before, after, same_screen=same_screen, unchanged=unchanged, tapped=tapped)
+    if not errors:
         return None
-    before_errs = {_fold(_text(e)) for e, _ in error_lines(before)}
-    errs = error_lines(after)
-    shown = [(e, o) for e, o in errs if _fold(_text(e)) not in before_errs] or (errs if unchanged else [])
-    if shown:
-        lines = "; ".join(_describe(e, o) for e, o in shown[:3])
+    lines = "; ".join(_describe(e.line, e.owner) for e in errors[:3])
+    if errors[0].marked_error:
         return (
             f" Form error on screen: {lines}. The form was not accepted. Fix the marked field or group (a value "
             "the user has not given you is theirs to give: ask them with ask_user_choice, listing the box in "
             "text_fields) before tapping the confirm button again."
         )
-    if before is None or not isinstance(tapped, dict) or _kind(tapped) != "block":
-        return None
-    els = [e for e in after if isinstance(e, dict)]
-    unit = max(1.0, _width(els) / 360.0)
-    old = {_fold(_text(e)) for e in before if isinstance(e, dict)}
-    fresh = []
-    for e in els:
-        t = _text(e)
-        if _kind(e) != "text" or not t or _fold(t) in old or not _sentence(t):
-            continue
-        owner = _owner_above(e, els, unit)
-        if owner is not None:
-            fresh.append((e, owner))
-    if not fresh:
-        return None
-    lines = "; ".join(_describe(e, o) for e, o in fresh[:3])
     return (
         f" New message right under a form field after this tap: {lines}. The page did not move on, so this is "
         "most likely the form rejecting what is filled in: read it and fix that field before tapping again."
