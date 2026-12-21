@@ -1810,7 +1810,7 @@ class FlashRunner(
                     screen_size=screen_size,
                 )
                 if not skip_observe and exec_result.status == "success":
-                    self._add_evidence("_acted_evidence", tapped_control_evidence(
+                    self._record_control_evidence(tapped_control_evidence(
                         name, args, pre_elements_snapshot, post_elements_snapshot, screen_size
                     ))
                 overlay_note = self._post_tap_overlay_dismiss_note(

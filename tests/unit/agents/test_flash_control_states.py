@@ -27,7 +27,7 @@ def test_same_switch_by_point_and_twice_in_a_sequence():
     assert "off → on" in out
     seq = enrich_tool_outcome("click_sequence", {"targets": [5, 5]}, "Tapped in sequence.",
                               elements_before=OFF, elements_after=OFF, screen_size=SIZE)
-    assert "[5] 'Dark theme' switch: still off (tapped 2 times)" in seq
+    assert "[5] 'Dark theme' switch: still off (tapped 2 times; states between the taps were not read)" in seq
 
 
 def test_no_claim_when_the_screen_after_was_not_read():
@@ -52,17 +52,67 @@ def test_state_words_by_kind():
     assert control_change_note([9], ON, OFF) == " Control state: also 'Dark theme' switch on → off."
 
 
-def test_a_state_reached_earlier_covers_the_completion_check():
-    """Run a5bf4568: 'Dark theme switch: on' was refused because the final screen shows it off again."""
-    from artemis.agents.flash.control_states import control_state_covered
+def test_completion_check_reads_the_final_state_first():
+    """L-233: 'Dark theme switch: on' was accepted on a screen showing it off, because it had been on once."""
+    from artemis.agents.flash.control_states import control_state_verdict
     from artemis.agents.flash.history_context import tapped_control_evidence
 
     ev = tapped_control_evidence("click", {"target": 5}, OFF, ON, SIZE)
     ev += tapped_control_evidence("click", {"target": [878, 205]}, ON, OFF, SIZE)
     assert ev == ["control_state:Dark theme|switch|on", "control_state:Dark theme|switch|off"]
-    assert control_state_covered("Dark theme switch: on", ev)
-    assert control_state_covered("Dark theme: OFF", ev)
-    assert not control_state_covered("Dark theme switch: on", ev[1:])  # never seen on
-    assert not control_state_covered("Battery saver: on", ev)
-    assert not control_state_covered("Dark theme on → off", ev)  # both states named: not one claim
+    # on the final screen (shows off): the screen decides, history never overrides it
+    ok, why = control_state_verdict("Dark theme switch: on", ev, OFF)
+    assert not ok and "shows off on the screen now" in why and "not_on_screen" in why
+    assert control_state_verdict("Dark theme: OFF", ev, OFF) == (True, "")
+    # off screen: only the LAST state seen counts
+    assert control_state_verdict("Dark theme switch: off", ev, LOADING) == (True, "")
+    assert control_state_verdict("Dark theme switch: on", ev, LOADING)[0] is False
+    # a longer name, another control, both states named: not this claim
+    assert control_state_verdict("Dark theme schedule: on", ev, LOADING) is None
+    assert control_state_verdict("Battery saver: on", ev, LOADING) is None
+    assert control_state_verdict("Dark theme on → off", ev, LOADING) is None
     assert tapped_control_evidence("click", {"target": 5}, ON, ON, SIZE) == []
+
+
+def test_the_store_keeps_the_last_state_of_each_control():
+    from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
+
+    m = CompletionEvidenceMixin()
+    for st in ("on", "off", "on"):
+        m._record_control_evidence([f"control_state:Dark theme|switch|{st}"])
+    assert m._acted_evidence == ["control_state:Dark theme|switch|on"]
+
+
+def test_a_twin_of_the_tapped_switch_is_not_taken_for_it():
+    """L-233: the tapped 'Alerts' left the screen; the other 'Alerts' (already on) was read as its new state."""
+    from artemis.agents.flash.control_states import control_change_note, control_changes
+
+    before = [
+        {"index": 1, "text": "Alerts", "data_kind": "switch", "data_state": "off", "bounds": [560, 200, 680, 260]},
+        {"index": 2, "text": "Alerts", "data_kind": "switch", "data_state": "on", "bounds": [560, 600, 680, 660]},
+    ]
+    after = [{"index": 1, "text": "Alerts", "data_kind": "switch", "data_state": "on", "bounds": [560, 600, 680, 660]}]
+    assert control_changes([1], before, after) == []
+    assert "not readable now" in control_change_note([1], before, after)
+    # the twin that stays in place is still matched to itself
+    moved = [dict(before[0], data_state="on"), before[1]]
+    assert control_changes([1], before, moved) == [("Alerts", "switch", "on")]
+
+
+def test_verify_completion_checks_end_to_end():
+    from types import SimpleNamespace
+
+    from artemis.agents.flash.user_rules import verify_completion_checks
+
+    ev = ["control_state:Dark theme|switch|on", "control_state:Dark theme|switch|off"]
+    st = SimpleNamespace(indexed_elements=OFF)
+
+    def check(on_screen):
+        return verify_completion_checks(
+            [{"wanted": "Keep Dark theme ON", "on_screen": on_screen, "match": "yes"}],
+            ["Keep Dark theme ON"], xml_list="", state=st, past_evidence=ev,
+        )
+
+    refused = check("Dark theme switch: on")
+    assert refused and refused[0] == "ungrounded" and "shows off on the screen now" in refused[1]
+    assert check("Dark theme switch: off") is None

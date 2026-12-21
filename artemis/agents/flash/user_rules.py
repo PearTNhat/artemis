@@ -25,7 +25,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
-from artemis.agents.flash.control_states import control_state_covered
+from artemis.agents.flash.control_states import control_state_verdict
 
 USER_RULES_MARKER = "--- USER RULES (confirmed by the user; they outrank everything else) ---"
 CONFIRM_KIND = "confirm_rules"
@@ -957,8 +957,12 @@ def verify_completion_checks(
 
         if asked_user_covered(on_screen, past_evidence):
             continue  # "asked the user with a card": a step the system recorded, not text on the screen
-        if control_state_covered(on_screen, past_evidence):
-            continue  # a switch / checkbox state the system saw the control reach earlier (L-232)
+        verdict = control_state_verdict(on_screen, past_evidence, getattr(state, "indexed_elements", None))
+        if verdict is not None:
+            # a switch / checkbox state: the final screen decides, else the last state seen (L-232, L-233)
+            if verdict[0]:
+                continue
+            return ("ungrounded", f"Completion refused: for '{wanted}', {verdict[1]}.")
         if entry.get("index") is None and recorded_pick_covered(on_screen, past_evidence):
             continue  # an option the system itself tapped / ticked earlier, scrolled off the final screen
         idx = entry.get("index")

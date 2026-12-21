@@ -49,15 +49,34 @@ def _center(el: dict) -> tuple[float, float] | None:
     return None
 
 
-def _same_control(before: dict, after: list[dict]) -> dict | None:
-    """The control of ``after`` that is ``before``: same kind and label, nearest when the label repeats."""
+_NEAR_PX = 60  # a control that repeats its label is matched only near where it was
+
+
+def _same_control(before: dict, after: list[dict], before_all: list[dict] | None = None) -> dict | None:
+    """The control of ``after`` that is ``before``: same kind and label. When the label repeats (before or
+    after), only one near its old place counts; an unsure match is None, never a neighbour (L-233: the
+    tapped 'Alerts' left the screen and the other 'Alerts' was taken for it)."""
     kind, label, at = _kind(before), _label(before).casefold(), _center(before)
-    same = [e for e in after if isinstance(e, dict) and _kind(e) == kind and _label(e).casefold() == label]
-    if not same:
+
+    def same(e: Any) -> bool:
+        return isinstance(e, dict) and _kind(e) == kind and _label(e).casefold() == label
+
+    cands = [e for e in after if same(e)]
+    twins = [e for e in before_all or [] if same(e)]
+    if len(cands) == 1 and len(twins) <= 1:
+        return cands[0]
+    if at is None:
         return None
-    if len(same) == 1 or at is None:
-        return same[0] if len(same) == 1 else None
-    return min(same, key=lambda e: abs((_center(e) or at)[0] - at[0]) + abs((_center(e) or at)[1] - at[1]))
+    near = [e for e in cands if (c := _center(e)) and abs(c[0] - at[0]) <= _NEAR_PX and abs(c[1] - at[1]) <= _NEAR_PX]
+    if len(near) != 1:
+        return None
+    # one-to-one: another control of the same name nearer to it in the screen before claims it first
+    c = _center(near[0])
+    for twin in twins:
+        t = _center(twin)
+        if twin is not before and t and c and abs(t[0] - c[0]) + abs(t[1] - c[1]) < abs(at[0] - c[0]) + abs(at[1] - c[1]):
+            return None
+    return near[0]
 
 
 def _name(el: dict) -> str:
@@ -84,9 +103,9 @@ def control_change_note(
         if was is None:
             continue
         seen.add(id(el))
-        now_el = _same_control(el, after)
+        now_el = _same_control(el, after, before)
         now = control_state(now_el) if now_el else None
-        times = f" (tapped {count} times)" if count > 1 else ""
+        times = f" (tapped {count} times; states between the taps were not read)" if count > 1 else ""
         if now is None:
             parts.append(f"[{idx}] {_name(el)} was {was}; its state is not readable now{times} (not a failure)")
         elif now == was:
@@ -98,7 +117,7 @@ def control_change_note(
         was = control_state(el)
         if was is None or id(el) in seen:
             continue
-        now_el = _same_control(el, after)
+        now_el = _same_control(el, after, before)
         now = control_state(now_el) if now_el else None
         if now is not None and now != was:
             others.append(f"{_name(el)} {was} → {now}")
@@ -136,7 +155,7 @@ def control_changes(
     for idx in dict.fromkeys(tapped_indexes):
         el = next((e for e in before if e.get("index") == idx), None)
         was = control_state(el) if el else None
-        now_el = _same_control(el, after) if was is not None else None
+        now_el = _same_control(el, after, before) if was is not None else None
         now = control_state(now_el) if now_el else None
         if now is not None and now != was and _label(el):
             out.append((_label(el), _kind(el), now))
@@ -148,26 +167,68 @@ def control_evidence(changes: list[tuple[str, str, str]]) -> list[str]:
     return [f"{CONTROL_EVIDENCE}{label}|{kind}|{state}" for label, kind, state in changes]
 
 
-_OPPOSITE = {"on": "off", "off": "on", "checked": "unchecked", "unchecked": "checked"}
 
 
-def control_state_covered(on_screen: str, past_evidence: list[str] | None) -> bool:
-    """``on_screen`` names a control and a state the system saw it reach in this run ("Dark theme switch: on").
+_KIND_WORDS = {"switch", "toggle", "checkbox", "check", "box", "radio", "button", "is", "state", "now"}
+_STATE_WORDS = {
+    "on": {"on", "enabled", "bat"}, "off": {"off", "disabled", "tat"},
+    "checked": {"checked", "selected", "ticked"}, "unchecked": {"unchecked", "unselected", "unticked"},
+}
 
-    A state reached at an earlier step is not on the final screen (the goal was "on, then off"), so the
-    completion check refused the true report (run a5bf4568)."""
+
+def _claim(on_screen: str) -> tuple[str, str] | None:
+    """('dark theme', 'on') from "Dark theme switch: on": the control's name and ONE state word, nothing else."""
     import re
 
     from artemis.mcp.action_executor import _fold
 
-    words = set(re.findall(r"[^\W_]+", _fold(str(on_screen or ""))))
-    text = " ".join(_fold(str(on_screen or "")).split())
+    words = re.findall(r"[^\W_]+", _fold(str(on_screen or "")))
+    states = {st for st, syn in _STATE_WORDS.items() for w in words if w in syn}
+    if len(states) != 1:
+        return None
+    every_state_word = set().union(*_STATE_WORDS.values())
+    name = " ".join(w for w in words if w not in every_state_word and w not in _KIND_WORDS)
+    return (name, states.pop()) if name else None
+
+
+def control_state_verdict(
+    on_screen: str, past_evidence: list[str] | None, current: list[dict] | None
+) -> tuple[bool, str] | None:
+    """Judge a check that names a control and a state (L-232, L-233).
+
+    The control on the final screen decides when it is there. Off screen, only the LAST state the system saw
+    it reach counts: "on" reached and then turned off is not "on" (an "on, then off" goal writes
+    on_screen='not_on_screen' for its earlier step). Returns (covered, why), or None when this is not such a
+    check (the usual screen-text checks run)."""
+    from artemis.mcp.action_executor import _fold
+
+    claim = _claim(on_screen)
+    if claim is None:
+        return None
+    name, state = claim
+    shown = [e for e in current or [] if isinstance(e, dict) and control_state(e) is not None
+             and " ".join(_fold(_label(e)).split()) == name]
+    if shown:
+        now = {control_state(e) for e in shown}
+        if now == {state}:
+            return True, ""
+        return False, (f"'{_label(shown[0])}' {_kind(shown[0])} shows {', '.join(sorted(now))} on the screen now, "
+                       f"not {state}. If it was {state} at an earlier step only, write on_screen='not_on_screen' "
+                       "for that step")
+    last = None
     for ev in past_evidence or ():
-        if not str(ev).startswith(CONTROL_EVIDENCE):
-            continue
-        label, _kind_, state = str(ev)[len(CONTROL_EVIDENCE):].split("|", 2)
-        synonyms = {state} | ({"enabled", "bat"} if state == "on" else set()) | (
-            {"disabled", "tat"} if state == "off" else set())
-        if " ".join(_fold(label).split()) in text and words & synonyms and _OPPOSITE[state] not in words:
-            return True
-    return False
+        if str(ev).startswith(CONTROL_EVIDENCE):
+            label, _kind_, st = str(ev)[len(CONTROL_EVIDENCE):].split("|", 2)
+            if " ".join(_fold(label).split()) == name:
+                last = st
+    if last is None:
+        return None
+    if last == state:
+        return True, ""
+    return False, (f"the last state the system saw for '{name}' is {last}, not {state}. If it was {state} at an "
+                   "earlier step only, write on_screen='not_on_screen' for that step")
+
+
+def control_state_covered(on_screen: str, past_evidence: list[str] | None, current: list[dict] | None = None) -> bool:
+    verdict = control_state_verdict(on_screen, past_evidence, current)
+    return bool(verdict and verdict[0])

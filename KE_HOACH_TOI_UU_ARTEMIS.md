@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-233** Báo xong theo trạng thái control: màn cuối quyết định, ngoài màn chỉ trạng thái cuối; control trùng tên ghép theo vị trí. Hồi quy 1.642 pass. Chưa chạy lại máy ảo.
 - **L-232** Kết quả cú bấm nêu trạng thái control trước → sau, trang trống báo đang tải, trạng thái đã đạt được tính là bằng chứng báo xong. Hồi quy 1.643 pass, 1 skip.
 - **L-231** Chốt lựa chọn người dùng và chốt bấm lệch dùng `tap_targets`. Hồi quy 1.637 pass, 1 skip.
 - **L-230** Toạ độ xét theo phần tử dưới điểm, policy dùng `tap_targets`, chốt form chỉ đếm khi hệ thống không tự tick được. Hồi quy 1.635 pass, 1 skip.
@@ -826,6 +827,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Bằng chứng trạng thái control không che trạng thái cuối** (L-233) | 🟡 Xong code, chờ máy ảo | 4 test mới. Rủi ro: bài "bật rồi tắt" cần AI ghi `not_on_screen` cho bước bật. |
 | **Báo trạng thái control sau cú bấm** (L-232) | ✅ Xong | Máy ảo, bài Dark theme: trước 11 lượt + kẹt; sau 4 và 6 lượt, xong. |
 | **Mọi chốt bấm dùng chung `tap_targets`** (L-231) | ✅ Xong (trừ chốt gõ chữ, để sau) | 2 test mới. Tiếp: log quyết định, tách phát hiện khỏi tự thao tác, policy gom bằng chứng ở `shadow`. |
 | **Toạ độ và index của cùng nút được xử lý như nhau** (L-230) | ✅ Xong | 3 test mới (fail khi bỏ sửa). Hồi quy 1.635 pass, 1 skip. |

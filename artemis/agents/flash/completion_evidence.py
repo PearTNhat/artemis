@@ -113,6 +113,17 @@ class CompletionEvidenceMixin:
                 store.append(key)
         del store[:-_MAX_EVIDENCE]
 
+    def _record_control_evidence(self, entries: list[str]) -> None:
+        """A control's newest state replaces its older ones, so the store ends with the state it has now (L-233)."""
+        store = getattr(self, "_acted_evidence", None)
+        if store is None:
+            store = self._acted_evidence = []
+        for entry in entries:
+            key = entry.rsplit("|", 2)[0]  # "control_state:<label>"
+            store[:] = [e for e in store if not (str(e).startswith(key + "|"))]
+            store.append(entry)
+        del store[:-_MAX_EVIDENCE]
+
     def _completion_evidence(self) -> list[str]:
         """Tapped labels and applied form picks first, then title bands of acted screens."""
         return list(getattr(self, "_acted_evidence", None) or ()) + list(
