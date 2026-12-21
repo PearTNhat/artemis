@@ -632,13 +632,20 @@ class TapGuardsMixin:
         if name not in ("click", "long_press", "input_text"):
             return None
         desc = str(args.get("target_description") or "").strip()
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        if not isinstance(listed, list):
+            return None
         target = args.get("target")
         if isinstance(target, list) and len(target) == 1:
             target = target[0]
+        if name != "input_text":
+            # a point over a listed element is checked like its index (shared resolver, L-231)
+            dev = getattr(getattr(self, "ctx", None), "device", None)
+            aimed_at = tap_targets(
+                name, args, listed, int(getattr(dev, "device_width", 0) or 0), int(getattr(dev, "device_height", 0) or 0)
+            )
+            target = aimed_at[0].index if len(aimed_at) == 1 else None
         if not desc or not isinstance(target, int) or isinstance(target, bool):
-            return None
-        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
-        if not isinstance(listed, list):
             return None
         from artemis.mcp.action_executor import _fold
 

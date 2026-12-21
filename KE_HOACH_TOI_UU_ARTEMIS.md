@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-231** Chốt lựa chọn người dùng và chốt bấm lệch dùng `tap_targets`. Hồi quy 1.637 pass, 1 skip.
 - **L-230** Toạ độ xét theo phần tử dưới điểm, policy dùng `tap_targets`, chốt form chỉ đếm khi hệ thống không tự tick được. Hồi quy 1.635 pass, 1 skip.
 - **L-229** Bộ phân giải mục tiêu bấm dùng chung (`tap_targets.py`), chuỗi có nút đáy giữ mức nút đáy, toạ độ qua chốt nhóm, trần không tính lần hệ thống tự tick. Hồi quy 1.632 pass, 1 skip.
 - **L-228** Chuỗi bấm xét mọi mục tiêu (bảo vệ thắng suy đoán), nút đáy nhận cả `targets`, trần chặn theo từng tập lựa chọn. Hồi quy 1.628 pass, 1 skip.
@@ -822,6 +823,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Mọi chốt bấm dùng chung `tap_targets`** (L-231) | ✅ Xong (trừ chốt gõ chữ, để sau) | 2 test mới. Tiếp: log quyết định, tách phát hiện khỏi tự thao tác, policy gom bằng chứng ở `shadow`. |
 | **Toạ độ và index của cùng nút được xử lý như nhau** (L-230) | ✅ Xong | 3 test mới (fail khi bỏ sửa). Hồi quy 1.635 pass, 1 skip. |
 | **Bộ phân giải mục tiêu bấm dùng chung** (L-229) | ✅ Xong | 4 test mới. Hồi quy 1.632 pass, 1 skip. Chờ chạy máy thật. |
 | **Chuỗi bấm không che lựa chọn cần bảo vệ** (L-228) | ✅ Xong | 3 test mới (fail khi bỏ sửa). Hồi quy 1.628 pass, 1 skip. |

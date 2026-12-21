@@ -582,3 +582,16 @@ def test_row_thumbnail_icon_pair_rejects_second_column_and_image_targets():
         {"index": 12, "text": "", "data_kind": "image", "bounds": [900, 1000, 1200, 1260]},
     ]
     assert r._mis_aimed_tap("click", {"target": 10, "target_description": desc_a}, right_thumb_row, None) is None
+
+
+def test_point_described_as_another_element_is_checked_like_its_index():
+    """L-231: a point over 'Car' described as 'Food' was never checked (only indexes were read)."""
+    from types import SimpleNamespace
+
+    r = _runner()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    listed = [{"index": 3, "text": "Food", "bounds": [0, 100, 400, 160]},
+              {"index": 4, "text": "Car", "bounds": [500, 100, 900, 160]}]
+    note = r._mis_aimed_tap("click", {"target": [700, 130], "target_description": "Food"}, listed, None)
+    assert note and "[4] is 'Car'" in note and "'Food' is [3]" in note
+    assert r._mis_aimed_tap("click", {"target": [200, 130], "target_description": "Food"}, listed, None) is None

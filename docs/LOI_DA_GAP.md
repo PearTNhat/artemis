@@ -2393,6 +2393,13 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-231] Chốt lựa chọn người dùng và chốt bấm lệch bỏ qua cú bấm bằng toạ độ (21/12/2026)
+
+- **Triệu chứng (review offline).** Cùng một lựa chọn người dùng không chọn: `click(target=22)` bị chặn, `click(target=[375, 785])` lọt. Cú bấm toạ độ vào "Car" mô tả là "Food" không được kiểm.
+- **Nguyên nhân.** `user_pick_guard` (`_target_index`/`_target_indexes`) và `_mis_aimed_tap` chỉ đọc index.
+- **Sửa.** Cả hai dùng `tap_targets`: điểm trên một phần tử đã biết được kiểm như index của phần tử đó. `input_text` giữ cách đọc cũ (mục tiêu của nó khác cú bấm).
+- **Test.** `test_point_on_an_unpicked_option_is_checked_like_its_index`, `test_point_described_as_another_element_is_checked_like_its_index` (fail khi bỏ phần sửa).
+
 ### [L-230] Cùng một nút: bấm bằng toạ độ bị chặn oan hoặc bị tạm dừng lần hai; trần chặn hoàn nhầm (21/12/2026)
 
 - **Triệu chứng (review offline).** `click(target=[55, 890])` vào checkbox sát đáy bị coi là nút đáy, còn `click(target=8)` vào đúng checkbox đó thì qua. AI bấm lại nút bị tạm dừng bằng toạ độ thay vì index thì bị tạm dừng lần nữa. Bấm nút đáy bị chặn rồi bấm nút thoát form (hệ thống tự tick lại) thì lượt chặn của nút đáy bị hoàn lại.
