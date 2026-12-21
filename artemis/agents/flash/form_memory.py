@@ -391,35 +391,41 @@ class FormMemoryMixin:
             # (top-band icon at y <= 0.15H, or press_key BACK) while picks remain unapplied.
             is_bottom_cta = False
             is_exit_form = False
-            exit_key: tuple[str, Any] | None = None
             if name == "press_key":
                 key_val = str((args or {}).get("key") or "").strip().lower()
                 if key_val in ("back", "keycode_back"):
                     is_exit_form = True
-                    exit_key = ("press_key", "back")
-            elif name == "click":
-                targ = args.get("target")
-                if isinstance(targ, list) and len(targ) == 1:
-                    targ = targ[0]
-                if isinstance(targ, int) and not isinstance(targ, bool):
-                    tel = next((e for e in listed if isinstance(e, dict) and e.get("index") == targ), None)
-                    tb = tel.get("bounds") if isinstance(tel, dict) else None
-                    if isinstance(tb, (list, tuple)) and len(tb) == 4:
-                        if tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
-                            is_bottom_cta = True
-                        elif (
-                            str(tel.get("data_kind") or tel.get("kind") or "").lower() == "icon"
-                            and tb[1] <= sh * 0.15
-                            and (tb[2] - tb[0]) <= sw * 0.15
-                        ):
-                            is_exit_form = True
-                            exit_key = ("click", targ)
-                elif isinstance(targ, (list, tuple)) and len(targ) >= 2 and float(targ[1]) >= 850:
-                    is_bottom_cta = True
-            elif name == "click_sequence":
-                seq = args.get("sequence") or []
-                if seq and isinstance(seq[-1], (list, tuple)) and len(seq[-1]) >= 2 and float(seq[-1][1]) >= 850:
-                    is_bottom_cta = True
+            elif name in ("click", "click_sequence"):
+                # every point of the action counts, index or coordinate, whatever its place in a
+                # click_sequence (L-228: targets=[5] skipped the guard, only the last coordinate was read)
+                points: list[Any] = []
+                for key in ("target", "targets", "sequence"):
+                    val = args.get(key)
+                    if isinstance(val, list) and val and not (
+                        len(val) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in val)
+                        and key == "target"
+                    ):
+                        points += val
+                    elif val is not None:
+                        points.append(val)
+                for targ in points:
+                    if isinstance(targ, int) and not isinstance(targ, bool):
+                        tel = next((e for e in listed if isinstance(e, dict) and e.get("index") == targ), None)
+                        tb = tel.get("bounds") if isinstance(tel, dict) else None
+                        if isinstance(tb, (list, tuple)) and len(tb) == 4:
+                            if tb[1] >= sh * 0.85 and (tb[2] - tb[0]) >= sw * 0.25:
+                                is_bottom_cta = True
+                            elif (
+                                str(tel.get("data_kind") or tel.get("kind") or "").lower() == "icon"
+                                and tb[1] <= sh * 0.15
+                                and (tb[2] - tb[0]) <= sw * 0.15
+                            ):
+                                is_exit_form = True
+                    elif (
+                        isinstance(targ, (list, tuple)) and len(targ) >= 2
+                        and isinstance(targ[1], (int, float)) and float(targ[1]) >= 850
+                    ):
+                        is_bottom_cta = True
             if not is_bottom_cta and not is_exit_form:
                 return None
             if is_exit_form:
@@ -465,9 +471,11 @@ class FormMemoryMixin:
             counts = getattr(self, "_form_unseen_refusals", None)
             if not isinstance(counts, dict):
                 counts = self._form_unseen_refusals = {}
-            if counts.get(context, 0) >= self._FORM_UNSEEN_MAX_REFUSALS:
+            # one budget per set of unapplied picks: refusals spent on pick A must not use up pick B's (L-228)
+            budget = (context, frozenset((sel.get("group"), sel["label"]) for sel in unseen_now))
+            if counts.get(budget, 0) >= self._FORM_UNSEEN_MAX_REFUSALS:
                 return None
-            counts[context] = counts.get(context, 0) + 1
+            counts[budget] = counts.get(budget, 0) + 1
         elif context == "cta":
             pass  # only "tapped, no tick seen" left, a guess: guard_policy pauses once, a resend runs (L-227)
         elif sig in refused:

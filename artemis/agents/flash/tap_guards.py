@@ -835,7 +835,8 @@ class TapGuardsMixin:
             t = t[0]
         if isinstance(t, int) and not isinstance(t, bool):
             targets.append(t)
-        targets += [x for x in (args.get("targets") or []) if isinstance(x, int) and not isinstance(x, bool)]
+        for key in ("targets", "sequence"):
+            targets += [x for x in (args.get(key) or []) if isinstance(x, int) and not isinstance(x, bool)]
         chosen_in = {
             self._label_fold(g.get("title")): {self._label_fold(c) for c in g.get("chosen") or []}
             for g in mem["groups"]
@@ -844,6 +845,7 @@ class TapGuardsMixin:
         for sel in pending:
             if isinstance(sel, dict) and sel.get("group"):
                 pick_groups.setdefault(self._label_fold(sel.get("label")), []).append(str(sel["group"]))
+        soft: tuple[dict, str] | None = None
         for idx in targets:
             el = next((e for e in listed if isinstance(e, dict) and e.get("index") == idx), None)
             if el is None:
@@ -876,7 +878,7 @@ class TapGuardsMixin:
                 (str(g.get("title")) for g in mem["groups"] if self._label_fold(g.get("title")) == owner), owner
             )
             wanted = ", ".join(f"'{g}'" for g in pick_groups[lab])
-            self._last_guard_event = {
+            event = {
                 "guard": "wrong_group_pick_tap",
                 "target": idx,
                 "label": row_el.get("text"),
@@ -885,6 +887,7 @@ class TapGuardsMixin:
                 "picked_for": pick_groups[lab],
             }
             if replaces_pick:
+                self._last_guard_event = event
                 kept = ", ".join(f"'{c}'" for g in mem["groups"] if self._label_fold(g.get("title")) == owner
                                  for c in g.get("chosen") or [])
                 order = [self._label_fold(g.get("title")) for g in mem["groups"]]
@@ -897,12 +900,18 @@ class TapGuardsMixin:
                     f"{wanted} is on screen, then check whether its row is already selected. Sending this tap "
                     "again will be refused again."
                 )
-            return (
-                f"Tap not sent: [{idx}] '{row_el.get('text') or row_el.get('content_desc')}' is in the group "
-                f"'{owner_title}', but the user picked it only for {wanted}. The same name appears in several "
-                "groups: tap it under the group the user picked it for (scroll to that group's title first). "
-                "If this really is the right group, send the same action again."
-            )
+            # a guess: keep looking, a later target of the sequence may replace a pick (L-228: the order of a
+            # click_sequence must not decide whether the user's pick is protected)
+            if soft is None:
+                soft = (event, (
+                    f"Tap not sent: [{idx}] '{row_el.get('text') or row_el.get('content_desc')}' is in the group "
+                    f"'{owner_title}', but the user picked it only for {wanted}. The same name appears in several "
+                    "groups: tap it under the group the user picked it for (scroll to that group's title first). "
+                    "If this really is the right group, send the same action again."
+                ))
+        if soft is not None:
+            self._last_guard_event = soft[0]
+            return soft[1]
         return None
 
     def _tap_replaces_user_pick(self, owner: str, row_el: dict, listed: list[dict]) -> bool:

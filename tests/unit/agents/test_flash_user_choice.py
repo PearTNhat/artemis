@@ -3387,3 +3387,65 @@ def test_typed_pick_of_an_item_not_on_the_card_lets_the_tap_through():
     runner._chosen_pick_items = {"khan len"}  # part of the name
     assert runner._unasked_comparable_item_tap("click", {"target": 16}, els, st) is None
     assert runner._unasked_comparable_item_tap("click", {"target": 12}, els, st) is not None  # another item
+
+
+def test_sequence_order_does_not_hide_a_tap_that_replaces_the_users_pick():
+    """L-228: the guard stopped at the first suspicious target, so [43, 62] passed on a resend while
+    [62, 43] stayed refused. Every target is checked and a protected one wins."""
+    runner = _two_topping_groups()
+    runner._form_memory["groups"].append(
+        {"title": "Chọn Ly 1", "options": ["Trà Đào", "Trà Vải"], "chosen": ["Trà Đào"], "multi_select": False}
+    )
+    runner._form_memory["notes_at_answer"] = 0
+    runner.user_rules = SimpleNamespace(notes=[])
+    runner._pending_form_selections.append(
+        {"group": "Chọn Ly 2", "label": "Trà Vải", "verified": False, "seen": False, "no_effect_near_bottom": False}
+    )
+    els = _cup1_toppings() + [
+        _el("Chọn Ly 1", (40, 560, 435, 600), index=60),
+        _el("Trà Đào", (172, 620, 374, 650), index=61),
+        _el("Trà Vải", (172, 700, 374, 730), index=62),
+    ]
+    st = SimpleNamespace(indexed_elements=els)
+    for order in ([43, 62], [62, 43]):
+        seq = {"targets": order}
+
+        def tap():
+            return runner._wrong_group_pick_tap("click_sequence", seq, els, st)
+
+        for _ in range(3):
+            note = _through_policy(runner, tap, "click_sequence", seq, els)
+            assert note and "would replace" in note and "[62]" in note
+
+
+def test_cta_in_a_click_sequence_by_index_is_guarded():
+    """L-228: click_sequence(targets=[5]) skipped the pending-form guard; only coordinates were read."""
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("Ít Đá")
+    runner._pending_form_selections[0].update(seen=True, tapped=True)
+    els = _form(0) + [_el("Add to Basket", (100, 900, 900, 980), index=9)]
+    st = SimpleNamespace(indexed_elements=els)
+    for name, args in (
+        ("click", {"target": 9}),
+        ("click_sequence", {"targets": [2, 9]}),
+        ("click_sequence", {"sequence": [[500, 920], [300, 400]]}),
+    ):
+        runner._form_selection_refused = set()
+        assert runner._check_pending_form_selections_guard(name, args, st, context="cta"), (name, args)
+    assert runner._check_pending_form_selections_guard("click_sequence", {"targets": [2]}, st, context="cta") is None
+
+
+def test_unseen_cap_is_per_set_of_picks():
+    """L-228: four refusals spent while pick A was missing must not release a CTA that still misses pick B."""
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("A", "B")
+    st = SimpleNamespace(indexed_elements=_form(0) + [_el("Add", (100, 900, 900, 980), index=9)])
+
+    def check():
+        return runner._check_pending_form_selections_guard("click", {"target": 9}, st, context="cta")
+
+    for _ in range(runner._FORM_UNSEEN_MAX_REFUSALS):
+        assert check()
+    assert check() is None
+    runner._pending_form_selections[0]["verified"] = True  # A applied, B still missing: a new budget
+    assert check()
