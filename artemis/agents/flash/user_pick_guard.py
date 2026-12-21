@@ -17,6 +17,7 @@ import re
 from typing import Any
 
 from artemis.agents.flash.pick_answer import chosen_covers, pick_must_do, untruncated
+from artemis.agents.flash.tap_targets import tap_targets
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -63,6 +64,13 @@ def _is_ticked(el: dict) -> bool:
 
 class UserPickGuardMixin:
     """Keeps taps in line with what the user picked on the pick and form cards."""
+
+    def _aimed_indexes(self, name: str, args: dict, listed: list[dict] | None) -> list[int]:
+        """Indexes a tap aims at, by index or by a point over a listed element (shared resolver, L-231)."""
+        dev = getattr(getattr(self, "ctx", None), "device", None)
+        width = int(getattr(dev, "device_width", 0) or 0)
+        height = int(getattr(dev, "device_height", 0) or 0)
+        return [t.index for t in tap_targets(name, args, listed, width, height) if t.index is not None]
 
     def _remember_pick_answer(self, labels: list[str]) -> None:
         """The user's newest pick_item answer: it replaces the earlier pick line of MUST DO."""
@@ -142,10 +150,11 @@ class UserPickGuardMixin:
         if name not in ("click", "long_press") or args.get("phase"):
             return None  # a click_sequence has one description for several taps: it names no single one
         desc = str(args.get("target_description") or "").strip()
-        index = _target_index(args)
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        aimed = self._aimed_indexes(name, args, listed)
+        index = aimed[0] if len(aimed) == 1 else None
         if not desc or index is None:
             return None
-        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
         target_el = _element(listed, index)
         if target_el is None:
             return None
@@ -199,7 +208,7 @@ class UserPickGuardMixin:
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
         if self._screen_shows_form(listed) is not True:
             return None
-        for index in _target_indexes(args):
+        for index in self._aimed_indexes(name, args, listed):
             note = self._unpicked_option_note(index, listed, mem)
             if note:
                 return note

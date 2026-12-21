@@ -190,3 +190,13 @@ def test_store_pick_does_not_block_the_item_form_card():
     assert not hasattr(r, "_wrong_item_cta_tap")
     # the pick still binds the final report through MUST DO
     assert any("MoonChaa" in line for line in r.user_rules.must_do)
+
+
+def test_point_on_an_unpicked_option_is_checked_like_its_index():
+    """L-231: the guard read only indexes, so the same unpicked option tapped by [x, y] passed."""
+    r = _form_runner()
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000))
+    st = SimpleNamespace(indexed_elements=_FORM)
+    note = r._unpicked_form_option_tap("click", {"target": [375, 785]}, _FORM, st)
+    assert note and "did not pick 'Cheese Ball'" in note
+    assert r._unpicked_form_option_tap("click_sequence", {"sequence": [[375, 625], [375, 785]]}, _FORM, st)
