@@ -97,6 +97,10 @@ class _Runner(FormErrorAskMixin):
         self._refresh_live_state = AsyncMock()
         self._classify_and_note_user_instruction = AsyncMock()
         self._apply_form_selections = AsyncMock(side_effect=AssertionError("no form re-apply"))
+        self._card_field_values = {}
+        self.executor = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(status="success")))
+        self.controller = None
+        self._raise_if_device_offline = lambda **kw: None
 
     def _user_choice_trace_dir(self):
         return "/tmp"
@@ -177,12 +181,9 @@ async def test_value_the_user_already_gave_is_typed_without_asking():
 
 
 @pytest.mark.asyncio
-async def test_nothing_happens_without_a_fresh_screen_or_card_note_or_asking():
+async def test_nothing_happens_without_a_fresh_screen_or_asking():
     r = _Runner(_TYPED)
     assert await r.run(fresh=False) == ""
-    r._card_note_offer = None
-    assert await r.run() == ""
-    r._card_note_offer = dict(NOTE)
     r.user_choice_enabled = False
     assert await r.run() == ""
     assert r.cards == [] and r._form_error_handover is False
@@ -249,3 +250,112 @@ def test_the_repair_card_payload_and_its_answers_pass_the_real_validator(values,
     out = _validate_answer_for_pending(
         {"choice_id": "c", "type": "options", "option_ids": [], "field_values": values}, pending)
     assert (out or {}).get("fields") == expect
+
+
+# --- P0.1b: a plain text box (not the card's note) -------------------------------------------------------------
+
+
+def _plain(after=AFTER):
+    return copy.deepcopy(after)
+
+
+def _typed_screen(state, index=20, text="abc"):
+    box = next(e for e in state.indexed_elements if e["text"] == LABEL and e["data_kind"] == "input")
+    box["index"] = index
+    box["data_state"] = ""
+    b = box["bounds"]
+    state.indexed_elements.append({"index": 98, "text": text, "data_kind": "text",
+                                   "bounds": [b[0] + 40, b[1] + 40, b[0] + 200, b[1] + 90]})
+
+
+@pytest.mark.asyncio
+async def test_plain_box_is_asked_for_and_typed_through_the_executor_then_read_back():
+    r = _Runner(_TYPED)
+    r._card_note_offer = None
+    r._refresh_live_state = AsyncMock(side_effect=lambda state: None)
+    calls = []
+
+    async def execute(name, args, tc_id, state):
+        calls.append((name, args))
+        if name == "input_text":
+            _typed_screen(state)
+        return SimpleNamespace(status="success")
+
+    r.executor.execute = execute
+    with patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=True)):
+        note = await r.run()
+    assert len(r.cards) == 1 and "typed the user's text 'abc'" in note
+    assert calls[0] == ("input_text", {"target": 20, "text": "abc", "target_description": LABEL})
+    assert calls[1] == ("press_key", {"key": "back"})
+    r._type_note.assert_not_awaited()
+    assert r._card_field_values == {LABEL: "abc"} and r._user_given_texts == ["abc"]
+
+
+@pytest.mark.asyncio
+async def test_plain_box_found_again_by_name_after_its_index_moved():
+    r = _Runner(_TYPED)
+    r._card_note_offer = None
+
+    async def moved(state):
+        next(e for e in state.indexed_elements if e["text"] == LABEL and e["data_kind"] == "input")["index"] = 41
+
+    r._refresh_live_state = AsyncMock(side_effect=moved)
+    seen = []
+
+    async def execute(name, args, tc_id, state):
+        seen.append(args.get("target"))
+        return SimpleNamespace(status="success")
+
+    r.executor.execute = execute
+    with patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
+        await r.run()
+    assert seen[0] == 41
+
+
+@pytest.mark.asyncio
+async def test_plain_box_value_from_the_card_is_typed_without_asking():
+    r = _Runner(_TYPED)
+    r._card_note_offer = None
+    r._card_field_values = {LABEL.upper(): "tầng 2"}
+    with patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
+        note = await r.run()
+    assert r.cards == []
+    r.executor.execute.assert_awaited()
+    assert r.executor.execute.call_args_list[0].args[1]["text"] == "tầng 2"
+    assert "could not type 'tầng 2'" in note  # nothing read back in the box: said so, not claimed typed
+
+
+@pytest.mark.asyncio
+async def test_plain_box_failed_typing_or_two_boxes_of_that_name_are_not_claimed():
+    r = _Runner(_TYPED)
+    r._card_note_offer = None
+    r.executor.execute = AsyncMock(return_value=SimpleNamespace(status="error"))
+    assert "could not type 'abc'" in await r.run()
+    twin = _Runner(_TYPED)
+    twin._card_note_offer = None
+
+    async def add_twin(state):
+        box = copy.deepcopy(next(e for e in state.indexed_elements if e["text"] == LABEL and e["data_kind"] == "input"))
+        box["index"] = 77
+        box["bounds"] = [55, 2300, 1228, 2400]
+        state.indexed_elements.append(box)
+
+    twin._refresh_live_state = AsyncMock(side_effect=add_twin)
+    assert "could not type 'abc'" in await twin.run()
+    twin.executor.execute.assert_not_awaited()
+
+
+def test_a_group_error_next_to_the_box_leaves_the_whole_form_to_the_model():
+    after = copy.deepcopy(AFTER)
+    after.append({"index": 40, "text": "Giao gián tiếp", "data_kind": "radio", "bounds": [53, 2300, 300, 2350]})
+    after.append({"index": 41, "text": "Vui lòng chọn một hướng dẫn giao đơn", "data_kind": "text",
+                  "data_state": "error", "bounds": [53, 2360, 700, 2400]})
+    assert askable_error_field(_errors(after=after), after) is None
+
+
+def test_two_error_lines_under_the_same_box_are_one_question():
+    after = copy.deepcopy(AFTER)
+    after.append({"index": 42, "text": "tối đa 255 ký tự", "data_kind": "text", "data_state": "error",
+                  "bounds": [53, 1985, 500, 2020]})
+    err = askable_error_field(_errors(after=after), after)
+    assert err is not None and err.owner["index"] == 20

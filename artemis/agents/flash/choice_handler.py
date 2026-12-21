@@ -749,6 +749,10 @@ class ChoiceHandlerMixin:
                  "given": str(answer.get("note") or "")}
                 if isinstance(offered_note, dict) and answer.get("type") in ("option", "options") else None
             )
+            self._card_field_values = {
+                str(f.get("label") or ""): str(f.get("text") or "") for f in answer.get("fields") or []
+                if isinstance(f, dict) and f.get("label") and f.get("text")
+            }
             self._form_fields_answered = bool(offered_fields) and answer.get("type") in ("option", "options")
         if offered_fields and answer.get("type") in ("option", "options"):
             from artemis.agents.flash.form_extras import fields_instruction
