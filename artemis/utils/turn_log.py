@@ -96,6 +96,8 @@ def action_entry(name: str, args: dict[str, Any] | None, exec_result: Any) -> di
     detail = meta.get("observe_detail")
     if detail:
         entry["obs"] = detail
+    if meta.get("guard_advice"):
+        entry["guard_advice"] = meta["guard_advice"]
     guard = meta.get("guard")
     if isinstance(guard, dict) and guard:
         entry["guard"] = guard

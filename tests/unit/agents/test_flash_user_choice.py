@@ -2276,6 +2276,25 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
     assert runner._turn_rec["actions"][-1]["guard"]["guard"] == "unasked_comparable_item"
     assert runner._turn_rec["actions"][-1]["guard"]["matched_index"] == 14
 
+    # L-225: another advisory guard on the retry must not spend another turn.
+    runner.executor.execute = AsyncMock(return_value=ToolExecutionResult(
+        tool_call_id="retry", tool_name="click", status="success", text_summary="Tapped."
+    ))
+    async def pending_refusal(*args, **kwargs):
+        runner._last_guard_event = {"guard": "pending_form_selections", "context": "cta"}
+        return "Pending picks"
+
+    monkeypatch.setattr(runner, "_pending_picks_refusal", pending_refusal)
+    await runner._execute_and_record_action(
+        "click", {"target": 37, "target_description": "Add button"}, "retry", state,
+        msgs, "", {}, b"IMG", "[]", 0, _TurnRecord(), index_elements=menu_els,
+    )
+    assert [msg.tool_call_id for msg in msgs] == ["tc_guard", "retry"]
+    runner.executor.execute.assert_awaited_once()
+    assert runner._turn_rec["actions"][-1]["guard_advice"] == [
+        "unasked_comparable_item", "pending_form_selections"
+    ]
+
     # L-106: a tap a local guard refused never reached the device; LoopGuard must
     # not count it (its STOP_AT=3 stopped runs before a guard's own cap released).
     noted: list = []
@@ -2889,6 +2908,27 @@ def test_form_reask_matches_by_options_and_shows_card_for_empty_or_disabled():
         "card",
         "chosen_option_disabled",
     )
+
+
+@pytest.mark.parametrize("first", ["cta", "complete"])
+@pytest.mark.parametrize("tapped", [True, False])
+def test_form_cta_and_completion_have_independent_refusals(first, tapped):
+    runner = _sel_runner()
+    runner._pending_form_selections = _pending("A")
+    runner._pending_form_selections[0].update(seen=tapped, tapped=tapped)
+    state = SimpleNamespace(indexed_elements=_form())
+
+    def check(context):
+        if context == "cta":
+            return runner._check_pending_form_selections_guard("click", {"target": 5}, state, context=context)
+        return runner._check_pending_form_selections_guard(
+            "report_task_status", {"status": "completed"}, state, context=context
+        )
+
+    for _ in range(1 if tapped else runner._FORM_UNSEEN_MAX_REFUSALS):
+        assert check(first)
+    assert check(first) is None
+    assert check("complete" if first == "cta" else "cta")
 
 
 def test_unseen_pick_blocks_cta_until_the_hard_cap():

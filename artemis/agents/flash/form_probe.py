@@ -1087,6 +1087,17 @@ class FormProbeMixin:
             session_id=sid,
         )
 
+    def _record_page_scroll(self, before: list, after: list, step: int) -> None:
+        """Compare consecutive observations across gestures, never across the scroll itself."""
+        from artemis.agents.flash.stop_point_guard import same_screen, screen_keys
+
+        previous = getattr(self, "_own_scroll_keys", None)
+        count = int(getattr(self, "_own_scroll_down", 0) or 0)
+        if not previous or not same_screen(previous, screen_keys(before)):
+            count = 0
+        self._own_scroll_keys = screen_keys(after)
+        self._own_scroll_down = max(0, count + step) if self._own_scroll_keys else 0
+
     async def _undo_own_scroll(self, state: State, tc_id: str) -> int:
         """Swipe back up as many times as the model itself scrolled this page down before asking (net count
         kept by the runner), so the probe collects from the top groups (run 665aac6d: the model scrolled first,

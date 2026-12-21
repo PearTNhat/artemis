@@ -155,14 +155,15 @@ def typing_target_note(
     kind = str(el.get("data_kind") or el.get("kind") or "").lower()
     if kind == "input":
         return None
-    b = el.get("bounds")
+    label = str(el.get("text") or el.get("content_desc") or "").strip()
+    flags = set(str(el.get("data_state") or "").split())
     bottom_bar = (
-        isinstance(b, (list, tuple)) and len(b) == 4 and width and height
-        and b[1] >= 0.8 * height and (b[2] - b[0]) >= 0.5 * width
-    ) or bool(el.get("pinned_bar"))
+        el.get("pinned_bar") and el.get("bold") and label
+        and not el.get("focused") and not el.get("low_contrast")
+        and not flags.intersection({"focused", "low-contrast", "empty"})
+    )
     if kind not in _NOT_A_BOX and not bottom_bar:
         return None
-    label = str(el.get("text") or el.get("content_desc") or el.get("hint") or "").strip()
     what = "the action button pinned at the bottom" if bottom_bar else f"a {kind or 'control'}"
     return (
         f"Not typed: [{idx}] '{label[:60]}' is {what}, not a text box; typing taps the target first, so it would "

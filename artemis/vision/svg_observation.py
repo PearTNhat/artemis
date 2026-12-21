@@ -724,6 +724,12 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
         b = el.get("bounds")
         if bars and isinstance(b, (list, tuple)) and len(b) == 4:
             cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            # A block may own its label, leaving no numbered text node to carry the weight.
+            if tuple(b) in bars and any(
+                x1 <= cx <= x2 and y1 <= cy <= y2 for x1, y1, x2, y2 in bold_boxes
+            ):
+                el["bold"] = True
+                el["pinned_bar"] = True
             # a text or icon on the bar (not the bar itself): part of the pinned action bar
             if any(x1 <= cx <= x2 and y1 <= cy <= y2 and (b[2] - b[0]) < 0.8 * (x2 - x1) for x1, y1, x2, y2 in bars):
                 el["pinned_bar"] = True

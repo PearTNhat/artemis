@@ -389,7 +389,7 @@ def fields_instruction(fields: list[dict[str, Any]], offered: list[dict[str, Any
 def note_seen(note: str, texts: Any) -> bool:
     """The typed note is on screen, allowing what reading a text box from a picture loses: the caret drawn right
     after the last letter (run 37370bba read "Dừng lại đi hết hàng r|" as "... hết hàng"), a line wrap, a cut
-    end. Compared without accents, spaces or punctuation; up to 2 letters (or 10%) may be missing at the end."""
+    end. Compared without accents, spaces or punctuation; only the last one or two letters may be missing."""
     import unicodedata
 
     def flat(t: str) -> str:
@@ -399,11 +399,33 @@ def note_seen(note: str, texts: Any) -> bool:
     want = flat(note)
     if not want:
         return False
-    seen = flat(" ".join(str(t) for t in texts or ()))
-    if want in seen:
-        return True
-    slack = max(2, len(want) // 10) if len(want) >= 6 else 0
-    return any(want[:-k] in seen for k in range(1, slack + 1) if len(want) - k >= 5)
+    parts = [flat(t) for t in texts or ()]
+    # A digit may be a separate OCR fragment. Compare it even when a shorter fragment matches.
+    if re.findall(r"\d", "".join(parts)) != re.findall(r"\d", want):
+        return False
+    for seen in [*parts, "".join(parts)]:
+        if seen == want:
+            return True
+        if len(seen) >= 5 and want.startswith(seen):
+            missing = want[len(seen):]
+            if len(missing) <= 2 and missing.isalpha():
+                return True
+    return False
+
+
+def note_in_box(note: str, elements: Any, box: tuple[int, int, int, int] | None) -> bool:
+    """Read the saved note rectangle after dismissing the keyboard."""
+    if not box:
+        return False
+    texts = []
+    for el in without_overlay(elements):
+        bounds = _box(el)
+        if not bounds or not _text(el) or "empty" in str(el.get("data_state") or "").split():
+            continue
+        x, y = (bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2
+        if box[0] <= x <= box[2] and box[1] <= y <= box[3]:
+            texts.append(_text(el))
+    return note_seen(note, texts)
 
 
 # --------------------------------------------------------------------------- mixin
@@ -416,6 +438,7 @@ class FormExtrasMixin:
         """Apply ``note`` / ``quantity`` on the current screen (the probe leaves it at the end of the form) and
         return the text for the model. What could not be confirmed stays in ``_pending_form_extras``."""
         todo = {k: answer[k] for k in ("quantity", "note") if answer.get(k)}
+        self._note_box_bounds = None
         self._pending_form_extras = dict(todo)
         self._form_extras_refusals = 0
         if not todo:
@@ -499,13 +522,13 @@ class FormExtrasMixin:
         return have == want
 
     async def _type_note(self, note: str, state: Any, tc_id: str) -> bool:
-        from artemis.mcp.action_executor import _fold
         from artemis.mcp.actuators.adb import _keyboard_shown
 
         shot = getattr(state, "latest_screenshot", None)
         box = find_note_box(getattr(state, "indexed_elements", None), decode_shot(shot))
         if box is None:
             return False
+        self._note_box_bounds = box["box"]
         data = await self._frame_bytes(shot, state)
         if data and hasattr(self.executor, "pre_screenshot_bytes"):
             self.executor.pre_screenshot_bytes = data
@@ -521,7 +544,7 @@ class FormExtrasMixin:
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
         await self._refresh_live_state(state)
-        return note_seen(note, (_text(e) for e in getattr(state, "indexed_elements", None) or []))
+        return note_in_box(note, getattr(state, "indexed_elements", None), box["box"])
 
     def _pending_extras_tap(self, name: str, args: dict, listed: Any) -> str | None:
         """Refuse the form's main button (wide, at the bottom) while the note / quantity is not done; at most
@@ -542,12 +565,7 @@ class FormExtrasMixin:
         if not box or box[1] < 0.85 * h or box[2] - box[0] < 0.25 * w:
             return None
         if "note" in left:
-            typed = getattr(self, "_typed_field_history", None) or []
-            # typed by the model, or already in a box on this screen (the system typed it and its read-back
-            # was cut by the caret, run 37370bba): not asked again
-            if any(note_seen(str(left["note"]), [t]) for t in typed) or note_seen(
-                str(left["note"]), (_text(e) for e in els if isinstance(e, dict))
-            ):
+            if note_in_box(str(left["note"]), els, getattr(self, "_note_box_bounds", None)):
                 left.pop("note")
         self._form_extras_refusals = int(getattr(self, "_form_extras_refusals", 0) or 0) + 1
         if not left or self._form_extras_refusals > _MAX_EXTRA_REFUSALS:

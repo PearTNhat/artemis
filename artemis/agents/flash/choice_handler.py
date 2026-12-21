@@ -729,6 +729,8 @@ class ChoiceHandlerMixin:
                 )
             else:
                 reason = apply_summary.get("stop_reason") or "incomplete"
+                if reason in ("timeout", "no_progress"):
+                    reason += f", last progress {apply_summary.get('idle_s', 0):.0f}s ago"
                 applied_part = f" ({a_list})" if a_list else ""
                 tool_msg = (
                     f"System applied {a_cnt}/{t_cnt} user form selections{applied_part}.{empty_part}{unavail_part} "

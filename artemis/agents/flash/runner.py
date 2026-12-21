@@ -68,6 +68,7 @@ from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
 from artemis.agents.flash.fresh_start import FreshStartMixin
+from artemis.agents.flash.guard_policy import GuardPolicyMixin
 from artemis.agents.flash.required_field_guard import RequiredFieldGuardMixin
 from artemis.agents.flash.user_pick_guard import UserPickGuardMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
@@ -370,6 +371,7 @@ def _folded_in(text: str, folded_blob: str) -> bool:
 
 
 class FlashRunner(
+    GuardPolicyMixin,
     ChoiceHandlerMixin,
     PermissionGuardMixin,
     CommitmentGateRunnerMixin,
@@ -558,8 +560,8 @@ class FlashRunner(
         #: The answered form (L-100): ordered groups with their options and the
         #: user's picks. Cleared with ``_pending_form_selections``.
         self._form_memory: dict[str, Any] | None = None
-        #: Screen keys at each CTA refusal for never-seen picks (L-100 step 2).
-        self._form_unseen_refusals: list[frozenset[str]] = []
+        #: Independent counters for device actions and completion reports (L-226).
+        self._form_unseen_refusals: dict[str, int] = {}
         #: Comparable lists whose system pick card the user answered "AI chọn / bỏ qua".
         self._pick_escape_screens: set[frozenset[str]] = set()
         self._pick_escape_request: dict[str, Any] | None = None
@@ -1435,6 +1437,7 @@ class FlashRunner(
             loop_guard = None  # the autopilot only moves forward on its own
         loop_pre = guard_screen(self.ctx) if loop_guard is not None else None
         self._last_guard_event: dict[str, Any] | None = None
+        self._guard_advice = {}
         pre_raw_obs = getattr(self.ctx, "last_raw_observation", None)
         raw_pre_idx = (
             index_elements
@@ -1507,6 +1510,7 @@ class FlashRunner(
                         declined_note = lifted
             if not declined_note:
                 declined_note = self._wrong_group_pick_tap(name, args, index_elements, state)
+                declined_note = self._guard_response(declined_note, name, args, pre_elements_snapshot, xml_list)
                 if declined_note:
                     declined_guard_name = "wrong_group_pick_tap"
             if not declined_note:
@@ -1525,6 +1529,7 @@ class FlashRunner(
                 self._pick_escape_request = None
                 self._pick_escape_applied = None
                 declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
+                declined_note = self._guard_response(declined_note, name, args, pre_elements_snapshot, xml_list)
                 if declined_note:
                     declined_guard_name = "unasked_comparable_item"
                     if getattr(self, "_pick_escape_request", None):
@@ -1533,6 +1538,7 @@ class FlashRunner(
                 declined_note = await self._pending_picks_refusal(
                     name, args, state, index_elements=index_elements, context="cta"
                 )
+                declined_note = self._guard_response(declined_note, name, args, pre_elements_snapshot, xml_list)
                 if declined_note:
                     declined_guard_name = "pending_form_selections"
             if not declined_note:
@@ -1604,6 +1610,10 @@ class FlashRunner(
                 overshoot = self._form_swipe_overshoot_note(
                     form_swipe, getattr(state, "indexed_elements", None)
                 ) if form_swipe and getattr(exec_result, "status", "") == "success" else None
+                if self._guard_advice:
+                    advice = " ".join(self._guard_advice.values())
+                    exec_result.metadata["guard_advice"] = list(self._guard_advice)
+                    exec_result.text_summary = f"{exec_result.text_summary or ''}\n{advice}".strip()
                 if overshoot:
                     exec_result.text_summary = f"{exec_result.text_summary or ''}\n{overshoot}".strip()
                 if drift_redirect and getattr(exec_result, "status", "") == "success":
@@ -1628,11 +1638,7 @@ class FlashRunner(
                 # net scrolls down the model made itself on this page: the form probe first undoes them, so
                 # a card asked after the model scrolled still starts at the top groups (run 665aac6d)
                 step = own_scroll_step(args, exec_result)  # page scrolls only, not a sheet/slider drag (L-168)
-                self._own_scroll_down = max(0, int(getattr(self, "_own_scroll_down", 0) or 0) + step)
-                from artemis.agents.flash.stop_point_guard import screen_keys
-
-                # the page those scrolls were on: undone only while it is still the screen (run 37370bba)
-                self._own_scroll_keys = screen_keys(getattr(state, "indexed_elements", None) or [])
+                self._record_page_scroll(pre_elements_snapshot, getattr(state, "indexed_elements", None) or [], step)
             elif name in action_names:
                 self._scroll_streak = 0
                 if name not in ("click", "tap", "input_text", "wait_for_screen_change", "wait_for_delay"):
@@ -1669,9 +1675,7 @@ class FlashRunner(
                     )
                 wf_hook.after_action(name, args, action_dict, exec_result, wf_pre)
             # A tap a local guard refused never reached the device: it is not a
-            # repeated action on the screen. Each guard caps its own refusals;
-            # counting them here stopped runs before the pending-picks guard's
-            # cap of 4 could release the CTA (L-106, run 6c8abf4c).
+            # repeated action on the screen. Count only dispatched actions (L-106).
             declined_locally = bool(declined_note)  # executor guards (commitment block) still count
             if loop_guard is not None and name in action_names and not declined_locally:
                 loop_guard.note(
@@ -2192,6 +2196,7 @@ class FlashRunner(
                 continue
 
             if name == "ask_user_choice":
+                self._guard_policy = None
                 self._dead_end_user_turn()  # no dead-end route is counted across the user's answer (L-222)
                 ended_turn, pre_screenshot_bytes, xml_list = await self._handle_ask_user_choice(
                     args=args,

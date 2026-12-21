@@ -10,6 +10,14 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
+
+- **L-226** So màn bằng `exact`/`sure`, so nhãn và khoảng cách tâm thay cho ô lưới. Tách bộ đếm bấm nút và báo xong. Thêm 6 ca, gồm một ca qua runner thật với executor mô phỏng.
+
+- Ba chốt suy đoán dùng chung một lần tạm dừng cho mỗi thao tác trên cùng trạng thái. Kết quả thao tác ghi `guard_advice` khi chuyển sang nhắc. Kiểm tra báo hoàn thành và các chốt bảo vệ vẫn chạy riêng.
+- Ghi chú so trong ô, bảo toàn chữ số. Nút đáy cần bằng chứng nhãn đậm. Đếm cuộn theo trang. Pha tự áp bàn giao sau 30 giây không tiến triển hoặc 600 giây mỗi lượt.
+- Hồi quy 1.618 pass, 1 skip do thiếu gói cũ `jetski`. Thêm 5 test và ảnh thật bước 80.
+
 ### 📌 Bản 3.41 (Mở app sạch + nhớ đường đi / ngõ cụt, chế độ chỉ ghi log — 2026-12-21)
 - **L-223 (21/12/2026)** Ghi quyết định đầu lượt trước guard. Phân biệt cảnh báo thật và dự kiến bằng `delivered`. Giữ giá trị giờ khi thiếu dấu hiệu timer hoặc thanh trạng thái. Chỉ chặn khi nhận diện được hàng. Thêm 4 test hồi quy.
 - **Vấn đề (Grab `22d349df`, L-222):** run mở ra ở trang quán của run trước, rồi đi vòng "Giao hàng → hộp thoại → quay lại" 4 lần. `loop_guard` không bắt được vì cách quay về đổi giữa các vòng.
@@ -396,6 +404,11 @@
 ---
 
 ## 1. DỮ LIỆU THỰC NGHIỆM
+
+**L-226, offline.** Trên SVG bước 80, 81, 82 của `37370bba`, thay một ký tự ngoài nút để mô phỏng OCR. Cả ba cặp đạt `sure`, chính sách thử với sự kiện suy đoán cho `pause_once → warn`. Không gọi AI, không đo độ trễ thao tác máy.
+
+**L-225, offline (21/12/2026).** `37370bba` có 12/15 lựa chọn, 29 lần vuốt, 151,641 giây. Phát lại 41 mốc với bằng chứng tick và chỉ số màn đã tới cho khoảng chờ dài nhất 23,08 giây, cuối trace 4,64 giây. Đồng hồ mới cho tiếp tục. Chưa có dữ liệu cho ba lựa chọn sau đó. Không gọi thêm AI.
+- 307 run lịch sử có 43 lần chặn vì lựa chọn form (24 báo xong, 19 thao tác), 8 lần sai nhóm, 19 lần chọn món. Trong 46 lần liên quan thao tác, ghép được 20 trường hợp với SVG và kết quả cũ để thử chính sách (17 tạm dừng lần đầu, 3 bảo vệ). 26 ca thiếu bản ghi khớp. Chưa đo được tác động lên tỉ lệ hoàn thành trong run mới.
 
 **L-223, replay offline 21/12/2026** — 142 run, 1.285 thao tác, 39 vòng quay về, 1 lần chặn ở bước 9 của `22d349df`. Replay dừng tại lần chặn đầu vì các bước sau phụ thuộc vào cú bấm đó. `900accb5` có 21 thao tác, 0 nhắc, 0 chặn. Không gọi AI mới. Thời gian và phản ứng của model trên máy thật chưa đo.
 
@@ -804,6 +817,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **"Đi tiếp" do hệ thống tự bấm, không hỏi lại; đếm từ chối báo xong theo màn** (L-221) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.40; 4 test |
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
+| **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Chính sách chốt, ô ghi chú, vuốt bù và thời hạn áp form** (L-225) | ✅ Xong | Bản 3.42, 1.618 pass, 1 skip. Đã kiểm offline, chờ đo trên máy thật. |
 | **Chặn oan ở form combo + báo xong sai** (L-224) | ✅ Xong (chưa chạy lại máy thật) | Ghi chú khớp gần đúng; thanh ghim đáy không phải món; không gõ vào nút; giám khảo "unsure" vẫn hỏi người dùng; không vuốt bù trên màn khác. 6 test |
 | **Log phản ứng, giờ đã chọn và nút trùng nhãn** (L-223) | ✅ Xong | 15 test ngõ cụt, mặc định `shadow`. Hồi quy 1.603 pass, 5 skip. |
 | **C.** Bấm mà màn hình không đổi → chờ 800ms chụp lại 1 lần (XML + dHash, ngưỡng từ config) | ✅ Xong | |

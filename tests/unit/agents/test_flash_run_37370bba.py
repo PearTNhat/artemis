@@ -6,7 +6,7 @@ import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 
-from artemis.agents.flash.form_extras import note_seen
+from artemis.agents.flash.form_extras import note_in_box, note_seen
 from artemis.agents.flash.typed_field_guard import typing_target_note
 
 _FIX = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
@@ -24,7 +24,9 @@ def test_the_note_box_on_the_real_screen_shows_the_note():
     from artemis.vision.svg_observation import build_svg_observation
 
     o = build_svg_observation((_FIX / "grab_note_typed_cursor.jpg").read_bytes())
-    assert note_seen("Dừng lại đi hết hàng r", [e.get("text") for e in o["elements"]])
+    box = next(e["bounds"] for e in o["elements"] if e.get("focused"))
+    assert note_in_box("Dừng lại đi hết hàng r", o["elements"], box)
+    assert not note_in_box("Dừng lại đi hết hàng r", o["elements"], (0, 0, 500, 200))
 
 
 def test_the_basket_bar_is_not_an_item_of_the_menu():
@@ -40,7 +42,7 @@ def test_the_basket_bar_is_not_an_item_of_the_menu():
 
 def test_typing_into_the_bottom_action_button_is_refused():
     els = [
-        {"index": 29, "text": "Thêm vào giỏ hàng - 464.000", "kind": "block", "bounds": [82, 2489, 1202, 2668]},
+        {"index": 29, "bold": True, "pinned_bar": True, "text": "Thêm vào giỏ hàng - 464.000", "kind": "block", "bounds": [82, 2489, 1202, 2668]},
         {"index": 30, "text": "", "kind": "input", "editable": True, "bounds": [50, 1640, 1140, 1910]},
         {"index": 31, "text": "Search", "kind": "block", "bounds": [50, 300, 1140, 400]},
         {"index": 32, "text": "", "kind": "checkbox", "bounds": [80, 900, 140, 960]},
@@ -96,3 +98,24 @@ def test_an_unsure_judge_still_asks_the_user_but_the_system_does_not_tap(monkeyp
     calls["verdict"] = "forbid"
     r2 = _R()
     assert asyncio.run(r2._stopped_short_refusal({"status": "completed"}, state)) is None
+
+
+def test_numeric_and_truncated_notes():
+    assert not note_seen("Giao tầng 1", ["Giao tầng 2"])
+    assert not note_seen("Giao tầng 1", ["Giao tầng 12"])
+    assert not note_seen("Giao tầng 1", ["Giao tầng 1", "2"])
+    assert not note_seen("Giao tầng 1", ["Giao tầng"])
+    assert not note_seen("x" * 40 + "abc", ["x" * 40])
+    assert note_seen("x" * 40 + "ab", ["x" * 40])
+
+
+def test_allow_uncertain_bottom_fields_but_protect_real_step_80_button():
+    from artemis.vision.svg_observation import build_svg_observation
+
+    o = build_svg_observation((_FIX / "form_bottom_action_37370bba.jpg").read_bytes())
+    button = next(e for e in o["elements"] if "464.000" in e.get("text", ""))
+    args = {"target": button["index"]}
+    assert typing_target_note("input_text", args, o["elements"], o["w"], o["h"])
+    for changes in ({"bold": False}, {"text": ""}, {"data_state": "low-contrast"}, {"focused": True},
+                    {"editable": True}, {"pinned_bar": False}):
+        assert typing_target_note("input_text", args, [{**button, **changes}], o["w"], o["h"]) is None

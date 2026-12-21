@@ -52,3 +52,15 @@ def test_probe_does_not_undo_scrolls_made_on_another_page():
     item = SimpleNamespace(indexed_elements=[{"text": t} for t in ("combo 3 ly", "chọn ly 1", "topping")])
     assert asyncio.run(r._undo_own_scroll(item, "t")) == 0
     assert r.executor.calls == [] and r._own_scroll_down == 0
+
+
+def test_page_transition_then_scroll_only_undoes_the_new_page():
+    r = _R()
+    r.executor = _Exec([True])
+    for i in range(3):
+        r._record_page_scroll([{"text": f"A{i}"}], [{"text": f"A{i + 1}"}], 1)
+    assert r._own_scroll_down == 3
+    page = [{"text": "B1"}]
+    r._record_page_scroll([{"text": "B0"}], page, 1)
+    assert asyncio.run(r._undo_own_scroll(SimpleNamespace(indexed_elements=page), "t")) == 1
+    assert r.executor.calls == ["up"]

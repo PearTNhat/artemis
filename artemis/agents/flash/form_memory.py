@@ -451,7 +451,8 @@ class FormMemoryMixin:
         if not missing:
             return None
 
-        sig = frozenset(sel["label"] for sel in missing)
+        # A tap advisory must never spend a completion check, or vice versa (L-226).
+        sig = (context, frozenset((sel.get("group"), sel["label"]) for sel in missing))
         refused = getattr(self, "_form_selection_refused", None)
         if not isinstance(refused, set):
             refused = self._form_selection_refused = set()
@@ -466,12 +467,12 @@ class FormMemoryMixin:
             # the model scrolled UP (away from cup 2's toppings, which lay below)
             # and the CTA then passed with three picks never applied. The cap
             # keeps a form whose rows are never readable from trapping the run.
-            hist = getattr(self, "_form_unseen_refusals", None)
-            if not isinstance(hist, list):
-                hist = self._form_unseen_refusals = []
-            if len(hist) >= self._FORM_UNSEEN_MAX_REFUSALS:
+            counts = getattr(self, "_form_unseen_refusals", None)
+            if not isinstance(counts, dict):
+                counts = self._form_unseen_refusals = {}
+            if counts.get(context, 0) >= self._FORM_UNSEEN_MAX_REFUSALS:
                 return None
-            hist.append(frozenset(self._screen_text_keys(listed)))
+            counts[context] = counts.get(context, 0) + 1
         elif sig in refused:
             return None
         else:
@@ -527,7 +528,7 @@ class FormMemoryMixin:
         self._form_exit_refused = set()
         self._form_memory = None
         self._form_probe_map = None
-        self._form_unseen_refusals = []
+        self._form_unseen_refusals = {}
         self._form_scroll_group = None
 
     def _label_fold(self, text: Any) -> str:
@@ -574,7 +575,7 @@ class FormMemoryMixin:
             g["multi_select"] = modes.get(g["title"])
         notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
         self._form_memory = {"groups": groups, "auto_answered": set(), "notes_at_answer": len(notes)}
-        self._form_unseen_refusals = []
+        self._form_unseen_refusals = {}
 
     def _visible_text_folds(self, elements: list[dict] | None) -> set[str]:
         return {

@@ -886,6 +886,7 @@ class TapGuardsMixin:
                 "target": idx,
                 "label": row_el.get("text"),
                 "row_group": owner_title,
+                "replaces_pick": replaces_pick,
                 "picked_for": pick_groups[lab],
             }
             if replaces_pick:

@@ -42,6 +42,7 @@ from artemis.agents.flash.scroll_anchor import (
     drop_pinned,
     same_scroll_position,
 )
+from artemis.agents.flash.form_progress import MAX_SECONDS, FormProgress
 from artemis.agents.flash.svg_choice import (
     _box,
     _controls as _svg_controls,
@@ -60,10 +61,7 @@ from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-_DEFAULT_TIMEOUT_S = 90.0
 _MAX_REAPPLY = 2  # system retries per card for picks the first pass never reached
-_NEARING_EXTRA_S = 60.0  # added while the drags still near a pick: 15 drags alone took 82 s (run f94b1dc0)
-_MIN_PROGRESS = 0.03  # of the screen height: a smaller move since the last drag is not progress
 _TRUSTED_KINDS = frozenset({"radio", "checkbox", "switch", "chip"})
 
 
@@ -773,7 +771,8 @@ class FormApplierMixin:
         if done is None:
             return note
         if context != "complete":
-            # the page moved under the tap the model chose: it must look again
+            # Never let a retry budget release a tap aimed at the old page.
+            self._last_guard_event = {"guard": "pending_form_selections", "screen_moved": True}
             return f"{done} The screen has moved: look at the new screen before tapping."
         again = self._check_pending_form_selections_guard(name, args, state, context=context)
         return None if again is None else f"{done} {again}"
@@ -783,7 +782,7 @@ class FormApplierMixin:
         state: Any,
         tc_id: str,
         *,
-        timeout_s: float = _DEFAULT_TIMEOUT_S,
+        timeout_s: float = MAX_SECONDS,
         skip_final_observe: bool = False,
     ) -> dict[str, Any] | None:
         """Scroll and tap each pending structured form selection, verifying ticks by pixels."""
@@ -802,8 +801,7 @@ class FormApplierMixin:
             return None
 
         t0 = time.monotonic()
-        soft_deadline = t0 + float(timeout_s)
-        deadline = soft_deadline + (_NEARING_EXTRA_S if timeout_s > 0 else 0.0)
+        progress = FormProgress(t0, t0 + min(float(timeout_s), MAX_SECONDS))
         initial_note_count = len(getattr(getattr(self, "user_rules", None), "notes", None) or [])
         mid_apply_note_arrived = False
         device = getattr(self.ctx, "device", None) if hasattr(self, "ctx") else None
@@ -875,12 +873,10 @@ class FormApplierMixin:
         last_motion: dict[str, Any] | None = None  # the last drag, to reject twin-list matches
         page_pos: tuple[float, int] | None = None
         screen_offsets, screen_segments = probe_screen_segments(probe_screens, dev_h)
-        max_swipes = max(14, int(pmap.get("scrolled") or 0) + 4)
-        hard_max_swipes = 2 * max_swipes  # past max_swipes only while each drag really nears a pick (L-184)
-        last_progress_pos: float | None = None
         swipes_done = 0
         taps_done = 0
         stale_swipes = 0
+        stationary = 0
         needs_final_observe = False
         stop_reason = "completed"
         trace_events: list[dict[str, Any]] = [
@@ -893,8 +889,8 @@ class FormApplierMixin:
         max_layout_shifts = 2 * len(targets) + 2
         layout_shifts = 0
         try:
-            for _step in range(hard_max_swipes + 1 + max_layout_shifts):
-                if time.monotonic() >= deadline:
+            while True:
+                if time.monotonic() >= progress.deadline:
                     stop_reason = "timeout"
                     break
 
@@ -912,11 +908,19 @@ class FormApplierMixin:
                     break
                 matched_idx, shift_px, agree = loc
                 curr_idx = matched_idx
+                previous_pos = page_pos
                 page_pos = (screen_offsets[matched_idx] + shift_px, screen_segments[matched_idx])
+                # A successful swipe response alone cannot prove movement on the probe map.
+                if last_motion and previous_pos == page_pos and agree >= 2:
+                    stationary += 1
+                else:
+                    stationary = 0
                 rows = match_screen_rows(
                     curr_els, probe_screens, matched_idx, shift_px, dev_w, dev_h, group_title_folds
                 )
 
+                progress.observe(time.monotonic(), matched_idx, page_pos[0], screen_offsets,
+                                 screen_segments, dev_h, targets, rows)
                 # Order visible rows along the traversal direction.
                 ordered_rows = sorted(rows, key=lambda r: r["y"], reverse=bottom_up)
                 pre_shot: Any = getattr(state, "latest_screenshot", None)
@@ -936,8 +940,9 @@ class FormApplierMixin:
                     )
                     if t_item is None:
                         continue
-                    if time.monotonic() >= deadline:
-                        stop_reason = "timeout"
+                    limit = progress.stop_reason(time.monotonic())
+                    if limit:
+                        stop_reason = limit
                         dynamic_stop = True
                         break
                     if row["unavailable"]:
@@ -963,6 +968,7 @@ class FormApplierMixin:
                         t_item["sel"]["seen"] = True
                         t_item["sel"]["tapped"] = True
                         t_item["sel"]["verified"] = True
+                        progress.last_progress = time.monotonic()
                         trace_events.append(
                             {
                                 "event": "already_selected",
@@ -1082,6 +1088,8 @@ class FormApplierMixin:
 
                     t_item["sel"]["seen"] = True
                     t_item["sel"]["tapped"] = True
+                    if t_change == "filled":
+                        progress.last_progress = time.monotonic()
                     if t_change == "filled" or row["kind"] in ("radio", "chip") or post_shot is None:
                         t_item["sel"]["verified"] = True
                     t_item["done"] = True
@@ -1149,16 +1157,14 @@ class FormApplierMixin:
                     stop_reason = "completed"
                     break
 
-                if swipes_done >= max_swipes or time.monotonic() >= soft_deadline:
-                    moved_px = 0.0 if last_progress_pos is None else (
-                        (last_progress_pos - page_pos[0]) if bottom_up else (page_pos[0] - last_progress_pos)
-                    )
-                    if swipes_done >= hard_max_swipes or (
-                        last_progress_pos is not None and moved_px < _MIN_PROGRESS * dev_h
-                    ):
-                        stop_reason = "max_swipes" if swipes_done >= max_swipes else "timeout"
-                        break
-                last_progress_pos = page_pos[0]
+                limit = progress.stop_reason(time.monotonic())
+                if limit:
+                    stop_reason = limit
+                    break
+
+                if stationary >= 3:
+                    stop_reason = "stale_swipes"
+                    break
 
                 # Pick direction toward the nearest screen holding a remaining target.
                 cand_screens = [
@@ -1324,6 +1330,7 @@ class FormApplierMixin:
             "taps": taps_done,
             "swipes": swipes_done,
             "elapsed_s": elapsed_s,
+            "idle_s": round(time.monotonic() - progress.last_progress, 3),
             "events": trace_events,
         }
         self._persist_form_apply_trace(tc_id, summary)

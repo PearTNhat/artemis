@@ -189,7 +189,7 @@ Nếu transcript tắt (`agent.memory.transcript.enabled=false`) → Pro dùng c
 
 Các block per-turn được đánh dấu **ephemeral** → bị xoá khỏi lịch sử khi rời cửa sổ gần đây.
 
-Flash (`FlashRunner._build_tail`, `flash/runner.py:748`) có tail tương tự nhưng gọn hơn: header + `[Scroll: ...]` + ảnh + list UI + notices + guidance + cảnh báo turn cuối.
+Flash (`FlashRunner._build_tail`, `flash/runner.py:817`) có tail tương tự nhưng gọn hơn: header + `[Scroll: ...]` + ảnh + list UI + notices + guidance + cảnh báo turn cuối.
 
 **Khối `--- USER RULES ---` (Flash, L-082).** Trước turn đầu, `FlashRunner._prepare_user_rules` cho model đọc riêng yêu cầu và viết lại thành PHẢI LÀM / KHÔNG ĐƯỢC LÀM / DỪNG KHI / `no_commitment` (`artemis/agents/flash/user_rules.py`); người dùng xác nhận hoặc sửa trên thẻ `kind="confirm_rules"`. Khối này (cộng các lời người dùng ghi trong lúc chạy: trả lời thẻ bằng lời, nhắn giữa chừng) được gắn **sau list UI ở mọi tail**, đánh dấu ephemeral nên không chồng trong lịch sử và không bị nén. `no_commitment` đặt `executor.forbid_commitment` → `McpActionExecutor._commitment_block_armed` (True: bật chặn cam kết; False đã xác nhận: tắt; None: đọc goal theo L-080). System prompt chỉ thêm 1 câu giải thích khối khi có rules (`has_user_rules`). Khi rules có MUST NOT và chặn cứng BẬT, tool bấm mang `rule_check` bắt buộc (L-083, `has_rule_check`); `FlashRunner._rule_check_tap` xử lý trước executor.
 
@@ -198,7 +198,7 @@ Flash (`FlashRunner._build_tail`, `flash/runner.py:748`) có tail tương tự n
 ### 3.3. Tool khai báo cho AI
 
 - **Pro Operator** (`operator.py:859`): device actions theo `OPERATOR_SHELL_ORDER` (`artemis/mcp/action_specs.py:815`) = `click, input_text, swipe, press_key, manage_app, wait_for_delay, long_press` (chỉ những action actuator hỗ trợ) + note tools (`save_note`, `update_note`, ...) + `ask_explorer`, `ask_diagnoser`, `run_adb_command`, `manage_task`, history tools, `analyze_task_output`, (`video_analyzer`).
-- **Flash**: toàn bộ action trong manifest (`artemis/mcp/action_manifest.py:68`, gồm cả `click_sequence`, `wait_for_text`, `wait_for_screen_change`, `wait_until_gone`, ...) + `ask_explorer`, history tools, (`video_analyzer`), `report_task_status` — không có note tools. Danh sách ở `FlashRunner._get_tools` (`flash/runner.py:539`).
+- **Flash**: toàn bộ action trong manifest (`artemis/mcp/action_manifest.py:68`, gồm cả `click_sequence`, `wait_for_text`, `wait_for_screen_change`, `wait_until_gone`, ...) + `ask_explorer`, history tools, (`video_analyzer`), `report_task_status` — không có note tools. Danh sách ở `FlashRunner._get_tools` (`flash/runner.py:601`).
 - Mô tả tool lấy từ 1 nguồn duy nhất: `artemis/mcp/action_specs.py` (manifest) → server MCP và prompt không lệch nhau.
 
 ### 3.4. Hình dạng tham số target mà AI trả về
@@ -230,9 +230,11 @@ Vòng lặp tối đa `OPERATOR_MAX_TOOL_ITERATIONS` lần trong **một turn**:
 
 Kết quả: `state.structured_decisions` = JSON list action đã dịch.
 
-### 4.2. Flash: `FlashRunner.run` — `flash/runner.py:3702`
+### 4.2. Flash: `FlashRunner.run` — `flash/runner.py:3721`
 
-**Ngõ cụt (L-223).** Trước khi áp dụng guard, `flash/runner.py:1980` ghi lựa chọn đầu tiên của lượt mới qua `dead_end_guard.py:189`. `after_note.delivered` phân biệt cảnh báo mô phỏng ở shadow với cảnh báo đã gửi. `navigation_memory.py:60` giữ giờ do người dùng chọn, `navigation_memory.py:176` lấy nhãn phân biệt các hàng. Khóa mơ hồ chỉ dùng để nhắc.
+**Guard và tiến triển form (L-225).** `flash/runner.py:1513` chuyển ba chốt nhóm, món chưa hỏi và nút form qua `flash/guard_policy.py:92`. Với suy đoán, so lần tạm dừng đầu theo màn exact/sure, cùng nhãn và tâm nút lệch tối đa 40 px mỗi trục (`flash/guard_policy.py:66`, L-226). Khi cho qua, kết quả tool kèm gợi ý và `turns.jsonl` ghi `guard_advice`. Lựa chọn rõ ràng và thao tác nhắm màn đã đổi vẫn được bảo vệ. `flash/form_memory.py:454` tách lịch sử bấm nút khỏi lịch sử báo hoàn thành (L-226). `flash/form_probe.py:1090` đối chiếu trang trước khi cộng lượt cuộn. `flash/form_applier.py:780` dùng `flash/form_progress.py:11` để bàn giao khi không tiến triển 30 giây hoặc hết 10 phút mỗi lượt áp. `flash/form_extras.py:416` kiểm chữ trong ô, `flash/typed_field_guard.py:140` kiểm loại control và nhãn đậm của thanh ghim do `vision/svg_observation.py:724` nhận diện.
+
+**Ngõ cụt (L-223).** Trước khi áp dụng guard, `flash/runner.py:1998` ghi lựa chọn đầu tiên của lượt mới qua `dead_end_guard.py:189`. `after_note.delivered` phân biệt cảnh báo mô phỏng ở shadow với cảnh báo đã gửi. `navigation_memory.py:60` giữ giờ do người dùng chọn, `navigation_memory.py:176` lấy nhãn phân biệt các hàng. Khóa mơ hồ chỉ dùng để nhắc.
 
 Mỗi turn: commit turn trước vào ledger → đọc injected instruction → `_build_tail` (ảnh bắt buộc ở turn đầu và turn ngay sau khi người dùng trả lời `_force_image`) → `ledger.render([tail])` → `_invoke_model` → `_process_tool_calls` (thực thi ngay từng tool_call, quan sát sau mỗi action, ảnh mới thành tail turn sau). Khi `ask_user_choice` được gọi, runner ghi `pending_choice.json`, cập nhật `awaiting_user=True` (giữ `status="running"`), gửi SSE + thông báo MCP `needs_input` và chờ không giới hạn thời gian `choice_answer.json` trước khi ghi `ToolMessage` + `injected_instruction` và bước vào turn mới (lượt hỏi không tiêu tốn `max_turns` khi trả lời, `turns.jsonl` ghi riêng `user_wait_s`). Không gọi tool 5 turn liên tiếp → dừng `failed`. Kết thúc khi AI gọi `report_task_status`.
 
@@ -358,7 +360,7 @@ Sau Validator → **Summarizer** (tóm tắt ảnh step chạy nền) → **Conv
 | O5 | **Tap qua `adb shell input`** (spawn process mỗi lần) trong khi helper đã có RPC `tap`/`swipe`. | `adb_driver.py:239`, `accessibility_client.py:413` | Ưu tiên RPC helper (đã có kết nối HTTP), fallback adb shell. |
 | O6 | **Flash lưu ảnh đồng bộ** (`get_or_create_image`: sha256 + ghi đĩa) trong `observe()`, Pro thì chạy nền. | `observation.py:135` | Offload `asyncio.to_thread` như Pro. |
 | O7 | **Pro Operator không có `wait_for_text/screen_change/until_gone`** trong `OPERATOR_SHELL_ORDER`, trái với nguyên tắc 2.1 của AGENTS.md → Pro phải dùng `wait_for_delay` cố định. | `action_specs.py:815` | Cân nhắc thêm các tool chờ có điều kiện vào shell Operator (cần cập nhật `_translate_and_validate_tool_inner` + `to_canonical_call`). |
-| ~~O8~~ | ✅ **Flash xong 2026-11-20** (`agent.flash.model_image`, mục 3.2). Còn lại: đo `prompt_tokens` trước/sau trên task thật; scrub ảnh cũ sớm hơn. Pro không làm. | Flash: `FlashRunner._build_tail` (`flash/runner.py:748`) | — |
+| ~~O8~~ | ✅ **Flash xong 2026-11-20** (`agent.flash.model_image`, mục 3.2). Còn lại: đo `prompt_tokens` trước/sau trên task thật; scrub ảnh cũ sớm hơn. Pro không làm. | Flash: `FlashRunner._build_tail` (`flash/runner.py:817`) | — |
 
 > Khi xử lý một mục ở trên: chuyển nó sang Nhật ký (Mục 10), ghi số liệu trước/sau vào `KE_HOACH_TOI_UU_ARTEMIS.md`.
 
@@ -375,12 +377,12 @@ Sau Validator → **Summarizer** (tóm tắt ảnh step chạy nền) → **Conv
 | Vòng lặp Flash | `artemis/agents/flash/runner.py` (`FlashRunner.run`, `_run_reactive_loop`, `_process_tool_calls`, `_execute_and_record_action`) |
 | Chốt vòng lặp (Flash) | `artemis/agents/flash/loop_guard.py` |
 | App workflow (Flash) | `artemis/workflow/{fingerprint,matcher,targets,store,recorder,autopilot,selector,playbook}.py`, `artemis/agents/flash/workflow_hook.py`, `artemis/mcp/observation.py` (`_publish_raw_observation`) |
-| Hỏi người dùng (Flash) | `artemis/agents/flash/{choice_handler,completion_evidence,unavailable_options,probe_shots,form_memory,form_probe,form_stitcher,scroll_anchor,tick_pixels,user_choice,user_rules}.py`, `apps/admin_console/routers/tasks.py`, `mcp_server/tools/task_manager.py`, `apps/showcase_ui/src/app/components/{user-choice-card,agent-stream}/*`, `apps/showcase_ui/src/app/utils/stream-aggregator.util.ts` |
+| Hỏi người dùng (Flash) | `artemis/agents/flash/{choice_handler,completion_evidence,unavailable_options,probe_shots,form_memory,form_probe,form_applier,form_progress,form_extras,form_stitcher,scroll_anchor,tick_pixels,user_choice,user_rules}.py`, `apps/admin_console/routers/tasks.py`, `mcp_server/tools/task_manager.py`, `apps/showcase_ui/src/app/components/{user-choice-card,agent-stream}/*`, `apps/showcase_ui/src/app/utils/stream-aggregator.util.ts` |
 | LLM | `artemis/services/llm.py`, `artemis/config/model_routing.py`, `artemis/llm/router.py` (`media_resolution`, `max_tokens`) |
 | Đo đạc | `artemis/utils/turn_log.py` (`turns.jsonl`, tự động bật theo `ARTEMIS_DEBUG_AI_IO`), `artemis/utils/ai_io_logger.py`, `scripts/probe_prefix_cache.py` |
 | Dịch lệnh | `artemis/agents/operator/operator.py`, `artemis/mcp/action_names.py`, `artemis/mcp/action_specs.py`, `artemis/mcp/action_manifest.py`, `artemis/mcp/action_executor.py`, `artemis/utils/coordinates.py`, `artemis/vision/svg_swipe.py` (vuốt né bàn phím/thanh ghim ở SVG), `artemis/vision/caret.py` (ô có con trỏ → `data-state="focused"`), `artemis/vision/typing_check.py` (chữ đã vào ô: so ảnh trước/sau) |
 | Thực thi | `artemis/mcp/action_session.py`, `artemis/mcp/action_server.py`, `artemis/mcp/actuators/adb.py`, `artemis/mcp/screen_effect.py` |
-| An toàn | `artemis/agents/validator/*`, `artemis/mcp/{tap_safety_judge,commitment_gate,stale_field_guard,loading_wait}.py`, `artemis/agents/flash/{commitment_gate,tap_guards,pick_answer,user_pick_guard,stop_point_guard,required_field_guard,form_errors,dead_end_guard,navigation_memory,nameless_card_guard,banner_guard,form_memory}.py`, guards trong `artemis/mcp/action_executor.py` |
+| An toàn | `artemis/agents/validator/*`, `artemis/mcp/{tap_safety_judge,commitment_gate,stale_field_guard,loading_wait}.py`, `artemis/agents/flash/{commitment_gate,guard_policy,typed_field_guard,tap_guards,pick_answer,user_pick_guard,stop_point_guard,required_field_guard,form_errors,dead_end_guard,navigation_memory,nameless_card_guard,banner_guard,form_memory}.py`, guards trong `artemis/mcp/action_executor.py` |
 | Đồ thị Pro | `artemis/graph/graph.py`, `artemis/graph/checkpoints.py` |
 
 ---
@@ -554,3 +556,5 @@ Sau Validator → **Summarizer** (tóm tắt ảnh step chạy nền) → **Conv
 | 2026-12-21 | L-222 (sửa sau review): gợi ý hướng khác chỉ theo bằng chứng (lịch sử vuốt trên cùng màn, `svg_scrollable`), khóa đường phân biệt nút trùng nhãn theo hàng (`route_key`), ghi nhớ đã chặn so theo `match_level`, đồng hồ/đếm ngược không làm đổi chữ ký màn, log `after_note` | `flash/{navigation_memory,dead_end_guard}.py` | Chỉ đổi nội dung câu nhắc/chặn và log; luồng không đổi |
 | 2026-12-21 | L-224 (`37370bba`): cờ `pinned_bar` cho chữ trên thanh hành động ghim đáy (`svg_observation.pinned_bottom_bars`), danh sách món bỏ chữ đó; chốt `typing_target` (gõ vào nút) đầu chuỗi chốt; kiểm ghi chú khớp gần đúng; chốt điểm dừng: giám khảo `unsure` vẫn hỏi người dùng, hệ thống không tự bấm; vuốt bù của form probe chỉ trên đúng màn AI đã cuộn | `vision/svg_observation.py`, `flash/{svg_choice,tap_guards,typed_field_guard,form_extras,stop_point_guard,form_probe,runner}.py` | Phần tử có thêm khoá `pinned_bar`; thêm 1 chốt trước khi gõ; báo xong khi chưa tới điểm dừng không còn được nhận vì giám khảo hết giờ |
 | 2026-12-21 | L-223, ghi phản ứng đầu lượt, giữ giờ đã chọn và phân biệt nút trùng nhãn | `flash/{runner,dead_end_guard,navigation_memory}.py` | Tránh ghi chặn giả và chặn nhầm giữa các hàng, giữ mặc định shadow |
+| 2026-12-21 | L-225, giới hạn chặn chồng, đọc đúng ô và theo dõi tiến triển từng lượt áp form | `flash/{guard_policy,runner,form_extras,form_probe,form_applier,form_progress,tap_guards,typed_field_guard,choice_handler}.py`, `vision/svg_observation.py`, `utils/turn_log.py` | Giữ kiểm tra hoàn thành riêng, ghi lý do bàn giao và gợi ý sau thao tác |
+| 2026-12-21 | L-226, so với lần tạm dừng đầu, tách lịch sử thao tác và báo xong | `flash/{guard_policy,runner,form_memory}.py` | Lượt gửi lại qua được khi OCR nhiễu nhẹ, mức near không cho qua |

@@ -2385,3 +2385,18 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa:** (1) `form_extras.note_seen`: so không dấu, không khoảng trắng, cho thiếu tối đa 2 ký tự (10%) ở cuối; chốt ghi chú còn kiểm chữ trên màn hiện tại. (2) `typed_field_guard.typing_target_note`: chặn `input_text` vào ô chọn/công tắc/icon hoặc nút rộng ghim đáy (chỉ ca chắc chắn; khối chưa rõ như thanh tìm kiếm không chặn). (3) `svg_observation.pinned_bottom_bars` gắn cờ `pinned_bar` cho chữ in trên thanh hành động ghim đáy; `svg_comparable_items` bỏ các chữ đó; chốt món bỏ qua cú bấm vào thanh này. (4) giám khảo "unsure" vẫn hiện thẻ "Đi tiếp / Dừng ở đây" nhưng hệ thống không tự bấm; chỉ "forbid" mới chấp nhận báo xong. (5) lưu chữ ký màn lúc AI cuộn (`_own_scroll_keys`); form probe chỉ vuốt bù khi vẫn là màn đó.
 - **Test:** `tests/unit/agents/test_flash_run_37370bba.py` (5, 2 ảnh thật `grab_menu_basket_bar.jpg`, `grab_note_typed_cursor.jpg`), `test_flash_form_probe_top.py::test_probe_does_not_undo_scrolls_made_on_another_page`. Hồi quy **1613 passed, 1 skipped**.
 
+
+### [L-225] Đọc sai ghi chú, cuộn bù qua trang, chặn chồng và hết giờ khi form còn tiến triển (21/12/2026)
+
+- **Triệu chứng.** Nhận hai số tầng khác nhau là cùng ghi chú, chặn nhập vào khối chưa rõ ở đáy, cộng lượt cuộn qua trang. Nhiều chốt lần lượt giữ cùng thao tác. Trace `37370bba` dừng tự áp ở 12/15 sau 151,641 giây.
+- **Nguyên nhân.** So chữ toàn màn với dung sai tăng theo độ dài, suy loại nút từ vị trí, bộ đếm thiếu đối chiếu trước vuốt. Mỗi chốt có bộ đếm riêng và pha áp form có trần 150 giây.
+- **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
+- **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
+
+### [L-226] Gửi lại cùng nút vẫn bị giữ do OCR và biên ô tọa độ (21/12/2026)
+
+- **Triệu chứng.** Trong runner, sau khi chữ ngoài mục tiêu lệch một ký tự và tâm nút dịch 499 → 501 px, cả hai lượt đều bị chặn.
+- **Nguyên nhân.** Hash toàn màn và lượng tử hóa tâm nút theo ô 25 px tạo hai khóa khác nhau.
+- **Sửa.** So với lần tạm dừng đầu bằng `screen_sig` và `match_level` (exact/sure), giữ trạng thái control. So nhãn và từng trục của tâm nút đã phân giải với dung sai 40 px. Mục tiêu tọa độ thô cần khớp chính xác. Không cộng dồn độ lệch qua các lần gửi lại.
+- **Test.** `test_runner_retries_same_cta_across_ocr_and_position_drift`, `test_movement_is_measured_from_first_pause_and_near_or_changed_state_cannot_release`.
+- **Lịch sử chặn form.** Thử bấm nút nhiều lần từng làm hết lượt kiểm tra báo hoàn thành và ngược lại. Hai nhánh dùng chung lịch sử. Tách số lần theo ngữ cảnh và phân biệt nhóm của lựa chọn đã bấm chưa xác minh. Test `test_form_cta_and_completion_have_independent_refusals` kiểm hai chiều với lựa chọn chưa thấy và đã bấm.
