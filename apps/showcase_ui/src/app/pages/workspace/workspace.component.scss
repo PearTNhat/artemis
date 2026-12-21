@@ -37,11 +37,6 @@ $rose-dark: #dc2626;
   background-color: $bg-base;
   overflow: hidden;
 
-  &.is-resizing {
-    cursor: col-resize;
-    user-select: none;
-  }
-
   /* --- Glassmorphism Panel --- */
   .glass-panel {
     position: relative;
@@ -67,11 +62,13 @@ $rose-dark: #dc2626;
   }
 
   .right-panel {
-    flex: 0 1 auto; 
-    min-width: 250px;
-    max-width: 100%;
+    flex: 0 0 clamp(320px, 28vw, 420px);
+    width: clamp(320px, 28vw, 420px);
+    min-width: 300px;
+    max-width: 420px;
     padding: 0;
     border: none;
+    border-left: 1px solid #e2e8f0;
     background-color: #ffffff;
     box-shadow: -6px 0 24px rgba(0, 0, 0, 0.03);
     height: 100%;
@@ -81,34 +78,6 @@ $rose-dark: #dc2626;
     flex-direction: column;
     box-sizing: border-box;
     z-index: 2;
-  }
-
-  .resizer {
-    width: 12px;
-    cursor: col-resize;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10;
-    transition: background 0.2s ease;
-    margin: 0 -6px;
-
-    &:hover, .workspace-container.is-resizing & {
-      background: rgba(255, 255, 255, 0.15);
-      
-      .resizer-handle {
-        background: rgba(94, 114, 228, 0.8);
-        height: 60px;
-      }
-    }
-
-    .resizer-handle {
-      width: 4px;
-      height: 40px;
-      background: rgba(0, 0, 0, 0.15);
-      border-radius: 4px;
-      transition: background 0.2s ease, height 0.2s ease;
-    }
   }
 
   /* ========================================================================= */

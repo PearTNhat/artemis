@@ -22,6 +22,7 @@ from artemis.config import DB_PATH
 logger = logging.getLogger(__name__)
 
 _initialized_dbs = set()
+_initialized_indexes = set()
 
 
 def get_db(db_path: Path | None = None) -> sqlite3.Connection:
@@ -47,6 +48,21 @@ def get_db(db_path: Path | None = None) -> sqlite3.Connection:
     except sqlite3.Error:
         # Optional performance PRAGMAs; the connection works without them.
         pass
+    if path_key not in _initialized_indexes:
+        try:
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_steps_session_number ON steps(session_id, step_number)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_traces_session_step_type ON traces(session_id, step_id, type)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_traces_session_type_ts ON traces(session_id, type, timestamp)"
+            )
+            conn.commit()
+            _initialized_indexes.add(path_key)
+        except sqlite3.Error as exc:
+            logger.warning("Index creation failed for %s: %s", path, exc)
     return conn
 
 

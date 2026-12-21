@@ -262,6 +262,22 @@ export class AgentStreamComponent implements AfterViewInit {
   // Auto-scroll state tracking
   public isUserAtBottom = true;
   public currentScrollStepBadge = signal<string>('');
+  public isStepJumpOpen = signal<boolean>(false);
+  public stepJumpInput = signal<string>('');
+  public stepNumbers = computed<number[]>(() => {
+    const nums: number[] = [];
+    const seen = new Set<number>();
+    for (const phase of this.phases()) {
+      if (!this.hasVisibleBlocks(phase)) continue;
+      const n = this.getPhaseStepNumber(phase);
+      if (n !== null && n !== undefined && !seen.has(n)) {
+        seen.add(n);
+        nums.push(n);
+      }
+    }
+    return nums;
+  });
+  private jumpHighlightTimer: ReturnType<typeof setTimeout> | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private streamLogsContainer: HTMLElement | null = null;
   private autoScrollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -290,10 +306,10 @@ export class AgentStreamComponent implements AfterViewInit {
         break;
       }
     }
-    if (!activeText && container.scrollTop > 40) {
+    if (!activeText) {
       activeText = (badges[0].textContent || '').trim();
     }
-    const nextLabel = container.scrollTop > 40 && activeText ? `${activeText} / ${badges.length}` : '';
+    const nextLabel = activeText ? `${activeText} / ${badges.length}` : '';
     if (nextLabel !== this.currentScrollStepBadge()) {
       this.zone.run(() => this.currentScrollStepBadge.set(nextLabel));
     }
@@ -509,7 +525,7 @@ export class AgentStreamComponent implements AfterViewInit {
   private thinkingTextCache = new WeakMap<any, { native: string | null; raw: string | null }>();
   private deviceSerialCache = new WeakMap<Session, string | null>();
 
-  // Set to track expanded and collapsed state of action cards
+  public autoExpandCards = signal<boolean>(false);
   public expandedActionCards = signal<Set<string>>(new Set<string>());
   public collapsedActionCards = signal<Set<string>>(new Set<string>());
   public retryClock = signal<number>(Date.now());
@@ -857,6 +873,10 @@ export class AgentStreamComponent implements AfterViewInit {
         this.markdownHtmlCache.clear();
         this.scheduledCollapses.clear();
         this.collapsedStreams.set(new Set<string>());
+        this.expandedActionCards.set(new Set<string>());
+        this.collapsedActionCards.set(new Set<string>());
+        this.isStepJumpOpen.set(false);
+        this.stepJumpInput.set('');
         this.currentScrollStepBadge.set('');
         this.isUserAtBottom = true;
         
@@ -1568,7 +1588,57 @@ export class AgentStreamComponent implements AfterViewInit {
     return getActionErrorMessage(action, stepData);
   }
 
-  public isActionExpanded(cardId: string, defaultExpanded: boolean = false): boolean {
+  public toggleAutoExpandCards(event?: Event): void {
+    if (event) event.stopPropagation();
+    this.autoExpandCards.update(v => !v);
+    this.expandedActionCards.set(new Set<string>());
+    this.collapsedActionCards.set(new Set<string>());
+  }
+
+  public toggleStepJump(event?: Event): void {
+    if (event) event.stopPropagation();
+    this.isStepJumpOpen.update(v => !v);
+    if (this.isStepJumpOpen()) {
+      this.isTimingOpen.set(false);
+      this.isRunInfoOpen.set(false);
+    }
+  }
+
+  public submitStepJump(event?: Event): void {
+    if (event) event.preventDefault();
+    const target = parseInt(this.stepJumpInput().trim(), 10);
+    if (!Number.isFinite(target)) return;
+    this.jumpToStep(target);
+    this.stepJumpInput.set('');
+  }
+
+  public jumpToStep(stepNo: number, event?: Event): void {
+    if (event) event.stopPropagation();
+    this.isStepJumpOpen.set(false);
+    this.isTimingOpen.set(false);
+    const container = this.streamLogsContainer || (document.querySelector('.stream-logs-content') as HTMLElement | null);
+    if (!container) return;
+
+    let target = container.querySelector(`.phase-container[data-step-no="${stepNo}"]`) as HTMLElement | null;
+    if (!target) {
+      const badges = Array.from(container.querySelectorAll('.phase-step-badge')) as HTMLElement[];
+      const match = badges.find(el => (el.textContent || '').trim() === `Step ${stepNo}`);
+      target = match ? (match.closest('.phase-container') as HTMLElement | null) : null;
+    }
+    if (!target) return;
+
+    const topOffset = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - 76;
+    container.scrollTo({ top: Math.max(0, topOffset), behavior: 'smooth' });
+
+    container.querySelectorAll('.step-jump-highlight').forEach(el => el.classList.remove('step-jump-highlight'));
+    target.classList.add('step-jump-highlight');
+    if (this.jumpHighlightTimer) clearTimeout(this.jumpHighlightTimer);
+    this.jumpHighlightTimer = setTimeout(() => {
+      target?.classList.remove('step-jump-highlight');
+    }, 1800);
+  }
+
+  public isActionExpanded(cardId: string, defaultExpanded: boolean = this.autoExpandCards()): boolean {
     if (this.collapsedActionCards().has(cardId)) return false;
     if (this.expandedActionCards().has(cardId)) return true;
     return defaultExpanded;
@@ -1592,7 +1662,7 @@ export class AgentStreamComponent implements AfterViewInit {
     }).catch(() => {});
   }
 
-  public toggleActionExpanded(cardId: string, event?: Event, defaultExpanded: boolean = false): void {
+  public toggleActionExpanded(cardId: string, event?: Event, defaultExpanded: boolean = this.autoExpandCards()): void {
     if (event) {
       event.stopPropagation();
     }

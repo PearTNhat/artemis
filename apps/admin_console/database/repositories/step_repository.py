@@ -293,6 +293,46 @@ class StepRepository:
             )
             rows = cursor.fetchall()
 
+            known_step_ids = {r["step_id"] for r in rows if r["step_id"]}
+
+            cursor.execute(
+                "SELECT t1.trace_id, t1.parent_trace_id, t1.step_id,"
+                " t1.type, t1.name, t1.timestamp, t1.duration, t1.status,"
+                " t1.payload, t2.name as agent_name FROM traces t1 LEFT"
+                " JOIN traces t2 ON t1.parent_trace_id = t2.trace_id WHERE"
+                " t1.session_id = ? AND (t1.type = 'tool' OR t1.type = 'action' OR (t1.type ="
+                " 'llm_call' AND t1.status IN ('failed', 'retrying')) OR (t1.type = 'log' AND"
+                " t1.payload LIKE '%LLM Error:%Pausing execution%' AND NOT EXISTS"
+                " (SELECT 1 FROM traces t3 WHERE t3.session_id = t1.session_id AND"
+                " t3.type = 'llm_call' AND t3.status = 'failed' AND"
+                " ABS(t3.timestamp - t1.timestamp) < 2))) ORDER BY"
+                " t1.timestamp ASC",
+                (session_id,),
+            )
+            traces_by_step: dict[str, list[dict[str, Any]]] = {}
+            stepless_rows: list[Any] = []
+            for tr in cursor.fetchall():
+                tr_step_id = tr["step_id"]
+                if tr_step_id and tr_step_id in known_step_ids:
+                    traces_by_step.setdefault(tr_step_id, []).append(
+                        self._normalize_display_trace(dict(tr))
+                    )
+                elif tr["type"] != "action":
+                    stepless_rows.append(tr)
+
+            cursor.execute(
+                "SELECT step_id, payload FROM traces WHERE session_id = ? AND type = 'llm_call' AND step_id IS NOT NULL AND step_id != ''",
+                (session_id,),
+            )
+            tokens_by_step: dict[str, tuple[int, int, int]] = {}
+            for lr in cursor.fetchall():
+                sid = lr["step_id"]
+                if sid not in known_step_ids:
+                    continue
+                p, c, t = self._extract_token_usage_from_trace(lr["payload"])
+                prev_p, prev_c, prev_t = tokens_by_step.get(sid, (0, 0, 0))
+                tokens_by_step[sid] = (prev_p + p, prev_c + c, prev_t + t)
+
             steps = []
             for r in rows:
                 step_dict = dict(r)
@@ -319,42 +359,10 @@ class StepRepository:
                 if pre_img and step_dict.get("post_image_name") == pre_img:
                     step_dict["post_image_name"] = None
 
-                # Fetch action and generic tool traces for this step
                 step_id = step_dict.get("step_id")
                 if step_id:
-                    cursor.execute(
-                        "SELECT t1.trace_id, t1.parent_trace_id, t1.step_id,"
-                        " t1.type, t1.name, t1.timestamp, t1.duration, t1.status,"
-                        " t1.payload, t2.name as agent_name FROM traces t1 LEFT"
-                        " JOIN traces t2 ON t1.parent_trace_id = t2.trace_id WHERE"
-                        " t1.step_id = ? AND (t1.type = 'tool' OR t1.type = 'action' OR (t1.type ="
-                        " 'llm_call' AND t1.status IN ('failed', 'retrying')) OR (t1.type = 'log' AND"
-                        " t1.payload LIKE '%LLM Error:%Pausing execution%' AND NOT EXISTS"
-                        " (SELECT 1 FROM traces t3 WHERE t3.session_id = t1.session_id AND"
-                        " t3.type = 'llm_call' AND t3.status = 'failed' AND"
-                        " ABS(t3.timestamp - t1.timestamp) < 2))) ORDER BY"
-                        " t1.timestamp ASC",
-                        (step_id,),
-                    )
-                    trace_rows = cursor.fetchall()
-                    generic_tools = []
-                    for tr in trace_rows:
-                        trace_dict = self._normalize_display_trace(dict(tr))
-                        generic_tools.append(trace_dict)
-                    step_dict["generic_tools"] = generic_tools
-
-                    # Compute token usage for this step from all LLM call traces
-                    cursor.execute(
-                        "SELECT payload FROM traces WHERE step_id = ? AND type = 'llm_call'",
-                        (step_id,),
-                    )
-                    llm_rows = cursor.fetchall()
-                    step_p, step_c, step_t = 0, 0, 0
-                    for lr in llm_rows:
-                        p, c, t = self._extract_token_usage_from_trace(lr["payload"])
-                        step_p += p
-                        step_c += c
-                        step_t += t
+                    step_dict["generic_tools"] = traces_by_step.get(step_id, [])
+                    step_p, step_c, step_t = tokens_by_step.get(step_id, (0, 0, 0))
 
                     # If step_t is 0, also check extra_metadata for token_usage
                     if step_t == 0 and step_dict.get("extra_metadata"):
@@ -393,22 +401,6 @@ class StepRepository:
 
                 steps.append(step_dict)
 
-            # Fetch step-less tool traces (e.g. planner tools or turns without recorded step)
-            cursor.execute(
-                "SELECT t1.trace_id, t1.parent_trace_id, t1.step_id, t1.type,"
-                " t1.name, t1.timestamp, t1.duration, t1.status, t1.payload,"
-                " t2.name as agent_name FROM traces t1 LEFT JOIN traces t2 ON"
-                " t1.parent_trace_id = t2.trace_id WHERE t1.session_id = ? AND"
-                " (t1.step_id IS NULL OR t1.step_id = '' OR t1.step_id NOT IN (SELECT step_id FROM steps WHERE session_id = ?)) AND (t1.type = 'tool' OR"
-                " (t1.type = 'llm_call' AND t1.status IN ('failed', 'retrying')) OR (t1.type = 'log'"
-                " AND t1.payload LIKE '%LLM Error:%Pausing execution%' AND NOT EXISTS"
-                " (SELECT 1 FROM traces t3 WHERE t3.session_id = t1.session_id AND"
-                " t3.type = 'llm_call' AND t3.status = 'failed' AND"
-                " ABS(t3.timestamp - t1.timestamp) < 2))) ORDER BY"
-                " t1.timestamp ASC",
-                (session_id, session_id),
-            )
-            stepless_rows = cursor.fetchall()
             if stepless_rows:
                 unassigned_tools = []
                 sorted_steps = sorted(steps, key=lambda s: s.get("timestamp") or 0)

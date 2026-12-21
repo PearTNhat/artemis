@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<div class="workspace-container" [class.is-resizing]="isDragging()">
+<div class="workspace-container">
   <!-- Left Main Panel: Raw Agent Log Stream -->
   <main class="left-panel glass-panel">
     <app-agent-stream></app-agent-stream>
@@ -330,13 +330,8 @@ limitations under the License.
     </div>
   </main>
 
-  <!-- Split Pane Drag Resizer -->
-  <div class="resizer" (mousedown)="onDragStart($event)">
-    <div class="resizer-handle"></div>
-  </div>
-
-  <!-- Right Sidebar Panel: Chat Interface Mock -->
-  <aside class="right-panel" [style.width.px]="rightPanelWidth()">
+  <!-- Right Sidebar Panel: fixed width to avoid overlapping the main log scrollbar -->
+  <aside class="right-panel">
     <app-chat-interface></app-chat-interface>
   </aside>
 

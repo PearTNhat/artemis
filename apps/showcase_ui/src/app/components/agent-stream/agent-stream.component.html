@@ -551,7 +551,7 @@ limitations under the License.
                   </thead>
                   <tbody>
                     @for (s of r.steps; track s.step) {
-                      <tr>
+                      <tr class="timing-step-row" (click)="jumpToStep(s.step, $event)" [title]="'Nhảy tới Step ' + s.step">
                         <td>{{ s.step }}</td>
                         <td class="timing-action" [title]="s.target">
                           {{ s.action }}<span class="timing-target">{{ s.target }}</span>
@@ -697,6 +697,17 @@ limitations under the License.
           </div>
         </ng-template>
       }
+      <!-- Auto-expand / Collapse all step cards toggle -->
+      <button
+        type="button"
+        class="model-info-chip expand-all-chip"
+        [class.active]="autoExpandCards()"
+        (click)="toggleAutoExpandCards($event)"
+        [title]="autoExpandCards() ? 'Đang tự mở tất cả thẻ step — bấm để thu gọn' : 'Đang thu gọn thẻ step — bấm để mở tất cả'"
+        >
+        <span class="material-symbols-outlined model-icon">{{ autoExpandCards() ? 'unfold_less' : 'unfold_more' }}</span>
+        <span class="model-name">{{ autoExpandCards() ? 'Thu gọn thẻ' : 'Mở hết thẻ' }}</span>
+      </button>
       <!-- Session AI I/O Log Viewer Button -->
       @if (agentService.currentSessionId()) {
         <button
@@ -784,11 +795,57 @@ limitations under the License.
 
   <!-- Event Logs Section -->
   <main class="stream-logs-content">
-    @if (currentScrollStepBadge(); as scrollStep) {
-      <div class="scroll-step-indicator" aria-live="polite">
+    @if (stepNumbers().length > 0) {
+      <button
+        type="button"
+        #stepJumpOrigin="cdkOverlayOrigin"
+        cdkOverlayOrigin
+        class="scroll-step-indicator"
+        [class.active]="isStepJumpOpen()"
+        (click)="toggleStepJump($event)"
+        title="Bấm để nhảy nhanh tới bất kỳ step nào"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="isStepJumpOpen()"
+      >
         <span class="material-symbols-outlined">linear_scale</span>
-        <span>{{ scrollStep }}</span>
-      </div>
+        <span>{{ currentScrollStepBadge() || ('Step 1 / ' + stepNumbers().length) }}</span>
+        <span class="material-symbols-outlined jump-chevron">expand_more</span>
+      </button>
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="stepJumpOrigin"
+        [cdkConnectedOverlayOpen]="isStepJumpOpen()"
+        [cdkConnectedOverlayHasBackdrop]="true"
+        cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+        (backdropClick)="isStepJumpOpen.set(false)"
+        [cdkConnectedOverlayPositions]="dropdownPositions"
+      >
+        <div class="vscode-dropdown-menu step-jump-popover" role="dialog" aria-label="Nhảy tới step">
+          <form class="step-jump-form" (submit)="submitStepJump($event)">
+            <input
+              type="number"
+              min="1"
+              class="step-jump-input"
+              placeholder="Số step..."
+              [ngModel]="stepJumpInput()"
+              (ngModelChange)="stepJumpInput.set($event)"
+              name="stepJump"
+            />
+            <button type="submit" class="step-jump-go-btn">Đi</button>
+          </form>
+          <div class="step-jump-grid">
+            @for (n of stepNumbers(); track n) {
+              <button
+                type="button"
+                class="step-jump-item"
+                (click)="jumpToStep(n, $event)"
+              >
+                {{ n }}
+              </button>
+            }
+          </div>
+        </div>
+      </ng-template>
     }
     @if (agentService.isSessionContentLoading()) {
       <div class="session-loading-state" aria-live="polite">
@@ -859,7 +916,7 @@ limitations under the License.
           </div>
         }
         @for (phase of phases(); track trackPhase($index, phase); let first = $first) {
-          <div class="phase-container">
+          <div class="phase-container" [attr.data-step-no]="getPhaseStepNumber(phase)">
             @if (hasVisibleBlocks(phase)) {
               <div
                 class="phase-header"
@@ -1219,7 +1276,7 @@ limitations under the License.
                                               <span class="screenshot-label">Final Verified State</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPreImageUrl(block.data, item.data)!, item.data, $event)">
                                                 <div class="img-relative-box">
-                                                  <img [src]="getStepPreImageUrl(block.data, item.data)" alt="Final Screen Screenshot" />
+                                                  <img loading="lazy" decoding="async" [src]="getStepPreImageUrl(block.data, item.data)" alt="Final Screen Screenshot" />
                                                 </div>
                                               </div>
                                             </div>
@@ -1229,7 +1286,7 @@ limitations under the License.
                                               <span class="screenshot-label">Post Verification</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPostImageUrl(block.data, item.data)!, null, $event)">
                                                 <div class="img-relative-box">
-                                                  <img [src]="getStepPostImageUrl(block.data, item.data)" alt="Post Screenshot" />
+                                                  <img loading="lazy" decoding="async" [src]="getStepPostImageUrl(block.data, item.data)" alt="Post Screenshot" />
                                                 </div>
                                               </div>
                                             </div>
@@ -1299,6 +1356,25 @@ limitations under the License.
                                         </div>
                                       }
                                     </div>
+                                  }
+                                  @if (!isActionExpanded('action-' + block.id + '-' + itemIdx) && isActionFailed(item.data, block.data)) {
+                                    @if (getActionErrorMessage(item.data, block.data); as errMsg) {
+                                      <div class="expanded-error-banner collapsed-error-banner" (click)="$event.stopPropagation()">
+                                        <span class="material-symbols-outlined icon">error</span>
+                                        <span class="error-text">{{ errMsg }}</span>
+                                        <button
+                                          type="button"
+                                          class="btn-copy-error"
+                                          (click)="copyErrorText('action-' + block.id + '-' + itemIdx, errMsg, $event)"
+                                          [title]="copiedErrorKey() === 'action-' + block.id + '-' + itemIdx ? 'Đã sao chép' : 'Sao chép lỗi'"
+                                          aria-label="Sao chép nội dung lỗi"
+                                        >
+                                          <span class="material-symbols-outlined copy-icon">
+                                            {{ copiedErrorKey() === 'action-' + block.id + '-' + itemIdx ? 'check' : 'content_copy' }}
+                                          </span>
+                                        </button>
+                                      </div>
+                                    }
                                   }
                                   <!-- Detailed expanded view (when clicked) -->
                                   @if (isActionExpanded('action-' + block.id + '-' + itemIdx)) {
@@ -1376,7 +1452,7 @@ limitations under the License.
                                               <span class="screenshot-label">Pre-Action (Before)</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPreImageUrl(block.data, item.data)!, item.data, $event)">
                                                 <div class="img-relative-box">
-                                                  <img #preImg [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImg, preOverlay, item.data)" alt="Pre-Action Screenshot" />
+                                                  <img loading="lazy" decoding="async" #preImg [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImg, preOverlay, item.data)" alt="Pre-Action Screenshot" />
                                                   <div #preOverlay class="overlay-layer"></div>
                                                 </div>
                                               </div>
@@ -1387,7 +1463,7 @@ limitations under the License.
                                               <span class="screenshot-label">SVG gửi AI</span>
                                               <div class="image-wrapper" (click)="openImageModal(svgUrl, null, $event)">
                                                 <div class="img-relative-box">
-                                                  <img [src]="svgUrl" (error)="svgCol.hidden = true" alt="SVG sent to the model" />
+                                                  <img loading="lazy" decoding="async" [src]="svgUrl" (error)="svgCol.hidden = true" alt="SVG sent to the model" />
                                                 </div>
                                               </div>
                                             </div>
@@ -1397,7 +1473,7 @@ limitations under the License.
                                               <span class="screenshot-label">Post-Action (After)</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPostImageUrl(block.data, item.data)!, null, $event)">
                                                 <div class="img-relative-box">
-                                                  <img [src]="getStepPostImageUrl(block.data, item.data)" alt="Post-Action Screenshot" />
+                                                  <img loading="lazy" decoding="async" [src]="getStepPostImageUrl(block.data, item.data)" alt="Post-Action Screenshot" />
                                                 </div>
                                               </div>
                                             </div>
@@ -1667,6 +1743,25 @@ limitations under the License.
                                         }
                                       </div>
                                     }
+                                    @if (!isActionExpanded('tool-' + block.id + '-' + itemIdx) && isToolFailed(item.data)) {
+                                      @if (getToolErrorMessage(item.data); as errMsg) {
+                                        <div class="expanded-error-banner collapsed-error-banner" (click)="$event.stopPropagation()">
+                                          <span class="material-symbols-outlined icon">error</span>
+                                          <span class="error-text">{{ errMsg }}</span>
+                                          <button
+                                            type="button"
+                                            class="btn-copy-error"
+                                            (click)="copyErrorText('tool-' + block.id + '-' + itemIdx, errMsg, $event)"
+                                            [title]="copiedErrorKey() === 'tool-' + block.id + '-' + itemIdx ? 'Đã sao chép' : 'Sao chép lỗi'"
+                                            aria-label="Sao chép nội dung lỗi"
+                                          >
+                                            <span class="material-symbols-outlined copy-icon">
+                                              {{ copiedErrorKey() === 'tool-' + block.id + '-' + itemIdx ? 'check' : 'content_copy' }}
+                                            </span>
+                                          </button>
+                                        </div>
+                                      }
+                                    }
                                     <!-- Detailed expanded view (when clicked) -->
                                     @if (isActionExpanded('tool-' + block.id + '-' + itemIdx)) {
                                       <div class="action-card-expanded-details" (click)="$event.stopPropagation()">
@@ -1738,7 +1833,7 @@ limitations under the License.
                                                 <span class="screenshot-label">Pre-Action (Before)</span>
                                                 <div class="image-wrapper" (click)="openImageModal(getStepPreImageUrl(block.data, item.data)!, item.data, $event)">
                                                   <div class="img-relative-box">
-                                                    <img #preImgTool [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImgTool, preOverlayTool, item.data)" alt="Pre-Action Screenshot" />
+                                                    <img loading="lazy" decoding="async" #preImgTool [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImgTool, preOverlayTool, item.data)" alt="Pre-Action Screenshot" />
                                                     <div #preOverlayTool class="overlay-layer"></div>
                                                   </div>
                                                 </div>
@@ -1749,7 +1844,7 @@ limitations under the License.
                                                 <span class="screenshot-label">SVG gửi AI</span>
                                                 <div class="image-wrapper" (click)="openImageModal(svgUrl, null, $event)">
                                                   <div class="img-relative-box">
-                                                    <img [src]="svgUrl" (error)="svgColTool.hidden = true" alt="SVG sent to the model" />
+                                                    <img loading="lazy" decoding="async" [src]="svgUrl" (error)="svgColTool.hidden = true" alt="SVG sent to the model" />
                                                   </div>
                                                 </div>
                                               </div>
@@ -1759,7 +1854,7 @@ limitations under the License.
                                                 <span class="screenshot-label">Post-Action (After)</span>
                                                 <div class="image-wrapper" (click)="openImageModal(getStepPostImageUrl(block.data, item.data)!, null, $event)">
                                                   <div class="img-relative-box">
-                                                    <img [src]="getStepPostImageUrl(block.data, item.data)" alt="Post-Action Screenshot" />
+                                                    <img loading="lazy" decoding="async" [src]="getStepPostImageUrl(block.data, item.data)" alt="Post-Action Screenshot" />
                                                   </div>
                                                 </div>
                                               </div>

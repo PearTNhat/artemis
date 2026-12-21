@@ -2,8 +2,6 @@
   // ==============================================================================
   // ☕ ARTEMIS Autonomous Agent & Framework Configuration
   // ==============================================================================
-  "fresh_start_app": false,
-  "dead_end_guard": "warn",
   // ------------------------------------------------------------------------------
   // 1. Global Default Model (Applied to all sub-agents unless overridden below)
   // ------------------------------------------------------------------------------
@@ -142,6 +140,8 @@
     // Best for: Simple, fast, deterministic tasks; runs unbounded by default.
     // Execution: Observe-Think-Act single LLM reactive loop without graph overhead.
     "flash": {
+      "fresh_start_app": false,
+      "dead_end_guard": "warn",
       "max_turns": 0, // Maximum reactive turns before stopping (0 = unlimited; history is bounded by transcript compression, not by a turn cap)
       "explorer_mode": "flash", // Explorer tier for the Flash runner: 'flash' | 'pro' | 'ultra' (see top-level "explorer")
       // 🖼️ Screenshot sent to the AI each turn (only the AI's copy)

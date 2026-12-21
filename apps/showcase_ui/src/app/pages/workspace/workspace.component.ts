@@ -84,14 +84,6 @@ export class WorkspaceComponent implements OnInit {
     });
   }
 
-  // Default right panel width to 1/3 of the screen (or 450px as fallback)
-  public rightPanelWidth = signal<number>(
-    typeof window !== 'undefined' ? Math.round(window.innerWidth / 3) : 450
-  );
-  public isDragging = signal<boolean>(false);
-  private dragWidthRafId: number | null = null;
-  private pendingDragWidth = 0;
-
   // Floating Command Bar State. taskInput is backed by a signal so computed
   // expressions (isBarExpanded) genuinely track it under OnPush.
   private taskInputSignal = signal<string>('');
@@ -183,7 +175,6 @@ export class WorkspaceComponent implements OnInit {
     });
     this.destroyRef.onDestroy(() => {
       window.removeEventListener('keydown', this.onGlobalKeyDown);
-      this.detachDragListeners();
     });
   }
 
@@ -461,55 +452,5 @@ export class WorkspaceComponent implements OnInit {
     setTimeout(() => {
       this.isSubmitting.set(false);
     }, 400);
-  }
-
-  /**
-   * Handle mouse down on resizer bar to start dragging. The move/up listeners
-   * are attached only for the duration of the drag and run outside the Angular
-   * zone: idle mouse movement over the workspace never triggers change
-   * detection, and drag updates are coalesced to one per animation frame.
-   */
-  public onDragStart(event: MouseEvent): void {
-    this.isDragging.set(true);
-    event.preventDefault();
-    this.zone.runOutsideAngular(() => {
-      document.addEventListener('mousemove', this.onMouseMove);
-      document.addEventListener('mouseup', this.onMouseUp);
-    });
-  }
-
-  private onMouseMove = (event: MouseEvent): void => {
-    if (!this.isDragging()) {
-      return;
-    }
-
-    const newWidth = window.innerWidth - event.clientX;
-    const minWidth = 250;
-    const maxWidth = window.innerWidth - 300;
-
-    // Apply boundary limits to prevent panels from shrinking too much
-    if (newWidth >= minWidth && newWidth <= maxWidth) {
-      this.pendingDragWidth = newWidth;
-      if (this.dragWidthRafId === null) {
-        this.dragWidthRafId = requestAnimationFrame(() => {
-          this.dragWidthRafId = null;
-          this.rightPanelWidth.set(this.pendingDragWidth);
-        });
-      }
-    }
-  };
-
-  private onMouseUp = (): void => {
-    this.isDragging.set(false);
-    this.detachDragListeners();
-  };
-
-  private detachDragListeners(): void {
-    document.removeEventListener('mousemove', this.onMouseMove);
-    document.removeEventListener('mouseup', this.onMouseUp);
-    if (this.dragWidthRafId !== null) {
-      cancelAnimationFrame(this.dragWidthRafId);
-      this.dragWidthRafId = null;
-    }
   }
 }
