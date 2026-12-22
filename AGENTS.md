@@ -12,6 +12,12 @@ Dự án tập trung tối ưu hệ thống ARTEMIS (Mobile Automation Agent) đ
 
 Mục tiêu cốt lõi: Chuyển đổi từ cơ chế *"AI cầm tay chỉ việc từng bước nhỏ"* sang mô hình *"AI giao việc theo trạng thái kỳ vọng, thiết bị tự chờ và tự kiểm tra"* để giảm tối đa số lượt gọi AI thừa và độ trễ trên mọi loại ứng dụng.
 
+> [!IMPORTANT]
+> **Nguồn dữ liệu màn hình lúc chạy: ảnh chụp → SVG, không đọc cây XML/Accessibility** (`artemis/vision/svg_observation.py`, `svg_mode()` luôn đúng). Không viết code mới dựa vào `resource-id`, `clickable`, `scrollable` hay thuộc tính Accessibility khác. XML chỉ dùng để chấm điểm offline.
+
+> [!IMPORTANT]
+> **Chỉ phát triển Flash.** Pro (`artemis/graph/`, `artemis/agents/operator/`, `artemis/agents/validator/`...) đã đóng băng: không thêm tính năng, không tối ưu, không lấy làm mẫu. Khi sửa phần dùng chung, chỉ cần giữ cho test của Pro không vỡ.
+
 ---
 
 ## 2. Các nguyên tắc kiến trúc cốt lõi (Bắt buộc tuân thủ)
@@ -20,7 +26,7 @@ Mục tiêu cốt lõi: Chuyển đổi từ cơ chế *"AI cầm tay chỉ vi�
 Không suy đoán theo loại app, chỉ phân loại theo điều kiện mà tác vụ đang chờ đợi:
 - **Biết rõ text sẽ xuất hiện:** Dùng `wait_for_text` (chờ màn hình mới tải xong, thông báo, kết quả tìm kiếm).
 - **Biết rõ text sẽ biến mất:** Dùng `wait_until_gone` (chờ loading spinner kết thúc, dialog/popup đóng).
-- **Chờ giao diện biến chuyển chưa biết trước nội dung:** Dùng `wait_for_screen_change` (tin nhắn mới, cập nhật danh sách, animation kết thúc, đối thủ đi lượt mới — tự động kết hợp so khớp XML diff trước và pixel diff 64x64 sau, che nhiễu đồng hồ/status bar).
+- **Chờ giao diện biến chuyển chưa biết trước nội dung:** Dùng `wait_for_screen_change` (tin nhắn mới, cập nhật danh sách, animation kết thúc, đối thủ đi lượt mới — so khớp pixel diff 64x64, che nhiễu đồng hồ/status bar).
 - **Bản thân thời gian là mục tiêu:** Dùng `wait_for_delay` (nghe âm thanh trong 30s).
 
 ### 2.2. Không chạy mù (Anchor Guard & Visibility Guard)
@@ -41,7 +47,7 @@ Không suy đoán theo loại app, chỉ phân loại theo điều kiện mà t�
 
 ### 2.5. Phòng thủ cấu trúc phẳng (`flatten_hierarchy`)
 - Mọi hàm xử lý và so khớp UI (`compare_xml_hierarchy`, `find_matching_text_elements`, `clean_ui_elements`) đều phải bọc qua `flatten_hierarchy`.
-- Đảm bảo hệ thống hoạt động ổn định 100% trên mọi dòng máy, ROM và phiên bản Android dù Accessibility Service trả về danh sách phẳng hay cây phân cấp lồng nhau (`children`).
+- Đảm bảo hệ thống hoạt động ổn định 100% trên mọi dòng máy, ROM và phiên bản Android dù danh sách phần tử là danh sách phẳng hay cây lồng nhau (`children`).
 
 ### 2.6. Bất biến 1-to-1 ToolMessage
 - Mỗi `tool_call` gửi lên mô hình LLM bắt buộc phải có đúng một `ToolMessage` tương ứng (trả về kết quả thực thi hoặc trạng thái lỗi/bị chặn an toàn) nhằm đảm bảo tính tương thích Function Calling chuẩn toàn cầu và không bao giờ gây lỗi HTTP 400 Bad Request.
@@ -50,9 +56,9 @@ Không suy đoán theo loại app, chỉ phân loại theo điều kiện mà t�
 - **Tuyệt đối KHÔNG hardcode danh sách text cụ thể vào code hoặc prompt:**
   - Không liệt kê các tên nút riêng của một app (ví dụ: KHÔNG viết `"Add to Basket"`, `"Place Order"`, `"Confirm address"`, `"Vui lòng nhập"`, `"Bắt buộc"`, v.v.).
   - Sang các app khác hoặc ngôn ngữ khác (tiếng Việt, tài chính, đặt vé, dịch vụ công), các chuỗi này sẽ hoàn toàn khác và làm hệ thống phán đoán sai lệch.
-- **Luôn quy về UI Pattern và thuộc tính Accessibility chuẩn:**
+- **Luôn quy về UI Pattern và trạng thái phần tử do bộ đọc SVG gắn:**
   - Thay vì gọi tên nút bấm, hãy gọi đúng bản chất UI: **"Sticky Bottom CTA / Primary Action Bar"** (nút hành động chính ghim cố định ở đáy màn hình).
-  - Thay vì tìm chuỗi text báo lỗi tiếng Việt/Anh, hãy đọc thuộc tính chuẩn của Accessibility node: `el.get("error")`, `el.get("enabled")`, `el.get("checked")`, `el.get("selected")`, `el.get("focused")`.
+  - Thay vì tìm chuỗi text báo lỗi tiếng Việt/Anh, hãy đọc trạng thái của phần tử SVG (`svg_observation._element`): `data_kind`, các từ trong `data_state` (có `error`), `checked`, `selected`, `focused`, `unavailable` (mờ/khoá). Phần tử SVG **không có** khoá `error` và `enabled`.
   - Khi màn hình đứng yên, chỉ trả về thông báo trung tính: `(no visible change)` hoặc `(no visible change; element error: '{err}')`.
 
 ### 2.8. Quy tắc Form có nút ghim đáy & Trạng thái có sẵn (Pre-existing State)
@@ -72,10 +78,30 @@ Không suy đoán theo loại app, chỉ phân loại theo điều kiện mà t�
 
 ---
 
-## 3. Quy trình làm việc bắt buộc cho AI Agent sau khi hoàn thành nhiệm vụ
+## 3. Quy trình làm việc bắt buộc cho AI Agent
 
 > [!IMPORTANT]
-> **Trước khi sửa** phần điều khiển thiết bị (capture, observe, executor, swipe/settle) hoặc app workflow (`artemis/workflow/`, `workflow_hook.py`, `loop_guard.py`): đọc [`docs/LOI_DA_GAP.md`](docs/LOI_DA_GAP.md) — các lỗi đã gặp, nguyên nhân gốc, test hồi quy và bài học chung. **Sau khi sửa một lỗi** thuộc phạm vi đó: thêm một mục `[L-NNN]` (triệu chứng, nguyên nhân gốc, cách sửa, tên test hồi quy).
+> **Trước khi sửa** phần điều khiển thiết bị (capture, observe, executor, swipe/settle), Flash (`artemis/agents/flash/`) hoặc app workflow (`artemis/workflow/`): tra [`docs/LOI_DA_GAP.md`](docs/LOI_DA_GAP.md) theo 3 lớp, **không đọc cả file**:
+> 1. Đọc **mục 1 "Bài học chung"**.
+> 2. Grep **tên file, tên hàm sắp sửa** và các mã `L-NNN` có trong đoạn code đó.
+> 3. Grep 2–3 **từ khoá triệu chứng** trên các dòng tiêu đề (`grep -nE '^#+ .*L-[0-9]{3}' docs/LOI_DA_GAP.md | grep -iE 'vuốt|cuộn'`).
+>
+> Đọc trọn các mục khớp. Mục cũ có thể mô tả code thời XML đã bỏ: đối chiếu với code hiện tại trước khi làm theo. Chỉ đọc cả file khi dọn chính file đó hoặc thiết kế lại một phần lớn.
+>
+> **Sau khi sửa một lỗi** thuộc phạm vi đó: thêm một mục `[L-NNN]` (triệu chứng, nguyên nhân gốc, cách sửa, tên file/hàm đã sửa, tên test hồi quy). Grep mã mới trước khi dùng để không trùng số; tiêu đề nêu triệu chứng bằng từ dễ tìm.
+
+### 3.1. Sửa lỗi: viết test tái hiện TRƯỚC khi sửa code
+
+1. **Tìm nguyên nhân gốc** từ trace/log, không sửa theo phỏng đoán.
+2. **Viết test tái hiện** từ dữ liệu thật của trace (loại fixture theo mục 3.2). Test kiểm hành vi người dùng cần, không kiểm chi tiết cài đặt bên trong.
+3. **Chạy test trên code chưa sửa: bắt buộc phải đỏ, đúng vì lỗi đang xét.** Đỏ do sai import, thiếu fixture hoặc mock sai thì không tính.
+4. **Sửa code đến khi test xanh.** Không nới điều kiện của test để cho qua. Nếu test viết sai thì sửa test, rồi chứng minh lại là nó đỏ trên code cũ.
+5. **Thêm ca đối chứng:** trường hợp gần giống nhưng hành vi không được đổi (ca này có thể xanh ngay từ đầu).
+6. **Chạy hồi quy ở mục 3.2** và ghi kết quả đỏ → xanh vào mục `[L-NNN]`.
+
+**Khi unit test không tái hiện được** (AI trả lời khác nhau giữa các lượt, thời gian chờ, độ trôi khi vuốt): test phần logic tất định của hệ thống nếu có, phần còn lại đo trước/sau trên thiết bị cùng điều kiện. Không tái hiện được bằng cách nào thì ghi rõ "chưa tái hiện", không kết luận đã sửa xong.
+
+### 3.2. Sau khi hoàn thành thay đổi
 
 Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng mới hoặc vá lỗi nào:
 
@@ -90,17 +116,16 @@ Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng 
    Chỉ được kết luận hoàn thành khi **toàn bộ test cases đều pass 100%**.
 
 2. **Cập nhật Roadmap & Nhật ký tối ưu:**
-   Mở file [`KE_HOACH_TOI_UU_ARTEMIS.md`](file:///home/nhat/Workspace/artemis/KE_HOACH_TOI_UU_ARTEMIS.md):
+   Mở file [`KE_HOACH_TOI_UU_ARTEMIS.md`](KE_HOACH_TOI_UU_ARTEMIS.md):
    - Cập nhật trạng thái `✅ Xong` tại bảng **Mục 2 ("TRẠNG THÁI TRIỂN KHAI")**.
    - Cập nhật mục **"LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)"** nếu có thay đổi hoặc nâng cấp phiên bản kiến trúc.
    - Ghi chú tóm tắt giải pháp kỹ thuật và số lượng test case kiểm chứng.
    - Nếu có thực hiện benchmark/trace mới, bổ sung số liệu (lượt AI, thời gian) vào **Mục 1 ("DỮ LIỆU THỰC NGHIỆM")**.
 
-3. **Cập nhật tài liệu luồng điều khiển thiết bị:**
-   Nếu thay đổi chạm vào bất kỳ file nào trong **Mục 9 ("Bản đồ file")** của [`docs/FLOW_DIEU_KHIEN_THIET_BI.md`](docs/FLOW_DIEU_KHIEN_THIET_BI.md) (capture màn hình, perception, định dạng UI list, prompt, dịch lệnh, thực thi, safety net, đồ thị Pro, Flash runner):
-   - Sửa lại mô tả tầng tương ứng và tham chiếu `file:line` cho khớp code mới.
-   - Nếu xử lý một mục trong **8.2 ("Cơ hội tối ưu")**, xoá/đánh dấu mục đó.
-   - Thêm 1 dòng vào **Mục 10 ("Nhật ký thay đổi luồng")**: ngày, thay đổi, file, ảnh hưởng tới luồng.
+3. **Cập nhật tài liệu luồng khi luồng đổi thật:**
+   Chỉ sửa [`docs/FLOW_DIEU_KHIEN_THIET_BI.md`](docs/FLOW_DIEU_KHIEN_THIET_BI.md) khi thêm/bỏ một tầng, đổi nguồn dữ liệu, đổi thứ tự chốt chặn, hoặc đổi đầu vào/đầu ra của một tầng. Sửa lỗi bên trong một tầng thì không cần.
+   - Sửa **thẳng phần mô tả**, không ghi nhật ký, không ghi số dòng, giữ file khoảng 150 dòng.
+   - `tests/unit/agents/test_flow_doc_names.py` đỏ nghĩa là file/hàm nêu trong tài liệu đã đổi tên hoặc bị xoá: đọc lại đoạn mô tả đó, không chỉ thay tên cho test xanh.
 
 
 ---
@@ -119,7 +144,7 @@ Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng 
     }
   }
   ```
-- Nếu chạy kèm local Qwen (`qwen3-vl:8b-32k`), phần Google / fallback vẫn ưu tiên `gemini-3.1-flash-lite` để tránh nghẽn quota.
+- Nếu chạy kèm local Qwen (`config/artemis.qwen35.jsonc`), phần Google / fallback vẫn ưu tiên `gemini-3.1-flash-lite` để tránh nghẽn quota.
 
 ---
 
@@ -133,7 +158,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 - **`runner.py` chỉ giữ:** vòng lặp turn, dựng observation/tail, điều phối thực thi tool và gọi các guard. Không thêm logic nghiệp vụ mới vào đây.
 - **Ngưỡng:** file > ~1500 dòng thì không thêm tính năng mới vào, mà tách ra. Hàm > ~150 dòng thì chia thành hàm con.
 - **Tách code cũ:** commit riêng, chỉ di chuyển code, không đổi logic (`refactor(flash): extract ... into ...`), mỗi module một commit, chạy hồi quy ở mục 3 sau từng bước. Không trộn refactor với sửa lỗi trong cùng commit.
-- **Sau khi tách:** cập nhật mục 9 "Bản đồ file" và các tham chiếu `file:line` trong [`docs/FLOW_DIEU_KHIEN_THIET_BI.md`](docs/FLOW_DIEU_KHIEN_THIET_BI.md).
+- **Sau khi tách:** cập nhật bảng module bên dưới; sửa [`docs/FLOW_DIEU_KHIEN_THIET_BI.md`](docs/FLOW_DIEU_KHIEN_THIET_BI.md) nếu file hoặc hàm nêu trong đó đổi chỗ.
 
 **Bản đồ module Flash hiện có:**
 
@@ -171,16 +196,23 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/form_error_ask.py` | `FormErrorAskMixin` + hàm thuần: app báo lỗi mới dưới đúng một ô nhập trống (ghi chú của thẻ hoặc ô thường) → hỏi người dùng đúng ô đó, tự gõ vào ô tìm lại theo tên rồi đọc lại (L-235); chữ chỉ dùng trên đúng form, chữ bị app từ chối hỏi lại để sửa (L-242); giữ chữ người dùng vừa sửa trên máy, lựa chọn "Giữ nguyên" (L-243) |
 | `flash/form_answer_scope.py` | `FormAnswerScopeMixin` + hàm thuần: câu trả lời của thẻ thuộc form nào (`same_form`, `same_page`), bị xoá khi rời form (L-243); chữ nào đã dùng, chữ nào còn hợp lệ cho trang sau (L-244) |
 | `flash/form_box_text.py` | Hàm thuần: tìm ô theo tên, đọc chữ trong ô, so chịu lỗi OCR (`value_in_box`) và so chặt để cho phép ghi đè (`same_text`) (L-244) |
+| `flash/pick_change.py` | `PickChangeMixin` + hàm thuần: câu trả lời trên thẻ nào cũng có thể đổi lựa chọn, "xem thêm" không phải tên món, dòng yêu cầu gốc bị thay thế (L-246) |
+| `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, lựa chọn "Không thêm gì" (L-247) |
+| `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
+| `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua, bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249) |
 | `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |
 | `flash/fresh_start.py` | `FreshStartMixin` + hàm thuần: lần `manage_app(launch)` đầu của run thành `restart` (force-stop + launch) (L-222) |
 | `flash/navigation_memory.py` | Hàm thuần + `NavigationMemory`: chữ ký màn từ SVG (`exact`/`sure`/`near`), đường đi theo màn xuất phát + thao tác đầu tiên quay về màn không đổi (L-222) |
 | `flash/dead_end_guard.py` | `DeadEndGuardMixin`: ghi log / nhắc / chặn 1 lần đường ngõ cụt theo `flash.dead_end_guard` (L-222) |
+| `flash/svg_choice.py` | Hàm thuần: nhóm lựa chọn của form và danh sách món so sánh được, đọc từ phần tử SVG |
+| `flash/commitment_gate.py` | Mixin nối chốt cam kết độc lập (Prompt 2) vào Flash: chế độ `allow` / `ask` / `forbid`, thẻ `confirm_tap` (L-132) |
+| `flash/report.py` | Ghi báo cáo cuối của Flash vào `notes/output.md` |
 | `flash/user_rules.py` | Luật người dùng (L-082), chặn cam kết |
 | `flash/loop_guard.py` | Chốt chặn vòng lặp |
 | `flash/workflow_hook.py` | Nối app workflow vào Flash |
 | `flash/history_context.py`, `context_compressor.py`, `summarizer.py` | Lịch sử, nén context, tóm tắt bước |
 
-Các file lớn khác cũng theo quy tắc này: `mcp/action_executor.py` (~3600 dòng), `utils/visualization.py` (~2200 dòng).
+Các file lớn khác cũng theo quy tắc này: `mcp/action_executor.py`, `utils/visualization.py`.
 
 ---
 
@@ -189,7 +221,17 @@ Các file lớn khác cũng theo quy tắc này: `mcp/action_executor.py` (~3600
 - **Mặc định KHÔNG viết comment mô tả code làm gì (WHAT/HOW):** ưu tiên đặt tên hàm/biến rõ nghĩa, type hint, exception/error message rõ ràng và unit test hồi quy.
 - **Chỉ giữ/viết comment 1 dòng khi nêu lý do (WHY):** workaround cho bug Android/ROM/API, bất biến không thể thấy từ code, hoặc mã tham chiếu ngắn (vd `# L-225` trỏ tới `docs/LOI_DA_GAP.md`).
 - **Chạm file nào thì dọn file đó:** xóa comment thừa, comment đã lệch code và code bị comment-out (không quét xóa hàng loạt toàn repo).
-| `flash/pick_change.py` | `PickChangeMixin` + hàm thuần: câu trả lời trên thẻ nào cũng có thể đổi lựa chọn, "xem thêm" không phải tên món, dòng yêu cầu gốc bị thay thế (L-246) |
-| `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, lựa chọn "Không thêm gì" (L-247) |
-| `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
-| `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua, bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249) |
+
+---
+
+## 7. Chống code thừa
+
+1. **Tìm trước khi viết:** trước khi viết hàm hoặc chốt mới, grep xem đã có cái tương tự chưa. Có thì dùng lại hoặc mở rộng.
+2. **Sửa tại nơi gây lỗi:** không chồng thêm một chốt để che lỗi của chốt khác. Chỉ tạo module mới cho tính năng thật sự mới (mục 5).
+3. **Không viết cho tương lai:** không thêm tham số, nhánh dự phòng hay lớp trung gian mà chưa có chỗ dùng.
+4. **Thay thì xoá:** thay cách cũ thì xoá luôn code, test và cấu hình chỉ phục vụ cách cũ trong cùng thay đổi. Grep xác nhận không còn nơi dùng trước khi xoá.
+5. **Trước khi báo xong:** xem lại `git diff`, bỏ phần do mình thêm mà không phục vụ yêu cầu (không hoàn tác thay đổi có sẵn của người khác), rồi chạy trên các file đã sửa:
+   ```bash
+   uv run ruff check --select F401,F841,F811 <file đã sửa>
+   ```
+   Chỉ dọn cảnh báo do thay đổi của mình gây ra. Import trông như thừa nhưng được nơi khác dùng lại (re-export) thì giữ.

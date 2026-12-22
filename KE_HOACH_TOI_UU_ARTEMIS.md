@@ -414,7 +414,7 @@
 - Điểm nghẽn ngoài model vẫn giữ: `wait_for_screen_change` (~29% thời gian), `hopper` (~6%).
 
 **Lộ trình:**
-1. **Tối ưu Flash** theo danh sách O1–O8 trong [`docs/FLOW_DIEU_KHIEN_THIET_BI.md`](docs/FLOW_DIEU_KHIEN_THIET_BI.md) Mục 8.2:
+1. **Tối ưu Flash** theo danh sách O1–O8 (danh sách gốc 2026-11 đã bỏ khỏi tài liệu luồng, xem lại trong lịch sử git):
    - Đợt 1 (tốc độ, rủi ro thấp): O1 bỏ settle 0.3s cộng dồn, O2 bọc HTTP snapshot bằng `asyncio.to_thread`, O6 lưu ảnh nền trong `observe()`.
    - Đợt 2 (chính xác): O3 đưa icon không nhãn nhưng clickable vào list; đưa vào Flash các thành phần **thuần code** của Pro: XML safety net trước khi bấm, Execution Incident.
    - Đợt 3: O5 tap/swipe qua RPC helper thay `adb shell input` (thử trên máy thật).
@@ -526,7 +526,7 @@ Ghi chú: sản phẩm rẻ nhất có tag Mall chỉ có phân loại 30cm, c�
 
 - Từ điển Latin chính thức **thiếu 38 ký tự tiếng Việt** (dấu hỏi, nặng, dấu chồng: ả ạ ậ ể ộ ợ ự…) → chưa có model ONNX chính thức đọc đúng tiếng Việt. Các model tiếng Việt cộng đồng trên Hugging Face đều ở dạng Paddle (cần chuyển ONNX), ít lượt dùng, có model cấm thương mại (CC-BY-NC).
 - Trên app native (Grab, Shopee) XML **đã có gần đủ text**; phần OCR "thêm" chủ yếu là bản đọc sai của text đã có. OCR chỉ thật sự thêm thông tin ở màn hình XML trống (1/30 ảnh).
-- Thiếu hụt lớn hơn là **phần tử bấm được không có nhãn**: trung bình ~22–24/màn hình Shopee, ~6 ở app cờ — OCR không giải quyết được (→ ưu tiên O3 trong `docs/FLOW_DIEU_KHIEN_THIET_BI.md`).
+- Thiếu hụt lớn hơn là **phần tử bấm được không có nhãn**: trung bình ~22–24/màn hình Shopee, ~6 ở app cờ — OCR không giải quyết được (→ ưu tiên O3).
 - Thu nhỏ ảnh xuống rộng 576px trước khi OCR chỉ nhanh hơn ~15% nhưng mất ~50% chữ → OCR phải chạy trên ảnh gốc; chỉ ảnh gửi cho AI mới thu nhỏ.
 - XML lưu trong trace có cả node `com.android.systemui` (đồng hồ, icon thông báo) → lọt vào danh sách UI như `[1] Text: '5:07'`, là nhiễu.
 
