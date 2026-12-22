@@ -455,12 +455,41 @@ def svg_comparable_items(
 
 class ListRow(NamedTuple):
     """One card of a list. ``lines``: its other lines, top to bottom. ``doubtful``: the type does not show that
-    ``title`` is the name (L-255)."""
+    ``title`` is the name (L-255). ``same``: how many cards on screen read exactly like it."""
 
     title: str
     lines: tuple[str, ...] = ()
     doubtful: bool = False
     index: int | None = None
+    box: tuple[int, int, int, int] | None = None
+    same: int = 1
+
+
+def _lines_of_cards(cards, elements, width: int | None, height: int | None):
+    """The text lines in each card, top to bottom, as ``(bounds, text, element)``."""
+    texts = [(b, _text(e), e) for e in without_overlay(elements) if _kind(e) in ("text", "block")
+             and (_letters(_text(e)) >= 2 or any(ch.isdigit() for ch in _text(e))) and (b := _box(e))]
+    w = int(width or 0) or max((b[2] for b, _, _ in texts), default=0)
+    h = int(height or 0) or max((b[3] for b, _, _ in texts), default=0)
+    own: list[list[tuple[tuple[int, int, int, int], str, dict[str, Any]]]] = [[] for _ in cards]
+    for line in sorted(texts, key=lambda x: (x[0][1], x[0][0])):
+        b = line[0]
+        n = _card_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), cards, w, h)
+        if n is not None:
+            own[n].append(line)
+    return own
+
+
+def _other_lines(title: str, own) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(s for _, s, e in own if s not in title and _kind(e) == "text"))
+
+
+def _is_choice(items, elements, w: int, h: int) -> bool:
+    """Two names, or cards of one name that show different things (branches of a shop, one shirt in two colours)."""
+    if len({title for _, title in items}) >= 2:
+        return True
+    lines = [_other_lines(title, own) for (_, title), own in zip(items, _lines_of_cards(items, elements, w, h))]
+    return len({x for x in lines if x}) >= 2
 
 
 def list_rows(
@@ -470,29 +499,26 @@ def list_rows(
     branches of a shop), so a title does not stand for a card (L-256). Empty when there is no such list."""
     cards = svg_comparable_cards(elements, width, height)
     signs = _unlike_the_names(cards, elements)
-    texts = [(b, _text(e), e) for e in without_overlay(elements) if _kind(e) in ("text", "block")
-             and _letters(_text(e)) >= 2 and (b := _box(e))]
-    w = int(width or 0) or max((b[2] for b, _, _ in texts), default=0)
-    h = int(height or 0) or max((b[3] for b, _, _ in texts), default=0)
-    own: list[list[tuple[tuple[int, int, int, int], str, dict[str, Any]]]] = [[] for _ in cards]
-    for line in sorted(texts, key=lambda x: (x[0][1], x[0][0])):
-        b = line[0]
-        n = _card_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), cards, w, h)
-        if n is not None:
-            own[n].append(line)
+    if len({title for _, title in cards}) == 1:
+        signs = [_DOUBTFUL] * len(cards)  # one title on every card may be a badge
+    own = _lines_of_cards(cards, elements, width, height)
     out: list[ListRow] = []
     kept: list[tuple[int, int, int, int]] = []
     for n, (t, title) in enumerate(cards):
         if signs[n] == _NO_NAME:
             continue
-        lines = tuple(dict.fromkeys(s for _, s, e in own[n] if s not in title and _kind(e) == "text"))
+        lines = _other_lines(title, own[n])
         index = next((e.get("index") for _, s, e in own[n] if s == title or (len(s) >= 3 and s in title)), None)
         twins = [(k, r) for k, r in enumerate(out) if r.title == title]
-        if any(r.lines == lines or _holds(kept[k], t) or _holds(t, kept[k]) for k, r in twins):
-            continue  # the same card read twice, or nothing on screen tells the two apart
-        out.append(ListRow(title, lines, signs[n] == _DOUBTFUL, index))
+        if any(_holds(kept[k], t) or _holds(t, kept[k]) for k, _ in twins):
+            continue  # the same card read twice
+        alike = next((k for k, r in twins if r.lines == lines), None)
+        if alike is not None:
+            out[alike] = out[alike]._replace(same=out[alike].same + bool(lines))
+            continue
+        out.append(ListRow(title, lines, signs[n] == _DOUBTFUL, index, t))
         kept.append(t)
-    return out if len({r.title for r in out}) >= 2 else []
+    return out if len(out) >= 2 else []
 
 
 _DOUBTFUL, _NO_NAME = 1, 2
@@ -593,7 +619,7 @@ def svg_comparable_cards(
         else:  # a lone odd one is a misread neighbour, not a second layout
             lists = [sorted(rows + cards, key=lambda it: (it[0][1], it[0][0]))]
         for items in (_without_page_header(part, texts) for part in lists):
-            if len({it[1] for it in items}) >= 2 and len(items) > len(best):
+            if len(items) > len(best) and _is_choice(items, elements, w, h):
                 best = items
     return best
 

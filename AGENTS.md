@@ -202,6 +202,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
 | `flash/list_choice.py` | `ListChoiceMixin`: danh sách nào người dùng phải chọn (một câu hỏi riêng cho AI), tự mở thẻ, "+" chưa rõ tên món, bù thẻ một lựa chọn (L-254) |
 | `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua (theo thẻ, không theo một dòng chữ, L-256), bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249); cú vuốt của AI trên danh sách không trôi theo quán tính (L-251) |
+| `flash/twin_items.py` | `TwinItemsMixin` + hàm thuần: phân biệt các mục cùng tên bằng cả thẻ, tên ngắn nhất đủ để không trùng, hỏi khi không rõ, chặn AI bấm sang mục cùng tên khác (L-257) |
 | `flash/form_either_or.py` | `FormEitherOrMixin` + hàm thuần: ô nhập và công tắc thay cho ô đó là một lựa chọn trên thẻ, AI đọc nghĩa công tắc một lần (L-251) |
 | `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |
 | `flash/fresh_start.py` | `FreshStartMixin` + hàm thuần: lần `manage_app(launch)` đầu của run thành `restart` (force-stop + launch) (L-222) |

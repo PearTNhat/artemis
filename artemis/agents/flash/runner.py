@@ -74,6 +74,7 @@ from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
 from artemis.agents.flash.form_either_or import FormEitherOrMixin
 from artemis.agents.flash.list_choice import ListChoiceMixin
 from artemis.agents.flash.list_memory import ListMemoryMixin
+from artemis.agents.flash.twin_items import TwinItemsMixin
 from artemis.agents.flash.pick_change import PickChangeMixin
 from artemis.agents.flash.system_ask import SystemAskMixin
 from artemis.agents.flash.fresh_start import FreshStartMixin
@@ -406,6 +407,7 @@ class FlashRunner(
     ItemChoiceGuardMixin,
     ListChoiceMixin,
     ListMemoryMixin,
+    TwinItemsMixin,
     FormEitherOrMixin,
     SystemAskMixin,
 ):
@@ -558,6 +560,9 @@ class FlashRunner(
         self._judged_lists: list[tuple[set[str], int, str]] = []
         self._not_list_items: set[str] = set()
         self._wrong_titles: set[str] = set()
+        self._picked_cards: dict[str, dict[str, Any]] = {}
+        self._plain_names: dict[str, str] = {}
+        self._twin_refusals: dict[tuple[str, str], int] = {}
         self._nameless_add_refusals = 0
         self._clipped_tap_rows: list[dict[str, Any]] = []
         self._under_bar_refused: set[tuple] = set()
@@ -3281,7 +3286,7 @@ class FlashRunner(
     @staticmethod
     def _strip_price_suffix(label: str) -> str:
         """Strip trailing price fragment like ', 33.000' without naming currencies."""
-        return re.sub(r"\s*,\s*[\d.,]+[^\w\s]*\s*$", "", str(label or "")).strip()
+        return re.sub(r"(?:\s*,\s+|(?<!\d)\s*,)[\d.,]+[^\w\s]*\s*$", "", str(label or "")).strip()
 
     @staticmethod
     def _is_input_el(el: dict) -> bool:

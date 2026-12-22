@@ -117,7 +117,8 @@ class CompletionEvidenceMixin:
         """Also as MUST DO names it, without the word the list cut: else the opened item never matches (L-251)."""
         from artemis.agents.flash.pick_answer import untruncated
 
-        self._add_evidence("_acted_evidence", [label, untruncated(label)])
+        name = self._plain_name(label)
+        self._add_evidence("_acted_evidence", [label, untruncated(label), untruncated(name)])
 
     def _record_control_evidence(self, entries: list[str]) -> None:
         from artemis.agents.flash.control_states import evidence_parts

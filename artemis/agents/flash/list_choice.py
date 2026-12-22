@@ -145,6 +145,9 @@ class ListChoiceMixin:
     async def _unasked_item_tap(self, name: str, args: Any, index_elements: Any, state: Any) -> str | None:
         """The tap opens an entry of a list on screen that the user was not asked about."""
         self._last_guard_event = None
+        verdict, refusal = self._twin_tap(name, args, index_elements, state)
+        if verdict:
+            return await self._open_pick_escape_card(state) if self._pick_escape_request else refusal
         note = self._unasked_comparable_item_tap(name, args, index_elements, state)
         if note is None:
             return None
@@ -173,6 +176,9 @@ class ListChoiceMixin:
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
         if name not in ("click", "long_press", "click_sequence") or not isinstance(listed, list):
             return None
+        verdict, refusal = self._twin_tap(name, args, index_elements, state)
+        if verdict:
+            return await self._open_pick_escape_card(state) if self._pick_escape_request else refusal
         w, h = self._screen_size(listed)
         target = self._choice_tap_target(name, args, listed) or self._nameless_photo_target(name, args, listed, w, h)
         if target is None:

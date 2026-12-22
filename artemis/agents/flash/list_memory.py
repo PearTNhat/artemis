@@ -23,14 +23,16 @@ the run makes anyway.
 
 from __future__ import annotations
 
-import re
-from difflib import SequenceMatcher
 from typing import Any
 
 from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
 from artemis.agents.flash.pick_applier import resolve_pick_tap_target
 from artemis.agents.flash.svg_choice import ListRow, list_rows
 from artemis.agents.flash.scroll_anchor import same_scroll_position
+from artemis.agents.flash.twin_items import (
+    SILENT, UNCLEAR, is_mark, marked, same_card, same_item, same_lines, shortest_mark, telling_lines, which_card,
+    within, without_name)
+from artemis.agents.flash.twin_items import text_key as _key
 from artemis.clients.screen_client_factory import DeviceOfflineError
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -46,53 +48,11 @@ MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 _NO_FLING = {"max_span_norm": 450, "duration": 700, "hold_ms": 150}
 
 
-def _key(fold: str) -> str:
-    return "".join(re.findall(r"\w+", fold or ""))
-
-
-def _is_cut(label: str) -> bool:
-    return bool(re.search(r"(?:\.{1,}|…)\s*$", label or ""))
-
-
-def same_item(a: str, b: str, fold: Any) -> bool:
-    """Two readings of one name on two screens: OCR marks differ, and the screen may cut the end."""
-    ka, kb = _key(fold(a)), _key(fold(b))
-    if not ka or not kb:
-        return False
-    if ka == kb:
-        return True
-    if re.findall(r"\d+", fold(a)) != re.findall(r"\d+", fold(b)) and not (_is_cut(a) or _is_cut(b)):
-        return False
-    short, long_, cut = (ka, kb, _is_cut(a)) if len(ka) <= len(kb) else (kb, ka, _is_cut(b))
-    if len(short) >= 10 and long_.startswith(short) and (cut or len(short) >= 0.75 * len(long_)):
-        return True
-    return len(short) >= 10 and SequenceMatcher(None, ka, kb).ratio() >= 0.93
-
-
-def _same_lines(a: tuple[str, ...], b: tuple[str, ...], fold: Any) -> bool:
-    """Two readings of one card: the lines both show are the same; the screen may cut the last ones."""
-    return all(same_item(x, y, fold) for x, y in zip(a, b))
-
-
-def _marks(rows: list[ListRow], fold: Any) -> dict[int, str]:
-    """``row number -> the line that tells it from the rows of the same name on this screen``."""
-    out: dict[int, str] = {}
-    for n, row in enumerate(rows):
-        twins = [r for k, r in enumerate(rows) if k != n and _key(fold(r.title)) == _key(fold(row.title))]
-        mark = next((ln for ln in row.lines if not any(same_item(ln, x, fold) for t in twins for x in t.lines)), "")
-        if twins and mark:
-            out[n] = mark
-    return out
-
-
-def _marked(name: str, mark: str) -> str:
-    return f"{name} · {mark}"
-
-
 class ListMemory:
-    """``items``: ``label`` (what the card shows, ``None``: a row without a name), ``title`` (the line it was read
-    by), ``lines``, ``page``, ``name`` and ``mark`` of twins, ``open`` (the name is still to be asked), ``seen`` (the
-    screens it was on). A row is known by its card, never by the title alone (L-256)."""
+    """``items``: ``name``, ``label`` (what the card shows; ``None``: a row without a name), ``mark`` (the lines the
+    label adds to the name), ``title`` (the line it was read by), ``lines``, ``page``, ``open`` (the name is still to be
+    asked), ``seen`` (the screens it was on), ``same`` (cards that read exactly like it). A row is known by its card,
+    never by the title alone (L-256)."""
 
     def __init__(self) -> None:
         self.items: list[dict[str, Any]] = []
@@ -105,88 +65,132 @@ class ListMemory:
         return [it["label"] for it in sorted(self.items, key=lambda it: it["page"]) if it["label"]]
 
     def find(self, label: str, fold: Any) -> dict[str, Any] | None:
-        named = [it for it in self.items if it["label"]]
-        exact = [it for it in named if _key(fold(it["label"])) == _key(fold(label))]
-        hits = exact or [it for it in named if same_item(it["label"], label, fold)]
+        shown = [it for it in self.items if it["label"]]
+        exact = [it for it in shown if _key(fold(it["label"])) == _key(fold(label))]
+        hits = exact or [it for it in shown if same_item(it["label"], label, fold)]
         return hits[0] if len(hits) == 1 else None
 
-    def twins(self, name: str, fold: Any) -> list[dict[str, Any]]:
-        return [it for it in self.items if it["label"] and it.get("mark") and _key(fold(it["name"])) == _key(fold(name))]
+    def family(self, name: str, fold: Any) -> list[dict[str, Any]]:
+        """The items of this name."""
+        return [it for it in self.items if it["label"] and _key(fold(it["name"])) == _key(fold(name))]
+
+    def detail(self, it: dict[str, Any], fold: Any) -> str:
+        """What else tells the item from the others of its name."""
+        family = self.family(it["name"], fold)
+        own = [without_name(o["lines"], it["name"], fold) for o in family]
+        rest = [x for x in telling_lines(family.index(it), own, fold) if x not in it["mark"]][:3] if it in family else []
+        if it["same"] > 1:
+            rest.append(f"có {it['same']} mục giống nhau trên màn")
+        return " · ".join(rest)
 
     def _is_row(self, it: dict[str, Any], row: ListRow, fold: Any, exact: bool) -> bool:
         def alike(name: str) -> bool:
             return _key(fold(name)) == _key(fold(row.title)) if exact else same_item(name, row.title, fold)
 
-        if it["label"] and alike(it.get("name") or it["label"]) and not it.get("open"):
-            return any(same_item(it["mark"], ln, fold) for ln in row.lines) if it.get("mark") else True
-        if not alike(it["title"]) or not (row.doubtful or it.get("open")):
+        if it["label"] and not it["open"] and alike(it["name"]):
+            return len(self.family(it["name"], fold)) < 2
+        if not alike(it["title"]) or not (row.doubtful or it["open"]):
             return False
         # a settled row that shows no other line proves nothing about a card that does
-        return bool(it["lines"]) == bool(row.lines) and _same_lines(it["lines"], row.lines, fold) or (
-            bool(it.get("open")) and not (it["lines"] and row.lines))
+        return bool(it["lines"]) == bool(row.lines) and same_card(it["lines"], row.lines, fold) or (
+            it["open"] and not (it["lines"] and row.lines))
+
+    def _match_names(self, rows: list[ListRow], taken: set[int], fold: Any) -> set[int]:
+        """Rows that share a name with each other or with known twins, matched by their cards. Returns the rows that
+        are done: taken, or known but not told apart."""
+        done: set[int] = set()
+        for key in dict.fromkeys(_key(fold(r.title)) for r in rows):
+            group = [n for n, r in enumerate(rows) if _key(fold(r.title)) == key]
+            family = [it for it in self.family(rows[group[0]].title, fold) if not it["open"]]
+            own = [without_name(it["lines"], it["name"], fold) for it in family]
+            if len(family) == 1 and len(group) >= 2:
+                cards = [rows[n].lines for n in group]
+                at, _ = which_card(own[0], cards, fold)
+                if at is None and all(within(own[0], c, fold) for c in cards):
+                    at = 0
+                if at is not None:
+                    self._take(self.items.index(family[0]), rows[group[at]], taken, fold)
+                    done.add(group[at])
+            for n in group if len(family) >= 2 else ():
+                at, how = which_card(rows[n].lines, own, fold)
+                if at is None and how == SILENT and not any(within(rows[n].lines, o, fold) for o in own):
+                    # a card cut on the screen before shows the rest of its lines now, or a new one
+                    grown = [k for k, o in enumerate(own) if within(o, rows[n].lines, fold)
+                             and self.items.index(family[k]) not in taken]
+                    if len(grown) != 1:
+                        continue
+                    at = grown[0]
+                done.add(n)
+                if at is not None and self.items.index(family[at]) not in taken:
+                    self._take(self.items.index(family[at]), rows[n], taken, fold)
+        return done
 
     def add_screen(self, rows: list[ListRow | str], fold: Any) -> None:
         """Two rows on one screen are two items, however alike their names are."""
         rows = [ListRow(r) if isinstance(r, str) else r for r in rows]
         self.screens += 1
-        marks = _marks(rows, fold)
         taken: set[int] = set()
-        left = list(range(len(rows)))
-        for n in list(left):  # one of the twins was known alone: it is the one with the same lines
-            if n in marks and not self.twins(rows[n].title, fold):
-                hit = next((i for i, it in enumerate(self.items) if i not in taken and it["lines"]
-                            and self._is_row(it, rows[n], fold, True) and _same_lines(it["lines"], rows[n].lines, fold)), None)
-                if hit is not None:
-                    self._take(hit, rows[n], marks.get(n), taken, fold)
-                    left.remove(n)
+        done = self._match_names(rows, taken, fold)
+        left = [n for n in range(len(rows)) if n not in done]
         for exact in (True, False):
             for n in list(left):
                 hits = [i for i, it in enumerate(self.items) if i not in taken and self._is_row(it, rows[n], fold, exact)]
                 if hits and (exact or len(hits) == 1):
-                    self._take(hits[0], rows[n], marks.get(n), taken, fold)
+                    self._take(hits[0], rows[n], taken, fold)
                     left.remove(n)
         for n in left:
             row = rows[n]
-            if n not in marks and not row.doubtful and self.twins(row.title, fold):
-                continue  # one of the known twins, cut above the line that tells which
             if len(self.items) >= _MAX_ITEMS:
                 self.full = True
                 continue
-            self.items.append({"label": row.title, "title": row.title, "lines": row.lines, "page": self.page,
-                               "open": row.doubtful, "seen": set()})
-            self._take(len(self.items) - 1, row, marks.get(n), taken, fold)
+            self.items.append({"name": row.title, "label": row.title, "mark": (), "title": row.title, "lines": row.lines,
+                               "page": self.page, "open": row.doubtful, "seen": set(), "same": row.same})
+            self._take(len(self.items) - 1, row, taken, fold)
+        self._relabel(fold)
 
-    def _take(self, i: int, row: ListRow, mark: str | None, taken: set[int], fold: Any) -> None:
+    def _take(self, i: int, row: ListRow, taken: set[int], fold: Any) -> None:
         it = self.items[i]
         taken.add(i)
         it["seen"].add(self.screens)
-        if len(row.lines) > len(it["lines"]):
+        it["same"] = max(it["same"], row.same)
+        if len(row.lines) >= len(it["lines"]):
             it["lines"] = row.lines
-        if not it["label"] or it.get("mark"):
-            return
-        if mark:
-            it["name"], it["mark"] = it["label"], mark
-            it["label"] = _marked(it["label"], mark)
-        elif len(row.title) > len(it["label"]) and same_item(it["label"], row.title, fold):
-            it["label"] = row.title
+        if it["label"] and not it["mark"] and len(row.title) > len(it["name"]) and same_item(it["name"], row.title, fold):
+            it["name"] = row.title
+
+    def _relabel(self, fold: Any) -> None:
+        """The name, plus the fewest lines that no other item of the name has. A label the user saw stays while it
+        still says which item it is."""
+        named = [it for it in self.items if it["label"]]
+        for it in named:
+            family = self.family(it["name"], fold)
+            own = [without_name(o["lines"], it["name"], fold) for o in family]
+            n = next(k for k, o in enumerate(family) if o is it)
+            if len(family) < 2:
+                it["mark"] = ()
+            elif not (it["mark"] and within(it["mark"], own[n], fold) and is_mark(it["mark"], n, own, fold)):
+                it["mark"] = shortest_mark(n, own, fold, [o["lines"] for o in named if o not in family])
+            it["label"] = marked(it["name"], it["mark"])
 
     def settle(self, it: dict[str, Any], name: str | None, fold: Any) -> None:
         """``name`` is the right name of the row, ``None`` when it is not in view. The row stays known either way."""
-        it["open"] = False
-        it["name"], it["mark"], it["label"] = None, None, name
-        if not name:
-            return
-        for other in self.items:
-            if other is it or not other["label"] or other.get("open") \
-                    or not same_item(other.get("name") or other["label"], name, fold):
-                continue
-            pair = _marks([ListRow(name, tuple(x["lines"])) for x in (it, other)], fold) if it["seen"] & other["seen"] else {}
-            if len(pair) < 2:
-                it["label"] = None  # the same item, known from another screen
-                return
-            it.update(name=name, mark=pair[0], label=_marked(name, pair[0]))
-            if not other.get("mark"):
-                other.update(name=name, mark=pair[1], label=_marked(name, pair[1]))
+        it["open"], it["mark"] = False, ()
+        others = [o for o in self.items if o is not it and o["label"] and not o["open"] and name
+                  and same_item(o["name"], name, fold)]
+        it["name"], it["label"] = name or it["title"], name
+        twin = others[0] if others and not self._is_another(it, others, fold) else None
+        if twin is not None:
+            twin["same"] += bool(it["lines"] and it["seen"] & twin["seen"])
+            it["label"] = None
+        self._relabel(fold)
+
+    def _is_another(self, it: dict[str, Any], others: list[dict[str, Any]], fold: Any) -> bool:
+        """Seen next to an item of the same name with other lines; on different screens it is the same item."""
+        own = without_name(it["lines"], it["name"], fold)
+        lines = [without_name(o["lines"], it["name"], fold) for o in others]
+        if any(it["seen"] & o["seen"] for o in others):
+            return not any(it["seen"] & o["seen"] and same_lines(own, x, fold) for o, x in zip(others, lines))
+        return len(others) >= 2 and which_card(own, lines, fold)[1] == SILENT and not any(within(own, x, fold) for x in lines)
 
 
 def complete_options(options: list[dict[str, Any]], labels: list[str], fold: Any) -> list[dict[str, Any]]:
@@ -298,14 +302,20 @@ class ListMemoryMixin:
             return options
         memory, used, named = self._list_memory, set(), []
         for o in options:
-            twins = memory.twins(str(o.get("label") or ""), self._label_fold)
+            twins = memory.family(str(o.get("label") or ""), self._label_fold)
+            twins = twins if len(twins) > 1 else []
             free = next((t["label"] for t in twins if t["label"] not in used), None)
             if free:
                 used.add(free)
                 o = {k: v for k, v in o.items() if k != "index"} | {"label": free}
             if free or not twins:
                 named.append(o)
-        return complete_options(named, labels, self._label_fold)
+        out = []
+        for o in complete_options(named, labels, self._label_fold):
+            item = memory.find(o["label"], self._label_fold)
+            detail = memory.detail(item, self._label_fold) if item and not o.get("detail") else ""
+            out.append({**o, "detail": detail} if detail else o)
+        return out
 
     def _corrected_options(self, options: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The card after rows got their right name: lines that turned out to be no name leave it (L-256)."""
@@ -408,6 +418,7 @@ class ListMemoryMixin:
                 if await self._asks_for_more(str(answer.get("text") or "")):
                     answer = {**answer, "more": True}
             if not answer.get("more"):
+                self._note_picked_cards(answer.get("labels") or [answer.get("label")])
                 return answer, waited
             known = len(norm_args["options"])
             if await self._more_of_list(state, tc_id) != MOVED:
@@ -441,12 +452,9 @@ class ListMemoryMixin:
         similar one: two branches of a shop differ only at the end."""
         els = [e for e in elements or [] if isinstance(e, dict)]
         fold = self._label_fold
-        memory = getattr(self, "_list_memory", None)
-        item = memory.find(label, fold) if isinstance(memory, ListMemory) else None
-        if item and item.get("mark"):
-            rows = [r for r in list_rows(els, *self._screen_size(els)) if any(same_item(item["mark"], x, fold) for x in r.lines)
-                    and any(same_item(item["name"], x, fold) for x in (r.title, *r.lines))]
-            return rows[0].index if len(rows) == 1 else None
+        item = self._picked_item(label)
+        if item and self._has_twins(item):
+            return self._twin_on_screen(item, els)[0]
         exact = [e for e in els if _key(fold(e.get("text"))) == _key(fold(label)) and isinstance(e.get("index"), int)]
         if len(exact) == 1:
             return exact[0]["index"]
@@ -460,11 +468,8 @@ class ListMemoryMixin:
             return None  # that row is another item of the list
         return el.get("index")
 
-    def _twin_name(self, label: str) -> str | None:
-        """The name alone of an item shown with the line that tells it from its twin."""
-        memory = getattr(self, "_list_memory", None)
-        item = memory.find(label, self._label_fold) if isinstance(memory, ListMemory) else None
-        return item.get("name") if item and item.get("mark") else None
+    def _has_twins(self, item: dict[str, Any]) -> bool:
+        return item["same"] > 1 or len(self._list_memory.family(item["name"], self._label_fold)) > 1
 
     def _in_list(self, label: str) -> bool:
         memory = getattr(self, "_list_memory", None)
@@ -483,6 +488,8 @@ class ListMemoryMixin:
                 index = self._pick_index_on_screen(label, getattr(state, "indexed_elements", None))
                 if index is not None:
                     return index
+                if self._has_twins(item) and self._twin_on_screen(item, state.indexed_elements)[1] == UNCLEAR:
+                    return None  # the user is asked about the cards in view
                 outcome = await self._list_swipe(direction, state, f"{tc_id}_back_{k + 1}")
                 if outcome != MOVED:
                     if turned or outcome != END:

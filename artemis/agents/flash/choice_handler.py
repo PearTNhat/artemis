@@ -895,7 +895,7 @@ class ChoiceHandlerMixin:
             }
 
         if isinstance(pick_apply_res, dict) and pick_apply_res.get("applied") and pick_apply_label:
-            from artemis.agents.flash.pick_applier import same_screen
+            from artemis.agents.flash.pick_applier import opened_note, same_screen
 
             before_els = pick_apply_res.get("before")
             if not (pick_apply_res.get("screenshot_bytes") and pick_apply_res.get("ui_elements_text")):
@@ -906,17 +906,14 @@ class ChoiceHandlerMixin:
                     except Exception as e:  # pylint: disable=broad-exception-caught
                         logger.warning(f"Pick applier: re-observe after the tap failed: {e}")
             still_same = before_els is not None and same_screen(before_els, getattr(state, "indexed_elements", None))
-            if still_same:
+            if still_same and not pick_apply_res.get("by_user"):
                 tool_msg = (
                     f"User picked '{pick_apply_label}'. The system tapped [{pick_apply_res['target']}], "
                     "but the screen did not visibly change — tap its picture or card directly to open it."
                 )
             else:
                 self._pick_applied_this_turn = True
-                tool_msg = (
-                    f"User picked '{pick_apply_label}', and the system already tapped it "
-                    f"([{pick_apply_res['target']}]) to open it. Look at the new screen and proceed with the next step."
-                )
+                tool_msg = opened_note(pick_apply_res)
 
         if norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and matched_custom_pick is None:
             # the user named an item that was not on the card ("Món khác", an item further down the list): it is

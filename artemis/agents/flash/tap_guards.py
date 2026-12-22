@@ -1449,10 +1449,9 @@ class TapGuardsMixin:
                 )
             if isinstance(pick_applied, dict) and pick_applied.get("applied"):
                 self._pick_escape_applied = pick_applied
-                note = (
-                    f"User picked '{labels_clean[0]}', and the system already tapped it "
-                    f"([{pick_applied['target']}]) to open it. Look at the new screen and proceed with the next step."
-                )
+                from artemis.agents.flash.pick_applier import opened_note
+
+                note = opened_note(pick_applied)
             else:
                 note = (
                     "Tap not sent: the user was shown these items and chose "

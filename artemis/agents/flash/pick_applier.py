@@ -225,8 +225,24 @@ def same_screen(before: list[dict[str, Any]] | None, after: list[dict[str, Any]]
     return len(a & b) / max(1, len(a | b)) >= 0.8
 
 
+def opened_note(result: dict[str, Any]) -> str:
+    """What the model is told once the picked item was opened."""
+    if result.get("by_user"):
+        return (f"User picked '{result['label']}' and opened it by hand on the phone. Look at the screen and proceed with "
+                "the next step.")
+    return (f"User picked '{result['label']}', and the system already tapped it ([{result['target']}]) to open it. Look at "
+            "the new screen and proceed with the next step.")
+
+
 class PickApplierMixin:
     """Auto-opens a single user-chosen ``pick_item`` target."""
+
+    def _opened_by_user(self, label: str, state: Any) -> dict[str, Any]:
+        self._picked_cards = {}  # the user knows which one it is; the screen did not tell
+        self._record_opened_pick(label)
+        self._forget_list()
+        return {"applied": True, "by_user": True, "label": label, "target": None, "target_text": "",
+                "before": list(getattr(state, "indexed_elements", None) or [])}
 
     async def _apply_pick_selection(
         self,
@@ -247,18 +263,28 @@ class PickApplierMixin:
         listed = getattr(state, "indexed_elements", None)
         if not isinstance(listed, list) or not listed:
             return None
-        found = None
+        found, twin = None, None
+        chosen_label = await self._one_of_family(chosen_label, state)
         if hasattr(self, "_scroll_to_item"):
             # the exact name first, then back through the list: the pick may be screens away (L-249)
             found = await self._scroll_to_item(chosen_label, state, tc_id)
-            if found is None and self._in_list(chosen_label):
+            item = self._picked_item(chosen_label)
+            if item is not None and self._has_twins(item):
+                self._note_picked_cards([chosen_label])
+                twin = item["name"]
+                if found is None:
+                    asked = await self._ask_which_twin(item, state)
+                    if asked and asked.get("by_user"):
+                        return self._opened_by_user(chosen_label, state)
+                    found = asked["index"] if asked else None
+                    listed = state.indexed_elements
+            if found is None and item is not None:
                 return None  # a similar name on this screen is another item
             if found is not None:
                 option_index = found
                 listed = state.indexed_elements
         dev = getattr(getattr(self, "ctx", None), "device", None)
         sh = int(getattr(dev, "device_height", 0) or 0)
-        twin = found is not None and self._twin_name(chosen_label)
         target_el = resolve_pick_tap_target(
             twin or chosen_label,
             listed,
@@ -267,6 +293,9 @@ class PickApplierMixin:
             match_fn=self._pick_matches,
             screen_h=sh,
         )
+        if twin:
+            card = next((e for e in listed if isinstance(e, dict) and e.get("index") == found), None)
+            target_el = target_el if target_el is not None and target_el.get("index") == found else card
         if target_el is None:
             return None
         idx = int(target_el["index"])

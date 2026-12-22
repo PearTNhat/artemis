@@ -92,6 +92,7 @@ class UserPickGuardMixin:
 
             rules.notes[:] = [n for n in rules.notes if unpack_note(n)[1] != typed]
         self._pick_note_text = None
+        labels = [self._plain_name(lb) for lb in labels]
         clean = [untruncated(self._strip_price_suffix(lb)) for lb in labels]
         clean = [c for c in clean if c] or labels
         line = pick_must_do(clean)
