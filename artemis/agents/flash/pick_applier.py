@@ -247,6 +247,7 @@ class PickApplierMixin:
         listed = getattr(state, "indexed_elements", None)
         if not isinstance(listed, list) or not listed:
             return None
+        found = None
         if hasattr(self, "_scroll_to_item"):
             # the exact name first, then back through the list: the pick may be screens away (L-249)
             found = await self._scroll_to_item(chosen_label, state, tc_id)
@@ -257,8 +258,9 @@ class PickApplierMixin:
                 listed = state.indexed_elements
         dev = getattr(getattr(self, "ctx", None), "device", None)
         sh = int(getattr(dev, "device_height", 0) or 0)
+        twin = found is not None and self._twin_name(chosen_label)
         target_el = resolve_pick_tap_target(
-            chosen_label,
+            twin or chosen_label,
             listed,
             option_index=option_index,
             fold_fn=self._pick_match_fold,

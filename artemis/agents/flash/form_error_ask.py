@@ -241,8 +241,8 @@ class FormErrorAskMixin:
                     "ask the user which one to use.")
         if typed.sent and not typed.ok:
             return (f" The system typed '{text}' into '{label}', but it was not read back from the screen. Look at the "
-                    "current screen: if a box shows this text, do not type it again. The indexes above are of the "
-                    "screen before.")
+                    "current screen: if a box shows this text, do not type it again; if the box is empty, type it; if it "
+                    "holds other text, do not type over it. The indexes above are of the screen before.")
         return fill_note(label, text) if typed.ok else self._not_typed_note(label, text)
 
     def _drop_left_empty(self, label: str) -> None:

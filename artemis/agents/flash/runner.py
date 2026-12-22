@@ -557,8 +557,7 @@ class FlashRunner(
         """Reset per-run human-in-the-loop choice tracking state."""
         self._judged_lists: list[tuple[set[str], int, str]] = []
         self._not_list_items: set[str] = set()
-        self._doubtful_rows: dict[str, list[str]] = {}
-        self._settled_rows: set[str] = set()
+        self._wrong_titles: set[str] = set()
         self._nameless_add_refusals = 0
         self._clipped_tap_rows: list[dict[str, Any]] = []
         self._under_bar_refused: set[tuple] = set()

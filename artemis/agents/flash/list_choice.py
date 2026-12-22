@@ -70,42 +70,34 @@ Return ONLY one JSON object: {{"names": {{"<row number>": <line number>}}}}"""
 class ListChoiceMixin:
     """Turns the tap that would choose an entry for the user into the pick card."""
 
-    def _note_doubtful_rows(self, found: dict[str, list[str]]) -> None:
-        rows = getattr(self, "_doubtful_rows", None)
-        if not isinstance(rows, dict):
-            rows = self._doubtful_rows = {}
-        for label, lines in found.items():
-            rows.setdefault(self._label_fold(label), lines)
-
     async def _settle_doubtful_rows(self) -> None:
         """One question before a card is shown: which line is the name, for the rows the type on the screen did not
         settle. Without an answer they stay: a junk row is better than a lost entry."""
-        rows = getattr(self, "_doubtful_rows", None) or {}
-        asked = getattr(self, "_settled_rows", None)
-        if not isinstance(asked, set):
-            asked = self._settled_rows = set()
-        if not isinstance(getattr(self, "_not_list_items", None), set):
-            self._not_list_items = set()
+        memory = getattr(self, "_list_memory", None)
         fold = self._label_fold
-        listed = self._list_labels()
-        open_rows = [(lb, rows[fold(lb)]) for lb in listed if fold(lb) in rows and fold(lb) not in asked]
+        dropped = getattr(self, "_not_list_items", None) or set()
+        listed = [it for it in getattr(memory, "items", None) or [] if it["label"] and fold(it["label"]) not in dropped]
+        open_rows = [it for it in listed if it.get("open")]
         if not open_rows:
             return
-        asked |= {fold(lb) for lb, _ in open_rows}
-        names = [lb for lb in listed if fold(lb) not in rows]
-        shown = [f"Row {n}:\n" + "\n".join(f"  {k}. {line[:80]}" for k, line in enumerate(lines[:8], 1))
-                 for n, (_, lines) in enumerate(open_rows, 1)]
+        names = [it["label"] for it in listed if not it.get("open")]
+        lines = [[it["title"], *it["lines"]][:8] for it in open_rows]
+        shown = [f"Row {n}:\n" + "\n".join(f"  {k}. {line[:80]}" for k, line in enumerate(row, 1))
+                 for n, row in enumerate(lines, 1)]
         data = await self._ask_pick_model(ROW_NAME_PROMPT.format(
             names="\n".join(f"- {n}" for n in names[:20]) or "- (none)", rows="\n".join(shown)))
         found = (data or {}).get("names")
-        for n, (label, lines) in enumerate(open_rows, 1):
+        wrong = getattr(self, "_wrong_titles", None)
+        if not isinstance(wrong, set):
+            wrong = self._wrong_titles = set()
+        for n, (it, row) in enumerate(zip(open_rows, lines), 1):
             line = found.get(str(n)) if isinstance(found, dict) else None
-            if type(line) is not int or not 0 <= line <= len(lines[:8]) or line == 1:
+            if type(line) is not int or not 0 <= line <= len(row):
+                it["open"] = False
                 continue
-            self._list_memory.rename(label, lines[line - 1] if line else None, fold)
-            self._not_list_items.add(fold(label))
-            if line:
-                asked.add(fold(lines[line - 1]))
+            if line != 1:
+                wrong |= {fold(it["label"]), fold(it["title"])}
+            memory.settle(it, row[line - 1] if line else None, fold)
 
     async def _judge_list(self, items: list[str], elements: Any) -> str:
         """``ask``, ``decided`` or ``passing``; asked once per list and per user instruction."""

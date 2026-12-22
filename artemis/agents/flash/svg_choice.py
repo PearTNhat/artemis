@@ -15,7 +15,7 @@ No app names, no word lists (AGENTS §2.7): kinds, states and geometry only.
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, NamedTuple
 
 _CHOICE_CONTROLS = ("radio", "checkbox")
 _CHIP_KINDS = ("block", "outline")
@@ -450,29 +450,49 @@ def svg_comparable_items(
     height: int | None = None,
 ) -> list[str]:
     """Titles of >= 2 comparable items. Empty when there is no such list."""
-    cards = svg_comparable_cards(elements, width, height)
-    signs = _unlike_the_names(cards, elements)
-    out = list(dict.fromkeys(title for n, (_, title) in enumerate(cards) if signs[n] != _NO_NAME))
-    return out if len(out) >= 2 else []
+    return list(dict.fromkeys(r.title for r in list_rows(elements, width, height)))
 
 
-def doubtful_rows(
+class ListRow(NamedTuple):
+    """One card of a list. ``lines``: its other lines, top to bottom. ``doubtful``: the type does not show that
+    ``title`` is the name (L-255)."""
+
+    title: str
+    lines: tuple[str, ...] = ()
+    doubtful: bool = False
+    index: int | None = None
+
+
+def list_rows(
     elements: list[dict[str, Any]] | None, width: int | None = None, height: int | None = None
-) -> dict[str, list[str]]:
-    """Titles that may be another line of their card, each with the lines to choose from, the title first (L-255)."""
+) -> list[ListRow]:
+    """The cards of the list on screen, one row each: two cards may read the same title (a badge above the name, two
+    branches of a shop), so a title does not stand for a card (L-256). Empty when there is no such list."""
     cards = svg_comparable_cards(elements, width, height)
     signs = _unlike_the_names(cards, elements)
-    lines = [(b, _text(e)) for e in without_overlay(elements) if _kind(e) == "text" and _letters(_text(e)) >= 2
-             and (b := _box(e))]
-    w = int(width or 0) or max((b[2] for b, _ in lines), default=0)
-    h = int(height or 0) or max((b[3] for b, _ in lines), default=0)
-    out: dict[str, list[str]] = {}
-    for n, (_, title) in enumerate(cards):
-        if signs[n] == _DOUBTFUL:
-            own = [s for b, s in sorted(lines, key=lambda x: (x[0][1], x[0][0])) if s not in title
-                   and card_item_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), cards, w, h) == title]
-            out.setdefault(title, [title, *dict.fromkeys(own)])
-    return out
+    texts = [(b, _text(e), e) for e in without_overlay(elements) if _kind(e) in ("text", "block")
+             and _letters(_text(e)) >= 2 and (b := _box(e))]
+    w = int(width or 0) or max((b[2] for b, _, _ in texts), default=0)
+    h = int(height or 0) or max((b[3] for b, _, _ in texts), default=0)
+    own: list[list[tuple[tuple[int, int, int, int], str, dict[str, Any]]]] = [[] for _ in cards]
+    for line in sorted(texts, key=lambda x: (x[0][1], x[0][0])):
+        b = line[0]
+        n = _card_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), cards, w, h)
+        if n is not None:
+            own[n].append(line)
+    out: list[ListRow] = []
+    kept: list[tuple[int, int, int, int]] = []
+    for n, (t, title) in enumerate(cards):
+        if signs[n] == _NO_NAME:
+            continue
+        lines = tuple(dict.fromkeys(s for _, s, e in own[n] if s not in title and _kind(e) == "text"))
+        index = next((e.get("index") for _, s, e in own[n] if s == title or (len(s) >= 3 and s in title)), None)
+        twins = [(k, r) for k, r in enumerate(out) if r.title == title]
+        if any(r.lines == lines or _holds(kept[k], t) or _holds(t, kept[k]) for k, r in twins):
+            continue  # the same card read twice, or nothing on screen tells the two apart
+        out.append(ListRow(title, lines, signs[n] == _DOUBTFUL, index))
+        kept.append(t)
+    return out if len({r.title for r in out}) >= 2 else []
 
 
 _DOUBTFUL, _NO_NAME = 1, 2
@@ -583,18 +603,25 @@ def card_item_at(
 ) -> str | None:
     """The item whose card holds the point: apps open an item from its price or its description as well as from its
     name. A card is the picture plus what is beside it, or below it when another card stands beside it."""
+    n = _card_at(point, cards, w, h)
+    return cards[n][1] if n is not None else None
+
+
+def _card_at(
+    point: tuple[float, float], cards: list[tuple[tuple[int, int, int, int], str]], w: int, h: int
+) -> int | None:
     x, y = point
-    for t, title in cards:
+    for n, (t, _) in enumerate(cards):
         if t[0] <= x <= t[2] and t[1] <= y <= t[3]:
-            return title
-    for t, title in cards:
+            return n
+    for n, (t, _) in enumerate(cards):
         mates = [o for o, _ in cards if o != t and min(o[3], t[3]) - max(o[1], t[1]) > 0.5 * (t[3] - t[1])]
         if mates:
             inside = t[0] <= x <= t[2] and t[3] <= y <= t[3] + 0.11 * h
         else:
             inside = t[2] <= x <= w and t[1] <= y <= t[3]
         if inside:
-            return title
+            return n
     return None
 
 

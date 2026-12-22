@@ -3582,9 +3582,9 @@ _SHOP_PAGES = [
 
 def _shop_runner(tmp_path, monkeypatch, answers, must_do=(), broken_swipe=False, pages=None):
     """A phone showing a list of shops, one page per swipe; ``answers``: what the user picks on each card."""
-    from artemis.agents.flash import commitment_gate
+    from artemis.agents.flash import commitment_gate, list_memory
     from artemis.agents.flash import runner as runner_mod
-    from artemis.agents.flash import user_choice as uc
+    from artemis.agents.flash.svg_choice import ListRow
     from artemis.agents.flash.user_rules import UserRules
 
     pages = pages or _SHOP_PAGES
@@ -3629,7 +3629,7 @@ def _shop_runner(tmp_path, monkeypatch, answers, must_do=(), broken_swipe=False,
     monkeypatch.setattr(runner_mod, "observe", AsyncMock(return_value=(SimpleNamespace(ok=False), None)))
     monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
     monkeypatch.setattr(commitment_gate, "_wait_for_user_choice_fn", lambda: fake_wait)
-    monkeypatch.setattr(uc, "find_comparable_items", lambda e, w, h: [x["text"] for x in e if x["index"] >= 10])
+    monkeypatch.setattr(list_memory, "list_rows", lambda e, w, h: [ListRow(x["text"]) for x in e if x["index"] >= 10])
 
     async def ask():
         runner._see_screen(state)  # the runner does this every turn

@@ -624,7 +624,7 @@ class ChoiceHandlerMixin:
         pick_apply_res: dict[str, Any] | None = None
         pick_apply_label: str | None = None
         extras_note = ""
-        typed_fields: set[str] = set()
+        typed_fields: dict[str, Any] = {}
         if norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
             tracked: list[dict[str, Any]] = []
             group_sels = answer.get("group_selections")
@@ -645,6 +645,7 @@ class ChoiceHandlerMixin:
             self._form_selection_refused = set()
             self._remember_form_answer(norm_args, answer)
             self._note_options_left(norm_args, answer)
+            asked_on = getattr(state, "indexed_elements", None)
             if tracked and hasattr(self, "_apply_form_selections"):
                 with overlay_banners_hidden(self.ctx):
                     # first: the probe left the page at the end of the form, where the note / quantity are
@@ -655,8 +656,14 @@ class ChoiceHandlerMixin:
                     )
             # a page the system could not finish ticking is the model's to walk through
             if not (apply_summary or {}).get("remaining") and hasattr(self, "_fill_card_fields"):
+                from artemis.agents.flash.form_answer_scope import card_context
+
+                self._card_form_context = card_context(norm_args)
+                saved = getattr(self, "_form_probe_map", None) or {}
                 with overlay_banners_hidden(self.ctx):
-                    typed_fields = await self._fill_card_fields(answer.get("fields") or [], state, str(tc_id))
+                    typed_fields = await self._fill_card_fields(
+                        answer.get("fields") or [], state, str(tc_id),
+                        [asked_on, *(sc.get("els") for sc in saved.get("screens") or [])])
         elif hasattr(self, "_restore_probe_top_if_at_bottom"):
             with overlay_banners_hidden(self.ctx):
                 await self._restore_probe_top_if_at_bottom(state, str(tc_id))
@@ -812,11 +819,9 @@ class ChoiceHandlerMixin:
             self._card_form_context = card_context(norm_args)
             self._form_fields_answered = bool(offered_fields) and answer.get("type") in ("option", "options")
         if offered_fields and answer.get("type") in ("option", "options"):
-            from artemis.agents.flash.form_extras import fields_instruction
-
-            tool_msg += fields_instruction(answer.get("fields") or [], offered_fields, typed_fields)
+            tool_msg += self._card_fields_note(answer.get("fields") or [], offered_fields, typed_fields)
             for f in answer.get("fields") or []:
-                if f.get("id") in typed_fields:
+                if (done := typed_fields.get(f.get("id"))) and done.ok:
                     self._mark_card_text_seen(str(f.get("label") or ""), None)
         left_empty: list[str] = []
         if norm_args.get("kind") == "form_options":

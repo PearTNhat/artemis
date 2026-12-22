@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
-from artemis.agents.flash import user_choice
+from artemis.agents.flash import list_memory
 from artemis.agents.flash.list_memory import (
     MORE_LABEL, ListMemory, complete_options, same_item, with_more_option, without_more_option)
 from artemis.agents.flash.runner import FlashRunner
+from artemis.agents.flash.svg_choice import ListRow
 
 PAGES = [
     ["Trà sữa MayCha - Nguyễn D..", "Trà sữa MayCha - Nguyễn Duy Tr..", "Trà Hú - Trà Sữa Đậm Hú Hồ..."],
@@ -45,7 +46,7 @@ def _runner(monkeypatch, page=0):
         return SimpleNamespace(status="success", metadata={}, text_summary="")
 
     r.executor = SimpleNamespace(execute=execute)
-    monkeypatch.setattr(user_choice, "find_comparable_items", lambda els, w, h: [e["text"] for e in els if e["index"] >= 10])
+    monkeypatch.setattr(list_memory, "list_rows", lambda els, w, h: [ListRow(e["text"]) for e in els if e["index"] >= 10])
     return r, state
 
 

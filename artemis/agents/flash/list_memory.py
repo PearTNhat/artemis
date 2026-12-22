@@ -29,6 +29,7 @@ from typing import Any
 
 from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
 from artemis.agents.flash.pick_applier import resolve_pick_tap_target
+from artemis.agents.flash.svg_choice import ListRow, list_rows
 from artemis.agents.flash.scroll_anchor import same_scroll_position
 from artemis.clients.screen_client_factory import DeviceOfflineError
 from third_party.mobile_use.utils.logger import get_logger
@@ -68,53 +69,124 @@ def same_item(a: str, b: str, fold: Any) -> bool:
     return len(short) >= 10 and SequenceMatcher(None, ka, kb).ratio() >= 0.93
 
 
+def _same_lines(a: tuple[str, ...], b: tuple[str, ...], fold: Any) -> bool:
+    """Two readings of one card: the lines both show are the same; the screen may cut the last ones."""
+    return all(same_item(x, y, fold) for x, y in zip(a, b))
+
+
+def _marks(rows: list[ListRow], fold: Any) -> dict[int, str]:
+    """``row number -> the line that tells it from the rows of the same name on this screen``."""
+    out: dict[int, str] = {}
+    for n, row in enumerate(rows):
+        twins = [r for k, r in enumerate(rows) if k != n and _key(fold(r.title)) == _key(fold(row.title))]
+        mark = next((ln for ln in row.lines if not any(same_item(ln, x, fold) for t in twins for x in t.lines)), "")
+        if twins and mark:
+            out[n] = mark
+    return out
+
+
+def _marked(name: str, mark: str) -> str:
+    return f"{name} · {mark}"
+
+
 class ListMemory:
+    """``items``: ``label`` (what the card shows, ``None``: a row without a name), ``title`` (the line it was read
+    by), ``lines``, ``page``, ``name`` and ``mark`` of twins, ``open`` (the name is still to be asked), ``seen`` (the
+    screens it was on). A row is known by its card, never by the title alone (L-256)."""
+
     def __init__(self) -> None:
         self.items: list[dict[str, Any]] = []
         self.page = 0
+        self.screens = 0
         self.ended = False  # the bottom of the list was reached
         self.full = False  # an item was left out: the card says so instead of offering more
 
     def labels(self) -> list[str]:
-        return [it["label"] for it in sorted(self.items, key=lambda it: it["page"])]
+        return [it["label"] for it in sorted(self.items, key=lambda it: it["page"]) if it["label"]]
 
     def find(self, label: str, fold: Any) -> dict[str, Any] | None:
-        exact = [it for it in self.items if _key(fold(it["label"])) == _key(fold(label))]
-        hits = exact or [it for it in self.items if same_item(it["label"], label, fold)]
+        named = [it for it in self.items if it["label"]]
+        exact = [it for it in named if _key(fold(it["label"])) == _key(fold(label))]
+        hits = exact or [it for it in named if same_item(it["label"], label, fold)]
         return hits[0] if len(hits) == 1 else None
 
-    def rename(self, label: str, name: str | None, fold: Any) -> None:
-        """The row was read by the wrong line: ``name`` is the right one, ``None`` when it is not in view."""
-        row = self.find(label, fold)
-        if row is None:
-            return
-        at = self.items.index(row)
-        del self.items[at]
-        if name and not any(same_item(it["label"], name, fold) for it in self.items):
-            self.items.insert(at, {**row, "label": name})
+    def twins(self, name: str, fold: Any) -> list[dict[str, Any]]:
+        return [it for it in self.items if it["label"] and it.get("mark") and _key(fold(it["name"])) == _key(fold(name))]
 
-    def add_screen(self, labels: list[str], fold: Any) -> None:
+    def _is_row(self, it: dict[str, Any], row: ListRow, fold: Any, exact: bool) -> bool:
+        def alike(name: str) -> bool:
+            return _key(fold(name)) == _key(fold(row.title)) if exact else same_item(name, row.title, fold)
+
+        if it["label"] and alike(it.get("name") or it["label"]) and not it.get("open"):
+            return any(same_item(it["mark"], ln, fold) for ln in row.lines) if it.get("mark") else True
+        if not alike(it["title"]) or not (row.doubtful or it.get("open")):
+            return False
+        # a settled row that shows no other line proves nothing about a card that does
+        return bool(it["lines"]) == bool(row.lines) and _same_lines(it["lines"], row.lines, fold) or (
+            bool(it.get("open")) and not (it["lines"] and row.lines))
+
+    def add_screen(self, rows: list[ListRow | str], fold: Any) -> None:
         """Two rows on one screen are two items, however alike their names are."""
+        rows = [ListRow(r) if isinstance(r, str) else r for r in rows]
+        self.screens += 1
+        marks = _marks(rows, fold)
         taken: set[int] = set()
-        left = []
-        for label in labels:
-            hit = next((i for i, it in enumerate(self.items) if i not in taken
-                        and _key(fold(it["label"])) == _key(fold(label))), None)
-            if hit is None:
-                left.append(label)
-            else:
-                taken.add(hit)
-        for label in left:
-            hits = [i for i, it in enumerate(self.items) if i not in taken and same_item(it["label"], label, fold)]
-            if len(hits) == 1:
-                taken.add(hits[0])
-                if len(label) > len(self.items[hits[0]]["label"]):
-                    self.items[hits[0]]["label"] = label
-            elif len(self.items) < _MAX_ITEMS:
-                self.items.append({"label": label, "page": self.page})
-                taken.add(len(self.items) - 1)
-            else:
+        left = list(range(len(rows)))
+        for n in list(left):  # one of the twins was known alone: it is the one with the same lines
+            if n in marks and not self.twins(rows[n].title, fold):
+                hit = next((i for i, it in enumerate(self.items) if i not in taken and it["lines"]
+                            and self._is_row(it, rows[n], fold, True) and _same_lines(it["lines"], rows[n].lines, fold)), None)
+                if hit is not None:
+                    self._take(hit, rows[n], marks.get(n), taken, fold)
+                    left.remove(n)
+        for exact in (True, False):
+            for n in list(left):
+                hits = [i for i, it in enumerate(self.items) if i not in taken and self._is_row(it, rows[n], fold, exact)]
+                if hits and (exact or len(hits) == 1):
+                    self._take(hits[0], rows[n], marks.get(n), taken, fold)
+                    left.remove(n)
+        for n in left:
+            row = rows[n]
+            if n not in marks and not row.doubtful and self.twins(row.title, fold):
+                continue  # one of the known twins, cut above the line that tells which
+            if len(self.items) >= _MAX_ITEMS:
                 self.full = True
+                continue
+            self.items.append({"label": row.title, "title": row.title, "lines": row.lines, "page": self.page,
+                               "open": row.doubtful, "seen": set()})
+            self._take(len(self.items) - 1, row, marks.get(n), taken, fold)
+
+    def _take(self, i: int, row: ListRow, mark: str | None, taken: set[int], fold: Any) -> None:
+        it = self.items[i]
+        taken.add(i)
+        it["seen"].add(self.screens)
+        if len(row.lines) > len(it["lines"]):
+            it["lines"] = row.lines
+        if not it["label"] or it.get("mark"):
+            return
+        if mark:
+            it["name"], it["mark"] = it["label"], mark
+            it["label"] = _marked(it["label"], mark)
+        elif len(row.title) > len(it["label"]) and same_item(it["label"], row.title, fold):
+            it["label"] = row.title
+
+    def settle(self, it: dict[str, Any], name: str | None, fold: Any) -> None:
+        """``name`` is the right name of the row, ``None`` when it is not in view. The row stays known either way."""
+        it["open"] = False
+        it["name"], it["mark"], it["label"] = None, None, name
+        if not name:
+            return
+        for other in self.items:
+            if other is it or not other["label"] or other.get("open") \
+                    or not same_item(other.get("name") or other["label"], name, fold):
+                continue
+            pair = _marks([ListRow(name, tuple(x["lines"])) for x in (it, other)], fold) if it["seen"] & other["seen"] else {}
+            if len(pair) < 2:
+                it["label"] = None  # the same item, known from another screen
+                return
+            it.update(name=name, mark=pair[0], label=_marked(name, pair[0]))
+            if not other.get("mark"):
+                other.update(name=name, mark=pair[1], label=_marked(name, pair[1]))
 
 
 def complete_options(options: list[dict[str, Any]], labels: list[str], fold: Any) -> list[dict[str, Any]]:
@@ -203,28 +275,48 @@ class ListMemoryMixin:
         if not isinstance(elements, list) or not getattr(self, "user_choice_enabled", False):
             return
         from artemis.agents.flash.item_choice_guard import addable_items
-        from artemis.agents.flash.svg_choice import doubtful_rows
-        from artemis.agents.flash.user_choice import find_comparable_items
 
         memory = getattr(self, "_list_memory", None)
         if not isinstance(memory, ListMemory):
             memory = ListMemory()
         memory.page += step
         w, h = self._screen_size(elements)
-        labels = list(find_comparable_items(elements, w, h) or [])
-        labels += [a for a in addable_items(elements, w, h) if not any(same_item(a, lb, self._label_fold) for lb in labels)]
+        rows = list_rows(elements, w, h)
+        rows += [ListRow(a) for a in addable_items(elements, w, h)
+                 if not any(same_item(a, r.title, self._label_fold) for r in rows)]
         page_name = getattr(self, "_latest_pick", None)
-        if labels and page_name and self._pick_matches(page_name, labels[0]):
-            labels = labels[1:]  # the header of the shop the user picked, above its products
-        if labels:
-            self._note_doubtful_rows(doubtful_rows(elements, w, h))
-            memory.add_screen(labels, self._label_fold)
-            self._note_seen_items(labels)
+        if rows and page_name and self._pick_matches(page_name, rows[0].title):
+            rows = rows[1:]  # the header of the shop the user picked, above its products
+        if rows:
+            memory.add_screen(rows, self._label_fold)
+            self._note_seen_items([r.title for r in rows])
         self._list_memory = memory
 
     def _complete_pick_options(self, options: list[dict[str, Any]]) -> list[dict[str, Any]]:
         labels = self._list_labels()
-        return complete_options(options, labels, self._label_fold) if labels else options
+        if not labels:
+            return options
+        memory, used, named = self._list_memory, set(), []
+        for o in options:
+            twins = memory.twins(str(o.get("label") or ""), self._label_fold)
+            free = next((t["label"] for t in twins if t["label"] not in used), None)
+            if free:
+                used.add(free)
+                o = {k: v for k, v in o.items() if k != "index"} | {"label": free}
+            if free or not twins:
+                named.append(o)
+        return complete_options(named, labels, self._label_fold)
+
+    def _corrected_options(self, options: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The card after rows got their right name: lines that turned out to be no name leave it (L-256)."""
+        fold = self._label_fold
+        labels = self._list_labels()
+        gone = (getattr(self, "_wrong_titles", None) or set()) - {fold(lb) for lb in labels}
+        gone |= getattr(self, "_not_list_items", None) or set()
+        left = [o for o in options if fold(o.get("label")) not in gone]
+        if left:
+            return self._complete_pick_options(left)
+        return [{"id": str(n), "label": lb} for n, lb in enumerate(labels, 1)] or options
 
     def _list_swipe_override(self, name: str, args: Any, elements: Any) -> dict[str, Any] | None:
         """The model's own page swipe over a list of items: a fling can carry a whole screen of them past
@@ -246,11 +338,12 @@ class ListMemoryMixin:
             self._see_list(getattr(state, "indexed_elements", None), 1 if direction == "down" else -1)
         return outcome
 
-    async def _plain_swipe(self, direction: str, state: Any, tc_id: str) -> str:
-        """One scroll without fling: ``MOVED``, ``END``, ``FAILED`` or ``LEFT``."""
+    async def _plain_swipe(self, direction: str, state: Any, tc_id: str, span: int | None = None) -> str:
+        """One scroll without fling, of ``span`` thousandths of the screen at most: ``MOVED``, ``END``, ``FAILED`` or
+        ``LEFT``."""
         shot = getattr(state, "latest_screenshot", None)
         before = list(getattr(state, "indexed_elements", None) or [])
-        self.ctx._form_probe_swipe_override = dict(_NO_FLING)
+        self.ctx._form_probe_swipe_override = {**_NO_FLING, **({"max_span_norm": span} if span else {})}
         try:
             res = await self.executor.execute("swipe", {"direction": direction}, tc_id, state)
         finally:
@@ -302,10 +395,8 @@ class ListMemoryMixin:
         question = norm_args["question"]
         while True:
             await self._settle_doubtful_rows()
-            named = [o for o in norm_args["options"] if self._label_fold(o.get("label")) not in self._not_list_items]
-            if named and len(named) < len(norm_args["options"]):
-                norm_args["options"] = self._complete_pick_options(named)
-                self._offered_pick_options = [dict(o) for o in norm_args["options"]]
+            norm_args["options"] = self._corrected_options(norm_args["options"])
+            self._offered_pick_options = [dict(o) for o in norm_args["options"]]
             memory = getattr(self, "_list_memory", None)
             done = isinstance(memory, ListMemory) and (memory.ended or memory.full)
             options, more_id = (norm_args["options"], None) if done else with_more_option("pick_item", norm_args["options"])
@@ -350,6 +441,12 @@ class ListMemoryMixin:
         similar one: two branches of a shop differ only at the end."""
         els = [e for e in elements or [] if isinstance(e, dict)]
         fold = self._label_fold
+        memory = getattr(self, "_list_memory", None)
+        item = memory.find(label, fold) if isinstance(memory, ListMemory) else None
+        if item and item.get("mark"):
+            rows = [r for r in list_rows(els, *self._screen_size(els)) if any(same_item(item["mark"], x, fold) for x in r.lines)
+                    and any(same_item(item["name"], x, fold) for x in (r.title, *r.lines))]
+            return rows[0].index if len(rows) == 1 else None
         exact = [e for e in els if _key(fold(e.get("text"))) == _key(fold(label)) and isinstance(e.get("index"), int)]
         if len(exact) == 1:
             return exact[0]["index"]
@@ -362,6 +459,12 @@ class ListMemoryMixin:
         if own != _key(fold(label)) and any(_key(fold(other)) == own for other in self._list_labels()):
             return None  # that row is another item of the list
         return el.get("index")
+
+    def _twin_name(self, label: str) -> str | None:
+        """The name alone of an item shown with the line that tells it from its twin."""
+        memory = getattr(self, "_list_memory", None)
+        item = memory.find(label, self._label_fold) if isinstance(memory, ListMemory) else None
+        return item.get("name") if item and item.get("mark") else None
 
     def _in_list(self, label: str) -> bool:
         memory = getattr(self, "_list_memory", None)

@@ -89,6 +89,7 @@ Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py`
 - `_execute_device_action()` trong `mcp/action_executor.py` đổi mục tiêu thành điểm bấm, chặn bấm lặp vô ích và mục đang khoá.
 - `_guard_commitment_action()` trong `mcp/commitment_gate.py`: chốt cam kết (đặt hàng, thanh toán, xoá). Một lượt hỏi AI riêng, độc lập với AI đang lái, vì để AI lái tự khai thì nó thường tự cho qua.
 - `ensure_target_in_place()` và `ensure_page_unmoved()` trong `mcp/stale_field_guard.py` so ảnh ngay trước khi gửi lệnh: trang có thể đổi trong lúc AI đang nghĩ. Đây là bước cuối cùng trước thiết bị, không chèn việc chậm vào sau nó.
+- `tap_checked_sequence()` trong `mcp/checked_sequence.py`: khi có luật cấm, chuỗi bấm được gửi từng cú và so lại màn trước mỗi cú tiếp theo; màn đã khác thì dừng chuỗi.
 - `ActionSession()` trong `mcp/action_session.py` xếp hàng để mỗi lúc chỉ có một lệnh tới máy, rồi `mcp/actuators/adb.py` gửi qua ADB.
 - Vuốt thường có trôi quán tính. Vuốt khi đọc và điền form giữ ngón ở cuối nét để trang dừng đúng chỗ.
 

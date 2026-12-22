@@ -86,6 +86,7 @@ AGENT_TOOL_NAMES: frozenset[str] = (
 )
 
 from artemis.mcp.loading_wait import wait_out_loading
+from artemis.mcp.checked_sequence import tap_checked_sequence
 from artemis.mcp.stale_field_guard import ensure_page_unmoved, ensure_target_in_place, observe_after_move
 from artemis.mcp.commitment_gate import (
     CommitmentBlockError,
@@ -1299,7 +1300,10 @@ class McpActionExecutor(CommitmentGateMixin):
                     )
                     res = ActionResult.success(raw_name, message)
                 else:
-                    res = await session.call(wire_name, wire_args)
+                    if raw_name == "click_sequence" and self._commitment_gate_armed() and len(wire_args["sequence"]) > 1:
+                        res = await tap_checked_sequence(self, session, wire_name, wire_args, state, index_elements)
+                    else:
+                        res = await session.call(wire_name, wire_args)
                     if res.ok and target_semantics.get("snapped_from"):
                         res_note = (
                             f" Snapped from your estimate {target_semantics['snapped_from']}"

@@ -56,21 +56,21 @@ def _plain_list():
 
 
 def test_one_differing_sign_keeps_the_row_and_marks_it_doubtful():
-    from artemis.agents.flash.svg_choice import doubtful_rows
+    from artemis.agents.flash.svg_choice import list_rows
 
     els = _rows([("Alpha shop", True, 48, 10), ("Beta shop", True, 48, 10), ("Gamma shop", False, 48, 10)])
     assert len(find_comparable_items(els, W, H)) == 3  # a missed bold must not lose a shop
-    assert list(doubtful_rows(els, W, H)) == ["Gamma shop"]
+    assert [r.title for r in list_rows(els, W, H) if r.doubtful] == ["Gamma shop"]
     bold = _rows([("Alpha shop", True, 48, 10), ("Beta shop", True, 48, 10)])
-    assert doubtful_rows(bold, W, H) == {}
+    assert not any(r.doubtful for r in list_rows(bold, W, H))
 
 
 def test_a_list_without_bold_names_gives_every_row_with_its_lines():
-    from artemis.agents.flash.svg_choice import doubtful_rows
+    from artemis.agents.flash.svg_choice import list_rows
 
-    rows = doubtful_rows(_plain_list(), W, H)
-    assert rows == {"Free delivery": ["Free delivery"], "Beta shop": ["Beta shop"],
-                    "Open until nine": ["Open until nine", "Gamma shop"]}
+    rows = list_rows(_plain_list(), W, H)
+    assert all(r.doubtful for r in rows) and [(r.title, r.lines) for r in rows] == [
+        ("Free delivery", ()), ("Beta shop", ()), ("Open until nine", ("Gamma shop",))]
 
 
 def _list_runner(els, reply):
@@ -96,15 +96,6 @@ def test_the_model_points_at_the_name_and_silence_keeps_the_row(reply, labels):
     r._see_list(_plain_list())  # the same screen read again does not bring a settled row back
     asyncio.run(r._settle_doubtful_rows())
     assert r._list_labels() == labels and r._ask_pick_model.await_count == 1
-
-
-def test_a_corrected_name_keeps_its_place_in_the_list():
-    from artemis.agents.flash.list_memory import ListMemory
-
-    memory = ListMemory()
-    memory.add_screen(["Best seller", "Beta shop"], str.lower)
-    memory.rename("Best seller", "Alpha shop", str.lower)
-    assert memory.labels() == ["Alpha shop", "Beta shop"]
 
 
 def test_the_card_shows_the_names_the_model_pointed_at():
@@ -219,7 +210,7 @@ def _field_runner(pages, at):
     r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=W, device_height=H), data_engine=None)
     r.pos, r.swipes, r.typed = at, [], []
 
-    async def _swipe(direction, state, tc_id):
+    async def _swipe(direction, state, tc_id, span=None):
         r.swipes.append(direction)
         new = min(len(pages) - 1, max(0, r.pos + (1 if direction == "down" else -1)))
         moved, r.pos = new != r.pos, new
@@ -235,18 +226,21 @@ def _field_runner(pages, at):
         return Typed(ok, sent=ok)
 
     r._plain_swipe, r._type_into_error_box = _swipe, _type
+    r._refresh_live_state = AsyncMock(return_value=True)
     return r, SimpleNamespace(indexed_elements=pages[at], latest_screenshot=None)
 
 
 def test_a_box_above_the_screen_is_scrolled_to_and_filled():
-    r, state = _field_runner([[HEAD, FIELD, OPTION], [OPTION, LOW]], at=1)
-    done = asyncio.run(r._fill_card_fields([{"id": "f1", "label": "Other info", "text": "abc"}], state, "t"))
-    assert done == {"f1"} and r.typed == [("Other info", "abc", True)] and r.swipes == ["up"]
+    pages = [[HEAD, FIELD, OPTION], [OPTION, LOW]]
+    r, state = _field_runner(pages, at=1)
+    done = asyncio.run(r._fill_card_fields([{"id": "f1", "label": "Other info", "text": "abc"}], state, "t", pages))
+    assert done["f1"].ok and r.typed == [("Other info", "abc", True)] and r.swipes == ["up"]
 
 
 def test_a_box_that_is_nowhere_is_left_to_the_model():
-    r, state = _field_runner([[HEAD, OPTION], [OPTION, LOW]], at=1)
-    assert asyncio.run(r._fill_card_fields([{"id": "f1", "label": "Other info", "text": "abc"}], state, "t")) == set()
+    pages = [[HEAD, OPTION], [OPTION, LOW]]
+    r, state = _field_runner(pages, at=1)
+    assert asyncio.run(r._fill_card_fields([{"id": "f1", "label": "Other info", "text": "abc"}], state, "t", pages)) == {}
     assert r.typed == [] and len(r.swipes) <= 8
 
 
