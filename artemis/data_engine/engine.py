@@ -868,6 +868,7 @@ class DataEngine:
         ui_tree: Any | None = None,
         ocr_result: Any | None = None,
         foreground_app: str | None = None,
+        post_ui_tree: Any | None = None,
         action_taken: dict[str, Any] | None = None,
         summary: str | None = None,
         operator_raw_thinking: str | None = None,
@@ -875,7 +876,8 @@ class DataEngine:
         last_execution_result: Any | None = None,
         extra_metadata: dict[str, Any] | None = None,
     ) -> UUID:
-        """Record a step, saving screenshots and metadata."""
+        """Record a step, saving screenshots and metadata. ``ui_tree`` is the UI of the pre screenshot and
+        ``post_ui_tree`` the UI of the post one: each image keeps the tree read from it (R1)."""
         if not self.current_session_id:
             raise ValueError("No active session. Call start_session first.")
 
@@ -915,7 +917,7 @@ class DataEngine:
         # tree's package attributes — a pure string scan, no device call.
         extra_metadata = dict(extra_metadata or {})
         try:
-            app = foreground_app or _derive_foreground_app(ui_tree)
+            app = foreground_app or _derive_foreground_app(ui_tree if ui_tree is not None else post_ui_tree)
             if app:
                 extra_metadata.setdefault("foreground_app", app)
         except (AttributeError, TypeError, ValueError):
@@ -955,7 +957,7 @@ class DataEngine:
             if pre_screenshot_bytes:
                 self.get_or_create_image(pre_screenshot_bytes, ui_tree, ocr_result)
             if post_screenshot_bytes:
-                self.get_or_create_image(post_screenshot_bytes)
+                self.get_or_create_image(post_screenshot_bytes, post_ui_tree)
             self.storage.create_step(step)
 
         # Run storage in the shared background scheduler.  It chooses an

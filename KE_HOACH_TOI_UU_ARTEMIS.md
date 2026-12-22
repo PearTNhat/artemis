@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-241** Trace lưu đúng cây UI cho từng ảnh (`post_ui_tree`); trước đây ảnh trước mang SVG của màn sau ở ~95% cặp trên 5 session. 3 test mới.
 - **L-240** Nhãn quảng cáo đọc thành icon nhỏ được nhận là nhãn trước tên quán: dòng "Xem tất cả 13 quán" không còn thành ứng viên. 42 màn `pick_item` thật: 1 đổi (đúng), 41 không đổi. 4 test mới, hồi quy 1.695 pass.
 - **L-238** Neo cuộn bỏ cặp tiêu đề ↔ chip ghim (chữ ↔ khung, bề rộng khác) ở bước chọn neo dùng chung. Đối chứng 886 cặp form probe cũ: không đổi. 4 test mới (1 cặp ảnh thật), hồi quy 1.691 pass.
 - **L-237** Lời chặn gõ chữ nêu đúng ô đang gõ, tính cả ô ghi chú để trống, bỏ "đi tiếp" khi ô đang lỗi. 5 test mới, hồi quy 1.687 pass.
@@ -846,6 +847,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Trace: mỗi ảnh giữ cây UI của chính nó** (L-241, R1) | ✅ Xong | 3 test; trace cũ vẫn lệch. |
 | **Ứng viên chọn món/quán không lấy dòng điều hướng** (L-240, P1.2) | ✅ Xong | Nguyên nhân thật: nhãn QC đọc thành icon. 4 test, 1 ảnh thật. |
 | **Neo cuộn không ghép tiêu đề với chip ghim** (L-238, P1.1a) | ✅ Xong | 4 test, ảnh thật turn 8 `f8fa4fee`; 886 cặp form probe cũ không đổi. |
 | **Lời chặn gõ chữ nêu đúng ô** (L-237, P0.3) | ✅ Xong (chưa chạy lại máy thật) | 5 test; ô để trống khớp theo tên ô hoặc nhãn trên ô. |

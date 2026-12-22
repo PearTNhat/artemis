@@ -359,7 +359,8 @@ class ChoiceHandlerMixin:
             recorded_step_id = engine.record_step(
                 pre_screenshot_bytes=pre_screenshot_bytes,
                 post_screenshot_bytes=post_img_bytes,
-                ui_tree=(post_xml_list or xml_list),
+                ui_tree=xml_list,
+                post_ui_tree=post_xml_list or None,
                 action_taken={
                     "action": "ask_user_choice",
                     "args": norm_args,

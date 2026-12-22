@@ -595,7 +595,7 @@ class FormProbeMixin:
                 result_text=str(getattr(res, "text_summary", "") or f"Probe swipe {direction}"),
                 status="dispatched" if getattr(res, "status", "") == "success" else "failed",
                 phase="form_probe",
-                ui_tree=getattr(res, "ui_elements_text", None),
+                post_ui_tree=getattr(res, "ui_elements_text", None),
             )
             return res
 
@@ -1200,7 +1200,7 @@ class FormProbeMixin:
                 result_text=str(getattr(res, "text_summary", "") or "Probe scroll back up"),
                 status="dispatched" if getattr(res, "status", "") == "success" else "failed",
                 phase="form_probe",
-                ui_tree=getattr(res, "ui_elements_text", None),
+                post_ui_tree=getattr(res, "ui_elements_text", None),
             )
             summary = str(getattr(res, "text_summary", "") or "")
             status_val = str(getattr(res, "status", "") or "")

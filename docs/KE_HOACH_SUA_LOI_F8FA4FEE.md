@@ -167,7 +167,9 @@ Dùng lại nhận diện lỗi, thẻ một trường và chống lặp của P
 - Tự mở `pick_item` khi phát hiện danh sách: L-227 đã bỏ việc này vì hỏi thừa; chỉ cân nhắc sau khi P1.2 có số liệu về hỏi thừa.
 - Tự định vị lại nút bị dịch (step 93): lợi ích nhỏ; nút cam kết vẫn phải qua đủ chốt an toàn.
 
-## 5. R1 — Theo dõi riêng sai lệch metadata replay (đang mở)
+## 5. R1 — Theo dõi riêng sai lệch metadata replay (✅ xong 22/12, L-241)
+
+Nguyên nhân: `record_step` gắn cây sau thao tác cho ảnh trước, ảnh sau không có cây. Sửa bằng `post_ui_tree`. Trace cũ không sửa lại được: khi lấy fixture từ trace cũ, đọc lại ảnh bằng bộ đọc SVG thay vì dùng metadata.
 
 Đã xác nhận ở cặp ảnh turn 8 của session này theo bảng đầu tài liệu. Chưa xác định nguyên nhân hoặc phạm vi trên các session khác. R1 không chặn P0.1a.
 

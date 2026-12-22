@@ -105,7 +105,7 @@ def record_internal_step(
     result_text: str,
     status: str = "dispatched",
     phase: str = "form_apply",
-    ui_tree: Any = None,
+    post_ui_tree: Any = None,
     extra: dict[str, Any] | None = None,
 ) -> Any:
     """Persist an internal system action (form_probe / form_apply) as a real trace step."""
@@ -121,7 +121,7 @@ def record_internal_step(
         return engine.record_step(
             pre_screenshot_bytes=_read_shot_bytes(pre_shot),
             post_screenshot_bytes=_read_shot_bytes(post_shot),
-            ui_tree=ui_tree,
+            post_ui_tree=post_ui_tree,
             action_taken=action_dict,
             last_execution_result={"status": status, "result": str(result_text or "")[:1000]},
             extra_metadata=meta,
@@ -1249,7 +1249,7 @@ class FormApplierMixin:
                     result_text=str(getattr(swipe_res, "text_summary", "") or f"Scrolled {direction}"),
                     status="dispatched" if getattr(swipe_res, "status", "") == "success" else "failed",
                     phase="form_apply",
-                    ui_tree=getattr(swipe_res, "ui_elements_text", None),
+                    post_ui_tree=getattr(swipe_res, "ui_elements_text", None),
                 )
                 trace_events.append(
                     {
