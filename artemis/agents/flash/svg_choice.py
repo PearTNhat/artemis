@@ -449,8 +449,18 @@ def svg_comparable_items(
     width: int | None = None,
     height: int | None = None,
 ) -> list[str]:
-    """Titles of >= 2 comparable items: thumbnails of about the same size repeated in a column or a
-    grid, each with a text title beside or below it. Empty when there is no such list."""
+    """Titles of >= 2 comparable items. Empty when there is no such list."""
+    out = list(dict.fromkeys(title for _, title in svg_comparable_cards(elements, width, height)))
+    return out if len(out) >= 2 else []
+
+
+def svg_comparable_cards(
+    elements: list[dict[str, Any]] | None,
+    width: int | None = None,
+    height: int | None = None,
+) -> list[tuple[tuple[int, int, int, int], str]]:
+    """``(thumbnail, title)`` of comparable items: thumbnails of about the same size repeated in a column or a
+    grid, each with a text title beside or below it."""
     els = without_overlay(elements)
     boxes = [b for b in (_box(e) for e in els) if b]
     if not boxes:
@@ -515,12 +525,27 @@ def svg_comparable_items(
         for items in (_without_page_header(part, texts) for part in lists):
             if len({it[1] for it in items}) >= 2 and len(items) > len(best):
                 best = items
-    out, seen = [], set()
-    for _, title in best:
-        if title not in seen:
-            seen.add(title)
-            out.append(title)
-    return out if len(out) >= 2 else []
+    return best
+
+
+def card_item_at(
+    point: tuple[float, float], cards: list[tuple[tuple[int, int, int, int], str]], w: int, h: int
+) -> str | None:
+    """The item whose card holds the point: apps open an item from its price or its description as well as from its
+    name. A card is the picture plus what is beside it, or below it when another card stands beside it."""
+    x, y = point
+    for t, title in cards:
+        if t[0] <= x <= t[2] and t[1] <= y <= t[3]:
+            return title
+    for t, title in cards:
+        mates = [o for o, _ in cards if o != t and min(o[3], t[3]) - max(o[1], t[1]) > 0.5 * (t[3] - t[1])]
+        if mates:
+            inside = t[0] <= x <= t[2] and t[3] <= y <= t[3] + 0.11 * h
+        else:
+            inside = t[2] <= x <= w and t[1] <= y <= t[3]
+        if inside:
+            return title
+    return None
 
 
 def _card_name(label: str) -> str:

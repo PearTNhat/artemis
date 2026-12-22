@@ -128,6 +128,39 @@ def test_a_list_said_to_hold_no_item_keeps_its_rows(monkeypatch, shops):
     assert len(r._list_labels()) == 3
 
 
+def _guarded(r, els, el, state):
+    args = {"target": el["index"], "target_description": "open the item"}
+    return asyncio.run(r._unasked_add_tap("click", args, els, state)) or _tap(r, args, els, state)
+
+
+@pytest.mark.parametrize("screen,texts,guarded", [
+    ("grab_menu_plus_name_below_65d68f1e", ["TẶNG 01", "31.000", "MUA1"], True),  # description, price, on the photo
+    ("grab_search_shops_65d68f1e", ["4.5 (2K+)", "25 phút"], True),
+    ("grab_menu_plus_name_below_65d68f1e", ["Nổi bật nhất", "GrabMore"], False),
+    ("grab_search_shops_65d68f1e", ["Xem tất cả 52", "Tiết kiệm"], False),
+])
+def test_every_part_of_a_card_opens_its_item(monkeypatch, screen, texts, guarded):
+    els = _screen(screen)
+    for text in texts:
+        r, state = _runner(monkeypatch, els)
+        _scrolls_to(r, ["Trà Sữa Trân Châu Phô Mai"])
+        el = next(e for e in els if str(e.get("text")).startswith(text))
+        assert bool(_guarded(r, els, el, state)) is guarded, text
+
+
+def test_the_arrow_of_a_section_is_not_the_item_below_it(monkeypatch, menu):
+    r, state = _runner(monkeypatch, menu)
+    arrow = next(e for e in menu if e.get("data_icon") == "right arrow" and e["bounds"][1] > 1300)
+    assert _guarded(r, menu, arrow, state) is None
+
+
+def test_the_only_product_on_screen_is_still_a_choice(monkeypatch, menu):
+    r, state = _runner(monkeypatch, menu)
+    r._pending_comparable_pick = []
+    name = next(e for e in menu if str(e.get("text")).startswith("MUA 1 món"))
+    assert _guarded(r, menu, name, state) and len(r.cards) == 1
+
+
 # --- a plus whose item name is below the edge of the screen -------------------------------------------------------
 
 

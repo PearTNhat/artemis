@@ -1208,10 +1208,17 @@ class TapGuardsMixin:
         ask_on_choice, _ = self._current_user_choice_mode()
         if not ask_on_choice:
             return None
-        items = getattr(self, "_pending_comparable_pick", None) or []
+        from artemis.agents.flash.item_choice_guard import addable_cards
+        from artemis.agents.flash.svg_choice import card_item_at, svg_comparable_cards
+        from artemis.mcp.action_executor import _fold
+
+        on_screen = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        w, h = self._screen_size(on_screen)
+        single = addable_cards(on_screen, w, h)
+        # one product card is no list to compare, but opening it is a choice all the same
+        items = getattr(self, "_pending_comparable_pick", None) or [title for _, title in single]
         if not items:
             return None
-        from artemis.mcp.action_executor import _fold
 
         parts = [str(args.get("target_text") or ""), str(args.get("target_description") or "")]
         target = args.get("target")
@@ -1279,7 +1286,11 @@ class TapGuardsMixin:
                 or (target_own_text.startswith("(") and target_own_text.endswith(" icon)"))
             )
             tb = target_el.get("bounds")
-            if matched_item is None and target_is_unlabeled and isinstance(tb, (list, tuple)) and len(tb) == 4:
+            cards = [*svg_comparable_cards(listed, w, h), *single]
+            if matched_item is None and cards and isinstance(tb, (list, tuple)) and len(tb) == 4:
+                matched_item = card_item_at(((tb[0] + tb[2]) / 2, (tb[1] + tb[3]) / 2), cards, w, h)
+                matched_reason = "card_area_match"
+            elif matched_item is None and target_is_unlabeled and isinstance(tb, (list, tuple)) and len(tb) == 4:
                 for el in listed:
                     if not isinstance(el, dict) or el is target_el:
                         continue

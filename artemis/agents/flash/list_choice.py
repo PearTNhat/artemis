@@ -24,7 +24,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from artemis.agents.flash.item_choice_guard import add_control_item, addable_items, is_nameless_add
+from artemis.agents.flash.item_choice_guard import (
+    add_control_item, addable_items, is_nameless_add, nameless_add_photo)
 from artemis.agents.flash.svg_choice import _letters, _text
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -110,7 +111,7 @@ class ListChoiceMixin:
         if event.get("reason") == "contrary_to_user_pick":
             return await self._open_pick_escape_card(state) if self._pick_escape_request else note
         matched = str(event.get("matched_item") or "")
-        items = list(getattr(self, "_pending_comparable_pick", None) or [])
+        items = list(getattr(self, "_pending_comparable_pick", None) or [matched])
         if self._item_is_users(matched) or await self._judge_list(items, index_elements) != "ask" \
                 or self._label_fold(matched) in self._not_list_items:
             self._last_guard_event = None
@@ -118,15 +119,25 @@ class ListChoiceMixin:
         items = [i for i in items if self._label_fold(i) not in self._not_list_items]
         return await self._ask_for_item(items, matched, f"AI định bấm '{matched[:60]}' mà chưa hỏi bạn.", state)
 
+    def _nameless_photo_target(self, name: str, args: Any, listed: Any, w: int, h: int) -> dict[str, Any] | None:
+        if not isinstance(args, dict) or not getattr(self, "user_choice_enabled", False) \
+                or getattr(self, "_controlled_try", False) or not self._current_user_choice_mode()[0]:
+            return None
+        aimed = self._aimed_indexes(name, args, listed)
+        return next((e for e in listed if isinstance(e, dict) and e.get("index") in aimed
+                     and nameless_add_photo(e, listed, w, h)), None)
+
     async def _unasked_add_tap(self, name: str, args: Any, index_elements: Any, state: Any) -> str | None:
         """The tap adds an item of a card (its "+") that the user was not asked about."""
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
-        target = self._choice_tap_target(name, args, listed)
-        if target is None:
+        if name not in ("click", "long_press", "click_sequence") or not isinstance(listed, list):
             return None
         w, h = self._screen_size(listed)
+        target = self._choice_tap_target(name, args, listed) or self._nameless_photo_target(name, args, listed, w, h)
+        if target is None:
+            return None
         item = add_control_item(target, listed, w, h)
-        if not item and not is_nameless_add(target, listed, w, h):
+        if not item and not is_nameless_add(target, listed, w, h) and not nameless_add_photo(target, listed, w, h):
             return None
         if item and self._item_is_users(item):
             return None
@@ -142,12 +153,12 @@ class ListChoiceMixin:
                 self._last_guard_event = None
                 return None  # the name is not readable even after scrolling
             return (
-                "Tap not sent: the name of the item this '+' adds is not on the screen, so it may be another item. "
-                "Scroll a little until the whole card with its name is visible, then tap the '+' of the right item."
+                "Tap not sent: the name of the item here is not on the screen, so it may be another item. "
+                "Scroll a little until the whole card with its name is visible, then tap the right item."
             )
         items = await self._probe_list(state, "unasked_add", _PROBE_SWIPES) or known
         if not items:
-            return "Tap not sent: the name of the item this '+' adds is not readable. Scroll until it is, then ask the user."
+            return "Tap not sent: the name of the item here is not readable. Scroll until it is, then ask the user."
         what = f"AI định thêm '{item[:60]}' mà chưa hỏi bạn." if item else "AI định thêm một món chưa đọc được tên."
         return await self._ask_for_item(items, item or "", what, state)
 

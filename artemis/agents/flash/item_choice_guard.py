@@ -72,6 +72,11 @@ def _is_stepper(plus: tuple[int, int, int, int], els: list[dict[str, Any]], w: i
 def add_control_item(target: dict[str, Any] | None, elements: Any, w: int, h: int) -> str | None:
     """The name of the item whose card holds this plus button; ``None`` for any other control, and for a card
     whose name is not readable."""
+    card = _add_control_card(target, elements, w, h)
+    return card[1] if card else None
+
+
+def _add_control_card(target: Any, elements: Any, w: int, h: int) -> tuple[tuple[int, int, int, int], str] | None:
     els = without_overlay(elements)
     pb = _box(target) if isinstance(target, dict) else None
     if not pb or not w or not h or not _is_plus(target, w) or _is_stepper(pb, els, w):
@@ -91,10 +96,10 @@ def add_control_item(target: dict[str, Any] | None, elements: Any, w: int, h: in
             continue
         beside = t[1] <= center[1] <= t[3] + 0.02 * h and center[0] > t[2]
         if beside and (title := _right_title(t, texts, w, h, tags)):
-            return title
+            return t, title
         below = t[0] <= center[0] <= t[2] + 0.03 * w and t[1] <= center[1] <= t[3] + 0.15 * h
         if below and (title := _below_title(t, texts, w, h, card_id=e.get("card_id"))):
-            return title
+            return t, title
     return None
 
 
@@ -113,14 +118,24 @@ def is_nameless_add(target: dict[str, Any] | None, elements: Any, w: int, h: int
     return on_photo and add_control_item(target, elements, w, h) is None
 
 
+def nameless_add_photo(target: Any, elements: Any, w: int, h: int) -> bool:
+    """A picture, or words printed on it, that also carries such a plus: tapping it opens the same unknown item."""
+    b = _box(target) if isinstance(target, dict) else None
+    if not b or _kind(target) not in ("image", "text") or _flag(target, "pinned_bar"):
+        return False
+    photos = [p for e in without_overlay(elements) if _kind(e) == "image" and (p := _box(e)) and _inside(_center(b), p)]
+    return any(is_nameless_add(e, elements, w, h) and any(_inside(_center(_box(e)), p) for p in photos)
+               for e in elements or [] if isinstance(e, dict))
+
+
+def addable_cards(elements: Any, w: int, h: int) -> list[tuple[tuple[int, int, int, int], str]]:
+    """``(picture, name)`` of the item cards on this screen that have their own plus button."""
+    cards = [c for e in without_overlay(elements) if (c := _add_control_card(e, elements, w, h))]
+    return list(dict.fromkeys(cards))
+
+
 def addable_items(elements: Any, w: int, h: int) -> list[str]:
-    """Names of the item cards on this screen that have their own plus button."""
-    out: list[str] = []
-    for e in without_overlay(elements):
-        name = add_control_item(e, elements, w, h)
-        if name and name not in out:
-            out.append(name)
-    return out
+    return list(dict.fromkeys(name for _, name in addable_cards(elements, w, h)))
 
 
 def goal_names(goal_fold: str, item_fold: str) -> bool:
