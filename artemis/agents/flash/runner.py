@@ -73,6 +73,7 @@ from artemis.agents.flash.form_error_ask import FormErrorAskMixin
 from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
 from artemis.agents.flash.form_either_or import FormEitherOrMixin
 from artemis.agents.flash.list_choice import ListChoiceMixin
+from artemis.agents.flash.goal_pick import GoalPickMixin
 from artemis.agents.flash.list_memory import ListMemoryMixin
 from artemis.agents.flash.twin_items import TwinItemsMixin
 from artemis.agents.flash.pick_change import PickChangeMixin
@@ -408,6 +409,7 @@ class FlashRunner(
     ListChoiceMixin,
     ListMemoryMixin,
     TwinItemsMixin,
+    GoalPickMixin,
     FormEitherOrMixin,
     SystemAskMixin,
 ):
@@ -557,7 +559,9 @@ class FlashRunner(
 
     def _reset_user_choice_state(self) -> None:
         """Reset per-run human-in-the-loop choice tracking state."""
-        self._judged_lists: list[tuple[set[str], int, str]] = []
+        self._judged_lists: list[tuple[set[str], int, str, Any]] = []
+        self._goal_pick: Any = None
+        self._goal_pick_failures = 0
         self._not_list_items: set[str] = set()
         self._wrong_titles: set[str] = set()
         self._picked_cards: dict[str, dict[str, Any]] = {}

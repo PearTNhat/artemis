@@ -212,7 +212,7 @@ class ItemChoiceGuardMixin:
             return True
         if any(fold in key for key in getattr(self, "_pick_escape_screens", None) or ()):
             return True
-        return goal_names(self._label_fold(getattr(self, "goal", "") or ""), fold)
+        return self._goal_names_only(item)
 
     def _note_form_asked(self, options: Any) -> None:
         """The user saw these form options, whatever they answered."""

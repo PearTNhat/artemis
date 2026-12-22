@@ -24,9 +24,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from artemis.agents.flash.goal_pick import listed_entries, verified_pick
 from artemis.agents.flash.item_choice_guard import (
     add_control_item, addable_items, is_nameless_add, nameless_add_photo)
 from artemis.agents.flash.svg_choice import _letters, _text
+from artemis.agents.flash.user_rules import unpack_note
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -49,10 +51,15 @@ LIST FOUND BY THE SCREEN READER (it can contain rows that are no entries):
    - "choose": the entries are what the goal is about at this step: results of the search the goal asked for, or the products of the shop the user wants something from.
    - "passing": the entries are only on the way: suggestions on a home page before the search, app sections, menus, settings, advertising.
    If you are not sure, answer "choose".
-2. "goal_decides": true only when the goal or a later instruction gives the full name of exactly one entry, or a rule that picks one (the cheapest, the nearest, the first). A brand, a kind of product or search words do not decide, also when only one entry matches them.
+2. "entry": the number of the one entry that the goal or a later instruction decides, by its full name or by a rule that picks one (the cheapest, the nearest, the first); 0 when the user still has to choose. A brand, a kind of product or search words do not decide, also when only one entry matches them. When "entry" is not 0, also give:
+   - "by": "name" or "rule".
+   - "quote": the exact words of the goal or the instruction that decide it.
+   - "among": for a rule, the numbers of the entries it compares (the nearest shop of a brand: only the shops of that brand).
+   - "proof": for a rule, the letter in [] of the line of that entry that shows it, else "".
+   - "extreme": for a rule on a number "min" or "max", for a position in the list "first" or "last", else "".
 3. "not_items": numbers of the rows that are no entries of the list: the page's own title, a delivery or filter control, a section heading, a button. Keep every real entry, also one that fits the goal less and a product sold as an offer. If you are not sure, leave the number out.
 
-Return ONLY one JSON object: {{"purpose": "choose" | "passing", "goal_decides": true | false, "not_items": [<numbers>]}}"""
+Return ONLY one JSON object: {{"purpose": "choose" | "passing", "entry": <number>, "by": "name" | "rule" | "", "quote": "<words>", "among": [<numbers>], "proof": "<letter>", "extreme": "min" | "max" | "first" | "last" | "", "not_items": [<numbers>]}}"""
 
 
 ROW_NAME_PROMPT = """A screen reader found the rows of a list on a phone screen, but it is not sure which line of a row is the name (title) of its entry. The name is what a person would call the entry; a delivery fee, a rating, a price, a badge, a distance or an opening time is not. In some rows the name is scrolled out of view and no line is the name.
@@ -100,7 +107,8 @@ class ListChoiceMixin:
             memory.settle(it, row[line - 1] if line else None, fold)
 
     async def _judge_list(self, items: list[str], elements: Any) -> str:
-        """``ask``, ``decided`` or ``passing``; asked once per list and per user instruction."""
+        """``ask``, ``decided`` (``_goal_pick`` is the item) or ``passing``; asked once per list and per user
+        instruction, and again when a list the goal decided shows new items: one of them may fit better."""
         fold = self._label_fold
         not_items = getattr(self, "_not_list_items", None)
         if not isinstance(not_items, set):
@@ -113,26 +121,32 @@ class ListChoiceMixin:
         judged = getattr(self, "_judged_lists", None)
         if not isinstance(judged, list):
             judged = self._judged_lists = []
-        for known, note_count, decision in judged:
-            if note_count == len(notes) and len(known & folds) * 2 >= len(folds):
+        self._goal_pick = None
+        for known, note_count, decision, pick in reversed(judged):
+            if note_count == len(notes) and len(known & folds) * 2 >= len(folds) and not (pick and folds - known):
                 known |= folds  # the same list, scrolled
+                self._goal_pick = pick
                 return decision
         shown = [_text(e)[:80] for e in elements or [] if isinstance(e, dict) and _letters(_text(e)) >= 2]
+        entries = self._list_entries(items[:40])
         data = await self._ask_pick_model(LIST_PURPOSE_PROMPT.format(
             goal=str(getattr(self, "goal", "") or "")[:600], notes="; ".join(notes[-5:]) or "(none)",
-            screen="\n".join(shown[:60]), items="\n".join(f"{n}. {i}" for n, i in enumerate(items[:40], 1))))
+            screen="\n".join(shown[:60]), items=listed_entries(entries)))
         if not data or data.get("purpose") not in ("choose", "passing"):
             return "ask"
         # cards with a "+" of their own put things in a cart: never a list to pass by (the model wavers there)
         by_the_way = data["purpose"] == "passing" and not addable_items(elements, *self._screen_size(elements))
-        decision = "passing" if by_the_way else "decided" if data.get("goal_decides") is True else "ask"
+        pick = None if by_the_way else verified_pick(
+            data, entries, [str(getattr(self, "goal", "") or ""), *(unpack_note(n)[1] for n in notes)], fold)
+        decision = "passing" if by_the_way else "decided" if pick else "ask"
         rows = data.get("not_items") if isinstance(data.get("not_items"), list) else []
         if decision != "passing":
             dropped = {fold(items[n - 1]) for n in rows if type(n) is int and 1 <= n <= len(items)}
             if dropped != folds:  # a list with no entry at all is a misreading
                 not_items |= dropped
-        judged.append((folds, len(notes), decision))
-        logger.info(f"List of {len(items)}: {decision}, not items: {rows}")
+        self._goal_pick = pick
+        judged.append((folds, len(notes), decision, pick))
+        logger.info(f"List of {len(items)}: {decision} {pick or ''}, entry {data.get('entry')}, not items: {rows}")
         return decision
 
     async def _ask_for_item(self, items: list[str], matched: str, reason: str, state: Any) -> str:
@@ -141,6 +155,10 @@ class ListChoiceMixin:
             "list_key": frozenset(self._label_fold(i) for i in items),
         }
         return await self._open_pick_escape_card(state)
+
+    def _list_memory_has(self, name: str) -> bool:
+        memory = getattr(self, "_list_memory", None)
+        return memory is not None and bool(memory.family(name, self._label_fold))
 
     async def _unasked_item_tap(self, name: str, args: Any, index_elements: Any, state: Any) -> str | None:
         """The tap opens an entry of a list on screen that the user was not asked about."""
@@ -156,8 +174,15 @@ class ListChoiceMixin:
             return await self._open_pick_escape_card(state) if self._pick_escape_request else note
         matched = str(event.get("matched_item") or "")
         items = list(getattr(self, "_pending_comparable_pick", None) or [matched])
-        if self._item_is_users(matched) or await self._judge_list(items, index_elements) != "ask" \
-                or self._label_fold(matched) in self._not_list_items:
+        if self._picked_item(matched) is not None or self._list_memory_has(matched):
+            items = self._list_labels()
+        if self._item_is_users(matched):
+            self._last_guard_event = None
+            return None
+        decision = await self._judge_list(items, index_elements)
+        if decision == "decided":
+            return await self._hold_to_goal_pick(name, args, index_elements, matched, state)
+        if decision != "ask" or self._label_fold(matched) in self._not_list_items:
             self._last_guard_event = None
             return None
         items = [i for i in items if self._label_fold(i) not in self._not_list_items]
@@ -191,9 +216,10 @@ class ListChoiceMixin:
         self._last_guard_event = {"guard": "unasked_add_tap", "target": target.get("index"), "matched_item": item}
         known = self._list_labels() or addable_items(listed, w, h)
         settled = (await self._judge_list(known, listed) if known else "ask") == "decided"
-        if item and settled:
-            self._last_guard_event = None
-            return None
+        if settled:
+            held = await self._hold_to_goal_pick(name, args, listed, item or "", state)
+            if held or item:
+                return held
         if not item and (settled or any(self._item_is_users(i) for i in known)):
             count = self._nameless_add_refusals = getattr(self, "_nameless_add_refusals", 0) + 1
             if count > _NAMELESS_REFUSALS:

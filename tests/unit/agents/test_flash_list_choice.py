@@ -17,7 +17,8 @@ from artemis.agents.validator.tool_declarations import ToolExecutionResult
 
 _FIX = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
 W, H = 1280, 2772
-ALL = {"purpose": "choose", "goal_decides": False, "not_items": []}
+ALL = {"purpose": "choose", "entry": 0, "not_items": []}
+NAMED = {**ALL, "entry": 2, "by": "name", "quote": "maycha"}
 
 
 @lru_cache
@@ -85,7 +86,7 @@ def test_no_answer_from_the_model_still_shows_the_card(monkeypatch, shops):
     assert _tap(r, _shop_tap(shops), shops, state) and len(r.cards) == 1
 
 
-@pytest.mark.parametrize("reply", [{**ALL, "purpose": "passing"}, {**ALL, "goal_decides": True}])
+@pytest.mark.parametrize("reply", [{**ALL, "purpose": "passing"}, NAMED])
 def test_a_list_on_the_way_or_decided_by_the_goal_is_not_asked(monkeypatch, shops, reply):
     r, state = _runner(monkeypatch, shops, reply=reply)
     for _ in range(3):
@@ -99,7 +100,7 @@ def test_a_typed_instruction_makes_the_list_judged_again(monkeypatch, shops):
     r._asks_for_more = AsyncMock(return_value=False)
     assert _tap(r, _shop_tap(shops), shops, state)
     r.user_rules = SimpleNamespace(notes=["[1:00] chọn quán gần nhất"], must_do=[])
-    r._ask_pick_model.return_value = {**ALL, "goal_decides": True}
+    r._ask_pick_model.return_value = {**ALL, "entry": 2, "by": "rule", "quote": "gần nhất", "proof": "a", "extreme": "min"}
     assert _tap(r, _shop_tap(shops), shops, state) is None and len(r.cards) == 1
 
 

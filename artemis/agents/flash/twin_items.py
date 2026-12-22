@@ -268,6 +268,15 @@ class TwinItemsMixin:
         self._note_picked_cards([item["label"]])
         return {"index": row[0].index}
 
+    def _tapped_rows(self, name: str, args: Any, listed: Any) -> list[ListRow]:
+        els = [e for e in listed or [] if isinstance(e, dict)]
+        aimed = self._aimed_indexes(name, args, els)
+        w, h = self._screen_size(els)
+        rows = [r for r in list_rows(els, w, h) if r.box]
+        boxes = [e["bounds"] for e in els if e.get("index") in aimed and e.get("bounds")]
+        at = [_card_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), [(r.box, r.title) for r in rows], w, h) for b in boxes]
+        return [rows[k] for k in at if k is not None]
+
     def _twin_tap(self, name: str, args: Any, index_elements: Any, state: Any) -> tuple[str | None, str | None]:
         """``(MINE, None)``, ``(OTHER, refusal)`` or ``(None, None)``: a tap on a card that has the picked item's name.
         The name alone let the model open the other branch."""
@@ -278,19 +287,13 @@ class TwinItemsMixin:
             return None, None
         listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
         els = [e for e in listed or [] if isinstance(e, dict)]
-        aimed = self._aimed_indexes(name, args, els)
-        w, h = self._screen_size(els)
-        rows = [r for r in list_rows(els, w, h) if r.box]
         fold = self._label_fold
         mine = False
-        for el in (e for e in els if e.get("index") in aimed and e.get("bounds")):
-            b = el["bounds"]
-            at = _card_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), [(r.box, r.title) for r in rows], w, h)
-            card = next((cards[k] for x in ((rows[at].title, *rows[at].lines) if at is not None else ())
-                         if (k := text_key(fold(x))) in cards), None)
+        for row in self._tapped_rows(name, args, els):
+            card = next((cards[k] for x in (row.title, *row.lines) if (k := text_key(fold(x))) in cards), None)
             if card is None:
                 continue
-            member, how = which_card(without_name(rows[at].lines, card["name"], fold), card["family"], fold)
+            member, how = which_card(without_name(row.lines, card["name"], fold), card["family"], fold)
             if member == 0:
                 mine = True
                 continue
@@ -301,7 +304,7 @@ class TwinItemsMixin:
             counts[key] = counts.get(key, 0) + 1
             if not member and counts[key] > _UNCLEAR_REFUSALS:
                 continue
-            self._last_guard_event = {"guard": "twin_item_tap", "target": el.get("index"), "user_pick": card["label"],
+            self._last_guard_event = {"guard": "twin_item_tap", "target": row.index, "user_pick": card["label"],
                                       "why": how, "count": counts[key]}
             if not member:
                 return OTHER, (
