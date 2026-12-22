@@ -29,7 +29,7 @@ import re
 from typing import Any
 
 from artemis.agents.flash.required_field_guard import is_bottom_cta
-from artemis.agents.flash.svg_choice import _below_title, _box, _flag, _kind, _letters, _right_title, _text, without_overlay
+from artemis.agents.flash.svg_choice import _below_title, _box, _flag, _kind, _letters, _right_title, _text, svg_comparable_cards, without_overlay
 from artemis.agents.flash.system_ask import system_card
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -132,6 +132,15 @@ def addable_cards(elements: Any, w: int, h: int) -> list[tuple[tuple[int, int, i
     """``(picture, name)`` of the item cards on this screen that have their own plus button."""
     cards = [c for e in without_overlay(elements) if (c := _add_control_card(e, elements, w, h))]
     return list(dict.fromkeys(cards))
+
+
+def picture_title(el: Any, elements: Any, w: int, h: int) -> str | None:
+    """The name of the item whose picture ``el`` is."""
+    box = _box(el) if isinstance(el, dict) and _kind(el) == "image" else None
+    if not box or not w or not h:
+        return None
+    cards = [*addable_cards(elements, w, h), *svg_comparable_cards(elements, w, h)]
+    return next((name for picture, name in cards if picture == box), None)
 
 
 def addable_items(elements: Any, w: int, h: int) -> list[str]:

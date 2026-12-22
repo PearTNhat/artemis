@@ -580,7 +580,8 @@ class FormMemoryMixin:
                 g = by_title[title] = new_g
                 groups.append(g)
             g["options"].append(str(opt["label"]))
-        if not groups:
+        before = [dict(g) for g in norm_args.get("answered_groups") or []]
+        if not groups and not before:
             self._form_memory = None
             return
         if chosen_by_title:
@@ -598,7 +599,7 @@ class FormMemoryMixin:
         for g in groups:
             g["multi_select"] = modes.get(g["title"])
         notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
-        self._form_memory = {"groups": groups, "auto_answered": set(), "notes_at_answer": len(notes)}
+        self._form_memory = {"groups": [*before, *groups], "auto_answered": set(), "notes_at_answer": len(notes)}
         self._form_unseen_refusals = {}
 
     def _visible_text_folds(self, elements: list[dict] | None) -> set[str]:

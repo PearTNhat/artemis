@@ -562,6 +562,9 @@ class FlashRunner(
         self._judged_lists: list[tuple[set[str], int, str, Any]] = []
         self._goal_pick: Any = None
         self._goal_pick_failures = 0
+        self._goal_pick_opened: set[str] = set()
+        self._opened_items: list[tuple[str, list[str]]] = []
+        self._go_on_taps: dict[str, int] = {}
         self._not_list_items: set[str] = set()
         self._wrong_titles: set[str] = set()
         self._picked_cards: dict[str, dict[str, Any]] = {}

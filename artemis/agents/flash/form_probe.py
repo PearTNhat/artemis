@@ -27,6 +27,7 @@ from artemis.agents.flash.scroll_anchor import (
     pinned_keys,
     same_scroll_position,
     scroll_shift,
+    swipe_stood_still,
     title_is_option_text,
 )
 from artemis.agents.flash.user_choice import (
@@ -1125,8 +1126,7 @@ class FormProbeMixin:
                 break
             self._raise_if_device_offline(exec_result=res)
             summary = str(getattr(res, "text_summary", "") or "")
-            if getattr(res, "status", "") != "success" or "no visible change" in summary \
-                    or "did not move when swiped" in summary:
+            if getattr(res, "status", "") != "success" or swipe_stood_still(summary):
                 break
             done += 1
         self._own_scroll_down = 0

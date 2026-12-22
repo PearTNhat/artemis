@@ -400,6 +400,20 @@ class ChoiceHandlerMixin:
         if not extras:
             norm_args.pop("extras")
 
+    def _trim_form_card(self, norm_args: dict[str, Any], args: dict[str, Any], boxes: list[Any], state: Any) -> None:
+        from artemis.agents.flash.form_card_trim import without_answered_groups, without_box_options
+
+        extras = norm_args.get("extras") or {}
+        if not extras.get("note") and not extras.get("fields"):
+            return
+        probe = getattr(self, "_form_probe_map", None) or {}
+        pages = [s.get("els") for s in probe.get("screens") or [] if isinstance(s, dict)]
+        pages.append(getattr(state, "indexed_elements", None) or [])
+        without_box_options(norm_args, [*boxes, (extras.get("note") or {}).get("title")], pages)
+        asked = [o.get("label") for o in args.get("options") or [] if isinstance(o, dict)]
+        memory = getattr(self, "_form_memory", None) or {}
+        without_answered_groups(norm_args, asked, memory.get("groups") or [], pages)
+
     async def _handle_ask_user_choice(
         self,
         *,
@@ -551,9 +565,12 @@ class ChoiceHandlerMixin:
             await self._collect_form_groups_across_scrolls(
                 state, norm_args, str(tc_id), keep_at_bottom=(norm_args["kind"] == "form_options")
             )
-        if (norm_args.get("extras") or {}).get("fields"):
+        boxes = [f.get("label") for f in (norm_args.get("extras") or {}).get("fields") or []]
+        if boxes:
             self._verify_card_text_fields(norm_args, state)
             await self._mark_box_alternatives(norm_args, state)
+        if norm_args["kind"] == "form_options":
+            self._trim_form_card(norm_args, args, boxes, state)
         if norm_args["kind"] == "pick_item":
             from artemis.mcp.action_executor import _fold
 
@@ -646,14 +663,15 @@ class ChoiceHandlerMixin:
             self._remember_form_answer(norm_args, answer)
             self._note_options_left(norm_args, answer)
             asked_on = getattr(state, "indexed_elements", None)
-            if tracked and hasattr(self, "_apply_form_selections"):
+            if hasattr(self, "_apply_form_selections"):
                 with overlay_banners_hidden(self.ctx):
                     # first: the probe left the page at the end of the form, where the note / quantity are
                     if answer.get("note") or answer.get("quantity"):
                         extras_note = await self._apply_form_extras(answer, state, str(tc_id))
-                    apply_summary = await self._apply_form_selections(
-                        state, str(tc_id), skip_final_observe=True
-                    )
+                    if tracked:
+                        apply_summary = await self._apply_form_selections(
+                            state, str(tc_id), skip_final_observe=True
+                        )
             # a page the system could not finish ticking is the model's to walk through
             if not (apply_summary or {}).get("remaining") and hasattr(self, "_fill_card_fields"):
                 from artemis.agents.flash.form_answer_scope import card_context

@@ -113,7 +113,7 @@ class ListChoiceMixin:
         not_items = getattr(self, "_not_list_items", None)
         if not isinstance(not_items, set):
             not_items = self._not_list_items = set()
-        items = [i for i in items if fold(i) not in not_items]
+        items = [i for i in self._without_page_titles(items) if fold(i) not in not_items]
         folds = {fold(i) for i in items}
         if not folds:
             return "passing"

@@ -240,6 +240,7 @@ class PickApplierMixin:
     def _opened_by_user(self, label: str, state: Any) -> dict[str, Any]:
         self._picked_cards = {}  # the user knows which one it is; the screen did not tell
         self._record_opened_pick(label)
+        self._note_opened_item(label)
         self._forget_list()
         return {"applied": True, "by_user": True, "label": label, "target": None, "target_text": "",
                 "before": list(getattr(state, "indexed_elements", None) or [])}
@@ -344,6 +345,7 @@ class PickApplierMixin:
         if hasattr(self, "_record_opened_pick"):
             self._record_opened_pick(chosen_label)
         if hasattr(self, "_forget_list"):
+            self._note_opened_item(chosen_label)
             self._forget_list()  # the next list belongs to the page this opened
         return {
             "applied": True,

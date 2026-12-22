@@ -37,10 +37,12 @@ from typing import Any
 
 from artemis.agents.flash.probe_shots import load_screenshot
 from artemis.agents.flash.scroll_anchor import (
+    END_OF_PAGE,
     _anchor_texts,
     _bounds,
     drop_pinned,
     same_scroll_position,
+    swipe_stood_still,
 )
 from artemis.agents.flash.form_progress import MAX_SECONDS, FormProgress
 from artemis.agents.flash.svg_choice import (
@@ -1233,11 +1235,7 @@ class FormApplierMixin:
                 swipes_done += 1
                 needs_final_observe = False
                 summary_txt = str(getattr(swipe_res, "text_summary", "") or "").lower()
-                moved = (
-                    getattr(swipe_res, "status", "") == "success"
-                    and "no visible change" not in summary_txt
-                    and "did not move" not in summary_txt
-                )
+                moved = getattr(swipe_res, "status", "") == "success" and not swipe_stood_still(summary_txt)
                 post_swipe_shot = getattr(swipe_res, "screenshot_bytes", None) or getattr(state, "latest_screenshot", None)
                 record_internal_step(
                     self.ctx,
@@ -1274,6 +1272,9 @@ class FormApplierMixin:
                     "direction": direction,
                     "max_px": (step_span * dev_h / 1000.0) if moved else 0.0,
                 }
+                if END_OF_PAGE in summary_txt:
+                    stop_reason = "end_of_page"  # proven by swipes from two places: another one changes nothing
+                    break
                 if not moved:
                     stale_swipes += 1
                     if stale_swipes >= 2:

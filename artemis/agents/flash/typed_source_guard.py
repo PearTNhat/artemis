@@ -204,6 +204,20 @@ class TypedSourceGuardMixin:
         return [text for names, text in getattr(self, "_waiting_card_texts", None) or []
                 if unnamed or left_empty_match(box, elements, names)]
 
+    def _users_text_on_screen(self, box: dict | None, described: str, elements: Any) -> tuple[str, str] | None:
+        """``(box name, text)`` when the aimed box shows what the user wrote for it. A filled box is read as named by
+        its text ("abc 3/255"), so the model's own words for the box count too (L-259)."""
+        from artemis.agents.flash.form_box_text import boxes_holding
+
+        note = getattr(self, "_card_note_offer", None) or {}
+        given = [(str(note.get("title") or ""), str(note.get("given") or "")),
+                 *(getattr(self, "_card_field_values", None) or {}).items()]
+        for label, text in given:
+            shown = boxes_holding(text, elements) if text else []
+            if any(e is box for e in shown) or (shown and left_empty_match({"text": described}, [], [label])):
+                return label, text
+        return None
+
     def _typing_policy(self):
         from artemis.agents.flash.guard_policy import GuardPolicy
 
@@ -228,6 +242,11 @@ class TypedSourceGuardMixin:
             getattr(state, "indexed_elements", None))
         if text_in_sources(text, said + screen):
             return None
+        held = self._users_text_on_screen(box, str(args.get("target_description") or ""), els)
+        if held:
+            self._last_guard_event = {"guard": "unsourced_text", "text": text[:120], "field": field, "held": held[1][:120]}
+            return (f"Typing not sent: the user never gave '{text}', and '{held[0]}' already holds the user's text "
+                    f"'{held[1]}'. That box is done: type nothing into it and go on with the form's next step.")
         # a field already refused needs no judge for the model's next made-up text (L-236)
         if not policy.typing_refused(field):
             checked = getattr(self, "_typed_source_verdicts", None)

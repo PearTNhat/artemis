@@ -30,6 +30,7 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from artemis.agents.flash.form_answer_scope import page_texts, same_page
 from artemis.agents.flash.svg_choice import _box, _flag, _kind, _text
 from artemis.agents.flash.system_ask import center_inside, system_card
 from artemis.clients.screen_client_factory import DeviceOfflineError
@@ -46,6 +47,7 @@ logger = get_logger(__name__)
 _TIMEOUT_S = 15.0
 _GO_ON_REMINDERS = 2
 _ATTEMPTS = 2
+_GO_ON_REPEATS = 2
 
 
 def screen_keys(elements: list[dict[str, Any]]) -> frozenset[str]:
@@ -200,6 +202,10 @@ class StopPointGuardMixin:
             + f"\n\nVISIBLE SCREEN ELEMENTS (top to bottom):\n{screen}"
         )
         status, next_el = await self._stop_point_status(llm, body, elements)
+        if status == REACHED and (known := self._went_on_through(elements)) and next_el in (None, known):
+            # the user already went on through this button, so it is not the final one (run 2755d873 was accepted as
+            # done in front of it, L-259); the judge below still looks at it
+            status, next_el = NOT_REACHED, known
         if status == REACHED:
             return self._dimmed_final_note(next_el, args)
         if next_el is None:
@@ -223,6 +229,25 @@ class StopPointGuardMixin:
         # the system taps only a button the judge called safe; otherwise the model taps it and the commitment gate
         # judges that tap
         return await self._ask_go_on(next_el, state, auto_tap=verdict.verdict == "safe")
+
+    def _went_on_through(self, elements: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """The one button on screen that the user already chose to go on through, for a few times."""
+        taps = getattr(self, "_go_on_taps", None) or {}
+        hits = [e for e in elements if 0 < taps.get(element_label(e), 0) <= _GO_ON_REPEATS and is_control(e, elements)]
+        return hits[0] if len(hits) == 1 else None
+
+    async def _error_after_go_on(self, idx: int, before: list[dict[str, Any]], state: Any) -> str:
+        """The app may reject the form over a box: the same question as after a tap of the model (L-235)."""
+        ask = getattr(self, "_ask_after_form_error", None)
+        if not callable(ask) or not await self._look_again(state):
+            return ""
+        after = getattr(state, "indexed_elements", None) or []
+        if not same_page(page_texts(before), after, None, ""):
+            return ""
+        note = await ask("click", {"target": idx}, before, after, ("", ""), ("", ""), success=True, fresh=True,
+                         state=state, tc_id="stop_point_go_on")
+        self._form_error_handover = False  # there is no burst to cut short here
+        return note
 
     def _dimmed_final_note(self, control: dict[str, Any] | None, args: dict[str, Any]) -> str | None:
         """The stop point is reached, but its button is greyed out: the report must say so and why (L-251). The model
@@ -345,10 +370,17 @@ class StopPointGuardMixin:
 
     async def _ask_go_on(self, next_el: dict[str, Any], state: Any, auto_tap: bool = True) -> str | None:
         label = element_label(next_el)
-        answer = await self._stop_card(
-            f"Màn này chưa có nút của bước cuối. Nút kế tiếp là '{label}'. Bạn muốn đi tiếp không?",
-            ["Đi tiếp, dừng khi thấy nút cuối", "Dừng ở đây"], state,
-        )
+        taps = getattr(self, "_go_on_taps", None)
+        if not isinstance(taps, dict):
+            taps = self._go_on_taps = {}
+        if auto_tap and 0 < taps.get(label, 0) <= _GO_ON_REPEATS:
+            answer = {"type": "option", "option_id": "1"}  # the user said so for this very button
+            self._stop_point_tapped = True
+        else:
+            answer = await self._stop_card(
+                f"Màn này chưa có nút của bước cuối. Nút kế tiếp là '{label}'. Bạn muốn đi tiếp không?",
+                ["Đi tiếp, dừng khi thấy nút cuối", "Dừng ở đây"], state,
+            )
         if answer.get("type") == "custom" and str(answer.get("text") or "").strip():
             return await self._stop_card_instruction(str(answer["text"]).strip())
         from artemis.agents.flash.form_errors import open_required_items
@@ -367,7 +399,10 @@ class StopPointGuardMixin:
             open_items = open_required_items(getattr(state, "indexed_elements", None) or [])
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
+            taps[label] = taps.get(label, 0) + 1
+            before = list(getattr(state, "indexed_elements", None) or [])
             tapped = await self._tap_go_on(next_el, label, state) if (auto_tap and not open_items) else False
+            form_note = await self._error_after_go_on(next_el["index"], before, state) if tapped else ""
             # pinned to the tail of every later prompt, where the model reads the user's words (the tool reply
             # alone sat above a long screen and was ignored 3 times, run a97e3859)
             rules = getattr(self, "user_rules", None)
@@ -395,7 +430,7 @@ class StopPointGuardMixin:
                 self._note_user_instruction(text, ledger.elapsed_label() if ledger else "", kind=NOTE_KIND_INSTRUCTION)
             if tapped:
                 self._stop_point_tapped = True
-                return go_on_tapped_text(next_el.get("index"), label)
+                return go_on_tapped_text(next_el.get("index"), label) + form_note
             return go_on_text(next_el.get("index"), label, open_items)
         self._stop_point_settled = True
         return None

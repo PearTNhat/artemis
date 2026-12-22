@@ -28,6 +28,9 @@ def card_context(card: dict[str, Any] | None) -> dict[str, list[str]]:
         if isinstance(opt, dict) and "kind" not in opt:
             names.append(opt.get("label"))
             titles.append(opt.get("group"))
+    for group in card.get("answered_groups") or []:
+        titles.append(group.get("title"))
+        names += group.get("options") or []
     names += [f.get("label") for f in (card.get("extras") or {}).get("fields") or [] if isinstance(f, dict)]
 
     def folded(raw: list) -> list[str]:

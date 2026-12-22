@@ -1,0 +1,69 @@
+"""Keeps a form card to what the user still has to give (L-259).
+
+Run 2755d873: the app rejected a form over one text box. The card showed the option group the user had answered a
+minute before, and the box twice: once to write in and once as an option to tick. The ticked "option" was then
+searched for on the page for a minute, since no such control exists.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Any
+
+from artemis.agents.flash.svg_choice import _flag, _kind, _text
+from artemis.agents.flash.user_choice import fold_choice_label
+
+_CONTROLS = ("radio", "checkbox", "switch")
+
+
+def _name(text: Any) -> str:
+    return fold_choice_label(str(text or "").rstrip(" *"))
+
+
+def _controls(pages: Iterable[Any]) -> list[dict[str, Any]]:
+    return [e for page in pages for e in page or [] if isinstance(e, dict) and _kind(e) in _CONTROLS]
+
+
+def _keep(card: dict[str, Any], gone: set[str]) -> None:
+    card["options"] = [o for o in card["options"] if str(o.get("id")) not in gone]
+    groups = [{**g, "option_ids": [i for i in g.get("option_ids") or [] if str(i) not in gone]}
+              for g in card.get("groups") or []]
+    if card.get("groups"):
+        card["groups"] = [g for g in groups if g["option_ids"]]
+
+
+def without_box_options(card: dict[str, Any], boxes: Iterable[Any], pages: list[Any]) -> None:
+    """Drops options that are only the name of a text box. A switch or tick box of that name is a real option."""
+    names = {_name(b) for b in boxes} - {""}
+    names -= {_name(_text(e)) for e in _controls(pages)}
+    _keep(card, {str(o.get("id")) for o in card.get("options") or [] if _name(o.get("label")) in names})
+
+
+def without_answered_groups(
+    card: dict[str, Any], asked: Iterable[Any], answered: list[dict[str, Any]], pages: list[Any]
+) -> None:
+    """Drops groups the user answered before whose choice is still ticked, unless the model asks about them
+    (``asked``: the labels of its own options) or nothing else would be left to ask. What was dropped stays under
+    ``answered_groups``: it is still part of this form."""
+    asked_names = {_name(a) for a in asked}
+    controls = _controls(pages)
+    ticked = {_name(_text(e)) for e in controls
+              if _flag(e, "checked") or {"checked", "selected", "on"} & set(str(e.get("data_state") or "").split())}
+    by_title: dict[str, list[dict[str, Any]]] = {}
+    for o in card.get("options") or []:
+        by_title.setdefault(str(o.get("group") or ""), []).append(o)
+    gone: set[str] = set()
+    dropped = []
+    for title, options in by_title.items():
+        names = {_name(o.get("label")) for o in options}
+        known = [g for g in answered if title and names <= {_name(x) for x in g.get("options") or []} and g.get("chosen")]
+        if len(known) != 1 or names & asked_names:
+            continue
+        chosen = {_name(c) for c in known[0]["chosen"]}
+        if chosen <= ticked and not (names - chosen) & ticked:
+            gone |= {str(o.get("id")) for o in options}
+            dropped.append(known[0])
+    extras = card.get("extras") or {}
+    if gone and (len(gone) < len(card["options"]) or extras.get("note") or extras.get("fields")):
+        _keep(card, gone)
+        card["answered_groups"] = dropped

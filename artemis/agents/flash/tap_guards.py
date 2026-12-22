@@ -18,6 +18,7 @@ import re
 import sys
 from typing import Any
 
+from artemis.agents.flash.item_choice_guard import picture_title
 from artemis.agents.flash.tap_targets import tap_targets
 from artemis.agents.flash.user_choice import wait_for_user_choice
 from artemis.mcp.screen_effect import action_had_no_effect
@@ -756,13 +757,17 @@ class TapGuardsMixin:
         refused = getattr(self, "_mis_aim_refused", None)
         if not isinstance(refused, set):
             refused = self._mis_aim_refused = set()
-        key = (target, aimed)
+        other = best[1]
+        key = (target, aimed if own else _fold(_label(other)))  # in other words it is still the same tap (L-259)
         if key in refused:
             return None  # said twice: the model insists, never trap it
         refused.add(key)
-        other = best[1]
         what = f"'{_label(target_el)}'" if own else "an unlabeled control"
         extra_hint = "Send the index of the element you mean."
+        title = None if own else picture_title(target_el, listed, sw_hint, sh_hint)
+        if title:
+            what = f"the picture of '{title}'"
+            extra_hint = f"To open '{title}', send this tap again; else send the index of the element you mean."
         tb = target_el.get("bounds")
         ob = other.get("bounds")
         if (

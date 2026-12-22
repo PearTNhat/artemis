@@ -45,6 +45,15 @@ _TOP_BAND = 0.30
 _BOTTOM_BAND = 0.75
 
 
+END_OF_PAGE = "end of the page reached"
+
+
+def swipe_stood_still(summary: Any) -> bool:
+    """The executor's report of a swipe says that the page did not move."""
+    said = str(summary or "").lower()
+    return any(s in said for s in ("no visible change", "did not move", END_OF_PAGE))
+
+
 def _key(text: Any) -> str:
     return normalize_choice_label(str(text or ""))
 

@@ -43,6 +43,7 @@ _MAX_ITEMS = 60
 _MAX_BACK_SWIPES = 25
 _MORE_SWIPES = 4  # screens read for one "show more"
 _ENOUGH_NEW = 4
+_MAX_OPENED = 8
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 # same drag as the form probe: no fling, so a swipe never jumps over a row
 _NO_FLING = {"max_span_norm": 450, "duration": 700, "hold_ms": 150}
@@ -268,6 +269,23 @@ class ListMemoryMixin:
     def _forget_list(self) -> None:
         self._list_memory = None
 
+    def _note_opened_item(self, label: str) -> None:
+        """The item now open and the other entries of the list it came from."""
+        others = [n for n in self._list_labels() if not self._pick_matches(label, n)]
+        self._opened_items = [*(getattr(self, "_opened_items", None) or []), (label, others)][-_MAX_OPENED:]
+
+    def _without_page_titles(self, names: list[str]) -> list[str]:
+        """``names`` without the title of the page of an opened item: a shop's page shows its own card above its
+        products (run 2755d873 opened that card five times, L-259). Next to other entries of its list the item is an
+        entry again."""
+        for label, others in getattr(self, "_opened_items", None) or []:
+            if not others or any(same_item(n, o, self._label_fold) for n in names for o in others):
+                continue
+            title = [n for n in names if self._pick_matches(label, n)]
+            if len(title) == 1:
+                names = [n for n in names if n != title[0]]
+        return names
+
     def _see_screen(self, state: Any) -> None:
         """Once a turn: what the list and the amount bar show now."""
         elements = getattr(state, "indexed_elements", None)
@@ -288,6 +306,8 @@ class ListMemoryMixin:
         rows = list_rows(elements, w, h)
         rows += [ListRow(a) for a in addable_items(elements, w, h)
                  if not any(same_item(a, r.title, self._label_fold) for r in rows)]
+        entries = self._without_page_titles([r.title for r in rows])
+        rows = [r for r in rows if r.title in entries]
         page_name = getattr(self, "_latest_pick", None)
         if rows and page_name and self._pick_matches(page_name, rows[0].title):
             rows = rows[1:]  # the header of the shop the user picked, above its products
