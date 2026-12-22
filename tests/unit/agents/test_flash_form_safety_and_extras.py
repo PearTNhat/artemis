@@ -536,7 +536,7 @@ async def test_made_up_text_and_the_box_example_are_refused():
     other = SimpleNamespace(indexed_elements=[{"index": 30, "text": "Mã giảm giá", "data_kind": "input",
                                                "bounds": [33, 900, 689, 980]}])
     msg = await g._unsourced_text("input_text", {"text": "Tòa A, tầng 3, phòng 302", "target": 30}, other)
-    assert "if this box is one of them" in msg and "ask_user_choice" not in msg
+    assert "Tòa nhà, số tầng" not in msg and "empty" not in msg
     # an option the user picked on that card is on screen, but it is not text for another box (device run ffacd29d)
     picked = _st("Gặp mặt ở sảnh")
     g._fields_left_empty, g._typed_source_verdicts = [], {}

@@ -170,8 +170,9 @@ class _Typing(TypedSourceGuardMixin):
 
         return _Llm()
 
-    async def _ask_for_box(self, label, note, state, tc_id, *, reason, lead):
+    async def _ask_for_box(self, label, note, state, tc_id, *, reason, lead, **_kw):
         self.cards.append(label)
+        self.reasons = [*getattr(self, "reasons", []), reason]
         if self._answer:
             self._remember_user_text(self._answer)
             return f"{lead} The user was asked and gave '{self._answer}'.", self._answer
@@ -272,7 +273,7 @@ async def test_left_empty_reason_only_for_the_field_being_typed():
     g = _Typing()
     g._fields_left_empty = ["Thông tin khác"]
     msg = await _type(g, "Giao đến sảnh tòa nhà", [_box(20)], 20)
-    assert "'Thông tin khác'" in msg and "if this box is one of them" in msg and "already applied" not in msg
+    assert "Thông tin khác" not in msg and "already applied" not in msg  # another box is never named
     g = _Typing()
     g._fields_left_empty = ["Thông tin khác", _NOTE]
     msg = await _type(g, "Giao đến sảnh tòa nhà", [_box(20)], 20)
@@ -286,16 +287,21 @@ async def test_no_go_on_advice_while_the_field_shows_an_error():
     errored = [{**_box(20), "data_state": "empty error"}]
     msg = await _type(g, "Giao đến sảnh tòa nhà", errored, 20)
     assert "Go on" not in msg and "marks it as needed" in msg
+    g = _Typing()
+    g._fields_left_empty = [_NOTE]
     assert "Go on with the next step" in await _type(g, "Giao đến sảnh tòa nhà", [_box(20)], 20)
 
 
 @pytest.mark.asyncio
-async def test_a_box_left_empty_on_purpose_is_never_asked_for_by_the_typing_guard():
+async def test_typing_again_into_a_box_left_empty_asks_the_user_once():
+    """The app may show no readable error (no line, only a dimmed button): the model kept typing into the box the
+    user left empty and was refused each time (turns 19-25). The second try asks, saying they left it empty."""
     g = _Typing()
     g._fields_left_empty = [_NOTE]
-    for _ in range(3):
-        await _type(g, "Giao đến sảnh", [_box(20)], 20)
-    assert g.cards == []
+    first = await _type(g, "Giao đến sảnh", [_box(20)], 20)
+    assert g.cards == [] and "do not type" in first
+    await _type(g, "Gọi khi đến", [_box(20)], 20)
+    assert g.cards == [_NOTE] and "để trống" in g.reasons[0]
 
 
 def test_a_later_answer_drops_the_box_from_the_left_empty_memory_and_its_pinned_line():

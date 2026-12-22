@@ -2393,6 +2393,16 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-242] Hỏi/gõ ô form sau review: chữ của form khác, chữ bị app từ chối, màn cũ, ô để trống vẫn bị gõ (22/12/2026)
+
+Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
+- **Chữ của form A gõ vào form B.** `_ask_after_form_error` lấy chữ đã cho chỉ theo tên ô. Sửa: `card_context` lưu tên lựa chọn / nhóm / ô chữ của thẻ người dùng trả lời; `same_form` đòi màn sau cú bấm hiện ít nhất một tên đó (trừ tên chính ô). Không thấy thì hỏi lại người dùng (an toàn), không gõ.
+- **App từ chối chữ người dùng đã đưa** (ô có chữ + lỗi mới) trước đây bị bỏ qua. Sửa: `askable_error_field(filled_ok=True)`. Ô đang chứa đúng chữ người dùng đưa (`value_in_box`) thì mở thẻ "Ứng dụng không nhận '…'. Bạn muốn sửa thành gì?" kèm câu lỗi, gõ đè (`replace=True`, `input_text` xoá chữ cũ). Ô chứa chữ khác thì để AI xử lý. Không hỏi lại cùng một lỗi cho cùng một chữ.
+- **Quan sát lại thất bại vẫn gõ theo màn cũ.** `_refresh_live_state` trả `True/False` (sai khi `obs.ok` sai hoặc không có phần tử). `_type_into_error_box` và bước đọc lại của `_type_plain_box` không gõ / không xác nhận khi `False`.
+- **Ô người dùng để trống, AI gõ lặp, app không hiện lỗi đọc được** thì không có lối thoát (L-237 cố ý không hỏi). Sửa: lần gõ thứ 2 vào ô đó hỏi người dùng một lần, thẻ nói rõ họ đã để trống. Từ chối lần 1 vẫn nói "đừng gõ".
+- **Ô không khớp vẫn bị liệt kê tên các ô để trống.** Bỏ: lời chặn chỉ nêu ô để trống khi đó đúng là ô đang gõ.
+- **Hồi quy.** `test_card_context_and_same_form`, `test_an_answer_from_another_form_is_never_typed_into_a_box_of_the_same_name`, `test_text_the_app_refused_goes_back_to_the_user_with_the_app_message`, `test_text_in_the_box_that_the_user_never_gave_is_left_to_the_model`, `test_nothing_is_typed_when_the_screen_cannot_be_read_again`, `test_typing_again_into_a_box_left_empty_asks_the_user_once`; cập nhật `test_left_empty_reason_only_for_the_field_being_typed`, `test_no_go_on_advice_while_the_field_shows_an_error`, `test_made_up_text_and_the_box_example_are_refused`. Hồi quy 1.703 pass, 5 skip.
+
 ### [L-241] Ảnh trước thao tác mang SVG của màn sau thao tác (22/12/2026)
 
 - **Triệu chứng.** Replay `f8fa4fee` hiện SVG lệch một bước so với JPG (turn 8: JPG trang quán, SVG lưới món). Đối chiếu `traces/data_engine.db` trên 5 session: 85/88, 62/66, 54/56, 42/45, 15/15 cặp có SVG của ảnh trước khớp ảnh sau.

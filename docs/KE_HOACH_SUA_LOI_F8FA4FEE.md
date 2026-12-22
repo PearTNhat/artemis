@@ -176,3 +176,7 @@ Nguyên nhân: `record_step` gắn cây sau thao tác cho ảnh trước, ảnh 
 - So sánh nhiều session, gồm bước do AI và bước nội bộ. Lần theo lúc lưu observation, gắn ảnh với UI tree và xuất replay. Kiểm tra ID observation nếu có, thời điểm, tên ảnh, SHA-256 và nội dung màn hình. Không dịch chỉ số cố định.
 - Thêm ca hồi quy với các màn liên tiếp phân biệt rõ, xác nhận mỗi JPG và SVG trước/sau cùng xuất phát từ một observation. Kiểm tra cả trường hợp thiếu quan sát mới.
 - Khi đã xác nhận nguyên nhân và sửa, ghi mục riêng trong `docs/LOI_DA_GAP.md` và cập nhật tài liệu liên quan.
+
+## 6. Sửa sau review (✅ 22/12, L-242)
+
+Chữ đã cho chỉ dùng trên đúng form; chữ bị app từ chối hỏi lại; không gõ khi quan sát lại thất bại; ô để trống bị gõ lặp thì hỏi 1 lần; lời chặn không nêu ô khác. Còn lại: P1.1b (cần máy) và chạy lại task trên máy thật.

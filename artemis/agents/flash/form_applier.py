@@ -678,15 +678,19 @@ class FormApplierMixin:
                 pass
         return await self._capture_live_shot_bytes(state)
 
-    async def _refresh_live_state(self, state: Any) -> None:
+    async def _refresh_live_state(self, state: Any) -> bool:
+        """``True`` when the screen was read now; on ``False`` ``state`` still holds the previous screen."""
         obs, _ = await observe(self.ctx, self.controller, settle_ms=350)
-        if getattr(obs, "ok", False):
-            if getattr(obs, "elements", None) is not None:
-                state.indexed_elements = obs.elements
-            if getattr(obs, "screenshot_path", None):
-                state.latest_screenshot = obs.screenshot_path
-            if getattr(obs, "scrollable", None) is not None:
-                state.screen_scrollable = obs.scrollable
+        if not getattr(obs, "ok", False):
+            return False
+        if getattr(obs, "elements", None) is None:
+            return False
+        state.indexed_elements = obs.elements
+        if getattr(obs, "screenshot_path", None):
+            state.latest_screenshot = obs.screenshot_path
+        if getattr(obs, "scrollable", None) is not None:
+            state.screen_scrollable = obs.scrollable
+        return True
 
     async def _restore_probe_top_if_at_bottom(self, state: Any, tc_id: str) -> None:
         """If the probe stayed at the bottom and we are not auto-applying, scroll back up."""

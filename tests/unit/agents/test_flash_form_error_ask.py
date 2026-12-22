@@ -12,7 +12,9 @@ from langchain_core.messages import ToolMessage
 from artemis.agents.flash.form_error_ask import (
     FormErrorAskMixin,
     askable_error_field,
+    card_context,
     find_text_box,
+    same_form,
     matches_note,
 )
 from artemis.agents.flash.form_errors import tap_form_error_note, tap_form_errors
@@ -94,7 +96,8 @@ class _Runner(FormErrorAskMixin):
         self.answer = answer
         self.cards = []
         self._type_note = AsyncMock(return_value=True)
-        self._refresh_live_state = AsyncMock()
+        self._refresh_live_state = AsyncMock(return_value=True)
+        self._card_form_context = card_context({"options": [{"label": "Giao trực tiếp đến tôi"}]})
         self._classify_and_note_user_instruction = AsyncMock()
         self._apply_form_selections = AsyncMock(side_effect=AssertionError("no form re-apply"))
         self._card_field_values = {}
@@ -192,7 +195,7 @@ async def test_nothing_happens_without_a_fresh_screen_or_asking():
 @pytest.mark.asyncio
 async def test_box_gone_or_filled_before_typing_is_not_typed_into():
     r = _Runner(_TYPED)
-    r._refresh_live_state = AsyncMock(side_effect=lambda state: state.indexed_elements.clear())
+    r._refresh_live_state = AsyncMock(side_effect=lambda state: state.indexed_elements.clear() or True)
     note = await r.run()
     assert "could not type 'abc'" in note
     r._type_note.assert_not_awaited()
@@ -272,7 +275,7 @@ def _typed_screen(state, index=20, text="abc"):
 async def test_plain_box_is_asked_for_and_typed_through_the_executor_then_read_back():
     r = _Runner(_TYPED)
     r._card_note_offer = None
-    r._refresh_live_state = AsyncMock(side_effect=lambda state: None)
+    r._refresh_live_state = AsyncMock(return_value=True)
     calls = []
 
     async def execute(name, args, tc_id, state):
@@ -298,6 +301,7 @@ async def test_plain_box_found_again_by_name_after_its_index_moved():
 
     async def moved(state):
         next(e for e in state.indexed_elements if e["text"] == LABEL and e["data_kind"] == "input")["index"] = 41
+        return True
 
     r._refresh_live_state = AsyncMock(side_effect=moved)
     seen = []
@@ -339,6 +343,7 @@ async def test_plain_box_failed_typing_or_two_boxes_of_that_name_are_not_claimed
         box["index"] = 77
         box["bounds"] = [55, 2300, 1228, 2400]
         state.indexed_elements.append(box)
+        return True
 
     twin._refresh_live_state = AsyncMock(side_effect=add_twin)
     assert "could not type 'abc'" in await twin.run()
@@ -359,3 +364,78 @@ def test_two_error_lines_under_the_same_box_are_one_question():
                   "bounds": [53, 1985, 500, 2020]})
     err = askable_error_field(_errors(after=after), after)
     assert err is not None and err.owner["index"] == 20
+
+
+# --- review fixes: answers stay with their form, a refused answer goes back, no typing on a stale screen ---------
+
+
+def _filled(message="Vui lòng nhập tối thiểu 5 ký tự", with_error=True):
+    els = copy.deepcopy(AFTER)
+    box = next(e for e in els if e["index"] == 20)
+    box["data_state"] = "error" if with_error else ""
+    b = box["bounds"]
+    els.append({"index": 98, "text": "abc", "data_kind": "text", "bounds": [b[0] + 40, b[1] + 40, b[0] + 200, b[1] + 90]})
+    line = next(e for e in els if e["index"] == 14)
+    if with_error:
+        line["text"] = message
+    else:
+        els.remove(line)
+    return els
+
+
+def test_card_context_and_same_form():
+    ctx = card_context({"options": [{"label": "Khác", "group": "Hướng dẫn giao đơn"}],
+                        "extras": {"fields": [{"label": "Thông tin khác"}], "note": {"title": LABEL}}})
+    assert set(ctx) == {"khac", "huong dan giao don", "thong tin khac"}
+    assert same_form(AFTER, card_context({"options": [{"label": "Giao trực tiếp đến tôi"}]}), LABEL)
+    assert not same_form(AFTER, card_context({"options": [{"label": "Size L"}]}), LABEL)
+    assert not same_form(AFTER, [], LABEL)
+    assert not same_form(AFTER, card_context({"extras": {"fields": [{"label": LABEL}]}}), LABEL)  # its own name
+
+
+@pytest.mark.asyncio
+async def test_an_answer_from_another_form_is_never_typed_into_a_box_of_the_same_name():
+    """Form A's note answered on a card; form B shows a note box of the same name with an error and none of
+    form A's options: the user is asked for form B, form A's text is not typed."""
+    r = _Runner({"type": "options", "option_ids": [], "fields": [{"id": "f1", "label": LABEL, "text": "cổng B"}]})
+    r._card_note_offer = {**NOTE, "given": "Giao ở tầng 3"}
+    r._card_form_context = card_context({"options": [{"label": "Size L"}, {"label": "Ít đá"}]})
+    await r.run()
+    assert len(r.cards) == 1
+    assert [c.kwargs.get("note") or c.args[0] for c in r._type_note.await_args_list] == ["cổng B"]
+
+
+@pytest.mark.asyncio
+async def test_text_the_app_refused_goes_back_to_the_user_with_the_app_message():
+    r = _Runner({"type": "options", "option_ids": [], "fields": [{"id": "f1", "label": LABEL, "text": "cổng sau tòa A"}]})
+    r._card_note_offer = {**NOTE, "given": "abc"}
+    note = await r.run(before=_filled(with_error=False), after=_filled())
+    assert len(r.cards) == 1
+    card = r.cards[0]
+    assert "không nhận 'abc'" in card["question"] and "tối thiểu 5 ký tự" in card["reason"]
+    assert "refused 'abc'" in note
+    assert r._type_note.await_args.args[0] == "cổng sau tòa A"
+    assert r._card_note_offer["given"] == "cổng sau tòa A"
+    # the same refusal of the same text is not asked twice
+    r._card_note_offer["given"] = "abc"
+    assert await r.run(before=_filled(with_error=False), after=_filled()) == "" and len(r.cards) == 1
+
+
+@pytest.mark.asyncio
+async def test_text_in_the_box_that_the_user_never_gave_is_left_to_the_model():
+    r = _Runner(_TYPED)
+    r._card_note_offer = {**NOTE, "given": ""}
+    assert await r.run(before=_filled(with_error=False), after=_filled()) == ""
+    r._card_note_offer = {**NOTE, "given": "khác hẳn"}
+    assert await r.run(before=_filled(with_error=False), after=_filled()) == ""
+    assert r.cards == []
+
+
+@pytest.mark.asyncio
+async def test_nothing_is_typed_when_the_screen_cannot_be_read_again():
+    r = _Runner(_TYPED)
+    r._refresh_live_state = AsyncMock(return_value=False)
+    note = await r.run()
+    assert len(r.cards) == 1 and "could not type 'abc'" in note
+    r._type_note.assert_not_awaited()
+    r.executor.execute.assert_not_awaited()

@@ -27,9 +27,12 @@ def _is_text_box(el: dict) -> bool:
     return bool(el.get("editable")) or _kind(el) == "input"
 
 
-def askable_error_field(errors: list[FormError], after: list[dict] | None) -> FormError | None:
-    """The new ``error`` lines all under one empty, enabled text box; None for none, several owners, or any
-    other new error (an option group, a line with no owner): those are the model's to put on one card."""
+def askable_error_field(
+    errors: list[FormError], after: list[dict] | None, *, filled_ok: bool = False
+) -> FormError | None:
+    """The new ``error`` lines all under one empty, enabled text box (or one holding text, with ``filled_ok``);
+    None for none, several owners, or any other new error (an option group, a line with no owner): those are
+    the model's to put on one card."""
     els = flatten_hierarchy(after)
     new = [e for e in errors if e.is_new and e.marked_error]
     owners = {id(e.owner) for e in new}
@@ -39,7 +42,33 @@ def askable_error_field(errors: list[FormError], after: list[dict] | None) -> Fo
     owner = err.owner
     if not isinstance(owner, dict) or not _is_text_box(owner) or owner.get("unavailable"):
         return None
-    return err if _empty_box(owner, els) else None
+    return err if filled_ok or _empty_box(owner, els) else None
+
+
+def card_context(card: dict[str, Any] | None) -> list[str]:
+    """Folded names a form card showed besides its note box: option labels, group titles, text field labels.
+    What the user typed on that card belongs to the form that shows them."""
+    if not isinstance(card, dict):
+        return []
+    names = []
+    for opt in card.get("options") or []:
+        if isinstance(opt, dict):
+            names += [opt.get("label"), opt.get("group")]
+    names += [f.get("label") for f in (card.get("extras") or {}).get("fields") or [] if isinstance(f, dict)]
+    return sorted({k for n in names if len(k := _fold(str(n or ""))) >= 3})
+
+
+def same_form(after: list[dict] | None, context: list[str], label: str) -> bool:
+    """The screen shows a name of the card the user answered, other than the box's own: the box is on that form.
+    A box of the same name on another form never gets that form's answer (form A's note typed into form B)."""
+    own = _fold(label)
+    shown = {_fold(_text(e)) for e in flatten_hierarchy(after) if _text(e)}
+    for name in context:
+        if name == own or (len(name) >= 8 and (name in own or own in name)):
+            continue
+        if name in shown or (len(name) >= 8 and any(name in s for s in shown)):
+            return True
+    return False
 
 
 def matches_note(label: str, note: dict[str, Any] | None) -> bool:
@@ -120,13 +149,23 @@ class FormErrorAskMixin:
         same_screen = post_screen == pre_screen or not any(post_screen)
         errors = tap_form_errors(before, after, same_screen=same_screen, unchanged=False,
                                  tapped=tapped_element(args, before))
-        err = askable_error_field(errors, after)
+        err = askable_error_field(errors, after, filled_ok=True)
         if err is None:
             return ""
         label, message = _text(err.owner), _text(err.line)
         note = getattr(self, "_card_note_offer", None)
         is_note = matches_note(label, note)
         given = str(note.get("given") or "") if is_note else given_for(label, getattr(self, "_card_field_values", None))
+        if given and not same_form(after, getattr(self, "_card_form_context", None) or [], label):
+            given = ""
+        rejected = ""
+        if not _empty_box(err.owner, flatten_hierarchy(after)):
+            # text in the box: only the user's own text, refused by the app, goes back to the user
+            bounds = err.owner.get("bounds")
+            if not given or not isinstance(bounds, (list, tuple)) or not value_in_box(
+                    given, flatten_hierarchy(after), bounds):
+                return ""
+            rejected, given = given, ""
         asked = getattr(self, "_form_error_asked", None)
         if not isinstance(asked, set):
             asked = self._form_error_asked = set()
@@ -140,6 +179,15 @@ class FormErrorAskMixin:
         if given:
             typed = await self._type_into_error_box(label, given, state, tc_id, is_note)
             return fill_note(label, given) if typed else self._not_typed_note(label, given)
+        if rejected:
+            out, _ = await self._ask_for_box(
+                label, note if is_note else None, state, tc_id,
+                reason=f"Ứng dụng báo: {message}",
+                lead=f" The app refused '{rejected}' in '{label}': '{message}'.",
+                question=f"Ứng dụng không nhận '{rejected}' cho '{label}'. Bạn muốn sửa thành gì?",
+                replace=True,
+            )
+            return out
         out, _ = await self._ask_for_box(
             label, note if is_note else None, state, tc_id,
             reason=f"Ứng dụng báo: {message}", lead=f" The app rejected the form: '{message}' under '{label}'.",
@@ -147,7 +195,8 @@ class FormErrorAskMixin:
         return out
 
     async def _ask_for_box(
-        self, label: str, note: dict | None, state: Any, tc_id: str, *, reason: str, lead: str
+        self, label: str, note: dict | None, state: Any, tc_id: str, *, reason: str, lead: str,
+        question: str | None = None, replace: bool = False,
     ) -> tuple[str, str]:
         """One card for one text box; the answer is typed in by the system. ``(tool note, text the user gave)``;
         ``lead`` opens every tool note."""
@@ -159,7 +208,7 @@ class FormErrorAskMixin:
             trace_dir=self._user_choice_trace_dir(),
             session_id=str(session_id) if session_id else None,
             kind="form_options",
-            question=f"Ứng dụng cần bạn điền '{label}'. Bạn muốn ghi gì?",
+            question=question or f"Ứng dụng cần bạn điền '{label}'. Bạn muốn ghi gì?",
             options=[],
             reason=reason,
             screenshot_path=getattr(state, "latest_screenshot", None),
@@ -197,7 +246,7 @@ class FormErrorAskMixin:
         if hasattr(self, "_remember_user_text"):
             self._remember_user_text(value)
         self._drop_left_empty(label)
-        typed = await self._type_into_error_box(label, value, state, tc_id, note is not None)
+        typed = await self._type_into_error_box(label, value, state, tc_id, note is not None, replace=replace)
         note_text = fill_note(label, value) if typed else self._not_typed_note(label, value)
         return f"{lead} The user was asked and gave '{value}'.{note_text}", value
 
@@ -224,16 +273,22 @@ class FormErrorAskMixin:
         return (f" The system could not type '{text}' into '{label}' (the box was not found once, empty, on the "
                 f"current screen). Type exactly '{text}' into that box yourself, then check the form.")
 
-    async def _type_into_error_box(self, label: str, text: str, state: Any, tc_id: str, is_note: bool) -> bool:
-        """Types into the box named ``label`` on the live screen, only when it is found once and still empty."""
+    async def _type_into_error_box(
+        self, label: str, text: str, state: Any, tc_id: str, is_note: bool, *, replace: bool = False
+    ) -> bool:
+        """Types into the box named ``label`` on a screen read just now, only when it is found once and still
+        empty (``replace``: holding the refused text, which typing clears). Nothing on a failed look: the last
+        screen was read before the user answered and may be gone."""
         try:
-            await self._refresh_live_state(state)
+            fresh = await self._refresh_live_state(state)
         except Exception as exc:  # pylint: disable=broad-exception-caught
             logger.debug(f"form error ask: refresh before typing failed: {exc}")
             return False
+        if not fresh:
+            return False
         els = flatten_hierarchy(getattr(state, "indexed_elements", None))
         box = find_text_box(els, label)
-        if box is None or not _empty_box(box, els):
+        if box is None or not (replace or _empty_box(box, els)):
             return False
         if is_note:
             return await self._type_note(text, state, f"{tc_id}_form_error", target=box)
@@ -252,7 +307,8 @@ class FormErrorAskMixin:
             return False
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_kb", state)
-        await self._refresh_live_state(state)
+        if not await self._refresh_live_state(state):
+            return False
         els = flatten_hierarchy(getattr(state, "indexed_elements", None))
         again = find_text_box(els, _text(box))
         return value_in_box(text, els, (again or box)["bounds"])

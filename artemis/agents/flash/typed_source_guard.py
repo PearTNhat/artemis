@@ -235,9 +235,10 @@ class TypedSourceGuardMixin:
         left = left_empty_match(box, els, left_empty)
         decision = policy.decide_typing(field)
         self._last_guard_event = {"guard": "unsourced_text", "text": text[:120], "field": field, "policy": decision}
-        # a box the user left empty on purpose is not asked for again (L-198): only the app's error asks (L-235)
-        if decision == "ask_user" and left is None:
-            asked, given = await self._ask_unsourced_box(text, box, state)
+        if decision == "ask_user":
+            # a box left empty on purpose that the model still types into: the user decides once, so the model
+            # is not refused over and over when the app gives no readable error (L-237)
+            asked, given = await self._ask_unsourced_box(text, box, state, left_empty=left is not None)
             if given:
                 policy.clear_typing(field)
             if asked:
@@ -252,10 +253,6 @@ class TypedSourceGuardMixin:
                 return (f"{head} The app now marks it as needed: only the user can give its text. Ask them with "
                         "ask_user_choice kind='form_options', this box in text_fields; type nothing of your own.")
             return f"{head} Go on with the next step of the form."
-        if left_empty:
-            names = ", ".join(f"'{n}'" for n in left_empty[:4])
-            return (f"Typing not sent: the user never gave '{text}' for {where}. Do not invent it. On the card they "
-                    f"answered, the user left {names} empty: if this box is one of them, type nothing into it.")
         if not getattr(self, "user_choice_enabled", False):
             return (
                 f"Typing not sent: the user never gave '{text}' for {where}. Do not invent it; if the form cannot "
@@ -268,7 +265,9 @@ class TypedSourceGuardMixin:
             "has not chosen yet."
         )
 
-    async def _ask_unsourced_box(self, text: str, box: dict | None, state: Any) -> tuple[str | None, str]:
+    async def _ask_unsourced_box(
+        self, text: str, box: dict | None, state: Any, *, left_empty: bool = False
+    ) -> tuple[str | None, str]:
         """The model made up text for this box twice: the user is asked for it on a one-box card (L-236).
         ``(None, "")`` when no card can be shown: the plain refusal stands."""
         label = str((box or {}).get("text") or "").strip()
@@ -283,7 +282,8 @@ class TypedSourceGuardMixin:
         self._form_error_handover = True
         out, given = await self._ask_for_box(
             label, note if matches_note(label, note) else None, state, "unsourced",
-            reason="AI định tự điền ô này nhưng bạn chưa cho nội dung.",
+            reason=("Bạn đã để trống ô này nhưng AI vẫn định điền. Ghi nội dung nếu cần, để trống thì AI sẽ không "
+                    "điền." if left_empty else "AI định tự điền ô này nhưng bạn chưa cho nội dung."),
             lead=f"Typing not sent: the user never gave '{text}' for '{label}'.",
         )
         return out.strip(), given

@@ -568,6 +568,7 @@ class FlashRunner(
         self._pick_escape_request: dict[str, Any] | None = None
         self._card_note_offer: dict[str, Any] | None = None
         self._card_field_values: dict[str, str] = {}
+        self._card_form_context: list[str] = []
         self._form_error_handover = False
         self._pick_escape_applied: dict[str, Any] | None = None
         #: Taps on another item of a list the user already answered, per list (L-204).
