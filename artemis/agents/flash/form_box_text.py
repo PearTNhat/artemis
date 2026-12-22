@@ -62,8 +62,8 @@ def value_in_box(text: str, elements: list[dict] | None, bounds: Any) -> bool:
     return any(note_seen(text, [t]) for t in [*lines, "".join(lines)])
 
 
-def box_holding(text: str, elements: list[dict] | None) -> dict | None:
-    """The one text box that shows ``text`` now, wherever the page moved it. A box that holds text can be read as
+def boxes_holding(text: str, elements: list[dict] | None) -> list[dict]:
+    """The text boxes that show ``text``. A box that holds text can be read as
     named by that text, with its counter ("abc 3/255"), instead of by its title (L-251)."""
     from artemis.agents.flash.form_extras import note_seen
 
@@ -76,6 +76,13 @@ def box_holding(text: str, elements: list[dict] | None) -> dict | None:
         own = re.sub(r"\s*\d{1,4}\s*/\s*\d{1,5}\s*$", "", _text(el))
         if note_seen(text, [own]) or value_in_box(text, els, el.get("bounds")):
             hits.append(el)
+    return hits
+
+
+def box_holding(text: str, elements: list[dict] | None) -> dict | None:
+    """The one text box that shows ``text`` now, wherever the page moved it. Proves typing only when no box showed the
+    text before it (L-252)."""
+    hits = boxes_holding(text, elements)
     return hits[0] if len(hits) == 1 else None
 
 

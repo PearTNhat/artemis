@@ -460,11 +460,22 @@ def _ensure_active_google_key(provider: str | None, model_wrapper: Any) -> None:
     )
 
 
+def _held_google_key(provider: str | None, model_wrapper: Any) -> str | None:
+    """The Gemini key the model would send a call with now."""
+    if not is_google_provider(provider) or model_wrapper is None:
+        return None
+    from artemis.llm.google.key_pool import get_key_pool
+
+    gm = get_key_pool().find_google_model(getattr(model_wrapper, "base_model", model_wrapper))
+    return gm.google_api_key.get_secret_value() if gm and gm.google_api_key else None
+
+
 def _try_rotate_google_key(
     provider: str | None,
     model_wrapper: Any,
     error: Exception,
     failure: Failure,
+    sent_key: str | None = None,
 ) -> bool:
     """Rotate the failing Google API key only for key-scoped errors.
 
@@ -473,8 +484,10 @@ def _try_rotate_google_key(
     the key on temporary cooldown and hot-swap if another key is available.
     Provider/network transient failures (5xx/503, timeout, connection, unknown)
     are NOT rotated or locked so the retry / backoff / pause policy runs.
-    Returns True when another active key was hot-swapped onto ``model_wrapper``
-    and the caller should call immediately on the new key.
+    Calls running in parallel share the model: only ``sent_key``, the key this
+    call was sent with, is blamed, not the one the model holds by now (L-252).
+    Returns True when ``model_wrapper`` holds another active key and the caller
+    should call immediately on it.
     """
     if not is_google_provider(provider) or model_wrapper is None:
         return False
@@ -487,18 +500,18 @@ def _try_rotate_google_key(
 
     pool = get_key_pool()
     target_model = getattr(model_wrapper, "base_model", model_wrapper)
-    gm = pool.find_google_model(target_model)
-    current_k = (
-        gm.google_api_key.get_secret_value() if gm and gm.google_api_key else None
-    )
+    current_k = _held_google_key(provider, model_wrapper)
     if not pool.has_keys() and not current_k:
         return False
 
     next_k = pool.rotate_key(
-        current_key=current_k,
+        current_key=sent_key or current_k,
         reason=f"{failure.category.value}: {str(error)[:100]}",
         permanent=permanent,
+        in_use=current_k,
     )
+    if next_k and next_k == current_k:
+        return True
     if next_k:
         pool.update_model_key(target_model, next_k)
         llm_logger.warning(
@@ -551,6 +564,7 @@ async def _run_with_recovery[T](
                 _ensure_active_google_key(provider, model_wrapper)
                 if endpoint_key:
                     await _wait_for_breaker(endpoint_key)
+                sent_key = _held_google_key(provider, model_wrapper)
                 try:
                     result = await call_once()
                 except (KeyboardInterrupt, asyncio.CancelledError):
@@ -564,7 +578,7 @@ async def _run_with_recovery[T](
                     if failure.category is FailureCategory.CANCELLED:
                         raise
 
-                    if _try_rotate_google_key(provider, model_wrapper, e, failure):
+                    if _try_rotate_google_key(provider, model_wrapper, e, failure, sent_key):
                         continue
 
                     if _all_google_keys_session_locked(provider, model_wrapper):

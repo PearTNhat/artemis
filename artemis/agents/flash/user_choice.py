@@ -295,9 +295,11 @@ def build_option_groups(
                 "rule": "",
                 "explicit_multi": None,
                 "explicit_max": None,
+                "required": False,
                 "option_ids": [],
             }
         bucket = grouped[title]
+        bucket["required"] = bucket["required"] or opt.get("group_required") is True
         oid = str(opt.get("id") or "")
         if oid:
             bucket["option_ids"].append(oid)
@@ -330,6 +332,7 @@ def build_option_groups(
                 "multi_select": bool(True if inferred_multi is None else inferred_multi),
                 "max_select": max_sel,
                 "option_ids": b["option_ids"],
+                **({"required": True} if b["required"] else {}),
             }
         )
     return out
@@ -967,6 +970,25 @@ def _validate_answer_for_pending(
     return out
 
 
+def _open_required_groups(
+    ids: list[str], answer: dict[str, Any], pending: dict[str, Any], by_id: dict[str, dict[str, Any]]
+) -> list[str]:
+    """Groups starred on their own heading with nothing chosen. A star on a parent heading ("Delivery *" over two
+    ways of delivery) asks for one choice in all, so its sub-groups do not count (L-252)."""
+    given = {str(v.get("id")) for v in answer.get("field_values") or [] if isinstance(v, dict) and v.get("text")}
+    filled = {fold_choice_label(str(f.get("label") or "")) for f in (pending.get("extras") or {}).get("fields") or []
+              if str(f.get("id")) in given}
+    out = []
+    for g in pending.get("groups") or []:
+        rows = [by_id[str(i)] for i in g.get("option_ids") or [] if str(i) in by_id]
+        title = str(g.get("title") or "")
+        if (g.get("required") and any(not o.get("unavailable") for o in rows)
+                and not any(str(o.get("id")) in ids or "already selected" in str(o.get("detail") or "") for o in rows)
+                and fold_choice_label(title) not in filled):
+            out.append(title)
+    return out
+
+
 def _missing_choice(
     answer: dict[str, Any], pending: dict[str, Any], groups: list[dict[str, Any]], by_id: dict[str, dict[str, Any]]
 ) -> str | None:
@@ -1013,6 +1035,8 @@ def _validate_multi_answer_with_reason(
     if not ids and (missing := _missing_choice(answer, pending, groups, by_id)):
         return None, missing
     if groups:
+        if pending.get("kind") == "form_options" and (left := _open_required_groups(ids, answer, pending, by_id)):
+            return None, f"Mục bắt buộc chưa chọn: {', '.join(left)}."
         group_err = _validate_group_constraints(ids, groups)
         if group_err:
             return None, group_err
@@ -1330,6 +1354,8 @@ def merge_form_options_across_screens(
                 item["group"] = title
             if rule:
                 item["group_rule"] = rule
+            if g.get("required"):
+                item["group_required"] = True
             if isinstance(g_multi, bool):
                 item["group_multi_select"] = g_multi
             if isinstance(g_max, int) and g_max >= 1:

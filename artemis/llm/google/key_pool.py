@@ -284,8 +284,11 @@ class GeminiKeyPool:
         current_key: str | None = None,
         reason: str = "Rate Limit 429",
         permanent: bool = False,
+        in_use: str | None = None,
     ) -> str | None:
-        """Marks current_key as failed (temp or permanent) and hot-swaps to the next available key."""
+        """Marks ``current_key``, the key the failed call was sent with, as failed (temp or permanent) and returns
+        the key to use next. ``in_use``: the key the shared model holds now; kept when it is another, healthy one
+        (a parallel call already switched it)."""
         self._ensure_initialized()
         if is_daily_quota_message(reason):
             permanent = True
@@ -329,6 +332,8 @@ class GeminiKeyPool:
                 k for k in self._keys
                 if k not in self._permanent_bad_keys and k not in self._disabled_keys
             ]
+            if in_use in active:
+                return in_use
             if not active:
                 if self._disabled_keys:
                     logger.warning(

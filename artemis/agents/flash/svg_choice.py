@@ -270,11 +270,12 @@ def _group(kind, items, head, els, heads, controls, h: int) -> dict[str, Any] | 
     rule = _rule_text(head[1], els, h) if head else ""
     if head and not rule and _required(head, heads, controls, h):
         rule = "required"
+    starred = title.rstrip().endswith("*")
     title = _split_mark(title)[0]
     multi, max_sel = _multi(kind, opts, rule)
     y = head[1][1] if head else items[0]["box"][1]
     return {"title": title, "rule": rule, "multi_select": multi, "max_select": max_sel,
-            "options": opts, "y": y, "_n": len(opts), "_kind": kind}
+            "options": opts, "required": starred, "y": y, "_n": len(opts), "_kind": kind}
 
 
 def _split_mark(text: str) -> tuple[str, bool]:

@@ -2393,6 +2393,16 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-252] Gọi Gemini song song làm khoá tốt bị khoá oan, thẻ gửi được khi còn nhóm bắt buộc trống, ô khác cùng chữ xác nhận nhầm việc gõ (22/12/2026)
+
+Review L-251. 8 ca đỏ trên code cũ (3 ca `llm.py`, 1 ca `ask_explorer`, 4 ca form), xanh sau khi sửa:
+- **Khoá Gemini** (`services/llm.py`, `key_pool.rotate_key`, `explorer/native_runner.py`). Nhiều câu dùng chung một model; câu lỗi sau đọc khoá model **đang** giữ (đã được câu trước đổi) rồi khoá nhầm nó. 7 câu cùng lúc với 1 khoá hỏng làm mất cả 7 khoá. Sửa: mỗi câu nhớ khoá lúc gửi (`sent_key`), chỉ khoá đó bị phạt; model đã được đổi sang khoá tốt thì giữ nguyên. Bộ tóm tắt bước chạy 2 câu song song trên một model nên có thể gặp trong tác vụ thật.
+- **Nhóm bắt buộc** (`user_choice._open_required_groups`). Chọn một phần thì thẻ không báo nhóm còn thiếu. Sửa: nhóm có dấu `*` ở **chính tiêu đề** phải có lựa chọn. Dấu ở tiêu đề cha ("Hướng dẫn giao đơn *" trên hai cách giao) không tính cho nhóm con vì chỉ cần chọn một. OCR mất dấu `*` thì không chặn. Ô nhập đã điền chữ thì công tắc cùng tên không bắt buộc.
+- **Xác nhận gõ** (`form_box_text.boxes_holding`). Ô khác đã có sẵn đúng chữ đó trước khi gõ thì không dùng cách tìm toàn màn; báo "đã gõ, chưa đọc lại được".
+- **Đo cú vuốt trên máy ảo** (Cài đặt > Ứng dụng, 720x1280, 3 lần mỗi kiểu). Kiểu cũ của step 14: ngón kéo 606 px, trang trôi 719–777 px. Kiểu mới: ngón kéo 576 px, trang trôi 560–564 px, còn 4/7 dòng chung. Trang không trôi quá quãng ngón kéo (tối đa 45% màn) nên chưa thêm cuộn lùi. Máy ảo vẽ bằng CPU, quán tính không đại diện cho máy thật.
+- **Hồi quy.** `tests/unit/llm/test_gemini_key_concurrency.py`, các ca L-252 trong `test_flash_run_1a916c5c.py`.
+- **Chưa làm.** Chưa đo cú vuốt mới trên máy thật.
+
 ### [L-251] Thẻ form thiếu ô nhập và lấy chữ trên bản đồ làm tên nhóm, thẻ có "không điền" khi app bắt điền, vuốt quá mất quán, gõ xong vẫn bảo AI gõ lại (22/12/2026)
 
 Run `1a916c5c` (máy thật). Các ca tái hiện đỏ trên code cũ, xanh sau khi sửa:

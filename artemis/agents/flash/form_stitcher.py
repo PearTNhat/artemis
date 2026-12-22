@@ -838,6 +838,7 @@ def stitch_and_group(
                 "multi_select": multi,
                 "max_select": max_sel,
                 "options": opts_out,
+                "required": title_raw.rstrip().endswith("*"),
             }
         )
 

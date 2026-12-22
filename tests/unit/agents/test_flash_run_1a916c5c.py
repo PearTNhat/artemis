@@ -176,3 +176,84 @@ async def test_the_pick_the_system_opened_counts_although_the_list_cut_its_name(
     args = dict(xml_list="Tổng cộng", state=SimpleNamespace(indexed_elements=[{"index": 1, "text": "Tổng cộng"}]))
     assert verify_completion_checks(checks, r.user_rules.must_do, past_evidence=r._completion_evidence(), **args) is None
     assert verify_completion_checks(checks, r.user_rules.must_do, past_evidence=["COMBO 3 LY"], **args)
+
+
+# --- review of L-251 (L-252) ------------------------------------------------------------------------------------------
+
+
+def _required_card(**kw):
+    from artemis.agents.flash.user_choice import build_option_groups
+
+    rows = [{"id": "1", "label": "M", "group": "Cup 1"}, {"id": "2", "label": "L", "group": "Cup 2"},
+            {"id": "3", "label": "Jelly", "group": "Topping", "group_multi_select": True}]
+    for r in rows[:2]:
+        r.update(group_multi_select=False, group_required=True)
+    rows[1].update(kw)
+    return _pending(options=rows, groups=build_option_groups(rows), multi_select=True)
+
+
+def _send(ids, pending, **kw):
+    return validate_choice_selection({**_NONE, "option_ids": ids, **kw}, pending)[1]
+
+
+def test_a_partly_filled_card_names_the_required_group_left_open():
+    err = _send(["1", "3"], _required_card())
+    assert err and "Cup 2" in err and "Cup 1" not in err and "Topping" not in err
+    assert _send(["1", "2"], _required_card()) is None
+    assert _send(["1"], _required_card(detail="already selected")) is None
+    assert _send(["1"], _required_card(unavailable=True)) is None  # nothing in it can be chosen
+    assert _send(["1"], _required_card(group_required=False)) is None  # "choose one" alone is not "must choose"
+
+
+def test_text_in_a_required_box_does_not_also_need_its_switch():
+    card = _card()
+    card["groups"][0]["required"] = True
+    pending = build_pending_choice_payload(choice_id="c", session_id="s", **card)
+    text = [{"id": "f1", "text": "tầng 3"}]
+    assert _send(["2"], pending, field_values=text) is None
+    assert BOX in _send(["2"], pending)
+
+
+def _heading(text, y, bold=True):
+    return {"text": text, "data_kind": "text", "bounds": [50, y, 50 + 22 * len(text), y + 56], "bold": bold}
+
+
+def _radio(text, y):
+    return [{"text": text, "data_kind": "text", "bounds": [100, y, 100 + 20 * len(text), y + 50]},
+            {"text": text, "data_kind": "radio", "bounds": [1080, y, 1140, y + 60]}]
+
+
+def test_only_a_star_on_its_own_heading_makes_a_group_required():
+    """"Delivery *" over two ways of delivery needs one choice in all, not one in each."""
+    from artemis.agents.flash.user_choice import build_option_groups, merge_form_options_across_screens
+
+    els = [_heading("Delivery guide *", 300), _heading("Hand it to me", 440), *_radio("Lobby", 560), *_radio("Door", 700),
+           _heading("Leave it there", 900), *_radio("Guard desk", 1020), *_radio("Locker", 1160),
+           _heading("Cup size *", 1500), *_radio("Medium", 1620), *_radio("Large", 1760)]
+    found = stitch_and_group([els], width=1280, height=2772)["groups"]
+    groups = build_option_groups(merge_form_options_across_screens([], found, max_options=50))
+    assert {g["title"]: bool(g.get("required")) for g in groups} == {
+        "Hand it to me": False, "Leave it there": False, "Cup size": True}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("twin_before", [True, False])
+async def test_another_box_with_the_same_text_does_not_confirm_the_typing(twin_before):
+    target = {"index": 1, "text": "Phone", "data_kind": "input", "bounds": [50, 300, 1200, 420]}
+    twin = [{"index": 2, "text": "Other phone", "data_kind": "input", "bounds": [50, 900, 1200, 1020]},
+            {"index": 3, "text": "0123456789", "data_kind": "text", "bounds": [80, 930, 500, 990]}]
+    r = object.__new__(FlashRunner)
+    r.executor = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(status="success")))
+    r.controller, r._raise_if_device_offline = None, lambda **_: None
+    r._frame_bytes = AsyncMock(return_value=None)
+
+    async def refresh(st):
+        st.indexed_elements = twin
+        return True
+
+    r._refresh_live_state = refresh
+    for typing in (lambda st: r._type_note("0123456789", st, "t", target=target),
+                   lambda st: r._type_plain_box("0123456789", target, st, "t")):
+        state = SimpleNamespace(indexed_elements=[target, *(twin if twin_before else [])], latest_screenshot=None)
+        with patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
+            assert await typing(state) is (not twin_before)

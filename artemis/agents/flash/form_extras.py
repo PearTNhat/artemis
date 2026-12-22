@@ -542,7 +542,10 @@ class FormExtrasMixin:
             box = find_note_box(getattr(state, "indexed_elements", None), decode_shot(shot))
         if box is None:
             return False
+        from artemis.agents.flash.form_box_text import box_holding, boxes_holding
+
         self._note_box_bounds = box["box"]
+        self._note_text_elsewhere = bool(boxes_holding(note, getattr(state, "indexed_elements", None)))
         data = await self._frame_bytes(shot, state)
         if data and hasattr(self.executor, "pre_screenshot_bytes"):
             self.executor.pre_screenshot_bytes = data
@@ -560,12 +563,10 @@ class FormExtrasMixin:
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
         if not await self._refresh_live_state(state):
             return False
-        from artemis.agents.flash.form_box_text import box_holding
-
         els = getattr(state, "indexed_elements", None)
         if note_in_box(note, els, box["box"]):
             return True
-        moved = box_holding(note, els)
+        moved = None if self._note_text_elsewhere else box_holding(note, els)
         if moved is None:
             return False
         self._note_box_bounds = tuple(int(v) for v in moved["bounds"])
@@ -592,8 +593,8 @@ class FormExtrasMixin:
         if "note" in left:
             from artemis.agents.flash.form_box_text import box_holding
 
-            if note_in_box(str(left["note"]), els, getattr(self, "_note_box_bounds", None)) or box_holding(
-                    str(left["note"]), els):
+            if note_in_box(str(left["note"]), els, getattr(self, "_note_box_bounds", None)) or (
+                    not getattr(self, "_note_text_elsewhere", False) and box_holding(str(left["note"]), els)):
                 left.pop("note")
         self._form_extras_refusals = int(getattr(self, "_form_extras_refusals", 0) or 0) + 1
         if not left or self._form_extras_refusals > _MAX_EXTRA_REFUSALS:

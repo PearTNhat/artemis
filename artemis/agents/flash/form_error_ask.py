@@ -19,6 +19,7 @@ from artemis.agents.flash.form_box_text import (
     _is_text_box,
     _lines_in_box,
     box_holding,
+    boxes_holding,
     find_text_box,
     matches_note,
     same_text,
@@ -312,6 +313,7 @@ class FormErrorAskMixin:
         bounds = box.get("bounds")
         if not isinstance(box.get("index"), int) or not isinstance(bounds, (list, tuple)) or len(bounds) != 4:
             return False
+        twin = bool(boxes_holding(text, getattr(state, "indexed_elements", None)))
         res = await self.executor.execute(
             "input_text", {"target": box["index"], "text": text, "target_description": _text(box)}, tc_id, state)
         self._raise_if_device_offline(exec_result=res)
@@ -324,4 +326,5 @@ class FormErrorAskMixin:
             return False
         els = flatten_hierarchy(getattr(state, "indexed_elements", None))
         again = find_text_box(els, _text(box))
-        return value_in_box(text, els, (again or box)["bounds"]) or box_holding(text, els) is not None
+        return value_in_box(text, els, (again or box)["bounds"]) or (
+            not twin and box_holding(text, els) is not None)
