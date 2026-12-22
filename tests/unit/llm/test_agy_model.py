@@ -1,5 +1,6 @@
 """Tests for the agy CLI chat model (no real agy process)."""
 
+import asyncio
 import base64
 import json
 import os
@@ -272,6 +273,10 @@ async def test_acp_turn_sends_screenshot_inline_and_parses_reply(tmp_path, monke
     )
     try:
         result = await model.ainvoke([SystemMessage(content="S-acp"), observation])
+        for _ in range(100):  # the turn may end before the fake agent has read and logged our refusal
+            if any(m.get("id") == 900 for m in _logged(log)):
+                break
+            await asyncio.sleep(0.05)
     finally:
         for s in list(model._sessions.values()):
             await s.close()

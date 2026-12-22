@@ -19,11 +19,34 @@ integration and end-to-end trees remain directly runnable, and receive stable
 markers here so callers can select them without relying on filename patterns.
 """
 
+import os
 from pathlib import Path
 
 import pytest
 
 from artemis.drivers.mock.mock_driver import MockDeviceDriver
+
+
+def _limit_native_threads(n: int) -> None:
+    """For ``scripts/test_fast.py``: idle OCR threads spin and took 4x the CPU, so parallel processes starved."""
+    import cv2
+    import onnxruntime as ort
+
+    cv2.setNumThreads(1)
+    original = ort.InferenceSession.__init__
+
+    def init(self, path_or_bytes, sess_options=None, *args, **kwargs):
+        opts = sess_options or ort.SessionOptions()
+        opts.intra_op_num_threads = n
+        opts.inter_op_num_threads = 1
+        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        original(self, path_or_bytes, opts, *args, **kwargs)
+
+    ort.InferenceSession.__init__ = init
+
+
+if os.environ.get("ARTEMIS_TEST_THREADS"):
+    _limit_native_threads(int(os.environ["ARTEMIS_TEST_THREADS"]))
 
 
 @pytest.fixture(autouse=True)

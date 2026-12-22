@@ -84,8 +84,9 @@ Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng 
    - **Lỗi thuần logic (guard, state, prompt, API):** dùng dữ liệu dựng gọn / JSON nhỏ, không thêm ảnh thừa.
    - Chạy lệnh kiểm thử sau trong thư mục `artemis`:
    ```bash
-   uv run pytest tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/
+   uv run python scripts/test_fast.py
    ```
+   Script chạy đủ mọi ca của `tests/unit/{mcp,agents,llm}` trên nhiều tiến trình (~1 phút), tự giảm số tiến trình khi thiếu RAM. Chạy tuần tự khi cần đối chiếu: `uv run pytest tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/`.
    Chỉ được kết luận hoàn thành khi **toàn bộ test cases đều pass 100%**.
 
 2. **Cập nhật Roadmap & Nhật ký tối ưu:**
