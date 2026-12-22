@@ -9,12 +9,13 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from langchain_core.messages import ToolMessage
 
-from artemis.agents.flash.form_answer_scope import card_context, same_form
+from artemis.agents.flash.form_answer_scope import FormAnswerScopeMixin, card_context, same_form
 from artemis.agents.flash.form_error_ask import (
     FormErrorAskMixin,
     askable_error_field,
     find_text_box,
     matches_note,
+    same_text,
     value_in_box,
 )
 from artemis.agents.flash.form_errors import tap_form_error_note, tap_form_errors
@@ -84,7 +85,7 @@ def test_note_match_needs_the_card_note():
     assert find_text_box(AFTER, LABEL)["index"] == 20
 
 
-class _Runner(FormErrorAskMixin):
+class _Runner(FormAnswerScopeMixin, FormErrorAskMixin):
     def __init__(self, answer):
         self.user_choice_enabled = True
         self.ctx = SimpleNamespace(data_engine=None, transcript_ledger=None)
@@ -566,3 +567,95 @@ async def test_the_card_offers_to_leave_the_box_and_the_choice_is_remembered(giv
     assert "chose to leave" in note
     r._type_note.assert_not_awaited()
     assert r._fields_left_empty == ([] if given else [LABEL])
+
+
+# --- L-244: what may be replaced, the page that was asked on, a text already used -------------------------------
+
+
+def test_same_text_counts_accents_and_punctuation_but_not_wraps():
+    assert same_text("Giao ở tầng 3 gọi trước", ["Giao ở tầng 3", "gọi trước"])
+    for a, b in (("A-12", "A12"), ("tầng ba", "tang ba"), ("ABCDEF", "ABCDE"), ("", "")):
+        assert not same_text(a, [b])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("old,new", [("A12", "A-12"), ("Tang ba toa A", "Tầng ba tòa A"), ("abcdef", "abcde")])
+async def test_a_correction_of_accents_or_punctuation_is_really_typed(old, new):
+    r = _Runner(_fields(new))
+    r._card_note_offer = {**NOTE, "given": old}
+    assert f"typed the user's text '{new}'" in await _refused(r, old)
+    assert r._type_note.await_args.args[0] == new
+
+
+@pytest.mark.asyncio
+async def test_text_misread_the_same_way_before_and_after_the_question_may_be_replaced():
+    r = _Runner(_fields("Giao ở cổng"))
+    r._card_note_offer = {**NOTE, "given": "Giao ở sảnh"}
+    await _refused(r, "Giao o sanh")
+    assert r._type_note.await_args.args[0] == "Giao ở cổng"
+
+
+@pytest.mark.asyncio
+async def test_a_small_edit_on_the_phone_is_kept():
+    r = _Runner(_fields("cổng sau"))
+    r._card_note_offer = {**NOTE, "given": "ABCDEF"}
+    _screen_now(r, _filled_with("ABCDE", with_error=False))
+    assert "now holds 'ABCDE'" in await _refused(r, "ABCDEF")
+    r._type_note.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_box_emptied_while_asking_gets_the_users_new_text():
+    r = _Runner(_fields("cổng sau"))
+    r._card_note_offer = {**NOTE, "given": "abc"}
+    _screen_now(r, copy.deepcopy(AFTER))
+    await _refused(r, "abc")
+    assert r._type_note.await_args.args[0] == "cổng sau"
+
+
+@pytest.mark.asyncio
+async def test_a_box_of_that_name_on_another_page_is_not_typed_into():
+    r = _Runner(_TYPED)
+    box = next(e for e in AFTER if e["index"] == 20)
+    _screen_now(r, [{"index": 1, "text": "Trang khác", "data_kind": "text", "bounds": [0, 200, 900, 260]}, dict(box)])
+    note = await r.run()
+    r._type_note.assert_not_awaited()
+    assert "another page is open" in note and "Type exactly" not in note
+
+
+@pytest.mark.asyncio
+async def test_a_text_already_seen_in_its_box_is_asked_for_when_the_box_is_empty_again():
+    """Item A's note was in the box; item B of the same template shows it empty and required."""
+    r = _Runner(_fields("nhiều đá"))
+    r._card_note_offer = {**NOTE, "given": "ít đá"}
+    r._track_card_form("click", {"target": 19}, _filled_with("ít đá", with_error=False), AFTER, (1284, 2778),
+                       success=True, fresh=True)
+    assert r._card_note_offer["seen"] is True
+    await r.run()
+    assert len(r.cards) == 1 and "trước đó đã điền 'ít đá'" in r.cards[0]["question"]
+    assert r._type_note.await_args.args[0] == "nhiều đá"
+
+
+@pytest.mark.asyncio
+async def test_a_plain_box_text_already_used_is_asked_for_again():
+    r = _Runner(_TYPED)
+    r._card_note_offer = None
+    r._card_field_values = {LABEL: "tầng 2"}
+    r._see_card_texts(AFTER)
+    assert not r._card_text_was_seen(LABEL, None)  # empty box
+    r._see_card_texts([e for e in AFTER if e["index"] != 20])
+    assert not r._card_text_was_seen(LABEL, None)  # scrolled out of view
+    r._see_card_texts(_filled_with("tầng 2", with_error=False))
+    assert r._card_text_was_seen(LABEL, None)
+    with patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
+        await r.run()
+    assert len(r.cards) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_refused_text_stops_being_the_users_word_once_corrected():
+    r = _Runner(_fields("cổng sau"))
+    r._card_note_offer = {**NOTE, "given": "abc"}
+    r._user_given_texts = ["abc"]
+    await _refused(r, "abc")
+    assert r._user_given_texts == ["cổng sau"]

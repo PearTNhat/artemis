@@ -2393,6 +2393,17 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-244] Sửa dấu không được gõ mà báo đã gõ; gõ vào trang khác; chữ đã dùng vẫn điền cho món sau (22/12/2026)
+
+Review L-243 (tái hiện bằng hàm thật, chưa chạy máy thật):
+- **"A12" sửa thành "A-12" không được gõ nhưng báo đã gõ (L-243 gây ra), và chữ người dùng sửa nhẹ trên máy bị gõ đè.** Quyền ghi đè dùng `note_seen`, vốn bỏ dấu và cho thiếu chữ để chịu lỗi OCR. Sửa: `same_text` so chặt (chỉ bỏ khoảng trắng và xuống dòng), so **lần đọc ô trước khi hỏi** với lần đọc sau, không so với chữ người dùng đưa vì OCR có thể đọc sai cả hai lần như nhau. Ô trống sau khi hỏi thì vẫn gõ: người dùng vừa đưa chữ mới cho ô đó.
+- **Gõ vào trang khác có ô cùng tên** khi người dùng chuyển trang lúc thẻ mở. Sửa: `same_page` so chữ của trang lúc hỏi với trang hiện tại, bỏ tên của chính ô.
+- **Món A chuyển thẳng sang món B cùng mẫu.** Không nhận diện tên món (có thể bị cuộn khuất, OCR sai). Sửa: chữ đã thấy nằm trong ô (`seen`) mà ô trống lại và app báo lỗi thì hỏi người dùng, không tự điền. Ô cuộn khuất không tính là ô trống.
+- **Rời form rồi AI vẫn gõ được chữ của form cũ** vì `_user_given_texts` còn giữ. Sửa: chữ đã thấy trong ô hết hiệu lực khi rời form; chữ chưa gõ chỉ hợp lệ cho ô cùng tên (trang sau mới có ô). Yêu cầu ban đầu và chỉ dẫn chung giữ nguyên. Danh sách ô để trống và dòng ghim của nó xoá khi rời form.
+- **Hồi quy.** 11 ca trong `test_flash_form_error_ask.py`, 3 ca trong `test_flash_form_answer_scope.py`. Hồi quy 1.740 pass, 5 skip.
+- **Chưa làm.** Ghi chú món A chưa bao giờ đọc được trong ô mà AI gõ sang ô cùng tên của món B (hiếm: nút chính của form bị giữ tới khi ghi chú điền xong, tối đa vài lần).
+- **Bài học.** Phép so chịu lỗi OCR chỉ dùng để xác nhận sau khi gõ, không dùng để cho phép xoá chữ.
+
 ### [L-243] Câu trả lời của form cũ vẫn dùng cho món khác cùng mẫu; gõ đè chữ người dùng vừa sửa; thẻ không cho để trống (22/12/2026)
 
 Review L-242 (tái hiện bằng hàm thật, chưa chạy máy thật):

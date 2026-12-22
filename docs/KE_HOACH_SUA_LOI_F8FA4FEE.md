@@ -184,3 +184,14 @@ Chữ đã cho chỉ dùng trên đúng form; chữ bị app từ chối hỏi l
 ## 7. Sửa sau review lần 2 (✅ 22/12, L-243)
 
 Câu trả lời của thẻ hết hiệu lực khi rời form; `same_form` cần tiêu đề hoặc hai tên; không gõ đè chữ người dùng vừa sửa; thẻ có "Giữ nguyên, không điền"; lần nhập sai thứ hai được hỏi lại; ghi chú nhiều dòng so được. Còn lại: P1.1b (cần máy) và chạy lại task trên máy thật.
+
+## 8. Sửa sau review lần 3 (✅ 22/12, L-244)
+
+| Mục | Việc |
+|---|---|
+| a | So lần đọc ô trước và sau khi hỏi, so chặt, trước khi ghi đè |
+| b | Kiểm vẫn đúng trang trước khi gõ câu trả lời |
+| c | Chữ đã thấy trong ô mà ô trống lại và bị báo lỗi thì hỏi, không tự điền |
+| d | Chữ đã dùng hết hiệu lực khi rời form, chữ chưa dùng chỉ cho ô cùng tên; dọn ô để trống và dòng ghim |
+
+Còn lại: P1.1b (cần máy) và chạy lại task trên máy thật.

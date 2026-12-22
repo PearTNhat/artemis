@@ -3,7 +3,11 @@
 import pytest
 
 from artemis.agents.flash.form_answer_scope import FormAnswerScopeMixin, card_context
+from artemis.agents.flash.form_error_ask import FormErrorAskMixin
+from artemis.agents.flash.form_extras import left_empty_note
 from artemis.agents.flash.guard_policy import GuardPolicy
+from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
+from artemis.agents.flash.user_rules import UserRules
 
 SIZE = (1080, 2400)
 CARD = {"options": [{"label": "Size M", "group": "Chọn size"}, {"label": "Size L", "group": "Chọn size"}]}
@@ -90,3 +94,59 @@ def test_the_flash_runner_tracks_the_form():
     from artemis.agents.flash.runner import FlashRunner
 
     assert issubclass(FlashRunner, FormAnswerScopeMixin)
+
+
+# --- L-244: which text stays the user's word after the form is left -------------------------------------------
+
+
+class _Typist(TypedSourceGuardMixin, FormErrorAskMixin, _R):
+    user_choice_enabled = False
+
+    def __init__(self, seen, goal="đặt trà sữa"):
+        _R.__init__(self)
+        self.goal, self.user_rules = goal, UserRules()
+        self._card_note_offer["seen"] = seen
+        self._card_field_values = {}
+        self._user_given_texts = ["ít đá", "giao trước 5 giờ"]
+        self._guard_policy = GuardPolicy()
+
+    def _resolve_safety_judge_llm(self):
+        return None
+
+    def _note_user_instruction(self, text, label="", *, kind="prohibition"):
+        self.user_rules.add_note(text, label, kind=kind)
+
+    async def type(self, text, box_name):
+        els = [{"index": 9, "text": box_name, "data_kind": "input", "data_state": "empty", "bounds": [40, 900, 1000, 1000]}]
+        return await self._unsourced_text("input_text", {"text": text, "target": 9},
+                                          type("S", (), {"indexed_elements": els})(), els)
+
+
+@pytest.mark.asyncio
+async def test_a_used_text_is_refused_after_its_form_and_a_general_instruction_is_not():
+    r = _Typist(seen=True)
+    assert await r.type("ít đá", "Ghi chú") is None
+    r.go("press_key", {"key": "back"}, FORM, MENU)
+    assert "never gave" in await r.type("ít đá", "Ghi chú")
+    assert await r.type("giao trước 5 giờ", "Ghi chú") is None
+    in_goal = _Typist(seen=True, goal="đặt 2 trà sữa ít đá")
+    in_goal.go("press_key", {"key": "back"}, FORM, MENU)
+    assert await in_goal.type("ít đá", "Ghi chú") is None
+
+
+@pytest.mark.asyncio
+async def test_a_text_not_typed_yet_stays_good_for_a_box_of_its_name_on_a_later_page():
+    r = _Typist(seen=False)
+    r.go("press_key", {"key": "back"}, FORM, MENU)
+    assert await r.type("ít đá", "Ghi chú") is None
+    assert "never gave" in await r.type("ít đá", "Tên người nhận")
+
+
+def test_boxes_left_empty_and_their_pinned_line_end_with_the_form():
+    r = _Typist(seen=True)
+    r._set_left_empty(["Thông tin khác"])
+    r._note_user_instruction("Không gọi điện", "user")
+    r.go("press_key", {"key": "back"}, FORM, MENU)
+    notes = " ".join(str(n) for n in r.user_rules.notes)
+    assert r._fields_left_empty == [] and "Không gọi điện" in notes
+    assert left_empty_note(["Thông tin khác"]) not in notes

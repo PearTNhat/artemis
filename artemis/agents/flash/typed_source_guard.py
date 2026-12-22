@@ -197,6 +197,13 @@ class TypedSourceGuardMixin:
         return [*user_requests(str(getattr(self, "goal", "") or "")), *notes,
                 *(getattr(self, "_user_given_texts", None) or [])]
 
+    def _waiting_texts_for(self, box: dict | None, elements: Any) -> list[str]:
+        """Card texts not typed before their form was left: good for a box of the name they were given for, or for a
+        box whose name cannot be read (L-244)."""
+        unnamed = not box_names(box, elements)
+        return [text for names, text in getattr(self, "_waiting_card_texts", None) or []
+                if unnamed or left_empty_match(box, elements, names)]
+
     def _typing_policy(self):
         from artemis.agents.flash.guard_policy import GuardPolicy
 
@@ -214,7 +221,7 @@ class TypedSourceGuardMixin:
         els = index_elements if index_elements is not None else getattr(state, "indexed_elements", None)
         field, box = typing_field(args, els)
         policy = self._typing_policy()
-        said = self._user_words()
+        said = self._user_words() + self._waiting_texts_for(box, els)
         # once the user answered a form card with its text boxes, screen text is no source: an option label the
         # user picked ("Gặp mặt ở sảnh") is a tap, not text for another box (device run ffacd29d, L-198)
         screen = [] if getattr(self, "_form_fields_answered", False) else screen_texts(

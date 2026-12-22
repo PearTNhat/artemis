@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from artemis.agents.flash.form_errors import _fold, _text
+from artemis.agents.flash.form_box_text import _is_text_box, find_text_box, matches_note, value_in_box
+from artemis.agents.flash.form_errors import _empty_box, _fold, _text
 from artemis.agents.flash.tap_targets import tap_targets
 from artemis.utils.screen_diff import flatten_hierarchy
 
@@ -53,8 +54,15 @@ def same_form(after: list[dict] | None, context: dict[str, list[str]] | None, la
     return len(hits) >= 2 and len(set().union(*hits)) >= 2
 
 
-def _texts(elements: list[dict] | None) -> set[str]:
+def page_texts(elements: list[dict] | None) -> set[str]:
     return {_fold(_text(e)) for e in flatten_hierarchy(elements) if _text(e) and not e.get("is_keyboard")} - {""}
+
+
+def same_page(page: set[str], now: list[dict] | None, context: dict[str, list[str]] | None, label: str) -> bool:
+    """The page the user was asked on is still open. The box's own name proves nothing: it is what is looked for."""
+    page = page - {_fold(label)}
+    kept = len(page & page_texts(now)) / len(page) if page else 0.0
+    return kept >= _SAME_PAGE or same_form(now, context, label)
 
 
 def _leaves_by_design(name: str, args: dict, before: list[dict], size: tuple[int, int]) -> bool:
@@ -85,11 +93,12 @@ class FormAnswerScopeMixin:
         self, name: str, args: dict, before: list[dict] | None, after: list[dict] | None,
         size: tuple[int, int], *, success: bool, fresh: bool,
     ) -> None:
+        self._see_card_texts(before)
         if not success or not fresh or before is None or after is None:
             return
         if name not in (*_TAPS, "press_key", "manage_app") or not self._has_card_answers():
             return
-        pre, post = _texts(before), _texts(after)
+        pre, post = page_texts(before), page_texts(after)
         if pre and len(pre & post) / len(pre) >= _SAME_PAGE:
             return
         context = getattr(self, "_card_form_context", None)
@@ -105,11 +114,82 @@ class FormAnswerScopeMixin:
         else:
             self._card_form_away = True
 
+    def _see_card_texts(self, elements: list[dict] | None) -> None:
+        """Notes which answers are in their box on this screen: such a text has done its job (L-244)."""
+        if not elements or not self._has_card_answers():
+            return
+        els = flatten_hierarchy(elements)
+
+        def filled(box: dict | None, text: str) -> bool:
+            return box is not None and not _empty_box(box, els) and value_in_box(text, els, box.get("bounds"))
+
+        note = getattr(self, "_card_note_offer", None)
+        if isinstance(note, dict) and note.get("given") and not note.get("seen"):
+            note["seen"] = any(filled(e, note["given"]) for e in els if _is_text_box(e) and matches_note(_text(e), note))
+        for label, text in (getattr(self, "_card_field_values", None) or {}).items():
+            if filled(find_text_box(els, label), text):
+                self._mark_card_text_seen(label, None)
+
+    def _mark_card_text_seen(self, label: str, note: dict | None) -> None:
+        if note is not None:
+            note["seen"] = True
+            return
+        seen = getattr(self, "_card_fields_seen", None)
+        if not isinstance(seen, set):
+            seen = self._card_fields_seen = set()
+        seen.add(_fold(label))
+
+    def _card_text_was_seen(self, label: str, note: dict | None) -> bool:
+        if note is not None:
+            return bool(note.get("seen"))
+        return _fold(label) in (getattr(self, "_card_fields_seen", None) or set())
+
+    def _replace_card_text(self, label: str, note: dict | None) -> None:
+        """The user gives this box a new text: the old one is no longer their word."""
+        if note is not None:
+            old, note["seen"] = str(note.get("given") or ""), False
+        else:
+            values = getattr(self, "_card_field_values", None) or {}
+            key = next((k for k in values if _fold(k) == _fold(label)), None)
+            old = str(values.pop(key)) if key is not None else ""
+            (getattr(self, "_card_fields_seen", None) or set()).discard(_fold(label))
+        self._drop_user_text(old)
+
+    def _drop_user_text(self, text: str) -> None:
+        given = getattr(self, "_user_given_texts", None)
+        if text and isinstance(given, list) and text in given:
+            given.remove(text)
+
+    def _retire_card_texts(self) -> None:
+        """The form is left. A text seen in its box is used up; one not typed yet may be for a box of a later page
+        (a phone number asked early), so it stays valid for boxes of that name only."""
+        note = getattr(self, "_card_note_offer", None)
+        texts = []
+        if isinstance(note, dict) and note.get("given"):
+            names = [str(note[k]) for k in ("title", "hint") if note.get(k)]
+            texts.append((names, str(note["given"]), bool(note.get("seen"))))
+        for label, text in (getattr(self, "_card_field_values", None) or {}).items():
+            texts.append(([label], str(text), self._card_text_was_seen(label, None)))
+        waiting = getattr(self, "_waiting_card_texts", None)
+        if not isinstance(waiting, list):
+            waiting = self._waiting_card_texts = []
+        for names, text, seen in texts:
+            self._drop_user_text(text)
+            if not seen:
+                waiting.append((names, text))
+        if texts:
+            self._typed_source_verdicts = {}
+
     def _has_card_answers(self) -> bool:
         return any(getattr(self, a, None) for a in (
-            "_card_note_offer", "_card_field_values", "_card_form_context", "_form_error_asked", "_asked_box_labels"))
+            "_card_note_offer", "_card_field_values", "_card_form_context", "_form_error_asked", "_asked_box_labels",
+            "_fields_left_empty"))
 
     def _forget_card_answers(self) -> None:
+        self._retire_card_texts()
+        if getattr(self, "_fields_left_empty", None):
+            self._set_left_empty([])
+        self._card_fields_seen = set()
         self._card_note_offer = None
         self._card_field_values = {}
         self._card_form_context = {}

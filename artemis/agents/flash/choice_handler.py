@@ -742,14 +742,16 @@ class ChoiceHandlerMixin:
         tool_msg += extras_note
         offered_fields = (norm_args.get("extras") or {}).get("fields") or []
         if norm_args.get("kind") == "form_options":
-            self._fields_left_empty = []
+            self._set_left_empty([])
             offered_note = (norm_args.get("extras") or {}).get("note")
             # the note box of the card the user answered: an app error under it later is asked about (L-235)
             self._card_note_offer = (
                 {"title": str(offered_note.get("title") or ""), "hint": str(offered_note.get("hint") or ""),
-                 "given": str(answer.get("note") or "")}
+                 "given": str(answer.get("note") or ""),
+                 "seen": bool(answer.get("note")) and "note" not in (getattr(self, "_pending_form_extras", None) or {})}
                 if isinstance(offered_note, dict) and answer.get("type") in ("option", "options") else None
             )
+            self._card_fields_seen = set()
             self._card_field_values = {
                 str(f.get("label") or ""): str(f.get("text") or "") for f in answer.get("fields") or []
                 if isinstance(f, dict) and f.get("label") and f.get("text")

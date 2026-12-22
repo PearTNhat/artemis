@@ -12,10 +12,17 @@ card the user answered is typed by ``_type_note``; any other box through the exe
 
 from __future__ import annotations
 
-import re
-from typing import Any
+from typing import Any, NamedTuple
 
-from artemis.agents.flash.form_answer_scope import same_form
+from artemis.agents.flash.form_answer_scope import page_texts, same_form, same_page
+from artemis.agents.flash.form_box_text import (
+    _is_text_box,
+    _lines_in_box,
+    find_text_box,
+    matches_note,
+    same_text,
+    value_in_box,
+)
 from artemis.agents.flash.form_errors import FormError, _empty_box, _fold, _kind, _text, tap_form_errors
 from artemis.utils.screen_diff import flatten_hierarchy
 from third_party.mobile_use.utils.logger import get_logger
@@ -26,11 +33,6 @@ FIELD_ID = "f1"
 SKIP_ID = "1"
 SKIP_LABEL = "Giữ nguyên, không điền"
 KEEP_LABEL = "Giữ nguyên, không sửa"
-_COUNTER = re.compile(r"\d+\s*/\s*\d+")
-
-
-def _is_text_box(el: dict) -> bool:
-    return bool(el.get("editable")) or _kind(el) == "input"
 
 
 def askable_error_field(
@@ -51,64 +53,12 @@ def askable_error_field(
     return err if filled_ok or _empty_box(owner, els) else None
 
 
-def matches_note(label: str, note: dict[str, Any] | None) -> bool:
-    """The box's name is the card note's title or hint (the SVG reader names a box by the line above it)."""
-    key = _fold(label)
-    if not key or not isinstance(note, dict):
-        return False
-    for raw in (note.get("title"), note.get("hint")):
-        other = _fold(str(raw or ""))
-        if other and (other == key or (min(len(other), len(key)) >= 8 and (other in key or key in other))):
-            return True
-    return False
-
-
-def find_text_box(elements: list[dict] | None, label: str) -> dict | None:
-    """The one text box on the screen named ``label`` (indices change when the keyboard opens)."""
-    key = _fold(label)
-    boxes = [e for e in flatten_hierarchy(elements) if _is_text_box(e) and _fold(_text(e)) == key]
-    return boxes[0] if len(boxes) == 1 else None
-
-
 def tapped_element(args: dict | None, before: list[dict] | None) -> dict | None:
     raw = (args or {}).get("target")
     if isinstance(raw, bool) or not isinstance(raw, (int, str)) or not str(raw).strip().isdigit():
         return None
     idx = int(str(raw).strip())
     return next((e for e in flatten_hierarchy(before) if e.get("index") == idx), None)
-
-
-def _lines_in_box(elements: list[dict] | None, bounds: Any, name: str = "") -> list[str]:
-    """The text lines typed inside the box, top to bottom: no hint, no "3/255" counter, no title drawn inside."""
-    if not isinstance(bounds, (list, tuple)) or len(bounds) != 4:
-        return []
-    x0, y0, x1, y1 = (int(v) for v in bounds)
-    found = []
-    for el in flatten_hierarchy(elements):
-        b, text = el.get("bounds"), _text(el)
-        if _kind(el) != "text" or not text or not isinstance(b, (list, tuple)) or len(b) != 4:
-            continue
-        if "empty" in str(el.get("data_state") or "").split() or _COUNTER.fullmatch(text.strip()):
-            continue
-        if name and _fold(text) == _fold(name):
-            continue
-        if x0 <= (b[0] + b[2]) / 2 <= x1 and y0 <= (b[1] + b[3]) / 2 <= y1:
-            found.append((b[1], b[0], text))
-    return [t for _, _, t in sorted(found)]
-
-
-def value_in_box(text: str, elements: list[dict] | None, bounds: Any) -> bool:
-    """The box shows ``text``, on one line or wrapped over several."""
-    from artemis.agents.flash.form_extras import note_seen
-
-    lines = _lines_in_box(elements, bounds)
-    return any(note_seen(text, [t]) for t in [*lines, "".join(lines)])
-
-
-def _box_holds_only(text: str, lines: list[str]) -> bool:
-    from artemis.agents.flash.form_extras import note_seen
-
-    return bool(text and lines) and note_seen(text, ["".join(lines)])
 
 
 def given_for(label: str, values: dict[str, str] | None) -> str:
@@ -120,6 +70,15 @@ def given_for(label: str, values: dict[str, str] | None) -> str:
 def fill_note(label: str, text: str) -> str:
     return (f" The system typed the user's text '{text}' into '{label}' and checked it is there. Check the form, "
             "then tap the confirm button again.")
+
+
+class Typed(NamedTuple):
+    """``ok``: the text is in the box. Else why nothing was typed: ``held`` is other text now in the box, ``moved``
+    says another page is open."""
+
+    ok: bool
+    held: str = ""
+    moved: bool = False
 
 
 class FormErrorAskMixin:
@@ -151,7 +110,8 @@ class FormErrorAskMixin:
         note = getattr(self, "_card_note_offer", None)
         is_note = matches_note(label, note)
         given = str(note.get("given") or "") if is_note else given_for(label, getattr(self, "_card_field_values", None))
-        rejected = ""
+        rejected = used = ""
+        in_box: list[str] = []
         if not _empty_box(err.owner, flatten_hierarchy(after)):
             # text in the box: only the user's own text, refused by the app, goes back to the user
             bounds = err.owner.get("bounds")
@@ -159,12 +119,15 @@ class FormErrorAskMixin:
                     given, flatten_hierarchy(after), bounds):
                 return ""
             rejected, given = given, ""
+            in_box = _lines_in_box(after, bounds, label)
         elif given and not same_form(after, getattr(self, "_card_form_context", None), label):
             given = ""
+        elif given and self._card_text_was_seen(label, note if is_note else None):
+            used, given = given, ""  # it was in the box and is not now: another item of the template, or cleared
         asked = getattr(self, "_form_error_asked", None)
         if not isinstance(asked, set):
             asked = self._form_error_asked = set()
-        key = (_fold(label), _fold(message), _fold(rejected or given))
+        key = (_fold(label), _fold(message), _fold(rejected or given or used), bool(used))
         if key in asked:
             return ""
         if not given and not getattr(self, "user_choice_enabled", False):
@@ -173,6 +136,8 @@ class FormErrorAskMixin:
         self._form_error_handover = True
         if given:
             typed = await self._type_into_error_box(label, given, state, tc_id, is_note)
+            if typed.ok:
+                self._mark_card_text_seen(label, note if is_note else None)
             return self._typing_result_note(label, given, typed)
         if rejected:
             out, _ = await self._ask_for_box(
@@ -180,23 +145,27 @@ class FormErrorAskMixin:
                 reason=f"Ứng dụng báo: {message}",
                 lead=f" The app refused '{rejected}' in '{label}': '{message}'.",
                 question=f"Ứng dụng không nhận '{rejected}' cho '{label}'. Bạn muốn sửa thành gì?",
-                rejected=rejected,
+                in_box=in_box,
             )
             return out
         out, _ = await self._ask_for_box(
             label, note if is_note else None, state, tc_id,
             reason=f"Ứng dụng báo: {message}", lead=f" The app rejected the form: '{message}' under '{label}'.",
+            question=(f"Ô '{label}' đang trống, trước đó đã điền '{used}'. Bạn muốn ghi gì cho lần này?" if used
+                      else None),
         )
         return out
 
     async def _ask_for_box(
         self, label: str, note: dict | None, state: Any, tc_id: str, *, reason: str, lead: str,
-        question: str | None = None, rejected: str = "",
+        question: str | None = None, in_box: list[str] | None = None,
     ) -> tuple[str, str]:
         """One card for one text box; the answer is typed in by the system. ``(tool note, text the user gave)``;
-        ``lead`` opens every tool note; ``rejected`` is the user's text the app refused, still in the box."""
+        ``lead`` opens every tool note; ``in_box`` is the refused text as read before
+        asking: only that reading may be replaced."""
         from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
 
+        page = page_texts(getattr(state, "indexed_elements", None))
         engine = getattr(getattr(self, "ctx", None), "data_engine", None)
         session_id = getattr(engine, "current_session_id", None) if engine is not None else None
         answer, _ = await _wait_for_user_choice_fn()(
@@ -204,7 +173,7 @@ class FormErrorAskMixin:
             session_id=str(session_id) if session_id else None,
             kind="form_options",
             question=question or f"Ứng dụng cần bạn điền '{label}'. Bạn muốn ghi gì?",
-            options=[{"id": SKIP_ID, "label": KEEP_LABEL if rejected else SKIP_LABEL}],
+            options=[{"id": SKIP_ID, "label": KEEP_LABEL if in_box else SKIP_LABEL}],
             reason=reason,
             screenshot_path=getattr(state, "latest_screenshot", None),
             data_engine=engine,
@@ -228,7 +197,7 @@ class FormErrorAskMixin:
             return (f"{lead} The user will fill it on the phone themselves: wait for the screen to change, then "
                     "check the form."), ""
         if kind == "option":
-            if not rejected:
+            if not in_box:
                 self._note_left_empty(label)
             return (f"{lead} The user was asked and chose to leave '{label}' as it is: type nothing into it. If the "
                     "app does not accept that, ask the user what to do."), ""
@@ -237,6 +206,7 @@ class FormErrorAskMixin:
         if not value:
             return (f"{lead} The user was asked and gave no text for it: type nothing into it. If the form offers "
                     "another option that needs no text, that is the user's to choose: ask them."), ""
+        self._replace_card_text(label, note)
         if note is not None:
             note["given"] = value
         else:
@@ -247,7 +217,9 @@ class FormErrorAskMixin:
         if hasattr(self, "_remember_user_text"):
             self._remember_user_text(value)
         self._drop_left_empty(label)
-        typed = await self._type_into_error_box(label, value, state, tc_id, note is not None, rejected=rejected)
+        typed = await self._type_into_error_box(label, value, state, tc_id, note is not None, in_box=in_box, page=page)
+        if typed.ok:
+            self._mark_card_text_seen(label, note)
         return f"{lead} The user was asked and gave '{value}'.{self._typing_result_note(label, value, typed)}", value
 
     def _note_left_empty(self, label: str) -> None:
@@ -257,12 +229,15 @@ class FormErrorAskMixin:
         if left_empty_match({"text": label}, [], left) is None:
             self._set_left_empty([*left, label])
 
-    def _typing_result_note(self, label: str, text: str, typed: bool | str) -> str:
-        if isinstance(typed, str):
-            return (f" Nothing was typed: '{label}' now holds '{typed}', put there on the phone while the user was "
-                    "asked. Keep it, do not type over it. Check the form and go on; if the app refuses that text, "
+    def _typing_result_note(self, label: str, text: str, typed: Typed) -> str:
+        if typed.moved:
+            return (f" Nothing was typed: another page is open now. '{text}' is only for '{label}' of the form that was "
+                    "open before; do not type it into a box of that name here.")
+        if typed.held:
+            return (f" Nothing was typed: '{label}' now holds '{typed.held}', which is not what it held before the user "
+                    "was asked. Keep it, do not type over it. Check the form and go on; if the app refuses that text, "
                     "ask the user which one to use.")
-        return fill_note(label, text) if typed else self._not_typed_note(label, text)
+        return fill_note(label, text) if typed.ok else self._not_typed_note(label, text)
 
     def _drop_left_empty(self, label: str) -> None:
         """The user now gave text for a box they had left empty: forget that, and the pinned instruction too."""
@@ -291,34 +266,37 @@ class FormErrorAskMixin:
                 f"current screen). Type exactly '{text}' into that box yourself, then check the form.")
 
     async def _type_into_error_box(
-        self, label: str, text: str, state: Any, tc_id: str, is_note: bool, *, rejected: str = ""
-    ) -> bool | str:
+        self, label: str, text: str, state: Any, tc_id: str, is_note: bool, *,
+        in_box: list[str] | None = None, page: set[str] | None = None,
+    ) -> Typed:
         """Types into the box named ``label`` on a screen read just now, only when it is found once and is empty
-        or still holds the ``rejected`` text, which typing clears. Any other text in it was put there by the user
-        on the phone: it is returned, nothing is typed. Nothing on a failed look: the last screen was read before
-        the user answered and may be gone."""
+        or still reads exactly as before the user was asked (``in_box``), which typing clears. Any other text in it
+        is kept. ``page``: the texts of the page the user was asked on. Nothing on a failed look: the last screen
+        was read before the user answered and may be gone."""
         try:
             fresh = await self._refresh_live_state(state)
         except Exception as exc:  # pylint: disable=broad-exception-caught
             logger.debug(f"form error ask: refresh before typing failed: {exc}")
-            return False
+            return Typed(False)
         if not fresh:
-            return False
+            return Typed(False)
         els = flatten_hierarchy(getattr(state, "indexed_elements", None))
+        if els and page is not None and not same_page(page, els, getattr(self, "_card_form_context", None), label):
+            return Typed(False, moved=True)
         box = find_text_box(els, label)
         if box is None:
-            return False
+            return Typed(False)
         if not _empty_box(box, els):
             lines = _lines_in_box(els, box.get("bounds"), label)
             if not lines:
-                return False
-            if _box_holds_only(text, lines):
-                return True
-            if not _box_holds_only(rejected, lines):
-                return " ".join(lines)
+                return Typed(False)
+            if same_text(text, lines):
+                return Typed(True)
+            if not same_text(in_box or [], lines):
+                return Typed(False, held=" ".join(lines))
         if is_note:
-            return await self._type_note(text, state, f"{tc_id}_form_error", target=box)
-        return await self._type_plain_box(text, box, state, f"{tc_id}_form_error")
+            return Typed(await self._type_note(text, state, f"{tc_id}_form_error", target=box))
+        return Typed(await self._type_plain_box(text, box, state, f"{tc_id}_form_error"))
 
     async def _type_plain_box(self, text: str, box: dict, state: Any, tc_id: str) -> bool:
         from artemis.mcp.actuators.adb import _keyboard_shown
