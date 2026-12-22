@@ -456,11 +456,23 @@ def svg_comparable_items(
     return out if len(out) >= 2 else []
 
 
-def doubtful_titles(elements: list[dict[str, Any]] | None, width: int | None = None, height: int | None = None) -> list[str]:
-    """Titles that may be another line of their card: set unlike the other names, but not surely (L-255)."""
+def doubtful_rows(
+    elements: list[dict[str, Any]] | None, width: int | None = None, height: int | None = None
+) -> dict[str, list[str]]:
+    """Titles that may be another line of their card, each with the lines to choose from, the title first (L-255)."""
     cards = svg_comparable_cards(elements, width, height)
     signs = _unlike_the_names(cards, elements)
-    return list(dict.fromkeys(title for n, (_, title) in enumerate(cards) if signs[n] == _DOUBTFUL))
+    lines = [(b, _text(e)) for e in without_overlay(elements) if _kind(e) == "text" and _letters(_text(e)) >= 2
+             and (b := _box(e))]
+    w = int(width or 0) or max((b[2] for b, _ in lines), default=0)
+    h = int(height or 0) or max((b[3] for b, _ in lines), default=0)
+    out: dict[str, list[str]] = {}
+    for n, (_, title) in enumerate(cards):
+        if signs[n] == _DOUBTFUL:
+            own = [s for b, s in sorted(lines, key=lambda x: (x[0][1], x[0][0])) if s not in title
+                   and card_item_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), cards, w, h) == title]
+            out.setdefault(title, [title, *dict.fromkeys(own)])
+    return out
 
 
 _DOUBTFUL, _NO_NAME = 1, 2
@@ -469,7 +481,8 @@ _DOUBTFUL, _NO_NAME = 1, 2
 def _unlike_the_names(cards: list[tuple[tuple[int, int, int, int], str]], elements: Any) -> list[int]:
     """How far each title is from the type the other names of the list are set in (0: like them). A row scrolled
     halfway under the page's header has lost its name, and the next line of the row takes its place: the names are
-    bold, that line is plain and smaller. Only both signs against two or more bold names remove a row."""
+    bold, that line is plain and smaller. Only both signs against two or more bold names remove a row. In a list
+    with no bold name the type proves nothing, so every row is doubtful."""
     lines = []
     for t, title in cards:
         own = [e for e in elements or [] if isinstance(e, dict) and _text(e) == title and (b := _box(e))
@@ -479,8 +492,11 @@ def _unlike_the_names(cards: list[tuple[tuple[int, int, int, int], str]], elemen
     for n, line in enumerate(lines):
         others = [o for k, o in enumerate(lines) if k != n and o is not None]
         bold = [o for o in others if _flag(o, "bold")]
-        if line is None or _flag(line, "bold") or not bold or len(bold) * 3 < len(others) * 2:
+        if line is None or _flag(line, "bold"):
             signs.append(0)
+            continue
+        if len(bold) * 3 < len(others) * 2 or not bold:
+            signs.append(_DOUBTFUL)
             continue
         tall = sorted(_box(o)[3] - _box(o)[1] for o in bold)[len(bold) // 2]
         smaller = _box(line)[3] - _box(line)[1] < 0.85 * tall

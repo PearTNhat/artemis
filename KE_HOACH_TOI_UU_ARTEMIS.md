@@ -862,7 +862,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Điểm dừng, đổi ý, bắt buộc hỏi món/topping/giỏ cũ** (L-245..L-247) | ✅ Xong (chưa chạy lại máy thật) | 27 test mới, 3 ảnh thật. |
 | **Điểm dừng ba trạng thái, hệ thống tự hỏi, nhớ danh sách và cuộn lại** (L-248, L-249) | ✅ Xong (chưa chạy lại máy thật) | 27 ca mới, 1 ảnh thật. |
 | **Quyền theo đúng nút, nút cuối là nút thật, "Xem thêm" tự cuộn, đổi ý ba lựa chọn** (L-250) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới. |
-| **"Đi tiếp" an toàn, tên trong danh sách, ô nhập trên thẻ** (L-255) | ✅ Xong (chưa chạy lại máy thật) | 14 ca mới; `test_flash_run_5737f914.py`. |
+| **"Đi tiếp" an toàn, tên trong danh sách, ô nhập trên thẻ** (L-255) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới; `test_flash_run_5737f914.py`. |
 | **Hệ thống tự hỏi khi có danh sách cần chọn** (L-254) | ✅ Xong | 21 ca mới; `test_flash_list_choice.py`. |
 | **Gửi trống thẻ form theo một luật** (L-253) | ✅ Xong (chưa chạy lại máy thật) | 4 ca mới. |
 | **Khoá Gemini khi gọi song song, nhóm bắt buộc trên thẻ, xác nhận ô đã gõ** (L-252) | ✅ Xong (chưa chạy lại máy thật) | 8 ca mới; đo vuốt trên máy ảo 9 lần. |

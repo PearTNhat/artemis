@@ -55,49 +55,57 @@ LIST FOUND BY THE SCREEN READER (it can contain rows that are no entries):
 Return ONLY one JSON object: {{"purpose": "choose" | "passing", "goal_decides": true | false, "not_items": [<numbers>]}}"""
 
 
-ROW_NAME_PROMPT = """A screen reader took one line of each row of a list as the name of its entry. In some rows the name was scrolled out of view and another line was taken: a delivery fee, a rating, a price, a badge, a distance.
+ROW_NAME_PROMPT = """A screen reader found the rows of a list on a phone screen, but it is not sure which line of a row is the name (title) of its entry. The name is what a person would call the entry; a delivery fee, a rating, a price, a badge, a distance or an opening time is not. In some rows the name is scrolled out of view and no line is the name.
 
 SURE NAMES OF THIS LIST:
 {names}
 
-LINES TO CHECK:
-{lines}
+ROWS:
+{rows}
 
-Return ONLY one JSON object: {{"not_names": [<numbers of the lines that are not the name of an entry>]}}. If you are not sure about a line, leave its number out."""
+For each row give the number of the line that is the name, or 0 when none of its lines is. Leave out a row you are not sure about.
+Return ONLY one JSON object: {{"names": {{"<row number>": <line number>}}}}"""
 
 
 class ListChoiceMixin:
     """Turns the tap that would choose an entry for the user into the pick card."""
 
-    def _note_doubtful_rows(self, labels: list[str]) -> None:
+    def _note_doubtful_rows(self, found: dict[str, list[str]]) -> None:
         rows = getattr(self, "_doubtful_rows", None)
         if not isinstance(rows, dict):
             rows = self._doubtful_rows = {}
-        for label in labels:
-            rows.setdefault(self._label_fold(label), label)
+        for label, lines in found.items():
+            rows.setdefault(self._label_fold(label), lines)
 
     async def _settle_doubtful_rows(self) -> None:
-        """One question before a card is shown, for the rows the type on the screen did not settle. Without an
-        answer they stay: a junk row is better than a lost entry."""
+        """One question before a card is shown: which line is the name, for the rows the type on the screen did not
+        settle. Without an answer they stay: a junk row is better than a lost entry."""
         rows = getattr(self, "_doubtful_rows", None) or {}
         asked = getattr(self, "_settled_rows", None)
         if not isinstance(asked, set):
             asked = self._settled_rows = set()
         if not isinstance(getattr(self, "_not_list_items", None), set):
             self._not_list_items = set()
+        fold = self._label_fold
         listed = self._list_labels()
-        lines = [lb for lb in listed if self._label_fold(lb) in rows and self._label_fold(lb) not in asked]
-        if not lines:
+        open_rows = [(lb, rows[fold(lb)]) for lb in listed if fold(lb) in rows and fold(lb) not in asked]
+        if not open_rows:
             return
-        asked |= {self._label_fold(lb) for lb in lines}
-        names = [lb for lb in listed if self._label_fold(lb) not in rows]
+        asked |= {fold(lb) for lb, _ in open_rows}
+        names = [lb for lb in listed if fold(lb) not in rows]
+        shown = [f"Row {n}:\n" + "\n".join(f"  {k}. {line[:80]}" for k, line in enumerate(lines[:8], 1))
+                 for n, (_, lines) in enumerate(open_rows, 1)]
         data = await self._ask_pick_model(ROW_NAME_PROMPT.format(
-            names="\n".join(f"- {n}" for n in names[:20]) or "- (none)",
-            lines="\n".join(f"{n}. {lb}" for n, lb in enumerate(lines, 1))))
-        found = (data or {}).get("not_names")
-        for n in found if isinstance(found, list) else []:
-            if type(n) is int and 1 <= n <= len(lines):
-                self._not_list_items.add(self._label_fold(lines[n - 1]))
+            names="\n".join(f"- {n}" for n in names[:20]) or "- (none)", rows="\n".join(shown)))
+        found = (data or {}).get("names")
+        for n, (label, lines) in enumerate(open_rows, 1):
+            line = found.get(str(n)) if isinstance(found, dict) else None
+            if type(line) is not int or not 0 <= line <= len(lines[:8]) or line == 1:
+                continue
+            self._list_memory.rename(label, lines[line - 1] if line else None, fold)
+            self._not_list_items.add(fold(label))
+            if line:
+                asked.add(fold(lines[line - 1]))
 
     async def _judge_list(self, items: list[str], elements: Any) -> str:
         """``ask``, ``decided`` or ``passing``; asked once per list and per user instruction."""

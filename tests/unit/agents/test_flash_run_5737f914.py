@@ -48,14 +48,29 @@ def _rows(specs):
     return [{**e, "index": i} for i, e in enumerate(els)]
 
 
+def _plain_list():
+    """No bold anywhere; the first row lost its name under the header, the last one was read from the wrong line."""
+    els = _rows([("Free delivery", False, 40, 90), ("Beta shop", False, 48, 10), ("Open until nine", False, 48, 10)])
+    els.append({"index": 90, "data_kind": "text", "text": "Gamma shop", "bounds": [460, 1380, 1100, 1420]})
+    return els
+
+
 def test_one_differing_sign_keeps_the_row_and_marks_it_doubtful():
-    from artemis.agents.flash.svg_choice import doubtful_titles
+    from artemis.agents.flash.svg_choice import doubtful_rows
 
     els = _rows([("Alpha shop", True, 48, 10), ("Beta shop", True, 48, 10), ("Gamma shop", False, 48, 10)])
     assert len(find_comparable_items(els, W, H)) == 3  # a missed bold must not lose a shop
-    assert doubtful_titles(els, W, H) == ["Gamma shop"]
-    plain = _rows([("Alpha shop", False, 48, 10), ("Beta shop", False, 48, 10), ("Gamma shop", False, 48, 10)])
-    assert doubtful_titles(plain, W, H) == []
+    assert list(doubtful_rows(els, W, H)) == ["Gamma shop"]
+    bold = _rows([("Alpha shop", True, 48, 10), ("Beta shop", True, 48, 10)])
+    assert doubtful_rows(bold, W, H) == {}
+
+
+def test_a_list_without_bold_names_gives_every_row_with_its_lines():
+    from artemis.agents.flash.svg_choice import doubtful_rows
+
+    rows = doubtful_rows(_plain_list(), W, H)
+    assert rows == {"Free delivery": ["Free delivery"], "Beta shop": ["Beta shop"],
+                    "Open until nine": ["Open until nine", "Gamma shop"]}
 
 
 def _list_runner(els, reply):
@@ -68,13 +83,43 @@ def _list_runner(els, reply):
     return r
 
 
-@pytest.mark.parametrize("reply,left", [({"not_names": [1]}, 2), ({"not_names": []}, 3), (None, 3)])
-def test_the_model_settles_a_doubtful_row_and_silence_keeps_it(reply, left):
-    els = _rows([("Alpha shop", True, 48, 10), ("Beta shop", True, 48, 10), ("Free delivery", False, 48, 10)])
-    r = _list_runner(els, reply)
+@pytest.mark.parametrize("reply,labels", [
+    ({"names": {"1": 0, "2": 1, "3": 2}}, ["Beta shop", "Gamma shop"]),  # no name in view; right; another line
+    ({"names": {"1": 1, "2": 0, "3": 2}}, ["Free delivery", "Gamma shop"]),
+    ({"names": {"2": 1}}, ["Free delivery", "Beta shop", "Open until nine"]),  # unsure rows stay
+    ({"names": {"1": 9, "x": 0, "3": "Gamma"}}, ["Free delivery", "Beta shop", "Open until nine"]),
+    (None, ["Free delivery", "Beta shop", "Open until nine"]),
+])
+def test_the_model_points_at_the_name_and_silence_keeps_the_row(reply, labels):
+    r = _list_runner(_plain_list(), reply)
     asyncio.run(r._settle_doubtful_rows())
+    r._see_list(_plain_list())  # the same screen read again does not bring a settled row back
     asyncio.run(r._settle_doubtful_rows())
-    assert len(r._list_labels()) == left and r._ask_pick_model.await_count == 1
+    assert r._list_labels() == labels and r._ask_pick_model.await_count == 1
+
+
+def test_a_corrected_name_keeps_its_place_in_the_list():
+    from artemis.agents.flash.list_memory import ListMemory
+
+    memory = ListMemory()
+    memory.add_screen(["Best seller", "Beta shop"], str.lower)
+    memory.rename("Best seller", "Alpha shop", str.lower)
+    assert memory.labels() == ["Alpha shop", "Beta shop"]
+
+
+def test_the_card_shows_the_names_the_model_pointed_at():
+    r = _list_runner(_plain_list(), {"names": {"1": 0, "2": 1, "3": 2}})
+    shown = []
+
+    async def show(options, question, screenshot):
+        shown.append([o["label"] for o in options])
+        return {"type": "option", "option_id": "1"}, 0.0
+
+    args = {"question": "Which?", "options": [
+        {"id": str(n), "label": lb} for n, lb in enumerate(["Free delivery", "Beta shop", "Open until nine"], 1)]}
+    asyncio.run(r._ask_from_list(show, args, SimpleNamespace(indexed_elements=[], latest_screenshot=None), "t", None))
+    assert shown[0][:2] == ["Beta shop", "Gamma shop"] and "Free delivery" not in shown[0]
+    assert "Open until nine" not in shown[0]
 
 
 def test_a_scroll_of_the_system_is_a_step_of_the_run(monkeypatch):

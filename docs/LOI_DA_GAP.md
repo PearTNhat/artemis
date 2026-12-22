@@ -2397,9 +2397,9 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 
 - **Triệu chứng (máy thật, `5737f914`).** (1) AI báo xong khi vòng tải còn quay; nút đáy còn là nút trung gian. (2) Sau "Xem thêm", thẻ có ba dòng phí giao hàng nằm lẫn với tên quán. (3) Người dùng ghi chữ cho một ô ở đầu trang, AI bấm xác nhận khi ô còn trống, app báo lỗi. (4) Các lần tự cuộn của "Xem thêm" không có trong danh sách bước.
 - **Nguyên nhân.** (1) `_tap_go_on` không truyền ảnh nên `_system_click` chụp ảnh mới sau khi người dùng trả lời và so ảnh đó với chính màn hiện tại: nút đã đổi vẫn khớp. Cú bấm còn bỏ qua giám khảo an toàn. (2) Hàng trôi nửa chừng dưới thanh ghim mất tên, dòng kế tiếp bị lấy làm tên. Khung chữ của tên chồng 11 px lên nhãn nhỏ đứng trước nên tên bị loại. (3) Chữ của ô chỉ được chuyển cho AI dưới dạng lời nhắc.
-- **Sửa.** (1) Đọc lại màn trước khi xét điểm dừng và sau khi người dùng trả lời; không thấy lại đúng một nút cùng tên thì không bấm; cú bấm đi qua mọi chốt (`trusted=False`). (2) `svg_choice._unlike_the_names` so kiểu chữ với các tên khác trong cùng danh sách, không dùng từ khoá: không đậm và nhỏ hơn thì bỏ; chỉ một dấu hiệu thì `_settle_doubtful_rows` hỏi AI một câu, không trả lời thì giữ. (3) `flash/card_fields.py` cuộn tới ô và gõ trước khi giao lại cho AI. (4) `_plain_swipe` ghi mỗi lần cuộn thành bước.
-- **Hồi quy.** `test_flash_run_5737f914.py` (14 ca, 2 ảnh thật), đỏ trên code cũ.
-- **Còn lại.** Danh sách mà tên không in đậm thì không có dấu hiệu so sánh, dòng rác vẫn có thể lọt vào thẻ.
+- **Sửa.** (1) Đọc lại màn trước khi xét điểm dừng và sau khi người dùng trả lời; không thấy lại đúng một nút cùng tên thì không bấm; cú bấm đi qua mọi chốt (`trusted=False`). (2) `svg_choice._unlike_the_names` so kiểu chữ với các tên khác trong cùng danh sách, không dùng từ khoá: không đậm và nhỏ hơn thì bỏ. Chỉ một dấu hiệu, hoặc cả danh sách không có tên in đậm, thì `_settle_doubtful_rows` đưa AI các dòng của từng hàng (`doubtful_rows`) để chỉ ra dòng nào là tên, hoặc không dòng nào; không trả lời thì giữ hàng. (3) `flash/card_fields.py` cuộn tới ô và gõ trước khi giao lại cho AI. (4) `_plain_swipe` ghi mỗi lần cuộn thành bước.
+- **Hồi quy.** `test_flash_run_5737f914.py` (19 ca, 2 ảnh thật), đỏ trên code cũ.
+- **Còn lại.** AI không trả lời hoặc không chắc thì dòng rác vẫn có thể lọt vào thẻ.
 
 ### [L-254] AI tự chọn quán rồi thêm nhầm món dù đã bị chặn, thẻ một lựa chọn bị từ chối, cú bấm vô hại bị hỏi vì Gemini hết giờ (22/12/2026)
 

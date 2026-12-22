@@ -83,6 +83,16 @@ class ListMemory:
         hits = exact or [it for it in self.items if same_item(it["label"], label, fold)]
         return hits[0] if len(hits) == 1 else None
 
+    def rename(self, label: str, name: str | None, fold: Any) -> None:
+        """The row was read by the wrong line: ``name`` is the right one, ``None`` when it is not in view."""
+        row = self.find(label, fold)
+        if row is None:
+            return
+        at = self.items.index(row)
+        del self.items[at]
+        if name and not any(same_item(it["label"], name, fold) for it in self.items):
+            self.items.insert(at, {**row, "label": name})
+
     def add_screen(self, labels: list[str], fold: Any) -> None:
         """Two rows on one screen are two items, however alike their names are."""
         taken: set[int] = set()
@@ -193,7 +203,7 @@ class ListMemoryMixin:
         if not isinstance(elements, list) or not getattr(self, "user_choice_enabled", False):
             return
         from artemis.agents.flash.item_choice_guard import addable_items
-        from artemis.agents.flash.svg_choice import doubtful_titles
+        from artemis.agents.flash.svg_choice import doubtful_rows
         from artemis.agents.flash.user_choice import find_comparable_items
 
         memory = getattr(self, "_list_memory", None)
@@ -207,7 +217,7 @@ class ListMemoryMixin:
         if labels and page_name and self._pick_matches(page_name, labels[0]):
             labels = labels[1:]  # the header of the shop the user picked, above its products
         if labels:
-            self._note_doubtful_rows(doubtful_titles(elements, w, h))
+            self._note_doubtful_rows(doubtful_rows(elements, w, h))
             memory.add_screen(labels, self._label_fold)
             self._note_seen_items(labels)
         self._list_memory = memory
@@ -293,7 +303,9 @@ class ListMemoryMixin:
         while True:
             await self._settle_doubtful_rows()
             named = [o for o in norm_args["options"] if self._label_fold(o.get("label")) not in self._not_list_items]
-            norm_args["options"] = named or norm_args["options"]
+            if named and len(named) < len(norm_args["options"]):
+                norm_args["options"] = self._complete_pick_options(named)
+                self._offered_pick_options = [dict(o) for o in norm_args["options"]]
             memory = getattr(self, "_list_memory", None)
             done = isinstance(memory, ListMemory) and (memory.ended or memory.full)
             options, more_id = (norm_args["options"], None) if done else with_more_option("pick_item", norm_args["options"])
