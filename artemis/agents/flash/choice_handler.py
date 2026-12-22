@@ -624,6 +624,7 @@ class ChoiceHandlerMixin:
         pick_apply_res: dict[str, Any] | None = None
         pick_apply_label: str | None = None
         extras_note = ""
+        typed_fields: set[str] = set()
         if norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
             tracked: list[dict[str, Any]] = []
             group_sels = answer.get("group_selections")
@@ -652,6 +653,10 @@ class ChoiceHandlerMixin:
                     apply_summary = await self._apply_form_selections(
                         state, str(tc_id), skip_final_observe=True
                     )
+            # a page the system could not finish ticking is the model's to walk through
+            if not (apply_summary or {}).get("remaining") and hasattr(self, "_fill_card_fields"):
+                with overlay_banners_hidden(self.ctx):
+                    typed_fields = await self._fill_card_fields(answer.get("fields") or [], state, str(tc_id))
         elif hasattr(self, "_restore_probe_top_if_at_bottom"):
             with overlay_banners_hidden(self.ctx):
                 await self._restore_probe_top_if_at_bottom(state, str(tc_id))
@@ -809,7 +814,10 @@ class ChoiceHandlerMixin:
         if offered_fields and answer.get("type") in ("option", "options"):
             from artemis.agents.flash.form_extras import fields_instruction
 
-            tool_msg += fields_instruction(answer.get("fields") or [], offered_fields)
+            tool_msg += fields_instruction(answer.get("fields") or [], offered_fields, typed_fields)
+            for f in answer.get("fields") or []:
+                if f.get("id") in typed_fields:
+                    self._mark_card_text_seen(str(f.get("label") or ""), None)
         left_empty: list[str] = []
         if norm_args.get("kind") == "form_options":
             from artemis.agents.flash.form_extras import left_empty_labels

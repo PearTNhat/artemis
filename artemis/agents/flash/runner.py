@@ -68,6 +68,7 @@ from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
 from artemis.agents.flash.form_answer_scope import FormAnswerScopeMixin
+from artemis.agents.flash.card_fields import CardFieldsMixin
 from artemis.agents.flash.form_error_ask import FormErrorAskMixin
 from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
 from artemis.agents.flash.form_either_or import FormEitherOrMixin
@@ -399,6 +400,7 @@ class FlashRunner(
     FreshStartMixin,
     DeadEndGuardMixin,
     FormAnswerScopeMixin,
+    CardFieldsMixin,
     FormErrorAskMixin,
     PickChangeMixin,
     ItemChoiceGuardMixin,
@@ -555,6 +557,8 @@ class FlashRunner(
         """Reset per-run human-in-the-loop choice tracking state."""
         self._judged_lists: list[tuple[set[str], int, str]] = []
         self._not_list_items: set[str] = set()
+        self._doubtful_rows: dict[str, str] = {}
+        self._settled_rows: set[str] = set()
         self._nameless_add_refusals = 0
         self._clipped_tap_rows: list[dict[str, Any]] = []
         self._under_bar_refused: set[tuple] = set()

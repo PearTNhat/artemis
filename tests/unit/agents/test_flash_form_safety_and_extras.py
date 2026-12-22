@@ -272,6 +272,7 @@ def _stop_runner(reply, answer, verdict="safe"):
     r.goal = "đi tới trang đặt hàng thì dừng"
     r.user_rules = SimpleNamespace(must_not=["Không đặt hàng"], stop_when=["Thấy nút đặt hàng"], no_commitment=True)
     r._resolve_safety_judge_llm = lambda: SimpleNamespace(ainvoke=AsyncMock(return_value=reply))
+    r._refresh_live_state = AsyncMock(return_value=True)
     wait = AsyncMock(return_value=(answer, 0.0))
     judge = AsyncMock(return_value=TapSafetyVerdict(verdict, "r"))
     return r, wait, judge
@@ -634,7 +635,7 @@ async def test_go_on_is_tapped_by_the_system_and_not_asked_again_by_the_safety_c
     r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
     taps = []
 
-    async def click(idx, what, frame, tc_id, state):
+    async def click(idx, what, frame, tc_id, state, **_):
         taps.append((idx, what))
         return True
 
@@ -659,7 +660,7 @@ async def test_go_on_is_tapped_by_the_system_and_not_asked_again_by_the_safety_c
 async def test_go_on_tap_failure_falls_back_to_telling_the_model():
     r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})
 
-    async def click(*a):
+    async def click(*a, **_):
         raise RuntimeError("no executor")
 
     r._system_click = click

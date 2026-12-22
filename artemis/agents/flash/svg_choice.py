@@ -450,8 +450,42 @@ def svg_comparable_items(
     height: int | None = None,
 ) -> list[str]:
     """Titles of >= 2 comparable items. Empty when there is no such list."""
-    out = list(dict.fromkeys(title for _, title in svg_comparable_cards(elements, width, height)))
+    cards = svg_comparable_cards(elements, width, height)
+    signs = _unlike_the_names(cards, elements)
+    out = list(dict.fromkeys(title for n, (_, title) in enumerate(cards) if signs[n] != _NO_NAME))
     return out if len(out) >= 2 else []
+
+
+def doubtful_titles(elements: list[dict[str, Any]] | None, width: int | None = None, height: int | None = None) -> list[str]:
+    """Titles that may be another line of their card: set unlike the other names, but not surely (L-255)."""
+    cards = svg_comparable_cards(elements, width, height)
+    signs = _unlike_the_names(cards, elements)
+    return list(dict.fromkeys(title for n, (_, title) in enumerate(cards) if signs[n] == _DOUBTFUL))
+
+
+_DOUBTFUL, _NO_NAME = 1, 2
+
+
+def _unlike_the_names(cards: list[tuple[tuple[int, int, int, int], str]], elements: Any) -> list[int]:
+    """How far each title is from the type the other names of the list are set in (0: like them). A row scrolled
+    halfway under the page's header has lost its name, and the next line of the row takes its place: the names are
+    bold, that line is plain and smaller. Only both signs against two or more bold names remove a row."""
+    lines = []
+    for t, title in cards:
+        own = [e for e in elements or [] if isinstance(e, dict) and _text(e) == title and (b := _box(e))
+               and b[1] >= t[1] - 5 and b[0] >= t[0] - 5]
+        lines.append(min(own, key=lambda e: _box(e)[1] - t[1]) if own else None)
+    signs = []
+    for n, line in enumerate(lines):
+        others = [o for k, o in enumerate(lines) if k != n and o is not None]
+        bold = [o for o in others if _flag(o, "bold")]
+        if line is None or _flag(line, "bold") or not bold or len(bold) * 3 < len(others) * 2:
+            signs.append(0)
+            continue
+        tall = sorted(_box(o)[3] - _box(o)[1] for o in bold)[len(bold) // 2]
+        smaller = _box(line)[3] - _box(line)[1] < 0.85 * tall
+        signs.append(_NO_NAME if smaller and len(bold) >= 2 else _DOUBTFUL)
+    return signs
 
 
 def svg_comparable_cards(
@@ -643,7 +677,7 @@ def _beside(
     rows = [(b, _text(e)) for e, b in texts if b[0] >= near and top <= b[1] <= mid]
     heads = [b for b, _ in rows if b[0] <= far] + [b for b in tags if near <= b[0] <= far and top <= b[1] <= mid]
     return [(b, s) for b, s in rows
-            if b[0] <= far or any(_same_row(b, a) and 0 <= b[0] - a[2] <= w * 0.04 and a[2] - a[0] <= w * 0.15
+            if b[0] <= far or any(_same_row(b, a) and -w * 0.02 <= b[0] - a[2] <= w * 0.04 and a[2] - a[0] <= w * 0.15
                                   for a in heads)]
 
 

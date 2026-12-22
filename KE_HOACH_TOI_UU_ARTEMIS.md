@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-255** "Đi tiếp" đọc lại màn và qua mọi chốt trước khi bấm; tên trong danh sách nhận theo kiểu chữ, chưa chắc thì hỏi AI; ô nhập trên thẻ do hệ thống gõ.
 - **L-254** Danh sách cần chọn: câu hỏi riêng cho AI, hệ thống tự mở thẻ, bấm lại không qua được chốt; "+" chưa rõ tên món không được bấm; Gemini chậm thì gọi song song lần hai.
 - **L-253** Gửi trống thẻ form: chỉ giữ nhóm chắc chắn bắt buộc, nút đáy không bị chặn vì nhóm người dùng đã bỏ qua.
 - **L-252** Review L-251: gọi Gemini song song chỉ khoá đúng khoá đã gửi lỗi, thẻ báo nhóm bắt buộc còn trống khi chọn một phần, ô khác cùng chữ không xác nhận nhầm việc gõ. Đo cú vuốt mới trên máy ảo. Hồi quy 1.850 pass.
@@ -861,6 +862,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Điểm dừng, đổi ý, bắt buộc hỏi món/topping/giỏ cũ** (L-245..L-247) | ✅ Xong (chưa chạy lại máy thật) | 27 test mới, 3 ảnh thật. |
 | **Điểm dừng ba trạng thái, hệ thống tự hỏi, nhớ danh sách và cuộn lại** (L-248, L-249) | ✅ Xong (chưa chạy lại máy thật) | 27 ca mới, 1 ảnh thật. |
 | **Quyền theo đúng nút, nút cuối là nút thật, "Xem thêm" tự cuộn, đổi ý ba lựa chọn** (L-250) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới. |
+| **"Đi tiếp" an toàn, tên trong danh sách, ô nhập trên thẻ** (L-255) | ✅ Xong (chưa chạy lại máy thật) | 14 ca mới; `test_flash_run_5737f914.py`. |
 | **Hệ thống tự hỏi khi có danh sách cần chọn** (L-254) | ✅ Xong | 21 ca mới; `test_flash_list_choice.py`. |
 | **Gửi trống thẻ form theo một luật** (L-253) | ✅ Xong (chưa chạy lại máy thật) | 4 ca mới. |
 | **Khoá Gemini khi gọi song song, nhóm bắt buộc trên thẻ, xác nhận ô đã gõ** (L-252) | ✅ Xong (chưa chạy lại máy thật) | 8 ca mới; đo vuốt trên máy ảo 9 lần. |

@@ -382,10 +382,13 @@ def extras_summary(answer: dict[str, Any]) -> str:
     return "; ".join(parts)
 
 
-def fields_instruction(fields: list[dict[str, Any]], offered: list[dict[str, Any]]) -> str:
+def fields_instruction(fields: list[dict[str, Any]], offered: list[dict[str, Any]], typed: Any = ()) -> str:
     """What the model must do with the text boxes the user answered on the card."""
     done = {f["id"] for f in fields}
-    parts = [f"'{f['label']}' -> type exactly '{f['text']}'" for f in fields] + [
+    parts = [
+        f"'{f['label']}' -> the system already typed '{f['text']}', do not type it again" if f["id"] in typed
+        else f"'{f['label']}' -> type exactly '{f['text']}'" for f in fields
+    ] + [
         f"'{f['label']}' -> leave it empty" for f in offered if f["id"] not in done
     ]
     return " Text boxes the user answered: " + "; ".join(parts) + ". Type nothing else into this form." if parts else ""
@@ -479,14 +482,16 @@ class FormExtrasMixin:
             parts.append(f"type the user's note '{left['note']}' into the form's note box (usually at its end).")
         return " ".join(parts)
 
-    async def _system_click(self, idx: int, what: str, frame: Any, tc_id: str, state: Any) -> bool:
-        """One tap the user chose on the card: the pixel check runs, the safety judge is not asked again."""
+    async def _system_click(self, idx: int, what: str, frame: Any, tc_id: str, state: Any,
+                            trusted: bool = True) -> bool:
+        """One tap the user chose on the card: the pixel check runs, the safety judge is not asked again.
+        ``trusted=False``: every check of a tap of the model runs."""
         executor = self.executor
         data = await self._frame_bytes(frame, state)
         if data and hasattr(executor, "pre_screenshot_bytes"):
             executor.pre_screenshot_bytes = data
-        self.ctx._form_applier_trusted_tap = True
-        executor.applier_tap = True
+        self.ctx._form_applier_trusted_tap = trusted
+        executor.applier_tap = trusted
         try:
             res = await executor.execute(
                 "click", {"target": idx, "target_description": what}, tc_id, state, skip_observe=True

@@ -27,6 +27,7 @@ import re
 from difflib import SequenceMatcher
 from typing import Any
 
+from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
 from artemis.agents.flash.pick_applier import resolve_pick_tap_target
 from artemis.agents.flash.scroll_anchor import same_scroll_position
 from artemis.clients.screen_client_factory import DeviceOfflineError
@@ -192,6 +193,7 @@ class ListMemoryMixin:
         if not isinstance(elements, list) or not getattr(self, "user_choice_enabled", False):
             return
         from artemis.agents.flash.item_choice_guard import addable_items
+        from artemis.agents.flash.svg_choice import doubtful_titles
         from artemis.agents.flash.user_choice import find_comparable_items
 
         memory = getattr(self, "_list_memory", None)
@@ -205,6 +207,7 @@ class ListMemoryMixin:
         if labels and page_name and self._pick_matches(page_name, labels[0]):
             labels = labels[1:]  # the header of the shop the user picked, above its products
         if labels:
+            self._note_doubtful_rows(doubtful_titles(elements, w, h))
             memory.add_screen(labels, self._label_fold)
             self._note_seen_items(labels)
         self._list_memory = memory
@@ -227,7 +230,15 @@ class ListMemoryMixin:
         return dict(_NO_FLING) if els and find_comparable_items(els, *self._screen_size(els)) else None
 
     async def _list_swipe(self, direction: str, state: Any, tc_id: str) -> str:
-        """One scroll without fling: ``MOVED``, ``END``, ``FAILED`` or ``LEFT``. Only ``MOVED`` adds items."""
+        """One scroll of the list. Only ``MOVED`` adds items."""
+        outcome = await self._plain_swipe(direction, state, tc_id)
+        if outcome == MOVED:
+            self._see_list(getattr(state, "indexed_elements", None), 1 if direction == "down" else -1)
+        return outcome
+
+    async def _plain_swipe(self, direction: str, state: Any, tc_id: str) -> str:
+        """One scroll without fling: ``MOVED``, ``END``, ``FAILED`` or ``LEFT``."""
+        shot = getattr(state, "latest_screenshot", None)
         before = list(getattr(state, "indexed_elements", None) or [])
         self.ctx._form_probe_swipe_override = dict(_NO_FLING)
         try:
@@ -235,13 +246,18 @@ class ListMemoryMixin:
         finally:
             self.ctx._form_probe_swipe_override = None
         self._raise_if_device_offline(exec_result=res)
-        if getattr(res, "status", "") != "success":
+        sent = getattr(res, "status", "") == "success"
+        record_internal_step(
+            self.ctx, action="swipe",
+            args={"direction": direction, "target_description": f"System scroll {direction}", "phase": "system_scroll"},
+            coordinates=extract_swipe_coords(res), pre_shot=shot,
+            post_shot=getattr(res, "screenshot_bytes", None) or getattr(state, "latest_screenshot", None),
+            result_text=str(getattr(res, "text_summary", "") or ""), status="dispatched" if sent else "failed",
+            phase="system_scroll", post_ui_tree=getattr(res, "ui_elements_text", None))
+        if not sent:
             return FAILED
         after = getattr(state, "indexed_elements", None)
-        outcome = swipe_outcome(before, after, getattr(res, "text_summary", ""), self._screen_size(after or before)[1])
-        if outcome == MOVED:
-            self._see_list(after, 1 if direction == "down" else -1)
-        return outcome
+        return swipe_outcome(before, after, getattr(res, "text_summary", ""), self._screen_size(after or before)[1])
 
     async def _more_of_list(self, state: Any, tc_id: str) -> str:
         """Scroll down until a few new items were read. ``MOVED`` when the card can be shown again."""
@@ -275,6 +291,9 @@ class ListMemoryMixin:
         waited = 0.0
         question = norm_args["question"]
         while True:
+            await self._settle_doubtful_rows()
+            named = [o for o in norm_args["options"] if self._label_fold(o.get("label")) not in self._not_list_items]
+            norm_args["options"] = named or norm_args["options"]
             memory = getattr(self, "_list_memory", None)
             done = isinstance(memory, ListMemory) and (memory.ended or memory.full)
             options, more_id = (norm_args["options"], None) if done else with_more_option("pick_item", norm_args["options"])

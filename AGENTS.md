@@ -194,6 +194,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/pick_applier.py` | `PickApplierMixin` + hàm thuần `resolve_pick_tap_target`: tự mở món người dùng chọn trên thẻ `pick_item` (bấm tên/ảnh, không bấm `+`) (L-211) |
 | `flash/form_errors.py` | Hàm thuần: lỗi form sau cú bấm (dòng `error` mới, hoặc câu mới ngay dưới ô/nhóm sau khi bấm nút) và danh sách mục bắt buộc còn thiếu trên màn (L-220) |
 | `flash/form_error_ask.py` | `FormErrorAskMixin` + hàm thuần: app báo lỗi mới dưới đúng một ô nhập trống (ghi chú của thẻ hoặc ô thường) → hỏi người dùng đúng ô đó, tự gõ vào ô tìm lại theo tên rồi đọc lại (L-235); chữ chỉ dùng trên đúng form, chữ bị app từ chối hỏi lại để sửa (L-242); giữ chữ người dùng vừa sửa trên máy; app đang báo lỗi thì không có lựa chọn bỏ trống (L-243, L-251) |
+| `flash/card_fields.py` | `CardFieldsMixin`: chữ người dùng ghi cho ô nhập trên thẻ, hệ thống cuộn tới ô và gõ trước khi AI đi tiếp (L-255) |
 | `flash/form_answer_scope.py` | `FormAnswerScopeMixin` + hàm thuần: câu trả lời của thẻ thuộc form nào (`same_form`, `same_page`), bị xoá khi rời form (L-243); chữ nào đã dùng, chữ nào còn hợp lệ cho trang sau (L-244) |
 | `flash/form_box_text.py` | Hàm thuần: tìm ô theo tên, đọc chữ trong ô, so chịu lỗi OCR (`value_in_box`) và so chặt để cho phép ghi đè (`same_text`) (L-244) |
 | `flash/pick_change.py` | `PickChangeMixin` + hàm thuần: câu trả lời trên thẻ nào cũng có thể đổi lựa chọn, "xem thêm" không phải tên món, dòng yêu cầu gốc bị thay thế (L-246) |

@@ -55,8 +55,49 @@ LIST FOUND BY THE SCREEN READER (it can contain rows that are no entries):
 Return ONLY one JSON object: {{"purpose": "choose" | "passing", "goal_decides": true | false, "not_items": [<numbers>]}}"""
 
 
+ROW_NAME_PROMPT = """A screen reader took one line of each row of a list as the name of its entry. In some rows the name was scrolled out of view and another line was taken: a delivery fee, a rating, a price, a badge, a distance.
+
+SURE NAMES OF THIS LIST:
+{names}
+
+LINES TO CHECK:
+{lines}
+
+Return ONLY one JSON object: {{"not_names": [<numbers of the lines that are not the name of an entry>]}}. If you are not sure about a line, leave its number out."""
+
+
 class ListChoiceMixin:
     """Turns the tap that would choose an entry for the user into the pick card."""
+
+    def _note_doubtful_rows(self, labels: list[str]) -> None:
+        rows = getattr(self, "_doubtful_rows", None)
+        if not isinstance(rows, dict):
+            rows = self._doubtful_rows = {}
+        for label in labels:
+            rows.setdefault(self._label_fold(label), label)
+
+    async def _settle_doubtful_rows(self) -> None:
+        """One question before a card is shown, for the rows the type on the screen did not settle. Without an
+        answer they stay: a junk row is better than a lost entry."""
+        rows = getattr(self, "_doubtful_rows", None) or {}
+        asked = getattr(self, "_settled_rows", None)
+        if not isinstance(asked, set):
+            asked = self._settled_rows = set()
+        if not isinstance(getattr(self, "_not_list_items", None), set):
+            self._not_list_items = set()
+        listed = self._list_labels()
+        lines = [lb for lb in listed if self._label_fold(lb) in rows and self._label_fold(lb) not in asked]
+        if not lines:
+            return
+        asked |= {self._label_fold(lb) for lb in lines}
+        names = [lb for lb in listed if self._label_fold(lb) not in rows]
+        data = await self._ask_pick_model(ROW_NAME_PROMPT.format(
+            names="\n".join(f"- {n}" for n in names[:20]) or "- (none)",
+            lines="\n".join(f"{n}. {lb}" for n, lb in enumerate(lines, 1))))
+        found = (data or {}).get("not_names")
+        for n in found if isinstance(found, list) else []:
+            if type(n) is int and 1 <= n <= len(lines):
+                self._not_list_items.add(self._label_fold(lines[n - 1]))
 
     async def _judge_list(self, items: list[str], elements: Any) -> str:
         """``ask``, ``decided`` or ``passing``; asked once per list and per user instruction."""

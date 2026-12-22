@@ -178,6 +178,7 @@ class StopPointGuardMixin:
             # user asked to go on and the model never did (L-207)
             self._mark_stopped_short(args)
             return None
+        await self._look_again(state)  # the page may have finished loading since the model read it (run 5737f914)
         elements = getattr(state, "indexed_elements", None) or []
         again = self._go_on_already_answered(elements)
         if again is not None:
@@ -280,19 +281,35 @@ class StopPointGuardMixin:
         await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
         return f'Not finished yet: the user answered "{text}". Do what the user said.'
 
+    async def _look_again(self, state: Any) -> bool:
+        """Read the screen now; ``False`` when that failed and ``state`` still holds an older screen."""
+        look = getattr(self, "_refresh_live_state", None)
+        if not callable(look):
+            return False
+        try:
+            return bool(await look(state))
+        except DeviceOfflineError:
+            raise
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug(f"Stop point: could not read the screen again: {exc}")
+            return False
+
     async def _stop_card(self, question: str, labels: list[str], state: Any) -> dict[str, Any]:
+        self._stop_point_tapped = True  # the user took their time: the next turn needs a new look, tapped or not
         return await system_card(self, question, labels, "Bước cuối vẫn không được bấm nếu bạn đã cấm.", state)
 
     async def _tap_go_on(self, next_el: dict[str, Any], label: str, state: Any) -> bool:
         """The user said "go on" through ``next_el``: the system taps it, the model does not get to report "done"
-        again first (run 900accb5: two more reports, then a second card for the same button, L-221). The control
-        was called safe by the safety judge before the card was shown."""
+        again first (run 900accb5: two more reports, then a second card for the same button, L-221). ``next_el`` is
+        from a look taken after the answer, and the tap goes through every check: while the card was open the order
+        button can take the place of the one the user saw (L-255)."""
         idx = next_el.get("index")
         click = getattr(self, "_system_click", None)
         if not isinstance(idx, int) or isinstance(idx, bool) or not callable(click):
             return False
         try:
-            return bool(await click(idx, label, None, "stop_point_go_on", state))
+            shot = getattr(state, "latest_screenshot", None)
+            return bool(await click(idx, label, shot, "stop_point_go_on", state, trusted=False))
         except DeviceOfflineError:
             raise
         except Exception as exc:  # pylint: disable=broad-exception-caught
@@ -338,6 +355,16 @@ class StopPointGuardMixin:
 
         open_items = open_required_items(getattr(state, "indexed_elements", None) or [])
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
+            seen = await self._look_again(state)
+            now = [e for e in getattr(state, "indexed_elements", None) or [] if element_label(e) == label]
+            if not seen or len(now) != 1:
+                return (
+                    f"Not finished yet: the user wants to go on, but the screen may have changed since: '{label}' was "
+                    "not found on it again, and nothing was tapped. Look at the new screen. If the control for the "
+                    "forbidden final action is visible, report completed and never tap that one; otherwise go on."
+                )
+            next_el = now[0]
+            open_items = open_required_items(getattr(state, "indexed_elements", None) or [])
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
             tapped = await self._tap_go_on(next_el, label, state) if (auto_tap and not open_items) else False
