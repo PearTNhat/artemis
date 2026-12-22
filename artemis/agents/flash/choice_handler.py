@@ -754,7 +754,7 @@ class ChoiceHandlerMixin:
                 str(f.get("label") or ""): str(f.get("text") or "") for f in answer.get("fields") or []
                 if isinstance(f, dict) and f.get("label") and f.get("text")
             }
-            from artemis.agents.flash.form_error_ask import card_context
+            from artemis.agents.flash.form_answer_scope import card_context
 
             self._card_form_context = card_context(norm_args)
             self._form_fields_answered = bool(offered_fields) and answer.get("type") in ("option", "options")

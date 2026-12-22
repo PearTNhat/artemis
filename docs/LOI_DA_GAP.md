@@ -2393,6 +2393,20 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-243] Câu trả lời của form cũ vẫn dùng cho món khác cùng mẫu; gõ đè chữ người dùng vừa sửa; thẻ không cho để trống (22/12/2026)
+
+Review L-242 (tái hiện bằng hàm thật, chưa chạy máy thật):
+- **Nhầm form.** `same_form` nhận một tên trùng ("Khác") là đủ. Hai món dùng chung mẫu form thì trùng mọi tên, nên so tên chặt hơn vẫn gõ ghi chú món A vào món B. Sửa: module `form_answer_scope.py`. Cần một tiêu đề nhóm, hoặc hai tên trên hai dòng khác nhau; câu trả lời của thẻ bị xoá khi rời form (Back, đổi app, bấm ở đầu/đáy màn sang trang khác, hoặc mở form cùng mẫu từ trang khác). Bấm giữa màn mở bảng chọn rồi quay lại thì giữ. Xoá nhầm chỉ tốn một câu hỏi lại.
+- **Gõ đè chữ người dùng tự sửa trên máy trong lúc thẻ mở.** `replace=True` bỏ qua kiểm ô. Nếu chỉ chặn hệ thống thì `_not_typed_note` lại bảo AI gõ đè. Sửa: truyền `rejected`; ô trống hoặc còn đúng chữ bị từ chối thì gõ, đã có chữ mới thì coi là xong, có chữ khác thì giữ và báo AI không gõ đè.
+- **Thẻ bảo "để trống" nhưng validator không nhận.** Sửa: thẻ một ô có lựa chọn "Giữ nguyên, không điền" (hoặc "không sửa"), bỏ "Để AI tự chọn" (`allow_auto=False`), ghi nhớ vào `_fields_left_empty`.
+- **Lần nhập sai thứ hai cùng câu lỗi không được hỏi lại.** Khoá dùng `given` sau khi đã xoá. Sửa: `rejected or given`.
+- **Ghi chú xuống dòng luôn bị coi là không khớp** vì `value_in_box` so từng dòng. Sửa: so cả các dòng ghép lại, bỏ bộ đếm "3/255".
+- **`_type_note` bỏ qua kết quả quan sát lại** nên có thể xác nhận bằng màn trước khi gõ. Sửa: quan sát hỏng thì chưa xác nhận.
+- `record_step`: `post_ui_tree` chuyển xuống cuối danh sách tham số.
+- **Hồi quy.** `test_flash_form_answer_scope.py` (14 ca), 8 ca L-243 trong `test_flash_form_error_ask.py`, `test_note_is_not_confirmed_from_the_screen_read_before_typing`. Hồi quy 1.726 pass, 5 skip.
+- **Chưa làm.** Từ form món A sang thẳng form món B cùng mẫu mà màn gần như không đổi thì chưa phân biệt được. Dòng ghim "để trống" của form cũ vẫn giữ tới hết phiên.
+- **Bài học test.** Chạy test song song làm lộ hai ca nhạy thời gian: luồng OCR của onnxruntime quay vòng chờ, tốn gấp 4 lần CPU. `scripts/test_fast.py` giới hạn luồng.
+
 ### [L-242] Hỏi/gõ ô form sau review: chữ của form khác, chữ bị app từ chối, màn cũ, ô để trống vẫn bị gõ (22/12/2026)
 
 Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:

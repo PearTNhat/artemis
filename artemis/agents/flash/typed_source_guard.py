@@ -282,8 +282,8 @@ class TypedSourceGuardMixin:
         self._form_error_handover = True
         out, given = await self._ask_for_box(
             label, note if matches_note(label, note) else None, state, "unsourced",
-            reason=("Bạn đã để trống ô này nhưng AI vẫn định điền. Ghi nội dung nếu cần, để trống thì AI sẽ không "
-                    "điền." if left_empty else "AI định tự điền ô này nhưng bạn chưa cho nội dung."),
+            reason=("Bạn đã để trống ô này nhưng AI vẫn định điền. Ghi nội dung nếu cần, hoặc chọn giữ nguyên."
+                    if left_empty else "AI định tự điền ô này nhưng bạn chưa cho nội dung."),
             lead=f"Typing not sent: the user never gave '{text}' for '{label}'.",
         )
         return out.strip(), given

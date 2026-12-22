@@ -551,7 +551,8 @@ class FormExtrasMixin:
             return False
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
-        await self._refresh_live_state(state)
+        if not await self._refresh_live_state(state):
+            return False
         return note_in_box(note, getattr(state, "indexed_elements", None), box["box"])
 
     def _pending_extras_tap(self, name: str, args: dict, listed: Any) -> str | None:

@@ -868,13 +868,13 @@ class DataEngine:
         ui_tree: Any | None = None,
         ocr_result: Any | None = None,
         foreground_app: str | None = None,
-        post_ui_tree: Any | None = None,
         action_taken: dict[str, Any] | None = None,
         summary: str | None = None,
         operator_raw_thinking: str | None = None,
         operator_native_thinking: str | None = None,
         last_execution_result: Any | None = None,
         extra_metadata: dict[str, Any] | None = None,
+        post_ui_tree: Any | None = None,
     ) -> UUID:
         """Record a step, saving screenshots and metadata. ``ui_tree`` is the UI of the pre screenshot and
         ``post_ui_tree`` the UI of the post one: each image keeps the tree read from it (R1)."""

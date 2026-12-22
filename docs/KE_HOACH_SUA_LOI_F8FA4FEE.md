@@ -180,3 +180,7 @@ Nguyên nhân: `record_step` gắn cây sau thao tác cho ảnh trước, ảnh 
 ## 6. Sửa sau review (✅ 22/12, L-242)
 
 Chữ đã cho chỉ dùng trên đúng form; chữ bị app từ chối hỏi lại; không gõ khi quan sát lại thất bại; ô để trống bị gõ lặp thì hỏi 1 lần; lời chặn không nêu ô khác. Còn lại: P1.1b (cần máy) và chạy lại task trên máy thật.
+
+## 7. Sửa sau review lần 2 (✅ 22/12, L-243)
+
+Câu trả lời của thẻ hết hiệu lực khi rời form; `same_form` cần tiêu đề hoặc hai tên; không gõ đè chữ người dùng vừa sửa; thẻ có "Giữ nguyên, không điền"; lần nhập sai thứ hai được hỏi lại; ghi chú nhiều dòng so được. Còn lại: P1.1b (cần máy) và chạy lại task trên máy thật.

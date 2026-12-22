@@ -476,12 +476,26 @@ async def test_note_is_typed_and_back_closes_only_an_open_keyboard():
 
         async def refresh(state):
             state.indexed_elements = [*ELS, {"index": 90, "text": "Ít đá nhé", "bounds": [60, 1340, 500, 1400]}]
+            return True
 
         r._refresh_live_state = refresh
         with reads, patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=shown)):
             text = await r._apply_form_extras({"note": "ít đá nhé"}, st, "t")
         assert [c.args[0] for c in r.executor.execute.await_args_list] == calls
         assert "note 'ít đá nhé'" in text and not r._pending_form_extras
+
+
+@pytest.mark.asyncio
+async def test_note_is_not_confirmed_from_the_screen_read_before_typing():
+    """L-243: the look after typing failed; the old screen already showed a text close to the note."""
+    r, reads = _extras_runner([1])
+    r._refresh_live_state = AsyncMock(return_value=False)
+    st = SimpleNamespace(
+        indexed_elements=[*ELS, {"index": 90, "text": "Ít đá nhé", "bounds": [60, 1340, 500, 1400]}],
+        latest_screenshot=SHOT)
+    with reads, patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
+        await r._apply_form_extras({"note": "ít đá nhé"}, st, "t")
+    assert r._pending_form_extras == {"note": "ít đá nhé"}
 
 
 # --- L-186: no text the user never gave ---

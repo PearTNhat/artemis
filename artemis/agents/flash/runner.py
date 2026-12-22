@@ -67,6 +67,7 @@ from artemis.agents.flash.form_extras import FormExtrasMixin
 from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
+from artemis.agents.flash.form_answer_scope import FormAnswerScopeMixin
 from artemis.agents.flash.form_error_ask import FormErrorAskMixin
 from artemis.agents.flash.fresh_start import FreshStartMixin
 from artemis.agents.flash.guard_policy import GuardPolicyMixin
@@ -391,6 +392,7 @@ class FlashRunner(
     RequiredFieldGuardMixin,
     FreshStartMixin,
     DeadEndGuardMixin,
+    FormAnswerScopeMixin,
     FormErrorAskMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
@@ -568,7 +570,7 @@ class FlashRunner(
         self._pick_escape_request: dict[str, Any] | None = None
         self._card_note_offer: dict[str, Any] | None = None
         self._card_field_values: dict[str, str] = {}
-        self._card_form_context: list[str] = []
+        self._card_form_context: dict[str, list[str]] = {}
         self._form_error_handover = False
         self._pick_escape_applied: dict[str, Any] | None = None
         #: Taps on another item of a list the user already answered, per list (L-204).
@@ -1849,6 +1851,10 @@ class FlashRunner(
                 )
                 if form_sel_note:
                     content = f"{content} {form_sel_note}"
+                self._track_card_form(
+                    name, args, pre_elements_snapshot, post_elements_snapshot, screen_size,
+                    success=exec_result.status == "success", fresh=not skip_observe,
+                )
                 content += await self._ask_after_form_error(
                     name, args, pre_elements_snapshot, post_elements_snapshot, pre_screen, post_screen,
                     success=exec_result.status == "success", fresh=not skip_observe, state=state, tc_id=str(tc_id),

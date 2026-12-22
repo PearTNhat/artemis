@@ -461,6 +461,7 @@ def build_pending_choice_payload(
     max_select: int | None = None,
     groups: list[dict[str, Any]] | None = None,
     extras: dict[str, Any] | None = None,
+    allow_auto: bool = True,
 ) -> dict[str, Any]:
     """Assemble ``pending_choice.json`` with system-appended options."""
     auto_label = SYSTEM_AUTO_LABEL_STUCK if kind == "stuck" else SYSTEM_AUTO_LABEL_PICK
@@ -470,9 +471,10 @@ def build_pending_choice_payload(
         # the listed options, or a typed instruction.
         full_options.append({"id": "custom", "label": SYSTEM_CORRECT_LABEL, "kind": "custom"})
     else:
+        if allow_auto:
+            full_options.append({"id": "auto", "label": auto_label, "kind": "auto"})
         full_options.extend(
             [
-                {"id": "auto", "label": auto_label, "kind": "auto"},
                 {"id": "custom", "label": SYSTEM_CUSTOM_LABEL, "kind": "custom"},
                 {"id": "manual", "label": SYSTEM_MANUAL_LABEL, "kind": "manual"},
             ]
@@ -1041,6 +1043,7 @@ async def wait_for_user_choice(
     max_select: int | None = None,
     groups: list[dict[str, Any]] | None = None,
     extras: dict[str, Any] | None = None,
+    allow_auto: bool = True,
 ) -> tuple[dict[str, Any], float]:
     """Persist pending choice, emit SSE/notifications, and wait with no timeout.
 
@@ -1064,6 +1067,7 @@ async def wait_for_user_choice(
         max_select=max_select,
         groups=groups,
         extras=extras,
+        allow_auto=allow_auto,
     )
 
     pending_path = base / PENDING_CHOICE_FILENAME

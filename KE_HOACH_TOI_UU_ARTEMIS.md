@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-243** Review L-242: câu trả lời của thẻ bị xoá khi rời form, `same_form` chặt hơn, giữ chữ người dùng vừa sửa trên máy, thẻ có "Giữ nguyên, không điền", hỏi lại lần nhập sai thứ hai, so ghi chú nhiều dòng. Hồi quy 1.726 pass. Thêm `scripts/test_fast.py`: bộ hồi quy từ 147 giây còn 52 giây.
 - **L-242** Review L-235..L-237: chữ chỉ gõ vào đúng form, chữ bị từ chối hỏi lại, không gõ trên màn cũ, ô để trống bị gõ lặp thì hỏi 1 lần, lời chặn không nêu ô khác. 6 test mới, hồi quy 1.703 pass.
 - **L-241** Trace lưu đúng cây UI cho từng ảnh (`post_ui_tree`); trước đây ảnh trước mang SVG của màn sau ở ~95% cặp trên 5 session. 3 test mới.
 - **L-240** Nhãn quảng cáo đọc thành icon nhỏ được nhận là nhãn trước tên quán: dòng "Xem tất cả 13 quán" không còn thành ứng viên. 42 màn `pick_item` thật: 1 đổi (đúng), 41 không đổi. 4 test mới, hồi quy 1.695 pass.
@@ -848,6 +849,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Mở app sạch khi bắt đầu yêu cầu mới** (L-222) | ✅ Xong (chưa chạy lại máy thật) | Bản 3.41; `flash.fresh_start_app` |
 | **Nhớ đường đi, nhắc/chặn ngõ cụt** (L-222) | 🟡 Đang ở `shadow` (chỉ ghi log) | Bản 3.41; offline 146 run: chặn 1 (đúng), nhắc 9 (8 đúng); chờ số liệu máy thật để bật `warn` → `block`. Sửa sau review: gợi ý theo bằng chứng, nút trùng nhãn theo hàng, chặn 1 lần so theo `match_level`, log `after_note` |
 | **Cùng thao tác khi OCR và tâm nút dao động** (L-226) | ✅ Xong | 4 test của module và 4 ca tách bộ đếm theo ngữ cảnh. Hồi quy 1.624 pass, 1 skip do thiếu gói cũ jetski. |
+| **Vòng đời câu trả lời form, không gõ đè chữ người dùng** (L-243) | ✅ Xong (chưa chạy lại máy thật) | 23 test mới. |
 | **Hỏi/gõ ô form an toàn hơn (review)** (L-242) | ✅ Xong (chưa chạy lại máy thật) | 6 test. |
 | **Trace: mỗi ảnh giữ cây UI của chính nó** (L-241, R1) | ✅ Xong | 3 test; trace cũ vẫn lệch. |
 | **Ứng viên chọn món/quán không lấy dòng điều hướng** (L-240, P1.2) | ✅ Xong | Nguyên nhân thật: nhãn QC đọc thành icon. 4 test, 1 ảnh thật. |

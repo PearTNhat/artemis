@@ -9,13 +9,13 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from langchain_core.messages import ToolMessage
 
+from artemis.agents.flash.form_answer_scope import card_context, same_form
 from artemis.agents.flash.form_error_ask import (
     FormErrorAskMixin,
     askable_error_field,
-    card_context,
     find_text_box,
-    same_form,
     matches_note,
+    value_in_box,
 )
 from artemis.agents.flash.form_errors import tap_form_error_note, tap_form_errors
 
@@ -97,7 +97,8 @@ class _Runner(FormErrorAskMixin):
         self.cards = []
         self._type_note = AsyncMock(return_value=True)
         self._refresh_live_state = AsyncMock(return_value=True)
-        self._card_form_context = card_context({"options": [{"label": "Giao trực tiếp đến tôi"}]})
+        self._card_form_context = card_context(
+            {"options": [{"label": "Giao trực tiếp đến tôi"}, {"label": "Giao gián tiếp"}]})
         self._classify_and_note_user_instruction = AsyncMock()
         self._apply_form_selections = AsyncMock(side_effect=AssertionError("no form re-apply"))
         self._card_field_values = {}
@@ -133,7 +134,8 @@ async def test_new_error_under_an_empty_field_opens_a_card_for_that_field():
     note = await r.run()
     assert len(r.cards) == 1
     card = r.cards[0]
-    assert card["kind"] == "form_options" and card["options"] == []
+    assert card["kind"] == "form_options" and card["allow_auto"] is False
+    assert [o["label"] for o in card["options"]] == ["Giữ nguyên, không điền"]
     assert card["extras"] == {"fields": [{"id": "f1", "label": LABEL, "required": True}]}
     assert MESSAGE in card["reason"]
     assert "gave 'abc'" in note and "typed the user's text 'abc'" in note
@@ -370,7 +372,7 @@ def test_two_error_lines_under_the_same_box_are_one_question():
 
 
 def _filled(message="Vui lòng nhập tối thiểu 5 ký tự", with_error=True):
-    els = copy.deepcopy(AFTER)
+    els = [e for e in copy.deepcopy(AFTER) if e["index"] not in (11, 12)]  # a filled box shows no hint
     box = next(e for e in els if e["index"] == 20)
     box["data_state"] = "error" if with_error else ""
     b = box["bounds"]
@@ -386,10 +388,14 @@ def _filled(message="Vui lòng nhập tối thiểu 5 ký tự", with_error=True
 def test_card_context_and_same_form():
     ctx = card_context({"options": [{"label": "Khác", "group": "Hướng dẫn giao đơn"}],
                         "extras": {"fields": [{"label": "Thông tin khác"}], "note": {"title": LABEL}}})
-    assert set(ctx) == {"khac", "huong dan giao don", "thong tin khac"}
-    assert same_form(AFTER, card_context({"options": [{"label": "Giao trực tiếp đến tôi"}]}), LABEL)
+    assert ctx == {"titles": ["huong dan giao don"], "names": ["khac", "thong tin khac"]}
+    # the title is misread on this real screen ("Hương oan giao đơn"): two option names are enough, one is not
+    both = card_context({"options": [{"label": "Giao trực tiếp đến tôi"}, {"label": "Giao gián tiếp"}]})
+    assert same_form(AFTER, both, LABEL)
+    assert not same_form(AFTER, card_context({"options": [{"label": "Giao trực tiếp đến tôi"}]}), LABEL)
+    assert same_form(BEFORE, ctx, LABEL)  # its group title, read in full
     assert not same_form(AFTER, card_context({"options": [{"label": "Size L"}]}), LABEL)
-    assert not same_form(AFTER, [], LABEL)
+    assert not same_form(AFTER, {}, LABEL)
     assert not same_form(AFTER, card_context({"extras": {"fields": [{"label": LABEL}]}}), LABEL)  # its own name
 
 
@@ -439,3 +445,124 @@ async def test_nothing_is_typed_when_the_screen_cannot_be_read_again():
     assert len(r.cards) == 1 and "could not type 'abc'" in note
     r._type_note.assert_not_awaited()
     r.executor.execute.assert_not_awaited()
+
+
+# --- L-243: changed boxes, wrapped notes, "leave it", second refusal ------------------------------------------
+
+
+def _fields(text):
+    return {"type": "options", "option_ids": [], "fields": [{"id": "f1", "label": LABEL, "text": text}]}
+
+
+def _filled_with(*lines, with_error=True):
+    els = _filled(with_error=with_error)
+    first = next(e for e in els if e["index"] == 98)
+    first["text"] = lines[0]
+    x0, y0, x1, y1 = first["bounds"]
+    for k, line in enumerate(lines[1:], 1):
+        els.append({**first, "index": 98 + k, "text": line, "bounds": [x0, y0 + 60 * k, x1, y1 + 60 * k]})
+    return els
+
+
+def _screen_now(r, els):
+    async def refresh(state):
+        state.indexed_elements = els
+        return True
+
+    r._refresh_live_state = refresh
+
+
+async def _refused(r, *lines):
+    return await r.run(before=_filled_with(*lines, with_error=False), after=_filled_with(*lines))
+
+
+def test_one_shared_option_name_is_not_the_same_form():
+    invoice = [{"text": t, "data_kind": "text"} for t in ("Yêu cầu xuất hóa đơn", "Cá nhân", "Khác", "Ghi chú")]
+    delivery = card_context({"options": [{"label": "Gặp tại cửa", "group": "Hướng dẫn giao hàng"},
+                                         {"label": "Khác", "group": "Hướng dẫn giao hàng"}]})
+    assert not same_form(invoice, delivery, "Ghi chú")
+    # two names read from one line are one piece of evidence
+    nested = card_context({"options": [{"label": "Trân châu đen"}, {"label": "Thêm trân châu đen"}]})
+    assert not same_form([{"text": "Thêm trân châu đen", "data_kind": "text"}], nested, "Ghi chú")
+
+
+@pytest.mark.asyncio
+async def test_text_the_user_put_in_the_box_meanwhile_is_kept_and_the_model_is_told_so():
+    r = _Runner(_fields("abcdef"))
+    r._card_note_offer = {**NOTE, "given": "abc"}
+    _screen_now(r, _filled_with("xyz", with_error=False))
+    note = await _refused(r, "abc")
+    r._type_note.assert_not_awaited()
+    assert "now holds 'xyz'" in note and "do not type over it" in note and "Type exactly" not in note
+
+
+@pytest.mark.asyncio
+async def test_refused_text_still_in_the_box_is_replaced_and_the_new_text_is_not_typed_twice():
+    r = _Runner(_fields("abcdef"))
+    r._card_note_offer = {**NOTE, "given": "abc"}
+    await _refused(r, "abc")
+    assert r._type_note.await_args.args[0] == "abcdef"
+    done = _Runner(_fields("abcdef"))
+    done._card_note_offer = {**NOTE, "given": "abc"}
+    _screen_now(done, _filled_with("abcdef", with_error=False))
+    assert "typed the user's text 'abcdef'" in await _refused(done, "abc")
+    done._type_note.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_second_refused_text_under_the_same_message_is_asked_again():
+    r = _Runner(_fields("abcd"))
+    r._card_note_offer = {**NOTE, "given": "abc"}
+    await _refused(r, "abc")
+    assert r._card_note_offer["given"] == "abcd"
+    await _refused(r, "abcd")
+    assert len(r.cards) == 2 and "không nhận 'abcd'" in r.cards[1]["question"]
+    await _refused(r, "abcd")
+    assert len(r.cards) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_refused_note_wrapped_over_two_lines_is_asked_about():
+    long = "Giao ở tầng 3 tòa nhà A gọi trước khi đến"
+    r = _Runner(_fields("Giao ở sảnh"))
+    r._card_note_offer = {**NOTE, "given": long}
+    await _refused(r, "Giao ở tầng 3 tòa nhà A", "gọi trước khi đến")
+    assert len(r.cards) == 1 and r._type_note.await_args.args[0] == "Giao ở sảnh"
+
+
+def test_value_in_box_joins_lines_and_skips_the_counter():
+    els = _filled_with("Giao ở tầng 3", "gọi trước")
+    box = next(e for e in els if e["index"] == 20)
+    b = box["bounds"]
+    els.append({"index": 120, "text": "22/255", "data_kind": "text", "bounds": [1063, b[3] - 60, 1148, b[3] - 20]})
+    assert value_in_box("Giao ở tầng 3 gọi trước", els, b)
+    assert not value_in_box("Giao ở tầng 5 gọi trước", els, b)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("given,label", [("", "Giữ nguyên, không điền"), ("abc", "Giữ nguyên, không sửa")])
+async def test_the_card_offers_to_leave_the_box_and_the_choice_is_remembered(given, label):
+    from artemis.agents.flash.user_choice import build_pending_choice_payload, validate_choice_selection
+
+    r = _Runner(None)
+    r._fields_left_empty = []
+    r._card_note_offer = {**NOTE, "given": given}
+
+    async def wait(**kw):
+        r.cards.append(kw)
+        keep = {k: kw[k] for k in ("kind", "question", "options", "reason", "extras", "allow_auto")}
+        pending = build_pending_choice_payload(choice_id="c", session_id="s", **keep)
+        assert [o.get("kind") for o in pending["options"]] == [None, "custom", "manual"]
+        # text left in the field next to the explicit choice is not typed
+        answer, err = validate_choice_selection(
+            {"choice_id": "c", "type": "option", "option_id": pending["options"][0]["id"],
+             "field_values": [{"id": "f1", "text": "nháp"}]}, pending)
+        assert err is None
+        return answer, 0.0
+
+    r.wait = wait
+    note = await (_refused(r, "abc") if given else r.run())
+    assert r.cards[0]["options"][0]["label"] == label
+    assert "chose to leave" in note
+    r._type_note.assert_not_awaited()
+    assert r._fields_left_empty == ([] if given else [LABEL])
