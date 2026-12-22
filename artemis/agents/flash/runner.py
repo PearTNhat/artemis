@@ -69,6 +69,10 @@ from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
 from artemis.agents.flash.form_answer_scope import FormAnswerScopeMixin
 from artemis.agents.flash.form_error_ask import FormErrorAskMixin
+from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
+from artemis.agents.flash.list_memory import ListMemoryMixin
+from artemis.agents.flash.pick_change import PickChangeMixin
+from artemis.agents.flash.system_ask import SystemAskMixin
 from artemis.agents.flash.fresh_start import FreshStartMixin
 from artemis.agents.flash.guard_policy import GuardPolicyMixin
 from artemis.agents.flash.required_field_guard import RequiredFieldGuardMixin
@@ -394,6 +398,10 @@ class FlashRunner(
     DeadEndGuardMixin,
     FormAnswerScopeMixin,
     FormErrorAskMixin,
+    PickChangeMixin,
+    ItemChoiceGuardMixin,
+    ListMemoryMixin,
+    SystemAskMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
@@ -1546,6 +1554,10 @@ class FlashRunner(
                 if declined_note:
                     declined_guard_name = "only_readable_card"
             if not declined_note:
+                declined_note = await self._unasked_add_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "unasked_add_tap"
+            if not declined_note:
                 self._pick_escape_request = None
                 self._pick_escape_applied = None
                 declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
@@ -1569,6 +1581,14 @@ class FlashRunner(
                 declined_note = self._required_field_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "required_field_tap"
+            if not declined_note:
+                declined_note = self._unasked_form_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "unasked_form_tap"
+            if not declined_note:
+                declined_note = await self._old_cart_tap(name, args, index_elements, state)
+                if declined_note:
+                    declined_guard_name = "old_cart_tap"
             if not declined_note:
                 declined_note = self._dead_end_tap(name, args, index_elements, xml_list)
                 if declined_note:
@@ -1627,6 +1647,8 @@ class FlashRunner(
                 finally:
                     if form_swipe:
                         self.ctx._form_probe_swipe_override = None
+                if exec_result.status == "success":
+                    self._note_item_added(name, args, pre_elements_snapshot)
                 if (not skip_observe and exec_result.status == "success"
                         and self._control_page_loading(name, args, pre_elements_snapshot, state)):
                     await self._capture_post_screenshot(exec_result, name, action_names, state, refresh=True)
@@ -1662,6 +1684,8 @@ class FlashRunner(
                 # a card asked after the model scrolled still starts at the top groups (run 665aac6d)
                 step = own_scroll_step(args, exec_result)  # page scrolls only, not a sheet/slider drag (L-168)
                 self._record_page_scroll(pre_elements_snapshot, getattr(state, "indexed_elements", None) or [], step)
+                if getattr(exec_result, "status", "") == "success" and not skip_observe:
+                    self._see_list(getattr(state, "indexed_elements", None), step)
             elif name in action_names:
                 self._scroll_streak = 0
                 if name not in ("click", "tap", "input_text", "wait_for_screen_change", "wait_for_delay"):
@@ -1763,6 +1787,7 @@ class FlashRunner(
                         # key or app action may lead to another list: the items offered
                         # before must not be merged into the next pick_item card.
                         self._offered_pick_options = []
+                        self._forget_list()
 
             # ⚡ Non-blocking dispatch of objective visual transition summarizer
             if self.summarizer and name in action_names:
@@ -2234,6 +2259,10 @@ class FlashRunner(
                 )
                 continue
 
+            asked_instead_of, ask_mark = None, len(messages)
+            system_ask = await self._system_ask_args(name, args, state, index_elements)
+            if system_ask:
+                asked_instead_of, name, args = name, "ask_user_choice", system_ask
             if name == "ask_user_choice":
                 self._guard_policy = None
                 self._dead_end_user_turn()  # no dead-end route is counted across the user's answer (L-222)
@@ -2251,6 +2280,8 @@ class FlashRunner(
                     turn=turn,
                     native_text=native_text,
                 )
+                if asked_instead_of:
+                    self._finish_system_ask(args, asked_instead_of, messages, ask_mark)
                 if ended_turn:
                     return None, pre_screenshot_bytes, xml_list, action_sequence
                 if not is_last:
@@ -4170,10 +4201,12 @@ class FlashRunner(
                         after_xml=current_xml_list,
                         pending_notices=pending_notices,
                     )
+                    self._see_screen(state)
                     self._add_comparable_items_hint(state, pending_notices)
             elif final_report_from_calls is None and getattr(self, "_pick_applied_this_turn", False):
                 # pick_applier just opened a brand-new page inside ask_user_choice (e.g. item detail form
                 # or store menu, run dd5fe8de Turn 23->24): surface its form_options / pick_item hint now.
+                self._see_screen(state)
                 self._add_comparable_items_hint(state, pending_notices)
             self._stage_committed_turn(ledger, messages, turn_base)
             previous_turn = turn

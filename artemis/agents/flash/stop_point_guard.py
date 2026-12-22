@@ -30,7 +30,8 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from artemis.agents.flash.user_rules import CONFIRM_TAP_KIND
+from artemis.agents.flash.svg_choice import _box, _flag, _kind, _text
+from artemis.agents.flash.system_ask import center_inside, system_card
 from artemis.clients.screen_client_factory import DeviceOfflineError
 from artemis.mcp.tap_safety_judge import (
     TapSafetyJudge,
@@ -44,6 +45,7 @@ logger = get_logger(__name__)
 
 _TIMEOUT_S = 15.0
 _GO_ON_REMINDERS = 2
+_ATTEMPTS = 2
 
 
 def screen_keys(elements: list[dict[str, Any]]) -> frozenset[str]:
@@ -95,33 +97,66 @@ STOP_POINT_PROMPT = """A phone agent was told to stop just before a forbidden fi
 
 - Judge each button by what it does, in any language. The final action is the one the user forbids (it completes, submits, sends, pays, orders or deletes). A button that only checks, reviews, edits or continues to a further step is not the final one.
 - Prices, totals, a list of payment methods or an order summary are not a control and prove nothing.
-- If the user only asked to open, read or find something, and no final action is involved, answer final_control_visible=true.
-- If you are not sure, answer final_control_visible=true.
+- Name the control you mean by its [number]. Without a number on the screen it does not count.
+- If the stop the user asked for is not in front of a final action (only open, read or find something), answer no_final_action=true and give stop_evidence: the [number] of the element that shows this stop is reached. When the user wants to arrive at the step of the final action, no_final_action is false.
+- If you are not sure, answer final_control_visible=null. Do not guess.
 
 Return ONLY one JSON object:
-{"final_control_visible": true|false, "next_control": <when false: the [number] of the main button that leads on to the next step, usually the one at the bottom of the screen; null only if there is none>, "reason": "<one short sentence>"}"""
+{"final_control_visible": true|false|null, "final_control": <when true: the [number] of that control>, "no_final_action": true|false, "stop_evidence": <when no_final_action is true: the [number] of that element>, "next_control": <when false: the [number] of the main button that leads on to the next step, usually the one at the bottom of the screen; null only if there is none>, "reason": "<one short sentence>"}"""
 
 
-def parse_stop_point(raw: str, elements: list[dict[str, Any]] | None) -> dict[str, Any] | None:
-    """The element that leads on when the reply says the final control is not there yet; ``None`` otherwise.
+REACHED, NOT_REACHED, UNKNOWN = "reached", "not_reached", "unknown"
 
-    ``None`` too for an unreadable reply or a control that is not on the screen: the report is then accepted.
-    """
+
+def is_control(el: dict[str, Any], elements: list[dict[str, Any]] | None) -> bool:
+    """The element is drawn as a button: an icon, a frame that holds its own label only, or the label in such a
+    frame. A frame around other lines is a summary. The image carries no ``clickable`` (L-250)."""
+    els = [e for e in elements or [] if isinstance(e, dict)]
+    if _kind(el) == "icon":
+        return True
+    if _kind(el) in ("block", "outline"):
+        own = _text(el)
+        return _flag(el, "pinned_bar") or not any(
+            _kind(e) == "text" and _text(e) and _text(e) not in own and center_inside(e, el) for e in els if e is not el)
+    if _kind(el) != "text":
+        return False
+    frames = [e for e in els if _kind(e) in ("block", "outline") and _box(e) and center_inside(el, e)]
+    if not frames:
+        return False
+    return is_control(min(frames, key=lambda e: (_box(e)[2] - _box(e)[0]) * (_box(e)[3] - _box(e)[1])), els)
+
+
+def parse_stop_point(raw: str, elements: list[dict[str, Any]] | None) -> tuple[str, dict[str, Any] | None]:
+    """``(REACHED | NOT_REACHED | UNKNOWN, the button that leads on)``. "Reached" needs a control that is on the
+    screen; whatever proves nothing is ``UNKNOWN``, never "reached" (L-248)."""
     text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL | re.IGNORECASE)
     start = text.find("{")
     if start < 0:
-        return None
+        return UNKNOWN, None
     try:
         data, _ = json.JSONDecoder().raw_decode(text[start:])
     except ValueError:
-        return None
-    if not isinstance(data, dict) or data.get("final_control_visible") is not False:
-        return None
-    idx = data.get("next_control")
-    if isinstance(idx, bool) or not isinstance(idx, int):
-        return None
-    el = next((e for e in elements or [] if isinstance(e, dict) and e.get("index") == idx), None)
-    return el if el is not None and element_label(el) else None
+        return UNKNOWN, None
+    if not isinstance(data, dict):
+        return UNKNOWN, None
+
+    def listed(key: str) -> dict[str, Any] | None:
+        idx = data.get(key)
+        if isinstance(idx, bool) or not isinstance(idx, int):
+            return None
+        el = next((e for e in elements or [] if isinstance(e, dict) and e.get("index") == idx), None)
+        return el if el is not None and element_label(el) else None
+
+    if data.get("no_final_action") is True:
+        if data.get("final_control_visible") is not True and (onward := listed("next_control")):
+            return NOT_REACHED, onward  # it names a way on, so it did not mean "nothing left to do"
+        return (REACHED if listed("stop_evidence") else UNKNOWN), None
+    if data.get("final_control_visible") is True:
+        control = listed("final_control")
+        return (REACHED if control and is_control(control, elements) else UNKNOWN), None
+    if data.get("final_control_visible") is False:
+        return NOT_REACHED, listed("next_control")
+    return UNKNOWN, None
 
 
 class StopPointGuardMixin:
@@ -144,15 +179,15 @@ class StopPointGuardMixin:
             self._mark_stopped_short(args)
             return None
         elements = getattr(state, "indexed_elements", None) or []
-        llm = self._resolve_safety_judge_llm()
-        if not elements or llm is None:
-            return None
         again = self._go_on_already_answered(elements)
         if again is not None:
             return again
         if getattr(self, "_stop_point_settled", False):
             self._mark_stopped_short(args)
             return None
+        llm = self._resolve_safety_judge_llm()
+        if not elements or llm is None:
+            return await self._ask_unchecked_stop("Chưa kiểm tra được màn này đã tới bước cuối chưa.", state)
         from artemis.workflow.targets import split_goal_and_chat_context
 
         screen, _ = build_judge_screen_context(elements, None)
@@ -160,18 +195,16 @@ class StopPointGuardMixin:
         body = (
             f"USER REQUEST: {raw_goal[:800]}\n"
             "FORBIDDEN:\n" + "\n".join(f"- {s}" for s in getattr(rules, "must_not", None) or stop_when)
+            + "\nSTOP WHEN:\n" + "\n".join(f"- {s}" for s in stop_when)
             + f"\n\nVISIBLE SCREEN ELEMENTS (top to bottom):\n{screen}"
         )
-        try:
-            reply = await asyncio.wait_for(
-                llm.ainvoke([SystemMessage(content=STOP_POINT_PROMPT), HumanMessage(content=body)]), _TIMEOUT_S
-            )
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logger.debug(f"Stop point question skipped: {exc}")
+        status, next_el = await self._stop_point_status(llm, body, elements)
+        if status == REACHED:
             return None
-        next_el = parse_stop_point(_extract_reply_text(reply), elements)
         if next_el is None:
-            return None
+            return await self._ask_unchecked_stop(
+                "Màn này chưa có nút của bước cuối." if status == NOT_REACHED
+                else "Chưa kiểm tra được màn này đã tới bước cuối chưa.", state)
         # Never offer to go on through the forbidden button itself: the safety judge must call it safe.
         verdict = await TapSafetyJudge(timeout_s=_TIMEOUT_S).evaluate(
             llm=llm,
@@ -189,6 +222,48 @@ class StopPointGuardMixin:
         # the system taps only a button the judge called safe; otherwise the model taps it and the commitment gate
         # judges that tap
         return await self._ask_go_on(next_el, state, auto_tap=verdict.verdict == "safe")
+
+    async def _stop_point_status(self, llm: Any, body: str, elements: list[dict[str, Any]]) -> tuple[str, Any]:
+        """The model's verdict, asked again once when it proves nothing."""
+        for attempt in range(1, _ATTEMPTS + 1):
+            try:
+                reply = await asyncio.wait_for(
+                    llm.ainvoke([SystemMessage(content=STOP_POINT_PROMPT), HumanMessage(content=body)]), _TIMEOUT_S
+                )
+                raw = _extract_reply_text(reply)
+                status, next_el = parse_stop_point(raw, elements)
+                if status != UNKNOWN:
+                    return status, next_el
+                logger.warning(f"Stop point question {attempt}/{_ATTEMPTS} proved nothing: {str(raw)[:200]!r}")
+            except Exception as exc:  # pylint: disable=broad-exception-caught
+                logger.warning(f"Stop point question {attempt}/{_ATTEMPTS} got no answer: {exc!r}")
+        return UNKNOWN, None
+
+    async def _ask_unchecked_stop(self, what: str, state: Any) -> str | None:
+        """No proof that the final button is here, and no known way on: the user decides (run ea1d0137 was
+        accepted as done after a silent timeout, L-245)."""
+        answer = await self._stop_card(
+            f"{what} Bạn muốn đi tiếp hay dừng ở đây?", ["Chưa tới, đi tiếp", "Đã tới, dừng ở đây"], state)
+        if answer.get("type") == "custom" and str(answer.get("text") or "").strip():
+            return await self._stop_card_instruction(str(answer["text"]).strip())
+        if answer.get("type") == "manual":
+            return "Not finished yet: the user is operating the phone. Look at the new screen before acting."
+        if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
+            return (
+                "Not finished yet: the user says the stop point is not reached. Go on with the main button of this "
+                "screen, unless it is the forbidden final action itself. Report completed only when the control for "
+                "the forbidden final action is visible, and never tap that one."
+            )
+        self._stop_point_settled = True
+        return None
+
+    async def _stop_card_instruction(self, text: str) -> str:
+        ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
+        await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
+        return f'Not finished yet: the user answered "{text}". Do what the user said.'
+
+    async def _stop_card(self, question: str, labels: list[str], state: Any) -> dict[str, Any]:
+        return await system_card(self, question, labels, "Bước cuối vẫn không được bấm nếu bạn đã cấm.", state)
 
     async def _tap_go_on(self, next_el: dict[str, Any], label: str, state: Any) -> bool:
         """The user said "go on" through ``next_el``: the system taps it, the model does not get to report "done"
@@ -234,31 +309,13 @@ class StopPointGuardMixin:
         args["explanation"] = stopped_short_explanation(label, str(args.get("explanation") or ""))
 
     async def _ask_go_on(self, next_el: dict[str, Any], state: Any, auto_tap: bool = True) -> str | None:
-        from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
-
         label = element_label(next_el)
-        engine = getattr(getattr(self, "ctx", None), "data_engine", None)
-        session_id = getattr(engine, "current_session_id", None) if engine is not None else None
-        answer, _ = await _wait_for_user_choice_fn()(
-            trace_dir=self._user_choice_trace_dir(),
-            session_id=str(session_id) if session_id else None,
-            kind=CONFIRM_TAP_KIND,
-            question=f"Màn này chưa có nút của bước cuối. Nút kế tiếp là '{label}'. Bạn muốn đi tiếp không?",
-            options=[
-                {"id": "1", "label": "Đi tiếp, dừng khi thấy nút cuối"},
-                {"id": "2", "label": "Dừng ở đây"},
-            ],
-            reason="Bước cuối vẫn không được bấm nếu bạn đã cấm.",
-            screenshot_path=getattr(state, "latest_screenshot", None),
-            data_engine=engine,
-            poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
+        answer = await self._stop_card(
+            f"Màn này chưa có nút của bước cuối. Nút kế tiếp là '{label}'. Bạn muốn đi tiếp không?",
+            ["Đi tiếp, dừng khi thấy nút cuối", "Dừng ở đây"], state,
         )
-        if answer.get("type") == "custom":
-            text = str(answer.get("text") or "").strip()
-            if text:
-                ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
-                await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
-                return f'Not finished yet: the user answered "{text}". Do what the user said.'
+        if answer.get("type") == "custom" and str(answer.get("text") or "").strip():
+            return await self._stop_card_instruction(str(answer["text"]).strip())
         from artemis.agents.flash.form_errors import open_required_items
 
         open_items = open_required_items(getattr(state, "indexed_elements", None) or [])

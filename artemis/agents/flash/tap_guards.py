@@ -1408,6 +1408,11 @@ class TapGuardsMixin:
             hit = self._match_custom_pick(self._label_fold(answer.get("text")), options)
             if hit:
                 labels = [hit]
+        self._note_card_answer(options, answer)
+        back = await self._settle_goal_lines(labels[0], items) if labels else None
+        if back:
+            earlier = self._match_custom_pick(self._label_fold(back["item"]), options) if back["item"] else None
+            labels, ans_type = ([earlier] if earlier else []), "back"
         if labels:
             from artemis.agents.flash.pick_answer import chosen_covers, where_note
 
@@ -1445,7 +1450,9 @@ class TapGuardsMixin:
             escaped = getattr(self, "_pick_escape_screens", None)
             if not isinstance(escaped, set):
                 escaped = self._pick_escape_screens = set()
-            if ans_type == "custom":
+            if ans_type == "back":
+                note = f"Tap not sent. {back['text']}"
+            elif ans_type == "custom":
                 # L-103: a typed answer naming none of the items is an instruction
                 # ("show me more options"), not a release: this list stays guarded,
                 # so tapping one of its items brings the card back (run 62a3f568

@@ -247,6 +247,14 @@ class PickApplierMixin:
         listed = getattr(state, "indexed_elements", None)
         if not isinstance(listed, list) or not listed:
             return None
+        if hasattr(self, "_scroll_to_item"):
+            # the exact name first, then back through the list: the pick may be screens away (L-249)
+            found = await self._scroll_to_item(chosen_label, state, tc_id)
+            if found is None and self._in_list(chosen_label):
+                return None  # a similar name on this screen is another item
+            if found is not None:
+                option_index = found
+                listed = state.indexed_elements
         dev = getattr(getattr(self, "ctx", None), "device", None)
         sh = int(getattr(dev, "device_height", 0) or 0)
         target_el = resolve_pick_tap_target(
@@ -304,6 +312,8 @@ class PickApplierMixin:
             return None
         if hasattr(self, "_add_evidence"):
             self._add_evidence("_acted_evidence", [chosen_label])
+        if hasattr(self, "_forget_list"):
+            self._forget_list()  # the next list belongs to the page this opened
         return {
             "applied": True,
             "label": chosen_label,

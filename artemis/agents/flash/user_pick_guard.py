@@ -85,12 +85,20 @@ class UserPickGuardMixin:
         old = getattr(self, "_pick_must_do", None)
         if old and old in rules.must_do:
             rules.must_do.remove(old)
+        typed = getattr(self, "_pick_note_text", None)
+        if typed and getattr(rules, "notes", None):
+            # the words of the earlier pick are pinned too: two picks in the rules contradict each other (L-246)
+            from artemis.agents.flash.user_rules import unpack_note
+
+            rules.notes[:] = [n for n in rules.notes if unpack_note(n)[1] != typed]
+        self._pick_note_text = None
         clean = [untruncated(self._strip_price_suffix(lb)) for lb in labels]
         clean = [c for c in clean if c] or labels
         line = pick_must_do(clean)
         rules.must_do.append(line)
         self._pick_must_do = line
         self._latest_pick = clean[0]
+        self._asked_form_labels = set()  # another item, another form (L-248)
 
     # --- pick label matching (used by pick_applier to find the user's pick on screen) ---------------
 

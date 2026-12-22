@@ -10,6 +10,7 @@
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
+from artemis.agents.flash.item_choice_guard import NOTHING_LABEL, with_nothing_option, without_nothing_option
 # limitations under the License.
 
 """Human-in-the-loop choice handling, step recording, and progress mixin."""
@@ -574,22 +575,35 @@ class ChoiceHandlerMixin:
                         break
                 if merged_pick:
                     norm_args["options"] = merged_pick
+            norm_args["options"] = self._complete_pick_options(norm_args["options"])
             self._offered_pick_options = [dict(o) for o in (norm_args.get("options") or []) if isinstance(o, dict)]
-        answer, waited_s = await _runner_dep("wait_for_user_choice", wait_for_user_choice)(
-            trace_dir=trace_dir,
-            session_id=str(session_id) if session_id else None,
-            kind=norm_args["kind"],
-            question=norm_args["question"],
-            options=norm_args["options"],
-            reason=norm_args.get("reason", ""),
-            screenshot_path=card_screenshot,
-            data_engine=engine,
-            poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
-            multi_select=bool(norm_args.get("multi_select", False)),
-            max_select=norm_args.get("max_select"),
-            groups=norm_args.get("groups"),
-            **({"extras": norm_args["extras"]} if norm_args.get("extras") else {}),
-        )
+            self._note_seen_items([o.get("label") for o in self._offered_pick_options])
+        card_options, card_groups, nothing_id = with_nothing_option(norm_args)
+
+        async def show_card(options: list[dict[str, Any]], question: str, screenshot: Any) -> tuple[dict[str, Any], float]:
+            return await _runner_dep("wait_for_user_choice", wait_for_user_choice)(
+                trace_dir=trace_dir,
+                session_id=str(session_id) if session_id else None,
+                kind=norm_args["kind"],
+                question=question,
+                options=options,
+                reason=norm_args.get("reason", ""),
+                screenshot_path=screenshot,
+                data_engine=engine,
+                poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
+                multi_select=bool(norm_args.get("multi_select", False)),
+                max_select=norm_args.get("max_select"),
+                groups=card_groups,
+                **({"extras": norm_args["extras"]} if norm_args.get("extras") else {}),
+            )
+
+        if norm_args["kind"] == "pick_item":
+            with overlay_banners_hidden(self.ctx):
+                answer, waited_s = await self._ask_from_list(show_card, norm_args, state, str(tc_id), card_screenshot)
+        else:
+            answer, waited_s = await show_card(card_options, norm_args["question"], card_screenshot)
+        answer = without_nothing_option(answer, nothing_id)
+        self._note_card_answer(norm_args.get("options"), answer)
 
         timing = getattr(self, "_turn_timing", None)
         if isinstance(timing, dict):
@@ -641,14 +655,14 @@ class ChoiceHandlerMixin:
 
         # Single concrete pick_item selection: auto-open the chosen item on the current screen (never '+')
         # before the single post-resume re-observe, and record causal page identity afterwards.
-        if (
-            norm_args["kind"] == "pick_item"
-            and not norm_args.get("multi_select")
-            and hasattr(self, "_apply_pick_selection")
-        ):
+        typed_item: str | None = None
+        mind_item = await self._change_of_mind(norm_args["kind"], answer)
+        if norm_args["kind"] == "pick_item" or mind_item:
             picked_labels: list[str] = []
             chosen_opt_idx: int | None = None
-            if answer.get("type") in ("option", "options"):
+            if mind_item:
+                picked_labels = [mind_item[0]] if mind_item[0] else []
+            elif answer.get("type") in ("option", "options"):
                 picked_labels = [
                     str(x).strip()
                     for x in (answer.get("labels") or ([answer.get("label")] if answer.get("label") else []))
@@ -668,9 +682,23 @@ class ChoiceHandlerMixin:
                 typed_pre = _fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip()
                 pool_pre = [*(getattr(self, "_offered_pick_options", None) or []), *(norm_args.get("options") or [])]
                 hit_pre = self._match_custom_pick(typed_pre, pool_pre)
-                if hit_pre:
-                    picked_labels = [hit_pre]
-            if len(picked_labels) == 1:
+                if not hit_pre and not answer.get("more") and not norm_args.get("multi_select"):
+                    typed_item = await self._item_chosen_by_text(str(answer.get("text") or ""))
+                if hit_pre or typed_item:
+                    picked_labels = [hit_pre or typed_item]
+            if picked_labels and not mind_item:
+                pool = [*(getattr(self, "_offered_pick_options", None) or []), *(norm_args.get("options") or [])]
+                back = await self._settle_goal_lines(picked_labels[0], [o.get("label") for o in norm_args["options"]])
+                if back:
+                    from artemis.mcp.action_executor import _fold
+
+                    earlier = self._match_custom_pick(_fold(str(back["item"])).strip(), pool) if back["item"] else None
+                    picked_labels, chosen_opt_idx, typed_item = ([earlier] if earlier else []), None, None
+                    answer = {"choice_id": answer.get("choice_id"), "type": "custom",
+                              "text": earlier or back["text"], **({} if earlier else {"back": True})}
+                    if not earlier:
+                        self._last_answered_choice_key = None  # the same list is asked again on purpose
+            if len(picked_labels) == 1 and not norm_args.get("multi_select") and hasattr(self, "_apply_pick_selection"):
                 pick_apply_label = self._strip_price_suffix(picked_labels[0]) or picked_labels[0]
                 with overlay_banners_hidden(self.ctx):
                     pick_apply_res = await self._apply_pick_selection(
@@ -699,6 +727,18 @@ class ChoiceHandlerMixin:
             options=norm_args["options"],
             answer=answer,
         )
+        if answer.get("nothing"):
+            short_summary = NOTHING_LABEL
+            tool_msg += " The user wants none of these options: tick nothing and do not ask again."
+        if answer.get("more"):
+            tool_msg = (
+                "The user wants to see more items of this list. Scroll it down a few screens, then call "
+                "ask_user_choice(kind='pick_item') again; the system keeps the items already seen on the card."
+            )
+        if answer.get("back"):
+            tool_msg = answer["text"]
+        if mind_item:
+            tool_msg += mind_item[1]
         if isinstance(apply_summary, dict) and (apply_summary.get("applied") or apply_summary.get("remaining")):
             a_cnt = int(apply_summary.get("applied_count") or 0)
             t_cnt = int(apply_summary.get("total_count") or 0)
@@ -789,7 +829,7 @@ class ChoiceHandlerMixin:
             tool_msg = f"{tool_msg}{probe_note}"
             self._form_probe_note = None
         matched_custom_pick = None
-        if norm_args["kind"] == "pick_item" and answer.get("type") == "custom":
+        if norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and not answer.get("back"):
             from artemis.mcp.action_executor import _fold
 
             typed_clean = _fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip()
@@ -829,6 +869,11 @@ class ChoiceHandlerMixin:
                 self._remember_pick_answer(
                     [str(x) for x in answer.get("labels") or ([answer.get("label")] if answer.get("label") else [])]
                 )
+        elif norm_args["kind"] == "pick_item" and answer.get("type") == "auto":
+            self._pick_escape_screens = {
+                *(getattr(self, "_pick_escape_screens", None) or ()),
+                frozenset(self._label_fold(o.get("label")) for o in norm_args["options"] if o.get("label")),
+            }
 
         if isinstance(pick_apply_res, dict) and pick_apply_res.get("applied") and pick_apply_label:
             from artemis.agents.flash.pick_applier import same_screen
@@ -859,14 +904,14 @@ class ChoiceHandlerMixin:
             # their pick, so the unasked-item guard must let the tap on it through (run 2bb503e0 re-asked)
             from artemis.mcp.action_executor import _fold
 
-            typed = _fold(self._strip_price_suffix(str(answer.get("text") or ""))).strip()
-            if len(typed) >= 3:
+            if typed_item:  # "show me more" is no pick (run a082a63b, L-246)
                 chosen_set = getattr(self, "_chosen_pick_items", None)
                 if not isinstance(chosen_set, set):
                     chosen_set = self._chosen_pick_items = set()
-                chosen_set.add(typed)
+                chosen_set.add(_fold(self._strip_price_suffix(typed_item)).strip())
                 if hasattr(self, "_remember_pick_answer"):
-                    self._remember_pick_answer([str(answer.get("text") or "")])
+                    self._remember_pick_answer([typed_item])
+                    self._pick_note_text = str(answer.get("text") or "").strip()
 
         if answer.get("type") not in (None, "", "manual") and hasattr(self, "_add_evidence"):
             from artemis.agents.flash.user_rules import ASKED_EVIDENCE
@@ -876,6 +921,7 @@ class ChoiceHandlerMixin:
         self._last_answered_choice_summary = short_summary
         self._declined_choice = None
         if norm_args["kind"] == "form_options":
+            self._note_form_asked(norm_args.get("options"))
             # names the card offered, kept past the next action: a later tap described by one of them
             # names an option, even when that option is not on screen (run a1c38791, L-178)
             from artemis.mcp.action_executor import _fold
@@ -885,7 +931,8 @@ class ChoiceHandlerMixin:
                 for o in (norm_args.get("options") or [])
                 if len(str(o.get("label") or "").strip()) >= 3
             }
-        if answer.get("type") == "custom" and matched_custom_pick is None:
+        if (answer.get("type") == "custom" and matched_custom_pick is None
+                and not answer.get("more") and not answer.get("back")):
             ledger_ = getattr(self.ctx, "transcript_ledger", None)
             label = ledger_.elapsed_label() if ledger_ is not None else ""
             if hasattr(self, "_classify_and_note_user_instruction"):
@@ -905,8 +952,7 @@ class ChoiceHandlerMixin:
         if norm_args["kind"] in ("pick_item", "form_options"):
             typed_pick = (
                 # a name typed on a pick_item card is the pick (run 538f1b51: refused "user has not picked")
-                norm_args["kind"] == "pick_item" and answer.get("type") == "custom"
-                and len(str(answer.get("text") or "").strip()) >= 3
+                norm_args["kind"] == "pick_item" and answer.get("type") == "custom" and bool(typed_item)
             )
             if answer.get("type") in ("custom", "manual") and matched_custom_pick is None and not typed_pick:
                 self._open_choice_kind = norm_args["kind"]
@@ -1167,6 +1213,7 @@ class ChoiceHandlerMixin:
             self._pending_comparable_pick = []
             return
         self._pending_comparable_pick = list(texts)
+        self._note_seen_items(texts)
         group = frozenset(texts)
         hinted = getattr(self, "_comparable_groups_hinted", set())
         if any(len(group & (seen[1] if isinstance(seen, tuple) else seen)) >= 2 for seen in hinted):

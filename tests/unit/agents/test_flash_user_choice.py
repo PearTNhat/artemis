@@ -1763,12 +1763,13 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
     )
     assert runner._turn_ended_by_user_choice is True
     assert swipe_down_calls == 2  # swiped once for Topping, stopped cleanly at BOTTOM edge
-    assert [g["title"] for g in captured_wait_kwargs["groups"]] == ["Mức Đá", "Topping"]
+    assert [g["title"] for g in captured_wait_kwargs["groups"]] == ["Mức Đá", "Topping", "Bỏ qua"]
     assert [o["label"] for o in captured_wait_kwargs["options"]] == [
         "Đá vừa",
         "Đá ít",
         "Bánh flan",
         "Trân châu trắng 3Q",
+        "Không thêm gì",  # a form with checkboxes can be skipped (L-247)
     ]
     assert len(applied_clicks) == 1 and applied_clicks[0].get("target_description") == "Đá vừa"
     tool_content = msgs[0].content
@@ -3523,3 +3524,187 @@ def test_policy_sees_index_then_coordinates_on_the_same_button_as_one_resend():
 
     assert send({"target": 9})
     assert send({"target": [500, 960]}) is None
+
+
+@pytest.mark.asyncio
+async def test_a_tap_past_an_unasked_form_shows_the_card_and_never_reaches_the_phone(tmp_path, monkeypatch):
+    """L-248: the model taps the bottom button; the system shows the card itself, one reply per tool call."""
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash.runner import _TurnRecord
+
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    ctx.device = SimpleNamespace(device_width=1280, device_height=2772)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(ctx, goal="Đặt trà sữa")
+    els = [
+        {"index": 1, "data_kind": "text", "bold": True, "text": "Topping", "bounds": [49, 1409, 459, 1480]},
+        {"index": 2, "data_kind": "checkbox", "text": "Thạch xoài", "bounds": [84, 1545, 152, 1612]},
+        {"index": 3, "data_kind": "checkbox", "text": "Thạch đào", "bounds": [84, 1688, 152, 1756]},
+        {"index": 4, "data_kind": "checkbox", "text": "Sương sáo", "bounds": [84, 1832, 152, 1899]},
+        {"index": 5, "data_kind": "block", "bold": True, "pinned_bar": True, "text": "Thêm vào giỏ",
+         "bounds": [82, 2489, 1202, 2668]},
+    ]
+    state = State.initial("Đặt trà sữa")
+    state.screen_scrollable = False
+    state.indexed_elements = els
+    state.latest_screenshot = str(tmp_path / "shot.png")
+    sent = []
+
+    async def fake_execute(name, args, tc_id, st, **_kwargs):
+        sent.append((name, args))
+        return ToolExecutionResult(tool_call_id=tc_id, tool_name=name, status="success", text_summary="ok")
+
+    runner.executor.execute = fake_execute
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "xml"))
+    monkeypatch.setattr(runner_mod, "observe", AsyncMock(return_value=(SimpleNamespace(ok=True, screenshot_path=None), None)))
+    cards = []
+
+    async def fake_wait(**kwargs):
+        cards.append(kwargs)
+        skip = next(o for o in kwargs["options"] if o["label"] == "Không thêm gì")
+        return {"choice_id": "c", "type": "options", "option_ids": [skip["id"]], "labels": [skip["label"]]}, 0.1
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    calls = [{"id": "a", "name": "click", "args": {"target": 5}}, {"id": "b", "name": "click", "args": {"target": 1}}]
+    msgs: list = []
+    await runner._process_tool_calls(calls, state, msgs, "t", {}, b"PRE", "xml", 0, _TurnRecord())
+    assert [o["label"] for o in cards[0]["options"]][:3] == ["Thạch xoài", "Thạch đào", "Sương sáo"]
+    assert sent == []  # neither the button nor a tick
+    assert [(m.tool_call_id, m.name) for m in msgs] == [("a", "click"), ("b", "click")]
+    assert "tick nothing" in msgs[0].content
+    assert await runner._system_ask_args("click", {"target": 5}, state, els) is None
+
+
+_SHOP_PAGES = [
+    ["Shop Alpha Central", "Shop Beta Riverside", "Shop Gamma Station"],
+    ["Shop Gamma Station", "Shop Delta Market", "Shop Epsilon Harbour"],
+    ["Shop Epsilon Harbour", "Shop Zeta Garden", "Shop Eta Museum"],
+]
+
+
+def _shop_runner(tmp_path, monkeypatch, answers, must_do=(), broken_swipe=False, pages=None):
+    """A phone showing a list of shops, one page per swipe; ``answers``: what the user picks on each card."""
+    from artemis.agents.flash import commitment_gate
+    from artemis.agents.flash import runner as runner_mod
+    from artemis.agents.flash import user_choice as uc
+    from artemis.agents.flash.user_rules import UserRules
+
+    pages = pages or _SHOP_PAGES
+    ctx = _make_context(tmp_path=tmp_path, user_choice_enabled=True)
+    ctx.device = SimpleNamespace(device_width=1280, device_height=2772)
+    with patch("artemis.controllers.unified_controller.get_driver"):
+        runner = FlashRunner(ctx, goal="order a drink")
+    runner.user_rules = UserRules(must_do=list(must_do))
+    runner._resolve_safety_judge_llm = lambda: None  # the model cannot be asked
+
+    def els(page):
+        return [{"index": 1, "data_kind": "text", "text": "Nearby places", "bounds": [40, 200, 700, 260]}] + [
+            {"index": 10 + i, "data_kind": "text", "text": t, "bounds": [450, 600 + 500 * i, 1150, 660 + 500 * i]}
+            for i, t in enumerate(pages[page])]
+
+    state = State.initial("order a drink")
+    state.indexed_elements = els(0)
+    state.latest_screenshot = str(tmp_path / "shot.png")
+    log: list = []
+    at = [0]
+
+    async def fake_execute(name, args, tc_id, st, **_kwargs):
+        if name == "click":
+            log.append(("open", next(e["text"] for e in st.indexed_elements if e["index"] == args["target"])))
+            st.indexed_elements = [{"index": 1, "data_kind": "text", "text": "Menu", "bounds": [40, 200, 700, 260]}]
+        else:
+            log.append(("swipe", args["direction"]))
+            if broken_swipe:
+                return ToolExecutionResult(tool_call_id=tc_id, tool_name=name, status="error", text_summary="adb")
+            at[0] = min(len(pages) - 1, max(0, at[0] + (1 if args["direction"] == "down" else -1)))
+            st.indexed_elements = els(at[0])
+        return ToolExecutionResult(tool_call_id=tc_id, tool_name=name, status="success", text_summary="ok")
+
+    async def fake_wait(**kw):
+        log.append(("card", [o["label"] for o in kw["options"]]))
+        want = answers.pop(0)
+        hit = next(o for o in kw["options"] if want in o["label"])
+        return {"choice_id": "c", "type": "option", "option_id": hit["id"], "label": hit["label"]}, 0.1
+
+    runner.executor.execute = fake_execute
+    runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "xml"))
+    monkeypatch.setattr(runner_mod, "observe", AsyncMock(return_value=(SimpleNamespace(ok=False), None)))
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
+    monkeypatch.setattr(commitment_gate, "_wait_for_user_choice_fn", lambda: fake_wait)
+    monkeypatch.setattr(uc, "find_comparable_items", lambda e, w, h: [x["text"] for x in e if x["index"] >= 10])
+
+    async def ask():
+        runner._see_screen(state)  # the runner does this every turn
+        msgs: list = []
+        call = {"id": "a", "name": "ask_user_choice", "args": {
+            "kind": "pick_item", "question": "Which shop?", "reason": "several fit",
+            "options": [{"label": t, "index": 10 + i} for i, t in enumerate(pages[0][:2])]}}
+        await runner._process_tool_calls([call], state, msgs, "t", {}, b"PRE", "xml", 0, runner_mod._TurnRecord())
+        return msgs[0].content
+
+    return runner, ask, log
+
+
+def _cards(log):
+    return [x for kind, x in log if kind == "card"]
+
+
+@pytest.mark.asyncio
+async def test_show_more_scrolls_and_shows_the_card_again_without_the_model(tmp_path, monkeypatch):
+    """L-250: "Xem thêm" went back to the model, which had to swipe and ask again."""
+    _, ask, log = _shop_runner(tmp_path, monkeypatch, ["Xem thêm", "Zeta"])
+    text = await ask()
+    cards = _cards(log)
+    assert cards[0] == [*_SHOP_PAGES[0], "Xem thêm lựa chọn"]
+    assert len(cards) == 2 and {"Shop Delta Market", "Shop Zeta Garden", *_SHOP_PAGES[0]} <= set(cards[1])
+    assert log[-1] == ("open", "Shop Zeta Garden") and "Shop Zeta Garden" in text
+
+
+@pytest.mark.asyncio
+async def test_show_more_disappears_only_at_the_end_of_the_list(tmp_path, monkeypatch):
+    _, ask, log = _shop_runner(tmp_path, monkeypatch, ["Xem thêm", "Xem thêm", "Alpha"])
+    await ask()
+    cards = _cards(log)
+    assert "Xem thêm lựa chọn" in cards[1] and "Xem thêm lựa chọn" not in cards[2] and len(cards[2]) == 7
+    assert log[-1] == ("open", "Shop Alpha Central")  # scrolled back from the end
+    _, ask, log = _shop_runner(tmp_path, monkeypatch, ["Xem thêm"], broken_swipe=True)
+    assert "Scroll it down" in await ask()  # a failed swipe proves no end: the model takes over
+    assert len(_cards(log)) == 1
+
+
+@pytest.mark.asyncio
+async def test_another_page_met_while_scrolling_is_not_mixed_into_the_list(tmp_path, monkeypatch):
+    runner, ask, log = _shop_runner(tmp_path, monkeypatch, ["Xem thêm"])
+    plain = runner.executor.execute
+
+    async def leaves(name, args, tc_id, st, **kw):
+        res = await plain(name, args, tc_id, st, **kw)
+        st.indexed_elements = [{"index": 10 + i, "data_kind": "text", "text": t, "bounds": [450, 700 + 500 * i, 1150, 760 + 500 * i]}
+                               for i, t in enumerate(["Advert one is here", "Advert two is here"])]
+        return res
+
+    runner.executor.execute = leaves
+    await ask()
+    assert len(_cards(log)) == 1 and not any("Advert" in x for x in runner._list_labels())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer,opened,kept", [("Đổi", True, False), ("Giữ cả hai", True, True), ("Quay lại", False, True)])
+async def test_a_conflict_with_the_goal_is_settled_before_the_item_is_opened(tmp_path, monkeypatch, answer, opened, kept):
+    """L-250: the shop was opened first, so "go back" had to leave it and the list was forgotten."""
+    runner, ask, log = _shop_runner(tmp_path, monkeypatch, ["Beta", answer], must_do=["Shop Omega drinks"])
+    text = await ask()
+    assert [k for k, _ in log[:2]] == ["card", "card"] and len(_cards(log)[1]) == 3
+    assert (("open", "Shop Beta Riverside") in log) is opened
+    assert ("Shop Omega drinks" in runner.user_rules.must_do) is kept
+    assert any("Beta" in ln for ln in runner.user_rules.must_do) is opened
+    if not opened:
+        assert "Shop Omega drinks" in text and runner._list_labels()  # the list is still there to pick from
+
+
+@pytest.mark.asyncio
+async def test_going_back_reopens_the_earlier_pick_when_the_list_has_it(tmp_path, monkeypatch):
+    runner, ask, log = _shop_runner(tmp_path, monkeypatch, ["Beta", "Quay lại"], must_do=["Shop Omega drinks"])
+    runner._latest_pick = "Shop Alpha Central"
+    await ask()
+    assert log[-1] == ("open", "Shop Alpha Central") and runner._latest_pick == "Shop Alpha Central"

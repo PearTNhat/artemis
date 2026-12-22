@@ -2393,6 +2393,61 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-250] Bấm toạ độ mở khoá quyền, "Tổng cộng" bị coi là nút cuối, "Xem thêm" phải chờ AI, đổi ý hỏi sau khi đã mở quán (22/12/2026)
+
+Review L-248/L-249. 15 ca đỏ trên code cũ, cộng 1 ca từ câu trả lời thật của Gemini, xanh sau khi sửa:
+- **Quyền hệ thống** (`permission_guard.py`). Người dùng chọn "Deny", cú bấm toạ độ vào "Allow" vẫn đi; chữ gõ trên thẻ khác, hoặc câu trả lời cho hộp thoại trước, cũng mở khoá. Sửa: mọi điểm bấm quy về nút qua `tap_targets`, chỉ nút đã chọn được qua, lời chặn nêu đúng số nút; hộp thoại nhận theo câu hỏi dài nhất trên màn.
+- **Điểm dừng** (`stop_point_guard.py`). Dòng chữ được nhận là nút cuối; không có phần tử hoặc không có AI kiểm thì tính là xong. Sửa: `is_control` xét theo hình (icon, khung chỉ chứa nhãn của nó, chữ trong khung đó, nút ghim đáy); thiếu dữ liệu thì hỏi người dùng; `no_final_action` phải chỉ ra phần tử chứng minh.
+- **Xem thêm** (`list_memory.py`, `_ask_from_list`). Hệ thống tự cuộn tới khi có khoảng 4 mục mới (tối đa 4 màn mới) rồi hiện lại thẻ. Chỉ ẩn nút khi đứng yên 2 lần liên tiếp hoặc đủ 60 mục. Vuốt lỗi thì trả cho AI. Màn mới không còn chữ nào của màn cũ là trang khác, không gộp.
+- **Đổi ý** (`pick_change.py`, `_settle_goal_lines`). Hỏi trước khi mở mục, ba lựa chọn: đổi / quay lại / giữ cả hai. Quay lại thì danh sách còn nguyên; đã có lựa chọn trước thì mở lại nó.
+- **Hồi quy.** `test_flash_permission_guard.py`, `test_flash_stop_point.py`, `test_flash_pick_change.py`, `test_flash_user_choice.py` (các ca `show_more`, `conflict`, `going_back`, `another_page`).
+- **Bài học.** Bắt AI nêu bằng chứng chưa đủ: Gemini từng nêu chính nút đi tiếp làm bằng chứng đã xong. Phải kiểm các trường của câu trả lời có mâu thuẫn nhau không.
+- **Chưa làm.** Nút chỉ có chữ, không khung thì hỏi người dùng thêm một lần. Chưa chạy lại máy thật.
+
+### [L-249] Thẻ chỉ có quán của màn cuối, chọn quán đã cuộn qua thì không quay lại được (22/12/2026)
+
+- **Triệu chứng.** Run `a082a63b`: màn có 3 quán, thẻ có 2; cuộn 4 lần, thẻ chỉ có màn cuối; chọn lại quán ở màn đầu thì AI báo kẹt, không cuộn lui.
+- **Nguyên nhân.** Thẻ chỉ gồm lựa chọn AI ghi. Không ai nhớ mục ở các màn giữa và mục nào ở màn nào.
+- **Sửa.** Module `list_memory.py`: mỗi lần quan sát sẵn có ghi các mục và số màn; thẻ chọn món được bù mục AI bỏ sót và mục của các màn trước (tối đa 60), có thêm "Xem thêm lựa chọn". Chọn mục ở màn khác thì hệ thống cuộn không quán tính tới đó, tìm lại theo tên rồi mở. Bấm, gõ, Back, đổi app thì bắt đầu danh sách mới. Hai hàng trên cùng một màn luôn là hai mục.
+- **Hồi quy.** `test_flash_list_memory.py`.
+- **Bài học.** So tên gần đúng khi mở món là nguy hiểm: test đầu tiên mở nhầm chi nhánh "Nguyễn Duy Tr.." thay cho "Nguyễn D..". Hàng đã là một mục khác trong danh sách thì không được mở thay.
+- **Chưa làm.** AI gửi nhiều lần cuộn trong một lượt thì màn ở giữa có thể không được đọc. Danh sách tải lại khác thứ tự thì tìm tối đa 25 lần cuộn rồi trả cho AI.
+
+### [L-248] Kiểm không ra kết quả vẫn tính là đạt; chốt hỏi người dùng tự hết hạn (22/12/2026)
+
+Review L-245..L-247, mỗi ý có test fail trước khi sửa:
+- **Điểm dừng.** `{}`, JSON hỏng, "chưa tới" mà thiếu nút kế tiếp đều bị coi là đã tới; prompt còn dặn "không chắc thì trả lời có". Sửa: ba trạng thái REACHED / NOT_REACHED / UNKNOWN; REACHED phải chỉ được nút có trên màn; không chắc thì hỏi lại rồi hỏi người dùng. Thử gemini-3.1-flash-lite trên 8 màn thật: đúng 8/8.
+- **Topping.** Lần bấm thứ ba được cho qua; thẻ có 2 trên 6 lựa chọn cũng tính là đã hỏi. Sửa: không bao giờ cho qua; cần 70% lựa chọn đang thấy đã có trên thẻ; hệ thống tự hiện thẻ ngay cú bấm đầu (`system_ask.py`, dùng lại form probe và applier).
+- **Giỏ cũ.** Bấm "+" mở form rồi Back vẫn tính là đã thêm. Sửa: chỉ tính khi số trên thanh giỏ đổi.
+- **Đổi ý.** AI không trả lời thì hai yêu cầu trái nhau cùng nằm trong PHẢI LÀM. Sửa: hỏi lại một lần rồi hỏi người dùng. Quán không có từ chung với yêu cầu gốc được xét qua danh sách đã chọn.
+- **Quyền hệ thống.** Trả lời một thẻ không liên quan cũng mở khoá hộp thoại. Sửa: lựa chọn chỉ mở đúng nút đã chọn. Hệ thống tự đọc nút và hiện thẻ; không đọc rõ thì AI tạo thẻ như cũ.
+- **Hồi quy.** `test_flash_stop_point.py`, `test_flash_item_choice_guard.py`, `test_flash_pick_change.py`, `test_flash_permission_guard.py`, `test_flash_system_ask.py` (ảnh `gms_location_accuracy_dialog_ea1d0137.jpg`), `test_a_tap_past_an_unasked_form_shows_the_card_and_never_reaches_the_phone`.
+- **Bài học.** Hàm trả `None` cho cả "đạt" lẫn "không biết" sẽ biến lỗi thành đạt.
+
+### [L-247] AI tự thêm món, bỏ qua topping, dùng giỏ hàng cũ mà không hỏi (22/12/2026)
+
+- **Triệu chứng.** Run `a082a63b`: AI bấm "+" thêm một món rồi bấm nút thêm vào giỏ, không hỏi món, không hỏi topping. Run `ea1d0137`: vào quán rồi bấm luôn giỏ có sẵn từ trước, báo đã chọn món.
+- **Nguyên nhân.** Chốt món so tên AI ghi với tên trên màn; AI ghi thiếu nửa sau tên thì lọt, còn chốt hình học chỉ xét 120 px. Màn này không có `card_id`. Danh sách ứng viên còn đếm tên quán là một món. Chốt form chỉ xét nhóm bắt buộc. Không có chốt nào cho giỏ cũ.
+- **Sửa.** Module `item_choice_guard.py`, đọc theo hình, không theo chữ của app. (1) Nút cộng thuộc thẻ có ảnh nhỏ + tên bên cạnh/bên dưới: chưa chọn thì chặn và bảo AI cuộn, hỏi; bấm lại thì hệ thống tự mở thẻ. Nút cộng của bộ "− số +" không tính. (2) Nút đáy của form còn nhóm checkbox/radio người dùng chưa thấy: chặn (L-248: không giới hạn). (3) Thanh ghim đáy có số tiền trên trang danh sách khi run chưa thêm gì: thẻ "Chọn món mới / Dùng những món có sẵn". Thẻ form có checkbox có thêm "Không thêm gì".
+- **Hồi quy.** `test_flash_item_choice_guard.py`, ba ảnh thật `grab_menu_add_button_a082a63b.jpg`, `grab_optional_topping_a082a63b.jpg`, `grab_menu_old_cart_ea1d0137.jpg`.
+- **Chưa làm.** Nút cộng trên thẻ không đọc được tên thì không chặn. Goal kiểu "món rẻ nhất" có thể bị hỏi thêm một lần.
+
+### [L-246] Người dùng đổi ý nhưng run vẫn đòi lựa chọn cũ và báo FAIL (22/12/2026)
+
+- **Triệu chứng.** Run `a082a63b`: "cho tôi xem thêm vài món nữa đi" thành lựa chọn của người dùng; quán mới gõ trên thẻ "bị kẹt" không được ghi nhận; báo xong bị từ chối rồi FAIL vì PHẢI LÀM vẫn là quán cũ.
+- **Nguyên nhân.** Mọi câu gõ từ 3 ký tự trên thẻ chọn món đều bị coi là tên món. Chỉ thẻ `pick_item` cập nhật lựa chọn. Dòng yêu cầu gốc không bao giờ nhường.
+- **Sửa.** Module `pick_change.py`: so câu trả lời với các mục đã thấy trong run (bỏ số thứ tự, chấp nhận tên bị cắt); không rõ mới hỏi AI một câu ngắn, AI không trả lời thì chỉ nhận khi trùng nửa số từ. Thẻ loại khác nêu tên một mục thì mục đó thành lựa chọn mới. Dòng yêu cầu gốc chỉ bỏ khi AI xác nhận bị thay thế; không hỏi được thì giữ. Điều cấm và điểm dừng không bị đụng tới.
+- **Hồi quy.** `test_flash_pick_change.py`. Thử với gemini-3.1-flash-lite: đọc ý 6/6, thay dòng yêu cầu 10/10 (chọn món trong quán không làm mất tên quán).
+- **Bài học.** Hỏi AI "có thay thế không" mà thiếu lựa chọn trước và danh sách được chọn thì AI bỏ nhầm tên quán khi người dùng chọn món.
+
+### [L-245] AI kiểm điểm dừng hết giờ thì báo xong luôn, không hỏi người dùng (22/12/2026)
+
+- **Triệu chứng.** Run `ea1d0137` báo hoàn thành ở màn chỉ có nút kiểm tra địa chỉ, chưa có nút đặt hàng. Thẻ "Đi tiếp / Dừng ở đây" không hiện.
+- **Nguyên nhân.** Câu hỏi ngầm "đã có nút cuối chưa" gửi cho AI quá 15 giây; code nuốt lỗi (log mức DEBUG) và nhận báo cáo.
+- **Sửa.** Hỏi lại một lần. Vẫn không có câu trả lời đọc được thì người dùng quyết trên thẻ, chờ không giới hạn.
+- **Hồi quy.** `test_flash_stop_point.py`, `test_early_stop_asks_the_user_never_offers_the_forbidden_button_and_never_blocks`.
+- **Bài học.** Bước kiểm tra hỏng không được tính là đạt.
+
 ### [L-244] Sửa dấu không được gõ mà báo đã gõ; gõ vào trang khác; chữ đã dùng vẫn điền cho món sau (22/12/2026)
 
 Review L-243 (tái hiện bằng hàm thật, chưa chạy máy thật):

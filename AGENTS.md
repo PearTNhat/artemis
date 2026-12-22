@@ -163,7 +163,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/permission_guard.py` | `PermissionGuardMixin`: hộp thoại quyền hệ thống (theo gói cửa sổ focus) phải hỏi người dùng trước khi bấm (L-176) |
 | `flash/nameless_card_guard.py` | `NamelessCardGuardMixin` + hàm thuần: chặn bấm ảnh thẻ món (danh sách thẻ cùng cỡ) khi tên thẻ chưa hiện trên màn (L-178), và bấm món duy nhất đọc được tên khi các thẻ khác chưa hiện tên (L-179) |
 | `flash/banner_guard.py` | `BannerGuardMixin` + hàm thuần: cú bấm/gõ rơi vào thông báo nổi đè lên app → vuốt ẩn 1 lần rồi để AI ngắm lại (L-178) |
-| `flash/stop_point_guard.py` | `StopPointGuardMixin`: báo xong khi nút của bước cuối chưa hiện → thẻ "Đi tiếp / Dừng ở đây" (L-184); chọn "Đi tiếp" thì hệ thống tự bấm nút kế tiếp (L-221) |
+| `flash/stop_point_guard.py` | `StopPointGuardMixin`: báo xong khi nút của bước cuối chưa hiện → thẻ "Đi tiếp / Dừng ở đây" (L-184); chọn "Đi tiếp" thì hệ thống tự bấm nút kế tiếp (L-221); AI kiểm không trả lời sau 2 lần thì hỏi người dùng (L-245) |
 | `flash/form_extras.py` | `FormExtrasMixin` + hàm thuần: nhận ô ghi chú và bộ "− số +" theo hình, hiện trên thẻ, tự điền (L-185) |
 | `flash/typed_source_guard.py` | `TypedSourceGuardMixin` + hàm thuần: chữ AI gõ vào ô phải có nguồn từ người dùng (không tính gợi ý trong ô), ca lửng lơ hỏi AI 1 câu (L-186) |
 | `flash/pick_applier.py` | `PickApplierMixin` + hàm thuần `resolve_pick_tap_target`: tự mở món người dùng chọn trên thẻ `pick_item` (bấm tên/ảnh, không bấm `+`) (L-211) |
@@ -189,3 +189,7 @@ Các file lớn khác cũng theo quy tắc này: `mcp/action_executor.py` (~3600
 - **Mặc định KHÔNG viết comment mô tả code làm gì (WHAT/HOW):** ưu tiên đặt tên hàm/biến rõ nghĩa, type hint, exception/error message rõ ràng và unit test hồi quy.
 - **Chỉ giữ/viết comment 1 dòng khi nêu lý do (WHY):** workaround cho bug Android/ROM/API, bất biến không thể thấy từ code, hoặc mã tham chiếu ngắn (vd `# L-225` trỏ tới `docs/LOI_DA_GAP.md`).
 - **Chạm file nào thì dọn file đó:** xóa comment thừa, comment đã lệch code và code bị comment-out (không quét xóa hàng loạt toàn repo).
+| `flash/pick_change.py` | `PickChangeMixin` + hàm thuần: câu trả lời trên thẻ nào cũng có thể đổi lựa chọn, "xem thêm" không phải tên món, dòng yêu cầu gốc bị thay thế (L-246) |
+| `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, lựa chọn "Không thêm gì" (L-247) |
+| `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
+| `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua, bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249) |
