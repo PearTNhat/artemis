@@ -230,13 +230,23 @@ def empty_field_boxes(svg: str, elements: list[dict[str, Any]], img: np.ndarray 
         x, y, w, h = box[0], box[1], box[2] - box[0], box[3] - box[1]
         if w < 0.45 * width or not (30 * unit <= h <= 80 * unit) or not _neutral(img, box):
             continue
-        if any(e.get("bounds") and x <= (e["bounds"][0] + e["bounds"][2]) / 2 <= x + w
+        if any(e.get("bounds") and not caret_mark(e, box, unit) and x <= (e["bounds"][0] + e["bounds"][2]) / 2 <= x + w
                and y <= (e["bounds"][1] + e["bounds"][3]) / 2 <= y + h for e in elements):
             continue  # something inside: not empty
         label = _label_above(box, elements, unit)
         if label:
             out.append((box, label, is_rect))
     return out
+
+
+def caret_mark(e: dict[str, Any], box: tuple[int, int, int, int], unit: float) -> bool:
+    """The text cursor of an empty focused box, read as an icon: a hairline bar at the box's left padding (L-251)."""
+    b = e.get("bounds")
+    if e.get("kind") != "icon" or not b:
+        return False
+    w, h = b[2] - b[0], b[3] - b[1]
+    return (w <= 3 * unit and h >= 5 * max(1, w) and 0.25 * (box[3] - box[1]) <= h
+            and box[0] <= b[0] <= box[0] + 24 * unit and box[1] <= b[1] and b[3] <= box[3])
 
 
 _COUNTER = re.compile(r"^\s*\d{1,4}\s*/\s*\d{1,5}\s*$")

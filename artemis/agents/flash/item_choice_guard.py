@@ -38,7 +38,7 @@ logger = get_logger(__name__)
 # names the icon classifier gives a plus sign
 _PLUS_ICONS = frozenset({"add", "plus", "latin cross"})
 _MINUS_ICONS = frozenset({"remove", "minus", "subtract"})
-NOTHING_LABEL = "Không thêm gì"
+NOTHING_LABEL = "Không chọn gì"
 
 
 def _center(b: tuple[int, int, int, int]) -> tuple[float, float]:
@@ -141,48 +141,12 @@ def control_groups(groups: list[dict[str, Any]], elements: Any) -> list[dict[str
     return [g for g in groups if sum(str(o.get("label") or "") in controls for o in g.get("options") or []) >= 2]
 
 
-def with_nothing_option(norm_args: dict[str, Any]) -> tuple[list[dict[str, Any]], Any, str | None]:
-    """``(options, groups, id)`` for the card: a form with checkboxes also offers "add nothing", since the card
-    cannot be sent empty. ``norm_args`` itself is not changed: the extra row is no option of the app."""
-    options, groups = list(norm_args.get("options") or []), norm_args.get("groups")
-    several = any(g.get("multi_select") for g in groups if isinstance(g, dict)) if groups else norm_args.get("multi_select")
-    if norm_args.get("kind") != "form_options" or not several or not options:
-        return options, groups, None
-    ids = {str(o.get("id")) for o in options}
-    nid = next(str(n) for n in range(len(options) + 1, len(options) * 2 + 3) if str(n) not in ids)
-    row: dict[str, Any] = {"id": nid, "label": NOTHING_LABEL}
-    if groups:
-        row["group"] = "Bỏ qua"
-        groups = [*groups, {"id": "g_nothing", "title": "Bỏ qua", "rule": "", "multi_select": False,
-                            "max_select": 1, "option_ids": [nid]}]
-    return [*options, row], groups, nid
-
-
-def without_nothing_option(answer: dict[str, Any], nid: str | None) -> dict[str, Any]:
-    """The answer in terms of the app's own options. "Nothing" next to a real pick is ignored."""
-    if nid is None or answer.get("type") not in ("option", "options"):
+def answered_nothing(answer: dict[str, Any]) -> dict[str, Any]:
+    """Marks a form card sent with nothing chosen and nothing filled: the user wants none of the options."""
+    if answer.get("type") != "options" or any(answer.get(k) for k in ("option_ids", "note", "quantity", "fields")):
         return answer
-    out = dict(answer)
-    groups = [g for g in out.get("group_selections") or [] if isinstance(g, dict) and g.get("id") != "g_nothing"]
-    if "group_selections" in out:
-        out["group_selections"] = groups
-    ids = [str(i) for i in out.get("option_ids") or ([out["option_id"]] if out.get("option_id") else [])]
-    if nid not in ids:
-        return out
-    keep = [k for k, i in enumerate(ids) if i != nid]
-    labels = list(out.get("labels") or [out.get("label") or ""])
-    details = list(out.get("details") or [out.get("detail") or ""])
-    for key in ("option_id", "label", "detail"):
-        out.pop(key, None)
-    out.update(type="options", option_ids=[ids[k] for k in keep],
-               labels=[labels[k] for k in keep if k < len(labels)],
-               details=[details[k] for k in keep if k < len(details)])
-    if not keep:
-        out["nothing"] = True
-        if not groups:
-            out["group_selections"] = [{"id": "g1", "title": "Options", "rule": "", "option_ids": [], "labels": [],
-                                        "details": []}]
-    return out
+    none = [{"id": "g1", "title": "Options", "rule": "", "option_ids": [], "labels": [], "details": []}]
+    return {**answer, "nothing": True, "group_selections": answer.get("group_selections") or none}
 
 
 class ItemChoiceGuardMixin:

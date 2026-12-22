@@ -967,6 +967,24 @@ def _validate_answer_for_pending(
     return out
 
 
+def _missing_choice(
+    answer: dict[str, Any], pending: dict[str, Any], groups: list[dict[str, Any]], by_id: dict[str, dict[str, Any]]
+) -> str | None:
+    """Why an answer with no option cannot be sent. A form of optional boxes may be answered with nothing (L-251)."""
+    fields = (pending.get("extras") or {}).get("fields") or []
+    if any(answer.get(k) for k in ("field_values", "note", "quantity")):
+        return None
+    if not by_id and fields:
+        return f"Vui lòng nhập '{fields[0].get('label', '')}'."
+    if pending.get("kind") != "form_options" or not (groups or pending.get("multi_select")):
+        return "Vui lòng chọn ít nhất một lựa chọn."
+    open_groups = [
+        str(g.get("title") or "Tùy chọn khác") for g in groups if not g.get("multi_select")
+        and not any("already selected" in str(by_id.get(str(i), {}).get("detail") or "") for i in g.get("option_ids") or [])
+    ]
+    return f"Hãy chọn ở: {', '.join(open_groups)}." if open_groups else None
+
+
 def _validate_multi_answer_with_reason(
     answer: dict[str, Any],
     pending: dict[str, Any],
@@ -992,8 +1010,8 @@ def _validate_multi_answer_with_reason(
             return None, f"'{by_id[sid].get('label', '')}' đang mờ trên màn hình (không chọn được)."
         if sid not in ids:
             ids.append(sid)
-    if not ids and not ((pending.get("extras") or {}).get("fields") and answer.get("field_values")):
-        return None, "Vui lòng chọn ít nhất một lựa chọn."
+    if not ids and (missing := _missing_choice(answer, pending, groups, by_id)):
+        return None, missing
     if groups:
         group_err = _validate_group_constraints(ids, groups)
         if group_err:

@@ -70,6 +70,7 @@ from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
 from artemis.agents.flash.form_answer_scope import FormAnswerScopeMixin
 from artemis.agents.flash.form_error_ask import FormErrorAskMixin
 from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
+from artemis.agents.flash.form_either_or import FormEitherOrMixin
 from artemis.agents.flash.list_memory import ListMemoryMixin
 from artemis.agents.flash.pick_change import PickChangeMixin
 from artemis.agents.flash.system_ask import SystemAskMixin
@@ -401,6 +402,7 @@ class FlashRunner(
     PickChangeMixin,
     ItemChoiceGuardMixin,
     ListMemoryMixin,
+    FormEitherOrMixin,
     SystemAskMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
@@ -1636,7 +1638,8 @@ class FlashRunner(
             else:
                 drift_redirect = getattr(self, "_query_drift_redirect_note", None)
                 self._query_drift_redirect_note = None
-                form_swipe = self._form_swipe_override(name, args, index_elements)
+                form_swipe = self._form_swipe_override(name, args, index_elements) or self._list_swipe_override(
+                    name, args, index_elements)
                 if form_swipe:
                     self.ctx._form_probe_swipe_override = form_swipe
                 self.executor.pre_screenshot_bytes = shot_before_action

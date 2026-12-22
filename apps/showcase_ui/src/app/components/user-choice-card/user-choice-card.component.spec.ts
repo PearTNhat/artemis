@@ -139,7 +139,8 @@ describe('UserChoiceCardComponent', () => {
     expect(rules).toEqual(['Pick 1', 'Optional, max 2']);
 
     const submitBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.uc-btn-primary');
-    expect(submitBtn.disabled).toBeTrue(); // Nothing pre-selected
+    expect(submitBtn.disabled).toBeFalse(); // an empty form can be sent; the server names the groups it needs
+    expect(submitBtn.textContent).toContain('không chọn mục nào');
 
     // Select radio option '1' in Mức Đá and leave Topping completely blank -> valid submit
     const card = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
@@ -158,6 +159,28 @@ describe('UserChoiceCardComponent', () => {
     expect(agentSpy.answerChoice).toHaveBeenCalledWith(
       { session_id: 'sess-2', choice_id: 'c_grouped', type: 'options', option_ids: ['1', '3', '4'] },
       'Mức Đá -> 1. Đá vừa; Topping -> 3. Bánh flan, 4. Trân châu 3Q'
+    );
+  });
+
+  it('sends an empty form_options answer but never an empty pick', () => {
+    const agentSpy = { answerChoice: jasmine.createSpy('answerChoice').and.returnValue(of({ ok: true })) };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [{ provide: AgentService, useValue: agentSpy }]
+    });
+    const fixture = TestBed.createComponent(HostComponent);
+    const base = { session_id: 's', question: 'q', multi_select: true, options: [{ id: '1', label: 'Jelly' }] };
+    fixture.componentInstance.choice.set({ ...base, choice_id: 'c1', kind: 'pick_item' } as any);
+    fixture.detectChanges();
+    const card = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
+    expect(card.canSubmit()).toBeFalse();
+    fixture.componentInstance.choice.set({ ...base, choice_id: 'c2', kind: 'form_options' } as any);
+    fixture.detectChanges();
+    card.submit();
+    expect(agentSpy.answerChoice).toHaveBeenCalledWith(
+      { session_id: 's', choice_id: 'c2', type: 'options', option_ids: [] },
+      'Không chọn mục nào'
     );
   });
 

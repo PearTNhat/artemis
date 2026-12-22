@@ -2393,6 +2393,20 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-251] Thẻ form thiếu ô nhập và lấy chữ trên bản đồ làm tên nhóm, thẻ có "không điền" khi app bắt điền, vuốt quá mất quán, gõ xong vẫn bảo AI gõ lại (22/12/2026)
+
+Run `1a916c5c` (máy thật). Các ca tái hiện đỏ trên code cũ, xanh sau khi sửa:
+- **Ô nhập trống không được nhận** (`vision/input_fields.py`, `caret_mark`). Con trỏ nháy trong ô bị đọc thành icon nên ô "không trống". Sửa: bỏ qua vạch mảnh sát lề trái ô.
+- **Tên nhóm sai** (`form_stitcher.py`). Chữ trên bản đồ được cộng điểm vì có chữ cùng hàng, địa chỉ bị đọc thành "tối đa 70000". Sửa: dòng đặt tên cho ô nhập ngay dưới nó được cộng điểm làm tiêu đề (`names_box`).
+- **Ô nhập và công tắc thay thế nhau** (`form_either_or.py`). Vị trí không cho biết nghĩa công tắc (L-196) nên AI đọc hai tên một lần; trả lời "có" thì thẻ chỉ nhận một trong hai. AI không trả lời thì giữ như lựa chọn thường.
+- **"Không thêm gì", "Giữ nguyên, không điền"** (`item_choice_guard.py`, `form_error_ask.py`, `user_choice._missing_choice`, giao diện thẻ). Bỏ dòng "Không thêm gì": gửi trống là không chọn gì; nhóm chọn một chưa có sẵn lựa chọn thì báo tên nhóm. "Giữ nguyên" chỉ còn khi AI tự muốn điền ô người dùng để trống, không còn khi app đang báo lỗi.
+- **Vuốt quá** (`list_memory._list_swipe_override`). Cú vuốt của AI có quán tính, step 14 không còn quán nào của màn trước. Sửa: trên danh sách so sánh được, kéo ngắn và giữ ngón cuối nét. Gõ "xem thêm" được đọc như bấm nút.
+- **Gõ xong vẫn bảo gõ lại** (`form_box_text.box_holding`). Đóng bàn phím làm trang trôi và ô mang tên là chữ vừa gõ kèm bộ đếm, nên đọc lại ở chỗ cũ không thấy. Sửa: tìm ô duy nhất đang chứa chữ đó. Vẫn không thấy thì nói "đã gõ, chưa đọc lại được" thay vì bảo gõ.
+- **Báo xong bị đánh trượt** (`completion_evidence._record_opened_pick`). PHẢI LÀM ghi tên món đã bỏ từ bị cắt, bằng chứng ghi tên còn từ bị cắt. Sửa: ghi cả hai.
+- **Nút cuối bị mờ** (`stop_point_guard._dimmed_final_note`). Vẫn tính là tới nơi, nhưng AI phải ghi nguyên nhân app đưa ra vào báo cáo.
+- **Hồi quy.** `test_flash_run_1a916c5c.py`, `test_a_dimmed_final_button_ends_the_run_with_the_reason_in_the_report`, `test_typed_show_more_works_like_the_button`, các ca "leave it" trong `test_flash_form_error_ask.py`.
+- **Chưa làm.** Chưa chạy lại máy thật; quãng vuốt mới chưa đo trên máy.
+
 ### [L-250] Bấm toạ độ mở khoá quyền, "Tổng cộng" bị coi là nút cuối, "Xem thêm" phải chờ AI, đổi ý hỏi sau khi đã mở quán (22/12/2026)
 
 Review L-248/L-249. 15 ca đỏ trên code cũ, cộng 1 ca từ câu trả lời thật của Gemini, xanh sau khi sửa:

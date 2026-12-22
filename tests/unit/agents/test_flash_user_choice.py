@@ -1763,13 +1763,12 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
     )
     assert runner._turn_ended_by_user_choice is True
     assert swipe_down_calls == 2  # swiped once for Topping, stopped cleanly at BOTTOM edge
-    assert [g["title"] for g in captured_wait_kwargs["groups"]] == ["Mức Đá", "Topping", "Bỏ qua"]
+    assert [g["title"] for g in captured_wait_kwargs["groups"]] == ["Mức Đá", "Topping"]
     assert [o["label"] for o in captured_wait_kwargs["options"]] == [
         "Đá vừa",
         "Đá ít",
         "Bánh flan",
         "Trân châu trắng 3Q",
-        "Không thêm gì",  # a form with checkboxes can be skipped (L-247)
     ]
     assert len(applied_clicks) == 1 and applied_clicks[0].get("target_description") == "Đá vừa"
     tool_content = msgs[0].content
@@ -3561,8 +3560,8 @@ async def test_a_tap_past_an_unasked_form_shows_the_card_and_never_reaches_the_p
 
     async def fake_wait(**kwargs):
         cards.append(kwargs)
-        skip = next(o for o in kwargs["options"] if o["label"] == "Không thêm gì")
-        return {"choice_id": "c", "type": "options", "option_ids": [skip["id"]], "labels": [skip["label"]]}, 0.1
+        assert not any(o["label"] == "Không thêm gì" for o in kwargs["options"])
+        return {"choice_id": "c", "type": "options", "option_ids": [], "labels": []}, 0.1
 
     monkeypatch.setattr(runner_mod, "wait_for_user_choice", fake_wait)
     calls = [{"id": "a", "name": "click", "args": {"target": 5}}, {"id": "b", "name": "click", "args": {"target": 1}}]
@@ -3658,6 +3657,29 @@ async def test_show_more_scrolls_and_shows_the_card_again_without_the_model(tmp_
     assert cards[0] == [*_SHOP_PAGES[0], "Xem thêm lựa chọn"]
     assert len(cards) == 2 and {"Shop Delta Market", "Shop Zeta Garden", *_SHOP_PAGES[0]} <= set(cards[1])
     assert log[-1] == ("open", "Shop Zeta Garden") and "Shop Zeta Garden" in text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply,cards", [({"item": None, "more": True}, 2), ({"item": None, "more": False}, 1), (None, 1)])
+async def test_typed_show_more_works_like_the_button(tmp_path, monkeypatch, reply, cards):
+    """Run 1a916c5c: "xem thêm vài món nữa đi" went to the model, whose own swipes jumped over rows."""
+    from artemis.agents.flash import runner as runner_mod
+
+    runner, ask, log = _shop_runner(tmp_path, monkeypatch, ["Zeta"])
+    runner._ask_pick_model = AsyncMock(return_value=reply)
+    runner._classify_and_note_user_instruction = AsyncMock()
+    pick = runner_mod.wait_for_user_choice
+
+    async def first_typed(**kw):
+        if not _cards(log):
+            log.append(("card", [o["label"] for o in kw["options"]]))
+            return {"choice_id": "c", "type": "custom", "text": "xem thêm vài món nữa đi"}, 0.1
+        return await pick(**kw)
+
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", first_typed)
+    await ask()
+    assert len(_cards(log)) == cards and (("swipe", "down") in log) is (cards == 2)
+    assert runner._ask_pick_model.await_count == 1
 
 
 @pytest.mark.asyncio

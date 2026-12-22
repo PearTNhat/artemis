@@ -202,7 +202,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                           class="uc-custom-input"
                           rows="1"
                           maxlength="200"
-                          [placeholder]="f.required ? 'Trang ghi bắt buộc (để trống nếu đã chọn bỏ qua)' : 'Không bắt buộc, để trống nếu không cần'"
+                          [placeholder]="f.required ? 'Trang ghi bắt buộc' : 'Không bắt buộc, để trống nếu không cần'"
                           [ngModel]="fieldText()[f.id] || ''"
                           (ngModelChange)="setFieldText(f.id, $event)"
                         ></textarea>
@@ -310,7 +310,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                   [disabled]="!canSubmit() || isSending()"
                   (click)="submit()"
                 >
-                  {{ isSending() ? 'Đang gửi...' : 'Gửi lựa chọn' }}
+                  {{ isSending() ? 'Đang gửi...' : nothingChosen() && canSendNothing() ? 'Gửi, không chọn mục nào' : 'Gửi lựa chọn' }}
                 </button>
               </div>
             }
@@ -941,12 +941,12 @@ export class UserChoiceCardComponent {
 
   public canSubmit(): boolean {
     const sel = this.selectedOption();
-    if (!sel) return this.hasFields();
+    if (!sel) return this.hasFields() || this.canSendNothing();
     if (sel === 'custom') {
       return this.customText.trim().length > 0;
     }
     if (sel === 'groups') {
-      return Object.values(this.selectedByGroup()).some((arr) => arr.length > 0);
+      return this.canSendNothing() || Object.values(this.selectedByGroup()).some((arr) => arr.length > 0);
     }
     if (sel === 'fields') {
       return true;
@@ -954,10 +954,23 @@ export class UserChoiceCardComponent {
     return true;
   }
 
+  /** A form of checkboxes / groups: the server names the groups that still need a choice. */
+  public canSendNothing(): boolean {
+    return this.choiceSignal()?.kind === 'form_options' && (this.choiceGroups().length > 0 || this.isMulti());
+  }
+
+  public nothingChosen(): boolean {
+    const sel = this.selectedOption();
+    if (!sel) return this.hasFields() || this.canSendNothing();
+    if (!this.canSendNothing()) return false;
+    if (sel === 'groups') return !Object.values(this.selectedByGroup()).some((arr) => arr.length > 0);
+    return sel === 'items' && !this.selectedItems().length;
+  }
+
   public submit(): void {
     const c = this.choice;
     let sel = this.selectedOption();
-    if (!sel && this.hasFields()) sel = 'fields';
+    if (this.nothingChosen()) sel = 'fields';
     if (!c || !sel || this.isSending()) return;
     if (sel === 'manual') {
       this.manualWaitingMode.set(true);
@@ -1003,6 +1016,7 @@ export class UserChoiceCardComponent {
     } else if (sel === 'fields') {
       payload.type = 'options';
       payload.option_ids = [];
+      if (this.canSendNothing()) summary = 'Không chọn mục nào';
     } else if (sel === 'items') {
       const ids = this.selectedItems();
       if (!ids.length) return;

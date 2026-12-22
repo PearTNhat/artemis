@@ -481,6 +481,9 @@ def _screen_items(
             )
 
     ctrl_boxes = [it["box"] for it in items]
+    from artemis.agents.flash.form_extras import is_text_box
+
+    input_boxes = [(b, _split_mark(_text(e))[0]) for e in els if is_text_box(e) and (b := _box(e))]
     top_edge, bot_edge = content_band if content_band else (0.04 * height, 0.94 * height)
     for e, b in texts:
         if id(e) in used_text:
@@ -516,6 +519,7 @@ def _screen_items(
                 "x_left": b[0],
                 "text_h": float(b[3] - b[1]),
                 "bold": bool(e.get("bold")),
+                "names_box": any(name == _split_mark(txt)[0] and 0 <= ib[1] - b[3] <= ib[3] - ib[1] for ib, name in input_boxes),
                 "clipped": clipped,
             }
         )
@@ -771,6 +775,8 @@ def stitch_and_group(
         if it["x_left"] <= ctrl_col_x + 0.04 * width:
             score += 1.0
         if it.get("rule"):
+            score += 1.5
+        if it.get("names_box"):
             score += 1.5
         if idx > 0 and (it["y_page"] - stitched[idx - 1]["y_page"]) >= 1.35 * med_row_gap:
             score += 0.75

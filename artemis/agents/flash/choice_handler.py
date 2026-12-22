@@ -10,7 +10,7 @@
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
-from artemis.agents.flash.item_choice_guard import NOTHING_LABEL, with_nothing_option, without_nothing_option
+from artemis.agents.flash.item_choice_guard import NOTHING_LABEL, answered_nothing
 # limitations under the License.
 
 """Human-in-the-loop choice handling, step recording, and progress mixin."""
@@ -552,6 +552,7 @@ class ChoiceHandlerMixin:
             )
         if (norm_args.get("extras") or {}).get("fields"):
             self._verify_card_text_fields(norm_args, state)
+            await self._mark_box_alternatives(norm_args, state)
         if norm_args["kind"] == "pick_item":
             from artemis.mcp.action_executor import _fold
 
@@ -578,7 +579,6 @@ class ChoiceHandlerMixin:
             norm_args["options"] = self._complete_pick_options(norm_args["options"])
             self._offered_pick_options = [dict(o) for o in (norm_args.get("options") or []) if isinstance(o, dict)]
             self._note_seen_items([o.get("label") for o in self._offered_pick_options])
-        card_options, card_groups, nothing_id = with_nothing_option(norm_args)
 
         async def show_card(options: list[dict[str, Any]], question: str, screenshot: Any) -> tuple[dict[str, Any], float]:
             return await _runner_dep("wait_for_user_choice", wait_for_user_choice)(
@@ -593,7 +593,7 @@ class ChoiceHandlerMixin:
                 poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
                 multi_select=bool(norm_args.get("multi_select", False)),
                 max_select=norm_args.get("max_select"),
-                groups=card_groups,
+                groups=norm_args.get("groups"),
                 **({"extras": norm_args["extras"]} if norm_args.get("extras") else {}),
             )
 
@@ -601,8 +601,9 @@ class ChoiceHandlerMixin:
             with overlay_banners_hidden(self.ctx):
                 answer, waited_s = await self._ask_from_list(show_card, norm_args, state, str(tc_id), card_screenshot)
         else:
-            answer, waited_s = await show_card(card_options, norm_args["question"], card_screenshot)
-        answer = without_nothing_option(answer, nothing_id)
+            answer, waited_s = await show_card(norm_args["options"], norm_args["question"], card_screenshot)
+        if norm_args["kind"] == "form_options":
+            answer = answered_nothing(answer)
         self._note_card_answer(norm_args.get("options"), answer)
 
         timing = getattr(self, "_turn_timing", None)

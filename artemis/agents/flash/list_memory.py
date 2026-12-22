@@ -211,6 +211,19 @@ class ListMemoryMixin:
         labels = self._list_labels()
         return complete_options(options, labels, self._label_fold) if labels else options
 
+    def _list_swipe_override(self, name: str, args: Any, elements: Any) -> dict[str, Any] | None:
+        """The model's own page swipe over a list of items: a fling can carry a whole screen of them past
+        unread (run 1a916c5c step 14 kept no row of the screen before)."""
+        if name != "swipe" or not isinstance(args, dict) or args.get("direction") not in ("up", "down"):
+            return None
+        if not getattr(self, "user_choice_enabled", False) or any(
+                args.get(k) is not None for k in ("start", "end", "coordinates", "from", "to")):
+            return None
+        from artemis.agents.flash.user_choice import find_comparable_items
+
+        els = [e for e in elements or [] if isinstance(e, dict)]
+        return dict(_NO_FLING) if els and find_comparable_items(els, *self._screen_size(els)) else None
+
     async def _list_swipe(self, direction: str, state: Any, tc_id: str) -> str:
         """One scroll without fling: ``MOVED``, ``END``, ``FAILED`` or ``LEFT``. Only ``MOVED`` adds items."""
         before = list(getattr(state, "indexed_elements", None) or [])
@@ -266,6 +279,10 @@ class ListMemoryMixin:
             answer, seconds = await show(options, question, screenshot)
             waited += seconds
             answer = without_more_option(answer, more_id)
+            if not done and answer.get("type") == "custom" and not answer.get("more"):
+                self._pick_text_read = None
+                if await self._asks_for_more(str(answer.get("text") or "")):
+                    answer = {**answer, "more": True}
             if not answer.get("more"):
                 return answer, waited
             known = len(norm_args["options"])

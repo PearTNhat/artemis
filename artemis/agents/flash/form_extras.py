@@ -342,6 +342,9 @@ def clean_extras_answer(answer: dict[str, Any], pending: dict[str, Any]) -> tupl
         out["note"] = note
     fields = offered.get("fields") or []
     if fields:
+        from artemis.agents.flash.form_either_or import both_given
+
+        chosen = {str(i) for i in answer.get("option_ids") or [answer.get("option_id")]}
         given = {str(v.get("id")): v for v in answer.get("field_values") or [] if isinstance(v, dict)}
         filled = []
         for f in fields:
@@ -349,6 +352,9 @@ def clean_extras_answer(answer: dict[str, Any], pending: dict[str, Any]) -> tupl
             text = " ".join(str(v.get("text") or "").split())
             if len(text) > NOTE_MAX_CHARS:
                 return {}, f"'{f['label']}' dài quá {NOTE_MAX_CHARS} ký tự."
+            clash = both_given(f, text, chosen, pending.get("options") or [])
+            if clash:
+                return {}, clash
             # a box may stay empty, even a required one: the form may offer a switch to leave it out (an
             # option of the card), and if not, the app marks it on submit and the user is asked again (L-189)
             if text:
@@ -549,11 +555,21 @@ class FormExtrasMixin:
         self._raise_if_device_offline(exec_result=res)
         if getattr(res, "status", "") != "success":
             return False
+        self._box_text_sent = True
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
         if not await self._refresh_live_state(state):
             return False
-        return note_in_box(note, getattr(state, "indexed_elements", None), box["box"])
+        from artemis.agents.flash.form_box_text import box_holding
+
+        els = getattr(state, "indexed_elements", None)
+        if note_in_box(note, els, box["box"]):
+            return True
+        moved = box_holding(note, els)
+        if moved is None:
+            return False
+        self._note_box_bounds = tuple(int(v) for v in moved["bounds"])
+        return True
 
     def _pending_extras_tap(self, name: str, args: dict, listed: Any) -> str | None:
         """Refuse the form's main button (wide, at the bottom) while the note / quantity is not done; at most
@@ -574,7 +590,10 @@ class FormExtrasMixin:
         if not box or box[1] < 0.85 * h or box[2] - box[0] < 0.25 * w:
             return None
         if "note" in left:
-            if note_in_box(str(left["note"]), els, getattr(self, "_note_box_bounds", None)):
+            from artemis.agents.flash.form_box_text import box_holding
+
+            if note_in_box(str(left["note"]), els, getattr(self, "_note_box_bounds", None)) or box_holding(
+                    str(left["note"]), els):
                 left.pop("note")
         self._form_extras_refusals = int(getattr(self, "_form_extras_refusals", 0) or 0) + 1
         if not left or self._form_extras_refusals > _MAX_EXTRA_REFUSALS:

@@ -292,6 +292,7 @@ class TypedSourceGuardMixin:
             reason=("Bạn đã để trống ô này nhưng AI vẫn định điền. Ghi nội dung nếu cần, hoặc chọn giữ nguyên."
                     if left_empty else "AI định tự điền ô này nhưng bạn chưa cho nội dung."),
             lead=f"Typing not sent: the user never gave '{text}' for '{label}'.",
+            may_skip=True,
         )
         return out.strip(), given
 

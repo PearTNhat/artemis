@@ -48,7 +48,7 @@ ITEMS SEEN SO FAR:
 
 USER'S ANSWER: {text}
 
-Return ONLY one JSON object: {{"item": "<the chosen item: its name from the list, or as the user wrote it when it is not listed>"}} or {{"item": null}} when the answer does not choose an item."""
+Return ONLY one JSON object: {{"item": "<the chosen item: its name from the list, or as the user wrote it when it is not listed>"}} or {{"item": null, "more": <true when the answer only asks to see more items of this same list; false when it adds a condition, wants another search or says anything else>}} when the answer does not choose an item."""
 
 REPLACED_PROMPT = """A phone agent's user gave requirements, then chose an item from a list. Find the requirements the choice contradicts: they name one thing, and the user chose another thing of the same kind in its place.
 
@@ -147,6 +147,26 @@ class PickChangeMixin:
                 logger.warning(f"Pick question {attempt}/{_ATTEMPTS} got no answer: {exc!r}")
         return None
 
+    async def _read_pick_text(self, typed: str) -> dict[str, Any] | None:
+        """The model's reading of a typed answer, asked once per answer."""
+        last = getattr(self, "_pick_text_read", None)
+        if last and last[0] == typed:
+            return last[1]
+        seen = list(getattr(self, "_seen_pick_labels", None) or [])
+        data = await self._ask_pick_model(
+            READ_PICK_PROMPT.format(items="\n".join(f"- {s}" for s in seen[-40:]) or "- (none)", text=typed[:300]))
+        self._pick_text_read = (typed, data)
+        return data
+
+    async def _asks_for_more(self, text: str) -> bool:
+        """The typed answer means the "show more" button and nothing else (L-251)."""
+        typed = without_ordinal(self._strip_price_suffix(str(text or "")))
+        seen = [(self._label_fold(s), s) for s in getattr(self, "_seen_pick_labels", None) or []]
+        if len(typed) < 3 or seen_item_named(self._label_fold(typed), seen):
+            return False
+        data = await self._read_pick_text(typed)
+        return bool(data) and not data.get("item") and data.get("more") is True
+
     async def _item_chosen_by_text(self, text: str) -> str | None:
         """The item a free-text answer chooses, or ``None`` when it is an instruction ("show me more")."""
         typed = without_ordinal(self._strip_price_suffix(str(text or "")))
@@ -156,9 +176,7 @@ class PickChangeMixin:
         hit = seen_item_named(self._label_fold(typed), [(self._label_fold(s), s) for s in seen])
         if hit:
             return hit
-        data = await self._ask_pick_model(
-            READ_PICK_PROMPT.format(items="\n".join(f"- {s}" for s in seen[-40:]) or "- (none)", text=typed[:300])
-        )
+        data = await self._read_pick_text(typed)
         if data is None or "item" not in data:
             return typed if shares_name(self._label_fold(typed), [self._label_fold(s) for s in seen]) else None
         item = str(data.get("item") or "").strip()

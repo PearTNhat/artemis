@@ -139,3 +139,20 @@ def test_no_final_action_with_a_way_on_is_not_there_yet():
     reply = ('{"final_control_visible": false, "final_control": null, "no_final_action": true, "stop_evidence": 36, '
              '"next_control": 36}')
     assert spg.parse_stop_point(reply, [BUTTON]) == (spg.NOT_REACHED, BUTTON)
+
+
+def test_a_dimmed_final_button_ends_the_run_with_the_reason_in_the_report(monkeypatch):
+    """Run 1a916c5c: the order button was greyed out, the app had said why, and the report did not mention it."""
+    dimmed = {**BUTTON, "text": "Place order", "unavailable": True}
+    seen = '{"final_control_visible": true, "final_control": 36}'
+    note, _, cards, r = _run(monkeypatch, [seen], elements=[dimmed])
+    assert "Place order" in note and "explanation" in note and not cards
+
+    class _L:
+        async def ainvoke(self, _m):
+            return SimpleNamespace(content=seen)
+
+    r._resolve_safety_judge_llm = _L
+    args = {"status": "completed", "explanation": "The app says an option is sold out."}
+    assert asyncio.run(r._stopped_short_refusal(args, SimpleNamespace(indexed_elements=[dimmed]))) is None
+    assert args["status"] == "completed" and "sold out" in args["explanation"] and "Place order" in args["explanation"]

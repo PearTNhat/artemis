@@ -193,13 +193,14 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/typed_source_guard.py` | `TypedSourceGuardMixin` + hàm thuần: chữ AI gõ vào ô phải có nguồn từ người dùng (không tính gợi ý trong ô), ca lửng lơ hỏi AI 1 câu (L-186) |
 | `flash/pick_applier.py` | `PickApplierMixin` + hàm thuần `resolve_pick_tap_target`: tự mở món người dùng chọn trên thẻ `pick_item` (bấm tên/ảnh, không bấm `+`) (L-211) |
 | `flash/form_errors.py` | Hàm thuần: lỗi form sau cú bấm (dòng `error` mới, hoặc câu mới ngay dưới ô/nhóm sau khi bấm nút) và danh sách mục bắt buộc còn thiếu trên màn (L-220) |
-| `flash/form_error_ask.py` | `FormErrorAskMixin` + hàm thuần: app báo lỗi mới dưới đúng một ô nhập trống (ghi chú của thẻ hoặc ô thường) → hỏi người dùng đúng ô đó, tự gõ vào ô tìm lại theo tên rồi đọc lại (L-235); chữ chỉ dùng trên đúng form, chữ bị app từ chối hỏi lại để sửa (L-242); giữ chữ người dùng vừa sửa trên máy, lựa chọn "Giữ nguyên" (L-243) |
+| `flash/form_error_ask.py` | `FormErrorAskMixin` + hàm thuần: app báo lỗi mới dưới đúng một ô nhập trống (ghi chú của thẻ hoặc ô thường) → hỏi người dùng đúng ô đó, tự gõ vào ô tìm lại theo tên rồi đọc lại (L-235); chữ chỉ dùng trên đúng form, chữ bị app từ chối hỏi lại để sửa (L-242); giữ chữ người dùng vừa sửa trên máy; app đang báo lỗi thì không có lựa chọn bỏ trống (L-243, L-251) |
 | `flash/form_answer_scope.py` | `FormAnswerScopeMixin` + hàm thuần: câu trả lời của thẻ thuộc form nào (`same_form`, `same_page`), bị xoá khi rời form (L-243); chữ nào đã dùng, chữ nào còn hợp lệ cho trang sau (L-244) |
 | `flash/form_box_text.py` | Hàm thuần: tìm ô theo tên, đọc chữ trong ô, so chịu lỗi OCR (`value_in_box`) và so chặt để cho phép ghi đè (`same_text`) (L-244) |
 | `flash/pick_change.py` | `PickChangeMixin` + hàm thuần: câu trả lời trên thẻ nào cũng có thể đổi lựa chọn, "xem thêm" không phải tên món, dòng yêu cầu gốc bị thay thế (L-246) |
-| `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, lựa chọn "Không thêm gì" (L-247) |
+| `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, thẻ form gửi trống = không chọn gì (L-247, L-251) |
 | `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
-| `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua, bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249) |
+| `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua, bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249); cú vuốt của AI trên danh sách không trôi theo quán tính (L-251) |
+| `flash/form_either_or.py` | `FormEitherOrMixin` + hàm thuần: ô nhập và công tắc thay cho ô đó là một lựa chọn trên thẻ, AI đọc nghĩa công tắc một lần (L-251) |
 | `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |
 | `flash/fresh_start.py` | `FreshStartMixin` + hàm thuần: lần `manage_app(launch)` đầu của run thành `restart` (force-stop + launch) (L-222) |
 | `flash/navigation_memory.py` | Hàm thuần + `NavigationMemory`: chữ ký màn từ SVG (`exact`/`sure`/`near`), đường đi theo màn xuất phát + thao tác đầu tiên quay về màn không đổi (L-222) |

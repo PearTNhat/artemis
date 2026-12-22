@@ -127,7 +127,7 @@ def is_control(el: dict[str, Any], elements: list[dict[str, Any]] | None) -> boo
 
 
 def parse_stop_point(raw: str, elements: list[dict[str, Any]] | None) -> tuple[str, dict[str, Any] | None]:
-    """``(REACHED | NOT_REACHED | UNKNOWN, the button that leads on)``. "Reached" needs a control that is on the
+    """``(REACHED | NOT_REACHED | UNKNOWN, the final button, or the one that leads on)``. "Reached" needs a control that is on the
     screen; whatever proves nothing is ``UNKNOWN``, never "reached" (L-248)."""
     text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL | re.IGNORECASE)
     start = text.find("{")
@@ -153,7 +153,7 @@ def parse_stop_point(raw: str, elements: list[dict[str, Any]] | None) -> tuple[s
         return (REACHED if listed("stop_evidence") else UNKNOWN), None
     if data.get("final_control_visible") is True:
         control = listed("final_control")
-        return (REACHED if control and is_control(control, elements) else UNKNOWN), None
+        return (REACHED, control) if control and is_control(control, elements) else (UNKNOWN, None)
     if data.get("final_control_visible") is False:
         return NOT_REACHED, listed("next_control")
     return UNKNOWN, None
@@ -200,7 +200,7 @@ class StopPointGuardMixin:
         )
         status, next_el = await self._stop_point_status(llm, body, elements)
         if status == REACHED:
-            return None
+            return self._dimmed_final_note(next_el, args)
         if next_el is None:
             return await self._ask_unchecked_stop(
                 "Màn này chưa có nút của bước cuối." if status == NOT_REACHED
@@ -217,11 +217,29 @@ class StopPointGuardMixin:
             ctx=getattr(self, "ctx", None),
         )
         if verdict.verdict == "forbid":
-            return None  # the button that leads on is the forbidden one: the stop point is reached
+            return self._dimmed_final_note(next_el, args)  # the button that leads on is the forbidden one: reached
         # "unsure" (the judge timed out, run 37370bba) does not make the report true: the user still decides, but
         # the system taps only a button the judge called safe; otherwise the model taps it and the commitment gate
         # judges that tap
         return await self._ask_go_on(next_el, state, auto_tap=verdict.verdict == "safe")
+
+    def _dimmed_final_note(self, control: dict[str, Any] | None, args: dict[str, Any]) -> str | None:
+        """The stop point is reached, but its button is greyed out: the report must say so and why (L-251). The model
+        is asked once for the reason, since the app may have given it on an earlier screen."""
+        if not control or not _flag(control, "unavailable"):
+            return None
+        label = element_label(control)
+        if not getattr(self, "_dimmed_final_told", False):
+            self._dimmed_final_told = True
+            return (
+                f"The stop point is reached, but '{label}' looks greyed out. Do not tap anything to fix it: that is the "
+                "user's to do. Report completed again and say in explanation, in the user's language, why the button "
+                "cannot be used, as the app told it (a dialog or message on this or an earlier screen); if the app gave "
+                "no reason, say that."
+            )
+        note = f"Lưu ý: nút '{label}' đang mờ, có thể chưa bấm được."
+        args["explanation"] = f"{str(args.get('explanation') or '').strip()}\n\n{note}".strip()
+        return None
 
     async def _stop_point_status(self, llm: Any, body: str, elements: list[dict[str, Any]]) -> tuple[str, Any]:
         """The model's verdict, asked again once when it proves nothing."""

@@ -11,9 +11,8 @@ import pytest
 
 from artemis.agents.flash import commitment_gate
 from artemis.agents.flash.item_choice_guard import (
-    NOTHING_LABEL, add_control_item, addable_items, goal_names, with_nothing_option, without_nothing_option)
+    add_control_item, addable_items, goal_names, answered_nothing)
 from artemis.agents.flash.runner import FlashRunner
-from artemis.agents.flash.user_choice import validate_choice_selection
 
 _FIX = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
 W, H = 1280, 2772
@@ -149,21 +148,15 @@ def test_a_cart_this_run_filled_is_not_asked_about(monkeypatch):
     assert asyncio.run(r._old_cart_tap("click", bar, menu, state)) is None and not cards
 
 
-def test_the_card_can_answer_nothing():
-    norm = {"kind": "form_options", "multi_select": True,
-            "options": [{"id": "1", "label": "Jelly", "group": "Topping"}, {"id": "2", "label": "Pearl", "group": "Topping"}],
-            "groups": [{"id": "g1", "title": "Topping", "multi_select": True, "option_ids": ["1", "2"]}]}
-    options, groups, nid = with_nothing_option(norm)
-    assert options[-1]["label"] == NOTHING_LABEL and len(norm["options"]) == 2
-    pending = {"choice_id": "c", "options": options, "groups": groups, "multi_select": True}
-    ans, err = validate_choice_selection({"choice_id": "c", "type": "options", "option_ids": [nid]}, pending)
-    assert err is None
-    out = without_nothing_option(ans, nid)
-    assert out["nothing"] and out["labels"] == [] and [g["title"] for g in out["group_selections"]] == ["Topping"]
-    both, _ = validate_choice_selection({"choice_id": "c", "type": "options", "option_ids": ["2", nid]}, pending)
-    both = without_nothing_option(both, nid)
-    assert both["labels"] == ["Pearl"] and "nothing" not in both
-    assert with_nothing_option({**norm, "groups": [{**norm["groups"][0], "multi_select": False}]})[2] is None
+def test_an_answer_with_nothing_in_it_says_so():
+    empty = answered_nothing({"type": "options", "option_ids": [], "labels": []})
+    assert empty["nothing"] and [g["labels"] for g in empty["group_selections"]] == [[]]
+    grouped = [{"id": "g1", "title": "Topping", "labels": []}]
+    assert answered_nothing({"type": "options", "option_ids": [], "group_selections": grouped})["group_selections"] == grouped
+    for given in ({"option_ids": ["2"]}, {"option_ids": [], "note": "x"}, {"option_ids": [], "quantity": 2},
+                  {"option_ids": [], "fields": [{"id": "f1", "text": "x"}]}):
+        assert "nothing" not in answered_nothing({"type": "options", **given})
+    assert "nothing" not in answered_nothing({"type": "custom", "text": "x"})
 
 
 def test_a_form_nobody_was_asked_about_is_never_let_through():

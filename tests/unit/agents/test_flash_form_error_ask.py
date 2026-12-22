@@ -136,7 +136,7 @@ async def test_new_error_under_an_empty_field_opens_a_card_for_that_field():
     assert len(r.cards) == 1
     card = r.cards[0]
     assert card["kind"] == "form_options" and card["allow_auto"] is False
-    assert [o["label"] for o in card["options"]] == ["Giữ nguyên, không điền"]
+    assert card["options"] == []
     assert card["extras"] == {"fields": [{"id": "f1", "label": LABEL, "required": True}]}
     assert MESSAGE in card["reason"]
     assert "gave 'abc'" in note and "typed the user's text 'abc'" in note
@@ -329,7 +329,7 @@ async def test_plain_box_value_from_the_card_is_typed_without_asking():
     assert r.cards == []
     r.executor.execute.assert_awaited()
     assert r.executor.execute.call_args_list[0].args[1]["text"] == "tầng 2"
-    assert "could not type 'tầng 2'" in note  # nothing read back in the box: said so, not claimed typed
+    assert "not read back" in note and "do not type it again" in note  # sent, not claimed typed
 
 
 @pytest.mark.asyncio
@@ -541,19 +541,27 @@ def test_value_in_box_joins_lines_and_skips_the_counter():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("given,label", [("", "Giữ nguyên, không điền"), ("abc", "Giữ nguyên, không sửa")])
-async def test_the_card_offers_to_leave_the_box_and_the_choice_is_remembered(given, label):
+@pytest.mark.parametrize("given", ["", "abc"])
+async def test_a_box_the_app_complains_about_has_no_leave_it_answer(given):
+    """Run 1a916c5c: the app demanded the text and the card still offered "leave it empty"."""
+    r = _Runner(_TYPED)
+    r._card_note_offer = {**NOTE, "given": given}
+    await (_refused(r, "abc") if given else r.run())
+    assert r.cards[0]["options"] == []
+
+
+@pytest.mark.asyncio
+async def test_a_box_only_the_model_wants_to_fill_may_be_left_empty():
+    """No error of the app: "leave it empty" is a real answer and is remembered."""
     from artemis.agents.flash.user_choice import build_pending_choice_payload, validate_choice_selection
 
     r = _Runner(None)
     r._fields_left_empty = []
-    r._card_note_offer = {**NOTE, "given": given}
 
     async def wait(**kw):
-        r.cards.append(kw)
         keep = {k: kw[k] for k in ("kind", "question", "options", "reason", "extras", "allow_auto")}
         pending = build_pending_choice_payload(choice_id="c", session_id="s", **keep)
-        assert [o.get("kind") for o in pending["options"]] == [None, "custom", "manual"]
+        assert pending["options"][0]["label"] == "Giữ nguyên, không điền"
         # text left in the field next to the explicit choice is not typed
         answer, err = validate_choice_selection(
             {"choice_id": "c", "type": "option", "option_id": pending["options"][0]["id"],
@@ -561,12 +569,11 @@ async def test_the_card_offers_to_leave_the_box_and_the_choice_is_remembered(giv
         assert err is None
         return answer, 0.0
 
-    r.wait = wait
-    note = await (_refused(r, "abc") if given else r.run())
-    assert r.cards[0]["options"][0]["label"] == label
-    assert "chose to leave" in note
+    state = SimpleNamespace(indexed_elements=copy.deepcopy(AFTER), latest_screenshot=None)
+    with patch("artemis.agents.flash.commitment_gate._wait_for_user_choice_fn", return_value=wait):
+        note, _ = await r._ask_for_box(LABEL, None, state, "t", reason="r", lead="L", may_skip=True)
+    assert "chose to leave" in note and r._fields_left_empty == [LABEL]
     r._type_note.assert_not_awaited()
-    assert r._fields_left_empty == ([] if given else [LABEL])
 
 
 # --- L-244: what may be replaced, the page that was asked on, a text already used -------------------------------

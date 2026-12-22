@@ -113,6 +113,12 @@ class CompletionEvidenceMixin:
                 store.append(key)
         del store[:-_MAX_EVIDENCE]
 
+    def _record_opened_pick(self, label: str) -> None:
+        """Also as MUST DO names it, without the word the list cut: else the opened item never matches (L-251)."""
+        from artemis.agents.flash.pick_answer import untruncated
+
+        self._add_evidence("_acted_evidence", [label, untruncated(label)])
+
     def _record_control_evidence(self, entries: list[str]) -> None:
         from artemis.agents.flash.control_states import evidence_parts
 

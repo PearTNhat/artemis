@@ -18,12 +18,13 @@ from artemis.agents.flash.form_answer_scope import page_texts, same_form, same_p
 from artemis.agents.flash.form_box_text import (
     _is_text_box,
     _lines_in_box,
+    box_holding,
     find_text_box,
     matches_note,
     same_text,
     value_in_box,
 )
-from artemis.agents.flash.form_errors import FormError, _empty_box, _fold, _kind, _text, tap_form_errors
+from artemis.agents.flash.form_errors import FormError, _empty_box, _fold, _text, tap_form_errors
 from artemis.utils.screen_diff import flatten_hierarchy
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -32,7 +33,6 @@ logger = get_logger(__name__)
 FIELD_ID = "f1"
 SKIP_ID = "1"
 SKIP_LABEL = "Giữ nguyên, không điền"
-KEEP_LABEL = "Giữ nguyên, không sửa"
 
 
 def askable_error_field(
@@ -74,11 +74,12 @@ def fill_note(label: str, text: str) -> str:
 
 class Typed(NamedTuple):
     """``ok``: the text is in the box. Else why nothing was typed: ``held`` is other text now in the box, ``moved``
-    says another page is open."""
+    says another page is open, ``sent`` that the typing was sent but not read back."""
 
     ok: bool
     held: str = ""
     moved: bool = False
+    sent: bool = False
 
 
 class FormErrorAskMixin:
@@ -158,11 +159,12 @@ class FormErrorAskMixin:
 
     async def _ask_for_box(
         self, label: str, note: dict | None, state: Any, tc_id: str, *, reason: str, lead: str,
-        question: str | None = None, in_box: list[str] | None = None,
+        question: str | None = None, in_box: list[str] | None = None, may_skip: bool = False,
     ) -> tuple[str, str]:
         """One card for one text box; the answer is typed in by the system. ``(tool note, text the user gave)``;
         ``lead`` opens every tool note; ``in_box`` is the refused text as read before
-        asking: only that reading may be replaced."""
+        asking: only that reading may be replaced. ``may_skip``: offer to leave the box empty; not when the app itself
+        demands the text."""
         from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
 
         page = page_texts(getattr(state, "indexed_elements", None))
@@ -173,7 +175,7 @@ class FormErrorAskMixin:
             session_id=str(session_id) if session_id else None,
             kind="form_options",
             question=question or f"Ứng dụng cần bạn điền '{label}'. Bạn muốn ghi gì?",
-            options=[{"id": SKIP_ID, "label": KEEP_LABEL if in_box else SKIP_LABEL}],
+            options=[{"id": SKIP_ID, "label": SKIP_LABEL}] if may_skip else [],
             reason=reason,
             screenshot_path=getattr(state, "latest_screenshot", None),
             data_engine=engine,
@@ -197,8 +199,7 @@ class FormErrorAskMixin:
             return (f"{lead} The user will fill it on the phone themselves: wait for the screen to change, then "
                     "check the form."), ""
         if kind == "option":
-            if not in_box:
-                self._note_left_empty(label)
+            self._note_left_empty(label)
             return (f"{lead} The user was asked and chose to leave '{label}' as it is: type nothing into it. If the "
                     "app does not accept that, ask the user what to do."), ""
         value = next((str(f.get("text") or "").strip() for f in answer.get("fields") or []
@@ -237,6 +238,10 @@ class FormErrorAskMixin:
             return (f" Nothing was typed: '{label}' now holds '{typed.held}', which is not what it held before the user "
                     "was asked. Keep it, do not type over it. Check the form and go on; if the app refuses that text, "
                     "ask the user which one to use.")
+        if typed.sent and not typed.ok:
+            return (f" The system typed '{text}' into '{label}', but it was not read back from the screen. Look at the "
+                    "current screen: if a box shows this text, do not type it again. The indexes above are of the "
+                    "screen before.")
         return fill_note(label, text) if typed.ok else self._not_typed_note(label, text)
 
     def _drop_left_empty(self, label: str) -> None:
@@ -294,9 +299,12 @@ class FormErrorAskMixin:
                 return Typed(True)
             if not same_text(in_box or [], lines):
                 return Typed(False, held=" ".join(lines))
+        self._box_text_sent = False
         if is_note:
-            return Typed(await self._type_note(text, state, f"{tc_id}_form_error", target=box))
-        return Typed(await self._type_plain_box(text, box, state, f"{tc_id}_form_error"))
+            ok = await self._type_note(text, state, f"{tc_id}_form_error", target=box)
+        else:
+            ok = await self._type_plain_box(text, box, state, f"{tc_id}_form_error")
+        return Typed(ok, sent=self._box_text_sent)
 
     async def _type_plain_box(self, text: str, box: dict, state: Any, tc_id: str) -> bool:
         from artemis.mcp.actuators.adb import _keyboard_shown
@@ -309,10 +317,11 @@ class FormErrorAskMixin:
         self._raise_if_device_offline(exec_result=res)
         if getattr(res, "status", "") != "success":
             return False
+        self._box_text_sent = True
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_kb", state)
         if not await self._refresh_live_state(state):
             return False
         els = flatten_hierarchy(getattr(state, "indexed_elements", None))
         again = find_text_box(els, _text(box))
-        return value_in_box(text, els, (again or box)["bounds"])
+        return value_in_box(text, els, (again or box)["bounds"]) or box_holding(text, els) is not None

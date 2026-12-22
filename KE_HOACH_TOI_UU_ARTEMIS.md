@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-251** Run `1a916c5c`: nhận ô nhập có con trỏ, ô và công tắc là một lựa chọn, bỏ các dòng "không điền", gõ "xem thêm" tự cuộn, cú vuốt của AI trên danh sách không trôi, không bảo AI gõ lại chữ đã gõ, báo cáo nêu nguyên nhân nút cuối bị mờ. Hồi quy 1.841 pass.
 - **L-250** Review L-248/L-249: bấm toạ độ phải trúng nút quyền đã chọn, nút cuối phải là nút thật, "Xem thêm" tự cuộn rồi hiện lại thẻ, đổi ý hỏi trước khi mở quán với ba lựa chọn. 19 ca mới, hồi quy 1.819 pass.
 - **L-248, L-249** Review L-245..L-247: điểm dừng ba trạng thái, topping không bao giờ tự qua, giỏ tính theo số trên thanh, đổi ý không để hai yêu cầu trái nhau, hệ thống tự hiện thẻ form và thẻ quyền; nhớ danh sách qua nhiều màn và cuộn lại. Hồi quy 1.794 pass.
 - **L-245, L-246, L-247** Run `ea1d0137`, `a082a63b`: không kiểm được điểm dừng thì hỏi người dùng; lựa chọn mới nhất thay lựa chọn cũ trên mọi thẻ; món, topping và giỏ cũ phải do người dùng quyết. 27 test mới, hồi quy 1.767 pass.
@@ -857,6 +858,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Điểm dừng, đổi ý, bắt buộc hỏi món/topping/giỏ cũ** (L-245..L-247) | ✅ Xong (chưa chạy lại máy thật) | 27 test mới, 3 ảnh thật. |
 | **Điểm dừng ba trạng thái, hệ thống tự hỏi, nhớ danh sách và cuộn lại** (L-248, L-249) | ✅ Xong (chưa chạy lại máy thật) | 27 ca mới, 1 ảnh thật. |
 | **Quyền theo đúng nút, nút cuối là nút thật, "Xem thêm" tự cuộn, đổi ý ba lựa chọn** (L-250) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới. |
+| **Ô nhập có con trỏ, ô/công tắc chọn một, bỏ "không điền", vuốt danh sách không trôi, không gõ lại** (L-251) | ✅ Xong (chưa chạy lại máy thật) | 1 ảnh thật, 1 JSON thật; 18/18 câu hỏi thử với Gemini. |
 | **Vòng đời câu trả lời form, không gõ đè chữ người dùng** (L-243) | ✅ Xong (chưa chạy lại máy thật) | 23 test mới. |
 | **Hỏi/gõ ô form an toàn hơn (review)** (L-242) | ✅ Xong (chưa chạy lại máy thật) | 6 test. |
 | **Trace: mỗi ảnh giữ cây UI của chính nó** (L-241, R1) | ✅ Xong | 3 test; trace cũ vẫn lệch. |

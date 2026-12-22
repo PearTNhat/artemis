@@ -302,7 +302,7 @@ def _add_textless_fields(r: dict, els: list[dict], img: Any, width: int, svgs: t
     draws them but numbers only boxes with text, so an empty Email / Password box could not be tapped."""
     from html import escape
 
-    from artemis.vision.input_fields import empty_field_boxes, multiline_field_boxes, underline_fields
+    from artemis.vision.input_fields import caret_mark, empty_field_boxes, multiline_field_boxes, underline_fields
 
     trimmed, full = svgs
     indexes: list[int] = []
@@ -321,6 +321,10 @@ def _add_textless_fields(r: dict, els: list[dict], img: Any, width: int, svgs: t
             rect = (f'<rect data-kind="block" data-i="{nxt}" data-label="{escape(label, quote=True)}" x="{x1}"'
                     f' y="{y1}" width="{x2 - x1}" height="{y2 - y1}" fill="none"/>')
             trimmed, full = (t.replace("</svg>", rect + "</svg>", 1) for t in (trimmed, full))
+        for caret in [e for e in els if caret_mark(e, box, max(1.0, width / 360.0))]:
+            drawn = re.compile(rf'<[^>]*\bdata-i="{int(caret["index"])}"[^>]*/>')
+            trimmed, full = (drawn.sub("", t, count=1) for t in (trimmed, full))
+            els.remove(caret)
         els.append({"index": nxt, "kind": "block", "label": label, "bounds": list(box), "state": ""})
         indexes.append(nxt)
         nxt += 1

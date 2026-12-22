@@ -310,8 +310,8 @@ class PickApplierMixin:
         )
         if not ok:
             return None
-        if hasattr(self, "_add_evidence"):
-            self._add_evidence("_acted_evidence", [chosen_label])
+        if hasattr(self, "_record_opened_pick"):
+            self._record_opened_pick(chosen_label)
         if hasattr(self, "_forget_list"):
             self._forget_list()  # the next list belongs to the page this opened
         return {

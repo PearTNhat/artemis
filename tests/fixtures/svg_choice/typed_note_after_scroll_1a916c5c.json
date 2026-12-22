@@ -1,0 +1,328 @@
+[
+ {
+  "index": 1,
+  "center": [
+   116,
+   255
+  ],
+  "text": "(left arrow icon)",
+  "bounds": [
+   84,
+   230,
+   149,
+   281
+  ],
+  "class": "android.widget.ImageView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "icon",
+  "data_icon": "left arrow",
+  "is_hint": true
+ },
+ {
+  "index": 2,
+  "center": [
+   413,
+   257
+  ],
+  "text": "Chi tiết địa chỉ",
+  "bounds": [
+   208,
+   225,
+   619,
+   289
+  ],
+  "class": "android.widget.TextView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "text",
+  "bold": true
+ },
+ {
+  "index": 3,
+  "center": [
+   1112,
+   425
+  ],
+  "text": "Gặp mặt ở sảnh",
+  "bounds": [
+   1081,
+   394,
+   1143,
+   456
+  ],
+  "class": "android.widget.RadioButton",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "radio",
+  "data_state": "unchecked",
+  "checkable": "true"
+ },
+ {
+  "index": 4,
+  "center": [
+   1112,
+   581
+  ],
+  "text": "Khác",
+  "bounds": [
+   1080,
+   549,
+   1144,
+   613
+  ],
+  "class": "android.widget.RadioButton",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "radio",
+  "data_state": "checked",
+  "checked": true,
+  "checkable": "true"
+ },
+ {
+  "index": 5,
+  "center": [
+   641,
+   887
+  ],
+  "text": "Giao gián tiếp 0",
+  "bounds": [
+   53,
+   750,
+   1230,
+   1024
+  ],
+  "class": "android.view.View",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "block",
+  "data_state": "low-contrast",
+  "unavailable": true
+ },
+ {
+  "index": 6,
+  "center": [
+   187,
+   878
+  ],
+  "text": "(shopping bag icon)",
+  "bounds": [
+   128,
+   814,
+   246,
+   943
+  ],
+  "class": "android.widget.ImageView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "icon",
+  "data_icon": "shopping bag",
+  "is_hint": true
+ },
+ {
+  "index": 7,
+  "center": [
+   566,
+   1108
+  ],
+  "text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn *",
+  "bounds": [
+   53,
+   1081,
+   1080,
+   1135
+  ],
+  "class": "android.widget.TextView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "text"
+ },
+ {
+  "index": 8,
+  "center": [
+   642,
+   1361
+  ],
+  "text": "oke đi tiếp 11/255",
+  "bounds": [
+   48,
+   1168,
+   1236,
+   1554
+  ],
+  "class": "android.view.View",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "block",
+  "data_state": "focused",
+  "focused": true
+ },
+ {
+  "index": 9,
+  "center": [
+   210,
+   1727
+  ],
+  "text": "(photo plus icon)",
+  "bounds": [
+   175,
+   1692,
+   246,
+   1763
+  ],
+  "class": "android.widget.ImageView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "icon",
+  "data_icon": "photo plus",
+  "is_hint": true
+ },
+ {
+  "index": 10,
+  "center": [
+   207,
+   1805
+  ],
+  "text": "Thêm ảnh",
+  "bounds": [
+   111,
+   1783,
+   304,
+   1828
+  ],
+  "class": "android.widget.TextView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "text"
+ },
+ {
+  "index": 11,
+  "center": [
+   364,
+   1840
+  ],
+  "text": "(arrow narrow down dashed icon)",
+  "bounds": [
+   363,
+   1832,
+   365,
+   1849
+  ],
+  "class": "android.widget.ImageView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "icon",
+  "data_icon": "arrow narrow down dashed",
+  "is_hint": true
+ },
+ {
+  "index": 12,
+  "center": [
+   641,
+   2101
+  ],
+  "text": "Thêm vào Địa điểm đã lưu",
+  "bounds": [
+   55,
+   1986,
+   1228,
+   2217
+  ],
+  "class": "android.view.View",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "block"
+ },
+ {
+  "index": 13,
+  "center": [
+   1111,
+   2102
+  ],
+  "text": "(heart icon)",
+  "bounds": [
+   1083,
+   2076,
+   1139,
+   2128
+  ],
+  "class": "android.widget.ImageView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "icon",
+  "data_icon": "heart",
+  "is_hint": true
+ },
+ {
+  "index": 14,
+  "center": [
+   594,
+   2335
+  ],
+  "text": "Việc xác nhận tương đương với việc bạn đồng ý với của Grab.",
+  "bounds": [
+   52,
+   2279,
+   1137,
+   2391
+  ],
+  "class": "android.widget.TextView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "text"
+ },
+ {
+  "index": 15,
+  "center": [
+   261,
+   2368
+  ],
+  "text": "Thông báo Bảo mật",
+  "bounds": [
+   55,
+   2346,
+   467,
+   2391
+  ],
+  "class": "android.widget.TextView",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "text"
+ },
+ {
+  "index": 16,
+  "center": [
+   642,
+   2605
+  ],
+  "text": "Xác nhận địa chỉ",
+  "bounds": [
+   82,
+   2519,
+   1202,
+   2692
+  ],
+  "class": "android.view.View",
+  "resource_id": null,
+  "is_ocr": false,
+  "is_svg": true,
+  "data_kind": "block",
+  "bold": true,
+  "pinned_bar": true
+ }
+]
