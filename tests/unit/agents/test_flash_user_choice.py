@@ -2129,12 +2129,9 @@ def test_unasked_comparable_item_tap_and_intermediate_stop_guards():
     ]
     st = SimpleNamespace(indexed_elements=els)
     tap = {"target": 19, "target_description": "Add button for Trà Sữa Kem Trứng Khè M"}
-    refusal = _through_policy(runner, lambda: runner._unasked_comparable_item_tap("click", tap, els, st), "click", tap, els)
-    assert refusal is not None and "ask_user_choice(kind='pick_item')" in refusal
-    # L-227: a resend means the model judged the goal names this item: it runs with a note, no card
-    resend = _through_policy(runner, lambda: runner._unasked_comparable_item_tap("click", tap, els, st), "click", tap, els)
-    assert resend is None and runner._pick_escape_request is None
-    assert "Several options" in " ".join(runner._guard_advice.values())
+    for _ in range(3):  # a resend is no answer of the user (L-254)
+        assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
+        assert runner._last_guard_event["matched_item"] == runner._pending_comparable_pick[0]
 
 
 @pytest.mark.asyncio
@@ -2257,6 +2254,8 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
     ]
     state.indexed_elements = menu_els
     msgs: list = []
+    monkeypatch.setattr(runner_mod, "wait_for_user_choice", AsyncMock(return_value=({"type": "auto"}, 0.0)))
+    runner._user_choice_trace_dir = lambda: tmp_path
     await runner._execute_and_record_action(
         "click",
         {"target": 37, "target_description": "Add button"},
@@ -2274,7 +2273,7 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
     assert runner._turn_rec["actions"][-1]["guard"]["guard"] == "unasked_comparable_item"
     assert runner._turn_rec["actions"][-1]["guard"]["matched_index"] == 14
 
-    # L-225: another advisory guard on the retry must not spend another turn.
+    # The user let the AI choose: the retry is sent, and another advisory guard pauses it once (L-225).
     runner.executor.execute = AsyncMock(return_value=ToolExecutionResult(
         tool_call_id="retry", tool_name="click", status="success", text_summary="Tapped."
     ))
@@ -2283,15 +2282,14 @@ async def test_form_probe_writes_trace_snapshots_and_guard_telemetry(tmp_path, m
         return "Pending picks"
 
     monkeypatch.setattr(runner, "_pending_picks_refusal", pending_refusal)
-    await runner._execute_and_record_action(
-        "click", {"target": 37, "target_description": "Add button"}, "retry", state,
-        msgs, "", {}, b"IMG", "[]", 0, _TurnRecord(), index_elements=menu_els,
-    )
-    assert [msg.tool_call_id for msg in msgs] == ["tc_guard", "retry"]
+    for tc in ("paused", "retry"):
+        await runner._execute_and_record_action(
+            "click", {"target": 37, "target_description": "Add button"}, tc, state,
+            msgs, "", {}, b"IMG", "[]", 0, _TurnRecord(), index_elements=menu_els,
+        )
+    assert [msg.tool_call_id for msg in msgs] == ["tc_guard", "paused", "retry"]
     runner.executor.execute.assert_awaited_once()
-    assert runner._turn_rec["actions"][-1]["guard_advice"] == [
-        "unasked_comparable_item", "pending_form_selections"
-    ]
+    assert runner._turn_rec["actions"][-1]["guard_advice"] == ["pending_form_selections"]
 
     # L-106: a tap a local guard refused never reached the device; LoopGuard must
     # not count it (its STOP_AT=3 stopped runs before a guard's own cap released).
@@ -3007,7 +3005,8 @@ async def test_resent_unasked_pick_opens_system_card_and_auto_frees_the_list(mon
     assert runner._unasked_comparable_item_tap("click", tap, els, st) is not None
     runner._pick_escape_request = _escape_request(items, items[0])  # the card the system shows (L-100)
     note = await runner._open_pick_escape_card(st)
-    assert shown[0]["kind"] == "pick_item" and [o["label"] for o in shown[0]["options"]] == items
+    assert shown[0]["kind"] == "pick_item"
+    assert [o["label"] for o in shown[0]["options"]] == [*items, "Xem thêm lựa chọn"]
     assert "Trà Sữa Truyền Thống M" in note
     # The user's pick passes; the other item is refused with where the pick is (L-203), and only the
     # third tap against the answer asks again; 'auto' frees the list for good.
@@ -3668,6 +3667,7 @@ async def test_typed_show_more_works_like_the_button(tmp_path, monkeypatch, repl
     runner, ask, log = _shop_runner(tmp_path, monkeypatch, ["Zeta"])
     runner._ask_pick_model = AsyncMock(return_value=reply)
     runner._classify_and_note_user_instruction = AsyncMock()
+    runner._judge_list = AsyncMock(return_value="ask")  # its own question, see test_flash_list_choice
     pick = runner_mod.wait_for_user_choice
 
     async def first_typed(**kw):

@@ -64,24 +64,20 @@ def test_the_plus_of_a_card_belongs_to_the_item_beside_it():
     assert [i.split(" +")[0] for i in addable_items(els, W, H)] == ["Trà Sữa Kem Phomai Mặn"]  # not the shop's name
 
 
-def test_an_unasked_plus_is_refused_then_the_system_asks(monkeypatch):
+def test_an_unasked_plus_becomes_the_card_at_once():
     els = _screen("grab_menu_add_button_a082a63b")
     r, state = _runner(), SimpleNamespace(indexed_elements=els, latest_screenshot=None)
     shown = []
 
-    async def _no_more(_state, _tc):
+    async def _no_more(*_args):
         return addable_items(els, W, H)
-
-    r._probe_list = _no_more
 
     async def _card(_state):
         shown.append(r._pick_escape_request)
         return "card"
 
-    r._open_pick_escape_card = _card
+    r._probe_list, r._open_pick_escape_card = _no_more, _card
     args = _tap(_plus(els), "add button for Trà Sữa Kem Phomai Mặn")  # the short name let it through before
-    first = asyncio.run(r._unasked_add_tap("click", args, els, state))
-    assert "ask_user_choice" in first and not shown
     assert asyncio.run(r._unasked_add_tap("click", args, els, state)) == "card"
     assert len(shown[0]["items"]) == 1
 

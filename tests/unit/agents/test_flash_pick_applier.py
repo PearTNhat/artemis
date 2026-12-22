@@ -151,7 +151,7 @@ def test_unasked_comparable_item_tap_catches_plus_icon_by_card_id_even_for_short
         els,
         state,
     )
-    assert note is not None and "ask_user_choice(kind='pick_item')" in note
+    assert note is not None and r._last_guard_event["matched_item"] == "Mai"
 
 
 

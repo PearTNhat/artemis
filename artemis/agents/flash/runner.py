@@ -71,6 +71,7 @@ from artemis.agents.flash.form_answer_scope import FormAnswerScopeMixin
 from artemis.agents.flash.form_error_ask import FormErrorAskMixin
 from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
 from artemis.agents.flash.form_either_or import FormEitherOrMixin
+from artemis.agents.flash.list_choice import ListChoiceMixin
 from artemis.agents.flash.list_memory import ListMemoryMixin
 from artemis.agents.flash.pick_change import PickChangeMixin
 from artemis.agents.flash.system_ask import SystemAskMixin
@@ -401,6 +402,7 @@ class FlashRunner(
     FormErrorAskMixin,
     PickChangeMixin,
     ItemChoiceGuardMixin,
+    ListChoiceMixin,
     ListMemoryMixin,
     FormEitherOrMixin,
     SystemAskMixin,
@@ -551,6 +553,9 @@ class FlashRunner(
 
     def _reset_user_choice_state(self) -> None:
         """Reset per-run human-in-the-loop choice tracking state."""
+        self._judged_lists: list[tuple[set[str], int, str]] = []
+        self._not_list_items: set[str] = set()
+        self._nameless_add_refusals = 0
         self._clipped_tap_rows: list[dict[str, Any]] = []
         self._under_bar_refused: set[tuple] = set()
         self._last_answered_choice_key: tuple[str, frozenset[str]] | None = None
@@ -1556,18 +1561,15 @@ class FlashRunner(
                 if declined_note:
                     declined_guard_name = "only_readable_card"
             if not declined_note:
+                self._pick_escape_request = None
+                self._pick_escape_applied = None
                 declined_note = await self._unasked_add_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "unasked_add_tap"
             if not declined_note:
-                self._pick_escape_request = None
-                self._pick_escape_applied = None
-                declined_note = self._unasked_comparable_item_tap(name, args, index_elements, state)
-                declined_note = self._guard_response(declined_note, name, args, pre_elements_snapshot, xml_list)
+                declined_note = await self._unasked_item_tap(name, args, index_elements, state)
                 if declined_note:
                     declined_guard_name = "unasked_comparable_item"
-                    if getattr(self, "_pick_escape_request", None):
-                        declined_note = await self._open_pick_escape_card(state)
             if not declined_note:
                 declined_note = await self._pending_picks_refusal(
                     name, args, state, index_elements=index_elements, context="cta"

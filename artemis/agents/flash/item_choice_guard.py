@@ -16,7 +16,7 @@
 
 Three taps decide for the user without asking, whatever the prompt says (runs a082a63b, ea1d0137):
 
-- the "+" of an item card, when the user never picked that item (``_unasked_add_tap``);
+- the "+" of an item card, when the user never picked that item (``ListChoiceMixin._unasked_add_tap``);
 - the bottom button of a form whose options were never shown to the user (``_unasked_form_tap``);
 - a bar that already holds an amount on a list page, before this run added anything (``_old_cart_tap``).
 
@@ -96,6 +96,21 @@ def add_control_item(target: dict[str, Any] | None, elements: Any, w: int, h: in
         if below and (title := _below_title(t, texts, w, h, card_id=e.get("card_id"))):
             return title
     return None
+
+
+def is_nameless_add(target: dict[str, Any] | None, elements: Any, w: int, h: int) -> bool:
+    """A plus printed on a picture whose item name cannot be read, mostly because it is below the screen's edge."""
+    els = without_overlay(elements)
+    pb = _box(target) if isinstance(target, dict) else None
+    if not pb or not w or not h or not _is_plus(target, w) or _is_stepper(pb, els, w):
+        return False
+    center = _center(pb)
+    boxes = [(e, b) for e in els for b in [_box(e)] if b and _inside(center, b)]
+    if any(_kind(e) == "block" and _letters(_text(e)) >= 1 for e, _ in boxes):
+        return False
+    # two photos side by side can be read as one wide picture
+    on_photo = any(_kind(e) == "image" and b[2] - b[0] >= 0.18 * w and b[3] - b[1] <= 0.5 * h for e, b in boxes)
+    return on_photo and add_control_item(target, elements, w, h) is None
 
 
 def addable_items(elements: Any, w: int, h: int) -> list[str]:
@@ -183,31 +198,6 @@ class ItemChoiceGuardMixin:
         if any(fold in key for key in getattr(self, "_pick_escape_screens", None) or ()):
             return True
         return goal_names(self._label_fold(getattr(self, "goal", "") or ""), fold)
-
-    async def _unasked_add_tap(self, name: str, args: Any, index_elements: Any, state: Any) -> str | None:
-        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
-        target = self._choice_tap_target(name, args, listed)
-        if target is None:
-            return None
-        w, h = self._screen_size(listed)
-        item = add_control_item(target, listed, w, h)
-        if not item or self._item_is_users(item):
-            return None
-        self._last_guard_event = {"guard": "unasked_add_tap", "target": target.get("index"), "matched_item": item}
-        if not getattr(self, "_add_tap_refused", False):
-            self._add_tap_refused = True
-            return (
-                f"Tap not sent: this '+' adds '{item}', and the user has not chosen it. Scroll the page to see more "
-                "items, then call ask_user_choice(kind='pick_item') with every item you saw. If the goal gives a rule "
-                "that decides the item, offer the item that fits first."
-            )
-        self._add_tap_refused = False
-        items = await self._probe_list(state, "unasked_add") or addable_items(listed, w, h)
-        self._pick_escape_request = {
-            "items": items, "matched": item, "list_key": frozenset(self._label_fold(i) for i in items),
-            "reason": f"AI định thêm '{item[:60]}' mà chưa hỏi bạn. Muốn xem thêm thì ghi vào 'Yêu cầu khác'.",
-        }
-        return await self._open_pick_escape_card(state)
 
     def _note_form_asked(self, options: Any) -> None:
         """The user saw these form options, whatever they answered."""

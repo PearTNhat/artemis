@@ -19,11 +19,10 @@ def test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets()
 
     assert policy.decide({"guard": "pending_form_selections"}, signature(1)) == "pause_once"
     assert policy.decide({"guard": "wrong_group_pick_tap"}, signature(3)) == "warn"
-    assert policy.decide({"guard": "unasked_comparable_item"}, signature(3)) == "warn"
     assert policy.decide({"guard": "pending_form_selections"}, signature(1, "B")) == "pause_once"
     for event in (
         {"guard": "wrong_group_pick_tap", "replaces_pick": True},
-        {"guard": "unasked_comparable_item", "reason": "contrary_to_user_pick"},
+        {"guard": "unasked_comparable_item"},
         {"guard": "pending_form_selections", "screen_moved": True},
         {"guard": "commitment"},
     ):

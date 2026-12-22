@@ -169,7 +169,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/control_goals.py` | Đối chiếu yêu cầu trạng thái với chuỗi thay đổi đã quan sát và trạng thái cuối (L-234) |
 | `flash/control_states.py` | Hàm thuần: trạng thái switch/checkbox/radio trước → sau cú bấm cho ToolMessage, "trang trống, có thể đang tải", bằng chứng báo xong theo trạng thái control (L-232) |
 | `flash/tap_targets.py` | Hàm thuần: mọi điểm của click/long_press/click_sequence (index hoặc toạ độ 0-1000) thành danh sách mục tiêu kèm phần tử, dùng chung cho các chốt (L-229) |
-| `flash/guard_policy.py` | Chính sách chung cho ba chốt suy đoán, giới hạn tạm dừng theo màn và thao tác (L-225); là tầng quyết định duy nhất của ba chốt đó, chốt không giữ bộ nhớ chặn riêng (L-227); bộ nhớ gõ chữ bịa theo ô: `protect` → `ask_user` → `protect`, không bao giờ `warn` (L-236) |
+| `flash/guard_policy.py` | Chính sách chung cho hai chốt suy đoán, giới hạn tạm dừng theo màn và thao tác (L-225); là tầng quyết định duy nhất của hai chốt đó, chốt không giữ bộ nhớ chặn riêng (L-227); bộ nhớ gõ chữ bịa theo ô: `protect` → `ask_user` → `protect`, không bao giờ `warn` (L-236) |
 | `flash/form_progress.py` | Tiến triển theo bản đồ form, mục tiêu và thời gian bàn giao (L-225) |
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
 | `flash/pick_answer.py` | Hàm thuần: câu trả lời `pick_item` giữ cho cả danh sách, chặn bấm món khác kèm chỉ số món + nút của thẻ, hỏi lại sau 3 lần bấm ngược (L-204); lời nhắc theo tên, dòng PHẢI LÀM của lựa chọn (L-205) |
@@ -199,6 +199,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/pick_change.py` | `PickChangeMixin` + hàm thuần: câu trả lời trên thẻ nào cũng có thể đổi lựa chọn, "xem thêm" không phải tên món, dòng yêu cầu gốc bị thay thế (L-246) |
 | `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, thẻ form gửi trống = không chọn gì (L-247, L-251) |
 | `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
+| `flash/list_choice.py` | `ListChoiceMixin`: danh sách nào người dùng phải chọn (một câu hỏi riêng cho AI), tự mở thẻ, "+" chưa rõ tên món, bù thẻ một lựa chọn (L-254) |
 | `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua, bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249); cú vuốt của AI trên danh sách không trôi theo quán tính (L-251) |
 | `flash/form_either_or.py` | `FormEitherOrMixin` + hàm thuần: ô nhập và công tắc thay cho ô đó là một lựa chọn trên thẻ, AI đọc nghĩa công tắc một lần (L-251) |
 | `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |

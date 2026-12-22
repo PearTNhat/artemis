@@ -79,7 +79,8 @@ Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py`
 | 5 | Form: lựa chọn chưa áp, ô bắt buộc trống, form chưa hỏi, giỏ có sẵn | Chỉ có nghĩa khi đã nhắm đúng nút |
 | 6 | Đường đã biết là ngõ cụt | Chỉ là gợi ý, nên đứng cuối |
 
-- Ba chốt suy đoán (sai nhóm, chưa hỏi món, form chưa xong) dùng chung `GuardPolicy()` trong `agents/flash/guard_policy.py`: dừng một lần, gửi lại đúng lệnh đó thì cho qua kèm nhắc. Chốt không tự giữ bộ nhớ chặn riêng.
+- Chưa hỏi mà chọn mục trong danh sách: `_unasked_item_tap()` trong `agents/flash/list_choice.py` hỏi AI một câu riêng "danh sách này để làm gì", rồi tự mở thẻ. Gửi lại lệnh không qua được chốt này.
+- Hai chốt suy đoán (sai nhóm, form chưa xong) dùng chung `GuardPolicy()` trong `agents/flash/guard_policy.py`: dừng một lần, gửi lại đúng lệnh đó thì cho qua kèm nhắc. Chốt không tự giữ bộ nhớ chặn riêng.
 - Trái lựa chọn rõ ràng của người dùng thì luôn chặn.
 - **Chuỗi nhiều lệnh:** sau bước chờ hoặc bước làm đổi màn, lệnh dùng số thứ tự hay toạ độ cũ bị dừng để AI nhìn lại màn mới.
 

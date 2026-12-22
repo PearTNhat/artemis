@@ -25,14 +25,13 @@ not, and the run failed because MUST DO still asked for the first shop.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import re
 from typing import Any
 
 from langchain_core.messages import HumanMessage
 
-from artemis.mcp.tap_safety_judge import _extract_reply_text
+from artemis.mcp.tap_safety_judge import _extract_reply_text, ask_twice
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -139,7 +138,7 @@ class PickChangeMixin:
             return None
         for attempt in range(1, _ATTEMPTS + 1):
             try:
-                reply = await asyncio.wait_for(llm.ainvoke([HumanMessage(content=prompt)]), _TIMEOUT_S)
+                reply = await ask_twice(llm, [HumanMessage(content=prompt)], _TIMEOUT_S)
                 data = _json_object(_extract_reply_text(reply))
                 if data is not None:
                     return data

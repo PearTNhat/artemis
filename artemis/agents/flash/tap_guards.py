@@ -1200,7 +1200,7 @@ class TapGuardsMixin:
         index_elements: list[dict] | None,
         state: Any,
     ) -> str | None:
-        """Refuse once when picking a comparable item on screen without asking the user."""
+        """A tap on a comparable item on screen that the user has not been asked about, or against their answer."""
         if name not in ("click", "long_press", "click_sequence"):
             return None
         if not getattr(self, "user_choice_enabled", False) or getattr(self, "_controlled_try", False):
@@ -1347,8 +1347,7 @@ class TapGuardsMixin:
                 listed if isinstance(listed, list) else None, self._label_fold,
             )
 
-        # no memory of its own (the resend used to open the pick card here): guard_policy pauses the tap once
-        # and lets the resend run with a note (L-227)
+        # ``ListChoiceMixin`` turns this into the pick card or lets the tap go
         self._last_guard_event = {
             "guard": "unasked_comparable_item",
             "reason": matched_reason,
@@ -1358,12 +1357,7 @@ class TapGuardsMixin:
             "matched_index": matched_row_el.get("index") if isinstance(matched_row_el, dict) else None,
             "candidate_count": len(items),
         }
-        examples = ", ".join(f"'{it[:40]}'" for it in items[:4])
-        return (
-            f"Tap not sent: comparable options ({examples}) are visible and you have not asked the user yet. "
-            "Call ask_user_choice(kind='pick_item') so the user can choose, unless these are an unrelated "
-            "feed on the way or the goal already names this exact item/selection rule (in which case send the tap again)."
-        )
+        return "Tap not sent: the user is choosing from these items."
 
     async def _open_pick_escape_card(self, state: Any) -> str:
         """Show the user the comparable items the model tried to tap unasked (L-100 step 1).
@@ -1377,22 +1371,31 @@ class TapGuardsMixin:
         list_key = req.get("list_key") or frozenset()
         if not items:
             return "Tap not sent: ask the user first with ask_user_choice(kind='pick_item')."
-        cap = max(8, getattr(self, "_user_choice_max_options", 8) * 2)
-        options = [{"id": str(i + 1), "label": it} for i, it in enumerate(items[:cap])]
+        norm_args = {
+            "question": "Chọn mục nào trong danh sách này?",
+            "options": self._complete_pick_options([{"id": str(i + 1), "label": it} for i, it in enumerate(items)]),
+        }
         matched = str(req.get("matched") or "")
         engine = getattr(self.ctx, "data_engine", None)
         session_id = getattr(engine, "current_session_id", None) if engine is not None else None
-        answer, waited_s = await _wait_for_user_choice_fn()(
-            trace_dir=self._user_choice_trace_dir(),
-            session_id=str(session_id) if session_id else None,
-            kind="pick_item",
-            question="Chọn mục nào trong danh sách này?",
-            options=options,
-            reason=str(req.get("reason") or f"AI định bấm '{matched[:60]}' mà chưa hỏi bạn."),
-            screenshot_path=getattr(state, "latest_screenshot", None),
-            data_engine=engine,
-            poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
-        )
+
+        async def show_card(rows: list[dict[str, Any]], question: str, screenshot: Any) -> tuple[dict[str, Any], float]:
+            return await _wait_for_user_choice_fn()(
+                trace_dir=self._user_choice_trace_dir(),
+                session_id=str(session_id) if session_id else None,
+                kind="pick_item",
+                question=question,
+                options=rows,
+                reason=str(req.get("reason") or f"AI định bấm '{matched[:60]}' mà chưa hỏi bạn."),
+                screenshot_path=screenshot,
+                data_engine=engine,
+                poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
+            )
+
+        answer, waited_s = await self._ask_from_list(
+            show_card, norm_args, state, "pick_escape", getattr(state, "latest_screenshot", None))
+        options = norm_args["options"]
+        items = [str(o["label"]) for o in options]
         timing = getattr(self, "_turn_timing", None)
         if isinstance(timing, dict):
             timing["user_wait_s"] = round(float(timing.get("user_wait_s") or 0.0) + waited_s, 3)
@@ -1450,6 +1453,7 @@ class TapGuardsMixin:
             escaped = getattr(self, "_pick_escape_screens", None)
             if not isinstance(escaped, set):
                 escaped = self._pick_escape_screens = set()
+            all_items = frozenset(self._label_fold(it) for it in items)
             if ans_type == "back":
                 note = f"Tap not sent. {back['text']}"
             elif ans_type == "custom":
@@ -1471,10 +1475,10 @@ class TapGuardsMixin:
                     "Tapping one of these items without asking brings the question back."
                 )
             elif ans_type == "manual":
-                escaped.add(list_key)
+                escaped.update((list_key, all_items))
                 note = "Tap not sent: the user is operating the phone; look at the new screen before acting."
             else:
-                escaped.add(list_key)
+                escaped.update((list_key, all_items))
                 note = (
                     "Tap not sent: the user lets you choose here. Pick what best fits the goal, state "
                     "the deciding criterion in your thought, then tap it."

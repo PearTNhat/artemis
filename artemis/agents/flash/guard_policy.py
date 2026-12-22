@@ -13,7 +13,6 @@ from artemis.utils.screen_diff import flatten_hierarchy
 _ADVICE = {
     "pending_form_selections": "Some form choices lack confirmation. Check their ticks before finishing.",
     "wrong_group_pick_tap": "This label occurs in several groups. Check the group title against the user's choices.",
-    "unasked_comparable_item": "Several options are visible. Ask the user if the intended option is unclear.",
 }
 
 
@@ -89,7 +88,7 @@ def action_signature(
 
 
 class GuardPolicy:
-    """Only the three opt-in heuristics share a budget. Explicit choices and stale targets always win."""
+    """Only the two opt-in heuristics share a budget. Explicit choices and stale targets always win."""
 
     def __init__(self):
         self.paused: list[ActionSignature] = []
@@ -116,8 +115,6 @@ class GuardPolicy:
         guard = event.get("guard")
         if guard not in _ADVICE or event.get("replaces_pick") or event.get("screen_moved") \
                 or event.get("unapplied_user_choice"):
-            return "protect"
-        if event.get("reason") == "contrary_to_user_pick":
             return "protect"
         if any(first.matches(signature) for first in self.paused):
             return "warn"
@@ -146,8 +143,6 @@ class GuardPolicyMixin:
         event["policy"] = decision
         if decision != "warn":
             return note
-        if event["guard"] == "unasked_comparable_item":
-            self._pick_escape_request = None
         self._guard_advice[event["guard"]] = _ADVICE[event["guard"]]
         self._last_guard_event = None
         return None

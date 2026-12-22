@@ -2393,6 +2393,14 @@ Bối cảnh: từ 10/12 runtime chỉ dùng ảnh → SVG (`artemis/vision/svg_
 - **Sửa.** Chỉ đọc trong ô ghi chú đã xác định, giữ nguyên dãy số, cho thiếu tối đa hai chữ cái cuối. Nút ghim cần nhãn đậm có nội dung, đủ tương phản. So trang trước vuốt với trang sau lần vuốt trước. Ba chốt suy đoán dùng chung một lần tạm dừng cho cùng thao tác trên cùng trạng thái. Giữ bảo vệ lựa chọn rõ ràng, màn đã dịch và kiểm tra báo hoàn thành. Theo dõi vị trí tốt nhất trên bản đồ, mục tiêu mới và tick có bằng chứng. Bàn giao khi không tiến triển 30 giây hoặc chạm 600 giây.
 - **Hồi quy.** `test_numeric_and_truncated_notes`, `test_allow_uncertain_bottom_fields_but_protect_real_step_80_button` (ảnh thật `form_bottom_action_37370bba.jpg`), `test_page_transition_then_scroll_only_undoes_the_new_page`, `test_guards_share_a_pause_but_cannot_release_user_conflicts_or_old_targets`, `test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_not`, `test_form_probe_writes_trace_snapshots_and_guard_telemetry`.
 
+### [L-254] AI tự chọn quán rồi thêm nhầm món dù đã bị chặn, thẻ một lựa chọn bị từ chối, cú bấm vô hại bị hỏi vì Gemini hết giờ (22/12/2026)
+
+- **Triệu chứng (máy thật, `65d68f1e`).** Ba quán trên màn, AI bấm lại lần ba thì vào quán mà không hỏi. AI có gọi thẻ nhưng chỉ đưa một quán nên bị từ chối. Trong quán, AI bấm chữ trên ảnh quảng cáo, rồi bấm "+" của một món khác món nó định. Hai cú bấm vô hại hiện thẻ "Cho bấm lần này?".
+- **Nguyên nhân.** (1) Lời chặn để AI chính tự quyết có hỏi không, `GuardPolicy` cho lần gửi lại đi qua. (2) Thẻ bị kiểm số lựa chọn trước khi hệ thống bù mục đã thấy. (3) Tên món nằm dưới mép màn nên `add_control_item` trả `None`, chốt coi như không phải nút thêm món. (4) Google trả 503 sau khoảng 8 giây rồi client nghỉ thêm hơn 5 giây; một lần gọi chờ đủ 30 giây.
+- **Sửa.** `flash/list_choice.py`: khi cú bấm sắp chọn một mục, một câu hỏi riêng cho biết danh sách để làm gì, yêu cầu đã chỉ rõ mục chưa, dòng nào không phải mục; hỏi một lần mỗi danh sách và mỗi chỉ dẫn mới. Cần chọn hoặc không có câu trả lời thì hệ thống tự mở thẻ (có "Xem thêm"); gửi lại không cho qua. Màn có thẻ món kèm "+" không bao giờ là "đi ngang qua". `is_nameless_add`: "+" trên ảnh mà chưa đọc được tên thì cuộn đọc tên rồi mở thẻ. `_fill_pick_args` bù thẻ một lựa chọn trước khi kiểm. `ask_twice`: gọi song song lần hai sau 6 giây, tổng giới hạn giữ nguyên, vẫn không chắc thì hỏi người dùng.
+- **Hồi quy.** `test_flash_list_choice.py` (2 ảnh thật), `test_a_hanging_judge_call_is_asked_again_within_the_same_time`. Trên code cũ: gửi lại được bấm thật 2 lần, "+" không tên đi qua, giám khảo trả "unsure".
+- **Còn lại.** Danh sách mà bộ đọc không nhận ra thì không có câu hỏi, trừ nút "+".
+
 ### [L-253] Gửi trống thẻ form bị bắt chọn nhóm radio không bắt buộc, rồi nút đáy lại bị chặn để hỏi lại (22/12/2026)
 
 - **Triệu chứng (review L-252).** Gửi trống thì thẻ báo "Hãy chọn ở: Đá", nhưng chọn topping mà vẫn bỏ trống "Đá" thì gửi được.

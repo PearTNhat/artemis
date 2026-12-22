@@ -174,7 +174,9 @@ class ListMemoryMixin:
 
     def _list_labels(self) -> list[str]:
         memory = getattr(self, "_list_memory", None)
-        return memory.labels() if isinstance(memory, ListMemory) else []
+        dropped = getattr(self, "_not_list_items", None) or ()
+        labels = memory.labels() if isinstance(memory, ListMemory) else []
+        return [lb for lb in labels if self._label_fold(lb) not in dropped] if dropped else labels
 
     def _forget_list(self) -> None:
         self._list_memory = None

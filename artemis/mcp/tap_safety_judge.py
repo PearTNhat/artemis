@@ -461,6 +461,35 @@ def parse_judge_verdict(raw_text: str) -> TapSafetyVerdict:
     return TapSafetyVerdict(verdict="unsure", reason="safety judge returned unparseable output (fail-closed)")
 
 
+_SECOND_CALL_AFTER_S = 6.0
+
+
+async def ask_twice(llm: Any, msgs: list[Any], timeout_s: float) -> Any:
+    """The first answer of two calls, the second one sent when the first is slow or fails: an overloaded service
+    answers 503 after about 8 s and the client then sleeps, which turned harmless taps into questions (L-254)."""
+    loop = asyncio.get_running_loop()
+    end = loop.time() + timeout_s
+    calls = [asyncio.ensure_future(llm.ainvoke(msgs))]
+    try:
+        await asyncio.wait(calls, timeout=min(_SECOND_CALL_AFTER_S, timeout_s / 2))
+        if calls[0].done() and calls[0].exception() is None:
+            return calls[0].result()
+        calls.append(asyncio.ensure_future(llm.ainvoke(msgs)))
+        waiting = {c for c in calls if not c.done()}
+        while waiting:
+            done, waiting = await asyncio.wait(
+                waiting, timeout=max(0.0, end - loop.time()), return_when=asyncio.FIRST_COMPLETED)
+            if not done:
+                raise asyncio.TimeoutError
+            for call in done:
+                if call.exception() is None:
+                    return call.result()
+        return calls[-1].result()
+    finally:
+        for call in calls:
+            call.cancel()
+
+
 class TapSafetyJudge:
     """Stateful session wrapper with safe-verdict caching and JSONL telemetry."""
 
@@ -585,7 +614,7 @@ class TapSafetyJudge:
         )
         eff_timeout = max(1.0, float(timeout_s if timeout_s is not None else self.timeout_s))
         try:
-            resp = await asyncio.wait_for(llm.ainvoke(msgs), timeout=eff_timeout)
+            resp = await ask_twice(llm, msgs, eff_timeout)
             parsed = parse_judge_verdict(_extract_reply_text(resp))
             res = TapSafetyVerdict(
                 verdict=parsed.verdict,

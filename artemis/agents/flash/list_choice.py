@@ -1,0 +1,170 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Which list on screen the user must choose from, decided by one short question of its own (L-254).
+
+Run 65d68f1e: the refusal told the busy main model to ask the user "unless the goal already names this item (then send
+the tap again)"; it sent the tap again and chose the shop itself, then a wrong dish through a "+" whose name was below
+the edge. Now the reader finds the list, a separate question says what the list is for, and the system shows the card.
+Without an answer the user is asked: a tap is never let through because it was repeated.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from artemis.agents.flash.item_choice_guard import add_control_item, addable_items, is_nameless_add
+from artemis.agents.flash.svg_choice import _letters, _text
+from third_party.mobile_use.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+_PROBE_SWIPES = 2
+_NAMELESS_REFUSALS = 2
+
+LIST_PURPOSE_PROMPT = """A phone agent is about to open or add one entry of a list on the screen. Decide whether its user has to choose the entry.
+
+USER'S GOAL: {goal}
+USER'S LATER INSTRUCTIONS: {notes}
+
+TEXT ON THE SCREEN, top to bottom:
+{screen}
+
+LIST FOUND BY THE SCREEN READER (it can contain rows that are no entries):
+{items}
+
+1. "purpose":
+   - "choose": the entries are what the goal is about at this step: results of the search the goal asked for, or the products of the shop the user wants something from.
+   - "passing": the entries are only on the way: suggestions on a home page before the search, app sections, menus, settings, advertising.
+   If you are not sure, answer "choose".
+2. "goal_decides": true only when the goal or a later instruction gives the full name of exactly one entry, or a rule that picks one (the cheapest, the nearest, the first). A brand, a kind of product or search words do not decide, also when only one entry matches them.
+3. "not_items": numbers of the rows that are no entries of the list: the page's own title, a delivery or filter control, a section heading, a button. Keep every real entry, also one that fits the goal less and a product sold as an offer. If you are not sure, leave the number out.
+
+Return ONLY one JSON object: {{"purpose": "choose" | "passing", "goal_decides": true | false, "not_items": [<numbers>]}}"""
+
+
+class ListChoiceMixin:
+    """Turns the tap that would choose an entry for the user into the pick card."""
+
+    async def _judge_list(self, items: list[str], elements: Any) -> str:
+        """``ask``, ``decided`` or ``passing``; asked once per list and per user instruction."""
+        fold = self._label_fold
+        not_items = getattr(self, "_not_list_items", None)
+        if not isinstance(not_items, set):
+            not_items = self._not_list_items = set()
+        items = [i for i in items if fold(i) not in not_items]
+        folds = {fold(i) for i in items}
+        if not folds:
+            return "passing"
+        notes = [str(n) for n in getattr(getattr(self, "user_rules", None), "notes", None) or []]
+        judged = getattr(self, "_judged_lists", None)
+        if not isinstance(judged, list):
+            judged = self._judged_lists = []
+        for known, note_count, decision in judged:
+            if note_count == len(notes) and len(known & folds) * 2 >= len(folds):
+                known |= folds  # the same list, scrolled
+                return decision
+        shown = [_text(e)[:80] for e in elements or [] if isinstance(e, dict) and _letters(_text(e)) >= 2]
+        data = await self._ask_pick_model(LIST_PURPOSE_PROMPT.format(
+            goal=str(getattr(self, "goal", "") or "")[:600], notes="; ".join(notes[-5:]) or "(none)",
+            screen="\n".join(shown[:60]), items="\n".join(f"{n}. {i}" for n, i in enumerate(items[:40], 1))))
+        if not data or data.get("purpose") not in ("choose", "passing"):
+            return "ask"
+        # cards with a "+" of their own put things in a cart: never a list to pass by (the model wavers there)
+        by_the_way = data["purpose"] == "passing" and not addable_items(elements, *self._screen_size(elements))
+        decision = "passing" if by_the_way else "decided" if data.get("goal_decides") is True else "ask"
+        rows = data.get("not_items") if isinstance(data.get("not_items"), list) else []
+        if decision != "passing":
+            dropped = {fold(items[n - 1]) for n in rows if type(n) is int and 1 <= n <= len(items)}
+            if dropped != folds:  # a list with no entry at all is a misreading
+                not_items |= dropped
+        judged.append((folds, len(notes), decision))
+        logger.info(f"List of {len(items)}: {decision}, not items: {rows}")
+        return decision
+
+    async def _ask_for_item(self, items: list[str], matched: str, reason: str, state: Any) -> str:
+        self._pick_escape_request = {
+            "items": items, "matched": matched, "reason": reason,
+            "list_key": frozenset(self._label_fold(i) for i in items),
+        }
+        return await self._open_pick_escape_card(state)
+
+    async def _unasked_item_tap(self, name: str, args: Any, index_elements: Any, state: Any) -> str | None:
+        """The tap opens an entry of a list on screen that the user was not asked about."""
+        self._last_guard_event = None
+        note = self._unasked_comparable_item_tap(name, args, index_elements, state)
+        if note is None:
+            return None
+        event = self._last_guard_event or {}
+        if event.get("reason") == "contrary_to_user_pick":
+            return await self._open_pick_escape_card(state) if self._pick_escape_request else note
+        matched = str(event.get("matched_item") or "")
+        items = list(getattr(self, "_pending_comparable_pick", None) or [])
+        if self._item_is_users(matched) or await self._judge_list(items, index_elements) != "ask" \
+                or self._label_fold(matched) in self._not_list_items:
+            self._last_guard_event = None
+            return None
+        items = [i for i in items if self._label_fold(i) not in self._not_list_items]
+        return await self._ask_for_item(items, matched, f"AI định bấm '{matched[:60]}' mà chưa hỏi bạn.", state)
+
+    async def _unasked_add_tap(self, name: str, args: Any, index_elements: Any, state: Any) -> str | None:
+        """The tap adds an item of a card (its "+") that the user was not asked about."""
+        listed = index_elements if isinstance(index_elements, list) else getattr(state, "indexed_elements", None)
+        target = self._choice_tap_target(name, args, listed)
+        if target is None:
+            return None
+        w, h = self._screen_size(listed)
+        item = add_control_item(target, listed, w, h)
+        if not item and not is_nameless_add(target, listed, w, h):
+            return None
+        if item and self._item_is_users(item):
+            return None
+        self._last_guard_event = {"guard": "unasked_add_tap", "target": target.get("index"), "matched_item": item}
+        known = self._list_labels() or addable_items(listed, w, h)
+        settled = (await self._judge_list(known, listed) if known else "ask") == "decided"
+        if item and settled:
+            self._last_guard_event = None
+            return None
+        if not item and (settled or any(self._item_is_users(i) for i in known)):
+            count = self._nameless_add_refusals = getattr(self, "_nameless_add_refusals", 0) + 1
+            if count > _NAMELESS_REFUSALS:
+                self._last_guard_event = None
+                return None  # the name is not readable even after scrolling
+            return (
+                "Tap not sent: the name of the item this '+' adds is not on the screen, so it may be another item. "
+                "Scroll a little until the whole card with its name is visible, then tap the '+' of the right item."
+            )
+        items = await self._probe_list(state, "unasked_add", _PROBE_SWIPES) or known
+        if not items:
+            return "Tap not sent: the name of the item this '+' adds is not readable. Scroll until it is, then ask the user."
+        what = f"AI định thêm '{item[:60]}' mà chưa hỏi bạn." if item else "AI định thêm một món chưa đọc được tên."
+        return await self._ask_for_item(items, item or "", what, state)
+
+    async def _fill_pick_args(self, args: Any, elements: Any) -> Any:
+        """The model's pick card before it is checked: rows that are no items leave the list, and a card with one
+        option gets the others (it was refused, and the model then chose by itself)."""
+        if not isinstance(args, dict) or args.get("kind") != "pick_item" or not isinstance(args.get("options"), list):
+            return args
+        from artemis.agents.flash.list_memory import complete_options
+
+        given = [o for o in args["options"] if isinstance(o, dict) and o.get("label")]
+        labels = self._list_labels()
+        if not given or len(complete_options(given, labels, self._label_fold)) <= len(given):
+            return args
+        await self._judge_list(labels, elements)
+        if len(given) >= 2:
+            return args  # the card completes these itself, after the check
+        rest = [o for o in complete_options(given, self._list_labels(), self._label_fold) if o not in given
+                and o.get("label") != given[0]["label"]]
+        return {**args, "options": [*given, *({"label": o["label"]} for o in rest)]}

@@ -261,3 +261,22 @@ def test_judge_is_told_a_typed_command_is_not_a_prohibition():
 
     line = next(x for x in JUDGE_SYSTEM_PROMPT.splitlines() if TYPED_NOTE_PREFIX in x)
     assert "NOT a prohibition" in line and "forbids" in line
+
+
+@pytest.mark.asyncio
+async def test_a_hanging_judge_call_is_asked_again_within_the_same_time():
+    """Run 65d68f1e: two harmless taps waited 30 s for one hung call, then asked the user (L-254)."""
+    calls = 0
+
+    class _LLM:
+        async def ainvoke(self, _msgs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                await asyncio.sleep(60)
+            return SimpleNamespace(content='{"verdict": "safe", "reason": "browse"}')
+
+    v = await TapSafetyJudge(timeout_s=1.0).evaluate(
+        llm=_LLM(), must_not=["x"], stop_when=[], action_name="click", action_desc="click",
+        target_el={"index": 1, "data_kind": "block", "text": "Cart", "bounds": [10, 300, 190, 360]}, elements=[])
+    assert v.verdict == "safe" and calls == 2 and v.elapsed_ms < 1000

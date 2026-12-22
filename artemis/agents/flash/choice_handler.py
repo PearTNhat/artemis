@@ -469,6 +469,7 @@ class ChoiceHandlerMixin:
                 )
             return True, pre_screenshot_bytes, xml_list
 
+        args = await self._fill_pick_args(args, getattr(state, "indexed_elements", None))
         ok, val_err, norm_args = validate_ask_user_choice_args(
             args,
             max_options=getattr(self, "_user_choice_max_options", 8),
