@@ -37,14 +37,17 @@ def required_field_note(
     height: int,
     left_empty: list[str] | None,
     refused: set,
+    options_left: set[str] | None = None,
 ) -> str | None:
-    """The refusal text, or ``None``. ``refused`` remembers the (target, open items) already refused once."""
+    """The refusal text, or ``None``. ``refused`` remembers the (target, open items) already refused once.
+    ``options_left``: options the user saw on a card and chose none of; their group is answered, not open (L-253)."""
     if name not in ("click", "long_press") or not is_bottom_cta(target_el, width, height):
         return None
     skip = {" ".join(str(x).split()).lower() for x in left_empty or [] if str(x).strip()}
     items = [
         it for it in open_required_items(elements, height)
         if "marked as an error" in it or not any(s and s in it.lower() for s in skip)
+        and not (it.startswith("options ") and any(f"'{o}'" in it for o in options_left or ()))
     ]
     if not items:
         return None
@@ -63,6 +66,18 @@ def required_field_note(
 
 class RequiredFieldGuardMixin:
     """Refuses once a tap on the bottom action bar while the form still lacks a required answer."""
+
+    def _note_options_left(self, norm_args: dict, answer: dict) -> None:
+        """Remembers the options of every group the user's answer left empty."""
+        if answer.get("type") not in ("option", "options"):
+            return
+        chosen = {str(i) for i in answer.get("option_ids") or [answer.get("option_id")]}
+        options = [o for o in norm_args.get("options") or [] if isinstance(o, dict)]
+        groups = [{str(i) for i in g.get("option_ids") or []} for g in norm_args.get("groups") or []
+                  if isinstance(g, dict)] or [{str(o.get("id")) for o in options}]
+        left = {i for ids in groups if not ids & chosen for i in ids}
+        self._form_options_left = {
+            " ".join(str(o.get("label") or "").split()) for o in options if str(o.get("id")) in left}
 
     def _required_field_tap(self, name: str, args: dict, index_elements: Any, state: Any) -> str | None:
         target = args.get("target") if isinstance(args, dict) else None
@@ -86,4 +101,5 @@ class RequiredFieldGuardMixin:
             refused = self._required_field_refused = set()
         return required_field_note(
             name, target, target_el, listed, sw, sh, getattr(self, "_fields_left_empty", None), refused,
+            getattr(self, "_form_options_left", None),
         )

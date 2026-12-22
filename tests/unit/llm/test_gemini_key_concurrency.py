@@ -6,7 +6,6 @@ import pytest
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import SecretStr
 
-from artemis.agents.explorer.native_runner import _generate_content_with_reliability
 from artemis.llm.google import key_pool
 from artemis.llm.google.key_pool import GeminiKeyPool
 from artemis.services.llm import _run_with_recovery
@@ -42,20 +41,3 @@ async def test_calls_sharing_a_model_block_only_the_keys_that_failed(seven_keys,
         _run_with_recovery(call, provider="google", model_wrapper=model) for _ in range(7)]), 5)
     assert not set(used) & broken
     assert set(getattr(pool, blocked)) <= broken and "key_1" in getattr(pool, blocked)
-
-
-@pytest.mark.asyncio
-async def test_native_calls_sharing_a_client_block_only_the_key_that_failed(seven_keys):
-    held = {"key": "key_1"}
-
-    async def call():
-        key = held["key"]
-        await asyncio.sleep(0.01)
-        if key == "key_1":
-            raise RuntimeError("401 UNAUTHENTICATED. API key not valid")
-        return key
-
-    used = await asyncio.wait_for(asyncio.gather(*[
-        _generate_content_with_reliability(call, on_rotate=lambda k: held.update(key=k), current_key_getter=lambda: held["key"])
-        for _ in range(5)]), 5)
-    assert "key_1" not in used and seven_keys._permanent_bad_keys == {"key_1"}

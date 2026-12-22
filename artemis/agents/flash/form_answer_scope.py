@@ -189,6 +189,7 @@ class FormAnswerScopeMixin:
         self._retire_card_texts()
         if getattr(self, "_fields_left_empty", None):
             self._set_left_empty([])
+        self._form_options_left = set()
         self._card_fields_seen = set()
         self._card_note_offer = None
         self._card_field_values = {}

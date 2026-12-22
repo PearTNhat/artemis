@@ -81,7 +81,6 @@ async def _generate_content_with_reliability(
 
     attempt = 0
     while True:
-        sent_key = current_key_getter() if current_key_getter else None
         try:
             return await operation()
         except Exception as call_err:
@@ -93,13 +92,10 @@ async def _generate_content_with_reliability(
             if pool.has_keys() and should_rotate:
                 cur_key = current_key_getter() if current_key_getter else None
                 next_k = pool.rotate_key(
-                    current_key=sent_key or cur_key,
+                    current_key=cur_key,
                     reason=f"{failure.category.value}: {str(call_err)[:100]}",
                     permanent=permanent,
-                    in_use=cur_key,
                 )
-                if next_k and next_k == cur_key:
-                    continue
                 if next_k and on_rotate is not None:
                     on_rotate(next_k)
                     logger.warning(

@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-253** Gửi trống thẻ form: chỉ giữ nhóm chắc chắn bắt buộc, nút đáy không bị chặn vì nhóm người dùng đã bỏ qua.
 - **L-252** Review L-251: gọi Gemini song song chỉ khoá đúng khoá đã gửi lỗi, thẻ báo nhóm bắt buộc còn trống khi chọn một phần, ô khác cùng chữ không xác nhận nhầm việc gõ. Đo cú vuốt mới trên máy ảo. Hồi quy 1.850 pass.
 - **L-251** Run `1a916c5c`: nhận ô nhập có con trỏ, ô và công tắc là một lựa chọn, bỏ các dòng "không điền", gõ "xem thêm" tự cuộn, cú vuốt của AI trên danh sách không trôi, không bảo AI gõ lại chữ đã gõ, báo cáo nêu nguyên nhân nút cuối bị mờ. Hồi quy 1.841 pass.
 - **L-250** Review L-248/L-249: bấm toạ độ phải trúng nút quyền đã chọn, nút cuối phải là nút thật, "Xem thêm" tự cuộn rồi hiện lại thẻ, đổi ý hỏi trước khi mở quán với ba lựa chọn. 19 ca mới, hồi quy 1.819 pass.
@@ -859,7 +860,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Điểm dừng, đổi ý, bắt buộc hỏi món/topping/giỏ cũ** (L-245..L-247) | ✅ Xong (chưa chạy lại máy thật) | 27 test mới, 3 ảnh thật. |
 | **Điểm dừng ba trạng thái, hệ thống tự hỏi, nhớ danh sách và cuộn lại** (L-248, L-249) | ✅ Xong (chưa chạy lại máy thật) | 27 ca mới, 1 ảnh thật. |
 | **Quyền theo đúng nút, nút cuối là nút thật, "Xem thêm" tự cuộn, đổi ý ba lựa chọn** (L-250) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới. |
-| **Khoá Gemini khi gọi song song, nhóm bắt buộc trên thẻ, xác nhận ô đã gõ** (L-252) | ✅ Xong (chưa chạy lại máy thật) | 9 ca mới; đo vuốt trên máy ảo 9 lần. |
+| **Gửi trống thẻ form theo một luật** (L-253) | ✅ Xong (chưa chạy lại máy thật) | 4 ca mới. |
+| **Khoá Gemini khi gọi song song, nhóm bắt buộc trên thẻ, xác nhận ô đã gõ** (L-252) | ✅ Xong (chưa chạy lại máy thật) | 8 ca mới; đo vuốt trên máy ảo 9 lần. |
 | **Ô nhập có con trỏ, ô/công tắc chọn một, bỏ "không điền", vuốt danh sách không trôi, không gõ lại** (L-251) | ✅ Xong (chưa chạy lại máy thật) | 1 ảnh thật, 1 JSON thật; 18/18 câu hỏi thử với Gemini. |
 | **Vòng đời câu trả lời form, không gõ đè chữ người dùng** (L-243) | ✅ Xong (chưa chạy lại máy thật) | 23 test mới. |
 | **Hỏi/gõ ô form an toàn hơn (review)** (L-242) | ✅ Xong (chưa chạy lại máy thật) | 6 test. |

@@ -992,7 +992,8 @@ def _open_required_groups(
 def _missing_choice(
     answer: dict[str, Any], pending: dict[str, Any], groups: list[dict[str, Any]], by_id: dict[str, dict[str, Any]]
 ) -> str | None:
-    """Why an answer with no option cannot be sent. A form of optional boxes may be answered with nothing (L-251)."""
+    """Why an answer with no option cannot be sent. A form may be answered with nothing (L-251); its groups known to
+    be required are checked with every answer (``_open_required_groups``)."""
     fields = (pending.get("extras") or {}).get("fields") or []
     if any(answer.get(k) for k in ("field_values", "note", "quantity")):
         return None
@@ -1000,11 +1001,7 @@ def _missing_choice(
         return f"Vui lòng nhập '{fields[0].get('label', '')}'."
     if pending.get("kind") != "form_options" or not (groups or pending.get("multi_select")):
         return "Vui lòng chọn ít nhất một lựa chọn."
-    open_groups = [
-        str(g.get("title") or "Tùy chọn khác") for g in groups if not g.get("multi_select")
-        and not any("already selected" in str(by_id.get(str(i), {}).get("detail") or "") for i in g.get("option_ids") or [])
-    ]
-    return f"Hãy chọn ở: {', '.join(open_groups)}." if open_groups else None
+    return None
 
 
 def _validate_multi_answer_with_reason(

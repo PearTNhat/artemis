@@ -642,6 +642,7 @@ class ChoiceHandlerMixin:
             self._form_reapply_tries = 0
             self._form_selection_refused = set()
             self._remember_form_answer(norm_args, answer)
+            self._note_options_left(norm_args, answer)
             if tracked and hasattr(self, "_apply_form_selections"):
                 with overlay_banners_hidden(self.ctx):
                     # first: the probe left the page at the end of the form, where the note / quantity are
@@ -730,7 +731,10 @@ class ChoiceHandlerMixin:
         )
         if answer.get("nothing"):
             short_summary = NOTHING_LABEL
-            tool_msg += " The user wants none of these options: tick nothing and do not ask again."
+            tool_msg += (
+                " The user wants none of these options: tick nothing and do not ask again, "
+                "unless the app itself then says that a choice is required."
+            )
         if answer.get("more"):
             tool_msg = (
                 "The user wants to see more items of this list. Scroll it down a few screens, then call "

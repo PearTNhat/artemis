@@ -99,12 +99,12 @@ def test_a_form_of_optional_boxes_can_be_sent_with_nothing_chosen():
     assert err is None and out["option_ids"] == []
 
 
-def test_nothing_chosen_names_the_groups_that_need_a_choice():
-    pending = _pending(options=_ROWS, groups=[_TOPPING, _SIZE], multi_select=True)
-    out, err = validate_choice_selection(_NONE, pending)
+def test_nothing_chosen_is_refused_only_for_a_group_known_to_be_required():
+    """L-253: "choose one" says how many, not that one is needed; a partly filled card already passed."""
+    assert validate_choice_selection(_NONE, _pending(options=_ROWS, groups=[_TOPPING, _SIZE], multi_select=True))[1] is None
+    starred = {**_SIZE, "required": True}
+    out, err = validate_choice_selection(_NONE, _pending(options=_ROWS, groups=[_TOPPING, starred], multi_select=True))
     assert out is None and "Size" in err and "Topping" not in err
-    chosen = [_ROWS[0], {**_ROWS[1], "detail": "already selected"}]
-    assert validate_choice_selection(_NONE, _pending(options=chosen, groups=[_TOPPING, _SIZE], multi_select=True))[1] is None
 
 
 def test_other_cards_still_need_a_choice():
@@ -257,3 +257,20 @@ async def test_another_box_with_the_same_text_does_not_confirm_the_typing(twin_b
         state = SimpleNamespace(indexed_elements=[target, *(twin if twin_before else [])], latest_screenshot=None)
         with patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
             assert await typing(state) is (not twin_before)
+
+
+@pytest.mark.parametrize("ids,held", [([], False), (["3"], False), (None, True)])
+def test_a_radio_group_the_user_left_empty_does_not_hold_the_submit_button(ids, held):
+    """L-253: the guard told the model to ask again for the group the user had just skipped."""
+    els = [*_radio("Less ice", 560), *_radio("No ice", 700),
+           {"text": "Add to cart", "data_kind": "block", "bounds": [60, 2500, 1220, 2640]}]
+    els = [{**e, "index": i} for i, e in enumerate(els, 1)]
+    r = object.__new__(FlashRunner)
+    r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
+    if ids is not None:
+        r._note_options_left({
+            "options": [{"id": "1", "label": "Less ice"}, {"id": "2", "label": "No ice"}, {"id": "3", "label": "Jelly"}],
+            "groups": [{"option_ids": ["1", "2"]}, {"option_ids": ["3"]}]}, {"type": "options", "option_ids": ids})
+    assert bool(r._required_field_tap("click", {"target": 5}, els, None)) is held
+    r._forget_card_answers()  # another form: its own groups are open again
+    assert r._required_field_tap("click", {"target": 5}, els, None) or held
