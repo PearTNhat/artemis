@@ -31,6 +31,8 @@ def _phone(goal, cards, reply):
     r.asked, r.cards, r.opened = [], [], []
 
     async def ask(prompt):
+        if "says_which" in prompt:
+            return {"says_which": True}  # the rules of these goals are spelled out
         r.asked.append(prompt)
         return reply
 
@@ -120,6 +122,8 @@ def test_new_items_after_a_scroll_are_judged_again():
     r._see_list(_screen(["Beta shop", "4.6", "3,0 km"], ["Delta shop", "4.0", "0,3 km"], bold=True), 1)
 
     async def ask(prompt):
+        if "says_which" in prompt:
+            return {"says_which": True}
         r.asked.append(prompt)
         return _reply(4, "rule", "gần nhất", 2, "min")
 

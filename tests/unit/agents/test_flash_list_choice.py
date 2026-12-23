@@ -100,7 +100,8 @@ def test_a_typed_instruction_makes_the_list_judged_again(monkeypatch, shops):
     r._asks_for_more = AsyncMock(return_value=False)
     assert _tap(r, _shop_tap(shops), shops, state)
     r.user_rules = SimpleNamespace(notes=["[1:00] chọn quán gần nhất"], must_do=[])
-    r._ask_pick_model.return_value = {**ALL, "entry": 2, "by": "rule", "quote": "gần nhất", "proof": "a", "extreme": "min"}
+    r._ask_pick_model.return_value = {**ALL, "entry": 2, "by": "rule", "quote": "gần nhất", "proof": "a", "extreme": "min",
+                                    "says_which": True}
     assert _tap(r, _shop_tap(shops), shops, state) is None and len(r.cards) == 1
 
 

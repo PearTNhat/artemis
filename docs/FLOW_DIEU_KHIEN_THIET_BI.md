@@ -101,7 +101,7 @@ Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py`
 
 - `_handle_ask_user_choice()` trong `agents/flash/choice_handler.py` xử lý mọi thẻ hỏi do AI gọi. Các loại chính: chọn món, chọn trong form, bị kẹt. Chốt chặn cũng có thể tự mở thẻ.
 - Chờ không giới hạn thời gian và không tính vào số lượt.
-- **Chọn món:** hệ thống nhớ các món đã thấy qua các lần cuộn (`agents/flash/list_memory.py`), tự cuộn về và mở món người dùng chọn. **Form:** hệ thống tự cuộn gom đủ nhóm trước khi hiện thẻ, rồi tự tick và gõ vào các ô theo câu trả lời.
+- **Chọn món:** giữa hai lượt AI, `_look_between_turns()` trong `agents/flash/list_choice.py` hiện thẻ ngay khi màn có danh sách món (mỗi món có nút "+") mà người dùng chưa chọn. Hệ thống nhớ các món đã thấy qua các lần cuộn (`agents/flash/list_memory.py`), tự cuộn về và mở món người dùng chọn. **Form:** hệ thống tự cuộn gom đủ nhóm trước khi hiện thẻ, rồi tự tick và gõ vào các ô theo câu trả lời.
 - Câu trả lời mới nhất thắng câu cũ. Câu trả lời của form chỉ dùng cho đúng form đó.
 
 ## 5. Khi nào kết thúc

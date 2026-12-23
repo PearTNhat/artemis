@@ -3590,7 +3590,7 @@ class McpActionExecutor(CommitmentGateMixin):
             return ""
         self._swipe_shorten = max(0.4, getattr(self, "_swipe_shorten", 1.0) * 0.6)
         back = {"down": "up", "up": "down"}[direction]
-        return (f" No row of the screen before is left: rows between may have been skipped. If you are reading or"
+        return (f" No row of the screen before was recognised here, so rows between may have been skipped. If you are reading or"
                 f" looking for something, swipe direction='{back}' once to see them.")
 
     def _svg_safe_swipe(

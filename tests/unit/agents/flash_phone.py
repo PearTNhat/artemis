@@ -102,6 +102,12 @@ class Phone:
         self.xml = out[2]
         return "\n".join(str(m.content) for m in msgs)
 
+    async def look(self):
+        """What the loop does between two turns of the model; the notices for its next turn."""
+        notices = []
+        await self.r._look_between_turns(self.state, notices)
+        return "\n".join(notices)
+
     async def tap(self, words):
         el = next(e for e in self.screens[self.at] if e["text"] == words)
         return await self.turn("click", target=el["index"], target_description=words)

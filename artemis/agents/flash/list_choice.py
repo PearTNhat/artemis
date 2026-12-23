@@ -28,6 +28,7 @@ from artemis.agents.flash.goal_pick import listed_entries, verified_pick
 from artemis.agents.flash.item_choice_guard import (
     add_control_item, addable_items, is_nameless_add, nameless_add_photo)
 from artemis.agents.flash.svg_choice import _letters, _text
+from artemis.agents.flash.twin_items import same_item
 from artemis.agents.flash.user_rules import unpack_note
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -35,6 +36,7 @@ logger = get_logger(__name__)
 
 _PROBE_SWIPES = 2
 _NAMELESS_REFUSALS = 2
+_TAP_REFUSED = "Tap not sent: "
 
 LIST_PURPOSE_PROMPT = """A phone agent is about to open or add one entry of a list on the screen. Decide whether its user has to choose the entry.
 
@@ -58,8 +60,16 @@ LIST FOUND BY THE SCREEN READER (it can contain rows that are no entries):
    - "proof": for a rule, the letter in [] of the line of that entry that shows it, else "".
    - "extreme": for a rule on a number "min" or "max", for a position in the list "first" or "last", else "".
 3. "not_items": numbers of the rows that are no entries of the list: the page's own title, a delivery or filter control, a section heading, a button. Keep every real entry, also one that fits the goal less and a product sold as an offer. If you are not sure, leave the number out.
+4. "ask_now": true when the goal cannot be finished without taking one of these entries, and the user can be shown this list right now to choose it. false when the goal is finished by knowing what the entries are (to see, read, list, count, compare or report them): nothing is taken then; when it names or describes one particular entry that is not in this list yet, or needs more of the list, so the agent has to scroll or search first; or when a step the goal asks for comes before the choice (a search, a filter, a sorting).
 
-Return ONLY one JSON object: {{"purpose": "choose" | "passing", "entry": <number>, "by": "name" | "rule" | "", "quote": "<words>", "among": [<numbers>], "proof": "<letter>", "extreme": "min" | "max" | "first" | "last" | "", "not_items": [<numbers>]}}"""
+Return ONLY one JSON object: {{"purpose": "choose" | "passing", "entry": <number>, "by": "name" | "rule" | "", "quote": "<words>", "among": [<numbers>], "proof": "<letter>", "extreme": "min" | "max" | "first" | "last" | "", "not_items": [<numbers>], "ask_now": true | false}}"""
+
+
+SAYS_WHICH_PROMPT = """A list is open on a phone and its user says: "{quote}"
+
+Do these words by themselves say WHICH entry to take, by its place in the list or by a property the entries can be compared on? Words that only say to go on, to add or to buy something, or that name a kind of thing, do not.
+
+Return ONLY one JSON object: {{"says_which": true | false}}"""
 
 
 ROW_NAME_PROMPT = """A screen reader found the rows of a list on a phone screen, but it is not sure which line of a row is the name (title) of its entry. The name is what a person would call the entry; a delivery fee, a rating, a price, a badge, a distance or an opening time is not. In some rows the name is scrolled out of view and no line is the name.
@@ -121,11 +131,11 @@ class ListChoiceMixin:
         judged = getattr(self, "_judged_lists", None)
         if not isinstance(judged, list):
             judged = self._judged_lists = []
-        self._goal_pick = None
-        for known, note_count, decision, pick in reversed(judged):
+        self._goal_pick, self._list_ask_now = None, False
+        for known, note_count, decision, pick, ask_now in reversed(judged):
             if note_count == len(notes) and len(known & folds) * 2 >= len(folds) and not (pick and folds - known):
                 known |= folds  # the same list, scrolled
-                self._goal_pick = pick
+                self._goal_pick, self._list_ask_now = pick, ask_now
                 return decision
         shown = [_text(e)[:80] for e in elements or [] if isinstance(e, dict) and _letters(_text(e)) >= 2]
         entries = self._list_entries(items[:40])
@@ -138,6 +148,8 @@ class ListChoiceMixin:
         by_the_way = data["purpose"] == "passing" and not addable_items(elements, *self._screen_size(elements))
         pick = None if by_the_way else verified_pick(
             data, entries, [str(getattr(self, "goal", "") or ""), *(unpack_note(n)[1] for n in notes)], fold)
+        if pick is not None and data.get("by") == "rule" and not await self._says_which(pick.quote):
+            pick = None
         decision = "passing" if by_the_way else "decided" if pick else "ask"
         rows = data.get("not_items") if isinstance(data.get("not_items"), list) else []
         if decision != "passing":
@@ -145,9 +157,23 @@ class ListChoiceMixin:
             if dropped != folds:  # a list with no entry at all is a misreading
                 not_items |= dropped
         self._goal_pick = pick
-        judged.append((folds, len(notes), decision, pick))
+        self._list_ask_now = decision == "ask" and data["purpose"] == "choose" and data.get("ask_now") is True
+        judged.append((folds, len(notes), decision, pick, self._list_ask_now))
         logger.info(f"List of {len(items)}: {decision} {pick or ''}, entry {data.get('entry')}, not items: {rows}")
         return decision
+
+    async def _says_which(self, quote: str) -> bool:
+        """The words alone tell a place or a property. The question about the list reads "go on" as the first entry
+        when an entry is all it can answer (run d666eea5, L-265). No answer: the user chooses."""
+        known = getattr(self, "_quotes_that_choose", None)
+        if not isinstance(known, dict):
+            known = self._quotes_that_choose = {}
+        if quote not in known:
+            data = await self._ask_pick_model(SAYS_WHICH_PROMPT.format(quote=quote[:200]))
+            if not data:
+                return False
+            known[quote] = data.get("says_which") is True
+        return known[quote]
 
     async def _ask_for_item(self, items: list[str], matched: str, reason: str, state: Any) -> str:
         self._pick_escape_request = {
@@ -155,6 +181,66 @@ class ListChoiceMixin:
             "list_key": frozenset(self._label_fold(i) for i in items),
         }
         return await self._open_pick_escape_card(state)
+
+    async def _look_between_turns(self, state: Any, notices: list[str]) -> tuple[Any, Any] | None:
+        """What the new screen holds, before the model sees it. The newer reading when the screen was read again."""
+        self._see_screen(state)
+        fresh = None
+        if note := await self._ask_list_on_sight(state):
+            notices.append(note)
+            opened, self._pick_escape_applied = getattr(self, "_pick_escape_applied", None), None
+            fresh = (opened.get("screenshot_bytes"), opened.get("ui_elements_text")) if isinstance(opened, dict) else ()
+            if not all(fresh) or not fresh:
+                fresh = await self._reobserve_after_resume(state)  # the user took their time
+            self._see_screen(state)
+        self._add_comparable_items_hint(state, notices)
+        return fresh
+
+    def _seen_before(self, folds: set[str]) -> bool:
+        """This list was looked at already; what a scroll added belongs to it."""
+        lists = getattr(self, "_sighted_lists", None)
+        if not isinstance(lists, list):
+            lists = self._sighted_lists = []
+        known = next((k for k in lists if len(k & folds) * 2 >= len(folds)), None)
+        if known is None:
+            lists.append(set(folds))
+            return False
+        known |= folds
+        return True
+
+    def _chosen_from(self, items: set[str]) -> bool:
+        """The user decided an item of this list. A pick opened from a list that shares nothing with this one was
+        made there, also when an item here has the same name (L-265)."""
+        def made_elsewhere(item: str) -> bool:
+            origins = [others for label, others in getattr(self, "_opened_items", None) or []
+                       if others and self._pick_matches(label, item)]
+            return bool(origins) and not self._goal_names_only(item) and not any(
+                same_item(o, i, self._label_fold) for others in origins for o in others for i in items)
+
+        return any(self._item_is_users(i) and not made_elsewhere(i) for i in items)
+
+    async def _ask_list_on_sight(self, state: Any) -> str | None:
+        """Products with their own "+" are on screen and the choice is the user's: the card comes now, whatever the
+        model would do next (L-265). Once per list; a list the user only wants to read is left alone."""
+        els = getattr(state, "indexed_elements", None)
+        if not isinstance(els, list) or not getattr(self, "user_choice_enabled", False) \
+                or getattr(self, "_controlled_try", False) or getattr(self, "_item_added", False):
+            return None
+        items = addable_items(els, *self._screen_size(els))
+        if len(items) < 2 or not self._current_user_choice_mode()[0]:
+            return None
+        known = self._list_labels() or items
+        if self._seen_before({self._label_fold(i) for i in known}) or self._chosen_from({*known, *items}):
+            return None
+        if await self._judge_list(known, els) != "ask" or not self._list_ask_now:
+            return None
+        items = [i for i in self._list_labels() or items if self._label_fold(i) not in self._not_list_items]
+        if len(items) < 2:
+            return None
+        logger.info(f"List of {len(items)} on screen: the user is asked before the next turn")
+        self._pick_escape_applied = None
+        note = await self._ask_for_item(items, "", "Màn này có nhiều món và bạn chưa chọn món nào.", state)
+        return "The system showed the user the list on screen. " + note.removeprefix(_TAP_REFUSED)
 
     async def _ask_unchosen_list(self, state: Any) -> str | None:
         """The run stopped short on a list of items nobody chose from: the list is the question, not whether to go
@@ -164,7 +250,7 @@ class ListChoiceMixin:
         if len(items) < 2 or not self._current_user_choice_mode()[0] or getattr(self, "_item_added", False):
             return None
         known = self._list_labels() or items
-        if any(self._item_is_users(i) for i in {*known, *items}):
+        if self._chosen_from({*known, *items}):
             return None
         if await self._judge_list(known, els) != "ask":
             return None
@@ -174,7 +260,7 @@ class ListChoiceMixin:
         note = await self._ask_for_item(items, "", "AI định báo xong mà chưa có món nào được chọn.", state)
         self._pick_escape_applied = None
         self._stop_point_tapped = True  # the next turn needs a new look
-        return "Not finished yet: no item was chosen. " + note.removeprefix("Tap not sent: ")
+        return "Not finished yet: no item was chosen. " + note.removeprefix(_TAP_REFUSED)
 
     def _list_memory_has(self, name: str) -> bool:
         memory = getattr(self, "_list_memory", None)

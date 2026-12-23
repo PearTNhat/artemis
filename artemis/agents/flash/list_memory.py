@@ -44,6 +44,7 @@ _MAX_BACK_SWIPES = 25
 _MORE_SWIPES = 4  # screens read for one "show more"
 _ENOUGH_NEW = 4
 _MAX_OPENED = 8
+_BACK_SPAN = 225  # half a held drag
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 
 
@@ -58,6 +59,7 @@ class ListMemory:
         self.page = 0
         self.screens = 0
         self.ended = False  # the bottom of the list was reached
+        self.paged = False  # a scroll turns a whole page: two screens never share an item
         self.full = False  # an item was left out: the card says so instead of offering more
 
     def labels(self) -> list[str]:
@@ -290,20 +292,28 @@ class ListMemoryMixin:
         self._see_list(elements)
         self._track_cart_bar(elements)
 
+    def _rows_on(self, elements: Any) -> list[ListRow]:
+        from artemis.agents.flash.item_choice_guard import addable_items
+
+        w, h = self._screen_size(elements)
+        rows = list_rows(elements, w, h)
+        return rows + [ListRow(a) for a in addable_items(elements, w, h)
+                       if not any(same_item(a, r.title, self._label_fold) for r in rows)]
+
+    def _items_lost(self, before: Any, after: Any) -> bool:
+        """Both screens show items and none is on both: a pinned title that stayed proves nothing about them."""
+        old, new = self._rows_on(before), self._rows_on(after)
+        return bool(old and new) and not any(same_item(a.title, b.title, self._label_fold) for a in old for b in new)
+
     def _see_list(self, elements: Any, step: int = 0) -> None:
         """Add the items on screen. ``step``: +1 after a scroll toward the bottom, -1 toward the top."""
         if not isinstance(elements, list) or not getattr(self, "user_choice_enabled", False):
             return
-        from artemis.agents.flash.item_choice_guard import addable_items
-
         memory = getattr(self, "_list_memory", None)
         if not isinstance(memory, ListMemory):
             memory = ListMemory()
         memory.page += step
-        w, h = self._screen_size(elements)
-        rows = list_rows(elements, w, h)
-        rows += [ListRow(a) for a in addable_items(elements, w, h)
-                 if not any(same_item(a, r.title, self._label_fold) for r in rows)]
+        rows = self._rows_on(elements)
         entries = self._without_page_titles([r.title for r in rows])
         rows = [r for r in rows if r.title in entries]
         page_name = getattr(self, "_latest_pick", None)
@@ -347,8 +357,28 @@ class ListMemoryMixin:
         return [{"id": str(n), "label": lb} for n, lb in enumerate(labels, 1)] or options
 
     async def _list_swipe(self, direction: str, state: Any, tc_id: str) -> str:
-        """One scroll of the list. Only ``MOVED`` adds items."""
+        """One scroll of the list. Only ``MOVED`` adds items. A scroll that kept no item jumped over some: half a
+        scroll back, once, reads those; when that shows no item of the old screen either, a page that shares nothing
+        with the old one is another page (L-265)."""
+        before = list(getattr(state, "indexed_elements", None) or [])
         outcome = await self._plain_swipe(direction, state, tc_id)
+        memory = getattr(self, "_list_memory", None)
+        if outcome in (MOVED, LEFT) and not getattr(memory, "paged", False) \
+                and self._items_lost(before, getattr(state, "indexed_elements", None)):
+            jumped = list(getattr(state, "indexed_elements", None) or [])
+            back = await self._plain_swipe("up" if direction == "down" else "down", state, f"{tc_id}_between", _BACK_SPAN)
+            now = getattr(state, "indexed_elements", None)
+            if back == FAILED:
+                return outcome
+            if same_scroll_position(before, now, self._screen_size(now or before)[1]):
+                if isinstance(memory, ListMemory):
+                    memory.paged = True
+                outcome = await self._plain_swipe(direction, state, f"{tc_id}_again")
+            elif not self._items_lost(before, now):
+                outcome = MOVED
+            elif outcome == MOVED:
+                self._see_list(jumped)
+                logger.warning("List scroll: no item of the screen before was found again, some may be missing")
         if outcome == MOVED:
             self._see_list(getattr(state, "indexed_elements", None), 1 if direction == "down" else -1)
         return outcome

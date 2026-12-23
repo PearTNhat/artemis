@@ -4221,13 +4221,15 @@ class FlashRunner(
                         after_xml=current_xml_list,
                         pending_notices=pending_notices,
                     )
-                    self._see_screen(state)
-                    self._add_comparable_items_hint(state, pending_notices)
+                    fresh = await self._look_between_turns(state, pending_notices)
+                    if fresh is not None:
+                        current_pre_screenshot_bytes, current_xml_list = fresh
             elif final_report_from_calls is None and getattr(self, "_pick_applied_this_turn", False):
                 # pick_applier just opened a brand-new page inside ask_user_choice (e.g. item detail form
                 # or store menu, run dd5fe8de Turn 23->24): surface its form_options / pick_item hint now.
-                self._see_screen(state)
-                self._add_comparable_items_hint(state, pending_notices)
+                fresh = await self._look_between_turns(state, pending_notices)
+                if fresh is not None:
+                    current_pre_screenshot_bytes, current_xml_list = fresh
             self._stage_committed_turn(ledger, messages, turn_base)
             previous_turn = turn
             self._log_turn_timing(turns, time.monotonic() - turn_started)
