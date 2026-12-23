@@ -209,6 +209,9 @@ class StopPointGuardMixin:
             status, next_el = NOT_REACHED, known
         if status == REACHED:
             return self._dimmed_final_note(next_el, args)
+        ask_list = getattr(self, "_ask_unchosen_list", None)
+        if status == NOT_REACHED and not doubt and callable(ask_list) and (choice := await ask_list(state)):
+            return choice
         if next_el is None:
             return await self._ask_unchecked_stop(
                 "Màn này chưa có nút của bước cuối." if status == NOT_REACHED

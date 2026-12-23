@@ -18,6 +18,7 @@ Detection (generic, measured on the 58 screens of report/output):
           the status bar (the scrim dims the app window, not the status bar). A dim run counts only if it is >= 8% H
           tall and touches an edge: starts under the status bar (sheet below it) or, after skipping darkened images,
           reaches the nav bar (dropdown panel above it). A black button or a keyboard key row fails both.
+          Without such a run: a page dimmed around a popup, status bar included (see ``_dimmed_page``).
 """
 
 from __future__ import annotations
@@ -65,8 +66,8 @@ def scrim_bands(img: np.ndarray, bottom: int | None = None) -> list[tuple[int, i
     ls = float(status.mean())
     y0 = int(0.045 * H)
     state = []  # per row: "dim", "bright" or "other"
-    for y in range(y0, bottom):
-        px, f = _row_colour(img, y)
+    rows = [_row_colour(img, y) for y in range(y0, bottom)]
+    for px, f in rows:
         L, spread = float(px.mean()), float(px.max() - px.min())
         if f >= 0.25 and 40 <= L <= 170 and spread <= 25 and ls - L >= 60:
             state.append("dim")
@@ -94,7 +95,42 @@ def scrim_bands(img: np.ndarray, bottom: int | None = None) -> list[tuple[int, i
         if end >= len(state) - 0.01 * H:
             out.append((y0 + a, bottom))
             break  # later runs lie inside this band
-    return out
+    return out or _dimmed_page(img, y0, bottom, rows)
+
+
+def _runs(mask: np.ndarray, least: float) -> list[tuple[int, int]]:
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], mask.astype(np.int8), [0]))))
+    return [(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2]) if b - a >= least]
+
+
+def _dimmed_page(img: np.ndarray, y0: int, bottom: int, rows: list) -> list[tuple[int, int]]:
+    """Bands behind a popup in the middle of a page whose status bar is dimmed too (L-261). Dimming makes the page's
+    white the brightest thing left: a lot is drawn there and nothing is brighter than its background, while a dark
+    app writes bright text on its background."""
+    H, W = img.shape[:2]
+    level = np.array([float(px.mean()) for px, _ in rows])
+    share = np.array([f for _, f in rows])
+    spread = np.array([float(px.max() - px.min()) for px, _ in rows])
+    if ((share >= 0.25) & (level >= 200)).sum() < 0.08 * H:
+        return []  # no popup
+    grey = (share >= 0.25) & (level >= 25) & (level <= 170) & (spread <= 25)
+    if grey.sum() < 0.3 * H:
+        return []
+    light = img[y0:bottom].max(axis=2)
+    top = np.partition(light, W - 1 - W // 200, axis=1)[:, W - 1 - W // 200].astype(float)  # past stray pixels
+    dim = grey & (top <= level + 20)
+    if not dim.any():
+        return []
+    page = float(np.median(level[dim]))
+    even = _runs(dim & (abs(level - page) <= 12), 0.08 * H)
+    if sum(b - a for a, b in even) < 0.3 * H or sum((share[a:b] < 0.97).sum() for a, b in even) < 0.08 * H:
+        return []
+    bright = light > page + 60
+    strokes = (np.diff(bright.astype(np.int8), axis=1) == 1).sum(axis=1)  # letters, not a round button left undimmed
+    text = grey & (share >= 0.5) & (abs(level - page) <= 12) & (strokes >= 5) & (bright.mean(axis=1) < 0.12)
+    if text.sum() >= 0.008 * H:
+        return []  # bright text on the same background: a dark app
+    return [(y0 + a, y0 + b) for a, b in _runs(top <= page + 20, 0.015 * H)]
 
 
 # --------------------------------------------------------------------------- SVG boxes
@@ -130,7 +166,8 @@ def _set_state(line: str, state: str) -> str:
 
 
 # --------------------------------------------------------------------------- apply
-def apply_overlays(svg: str, tap: dict, img: np.ndarray) -> tuple[str, dict, dict]:
+def apply_overlays(svg: str, tap: dict, img: np.ndarray, hidden=None) -> tuple[str, dict, dict]:
+    """``hidden(box)``: the element is known to lie behind a popup (``artemis.vision.popup_backdrop``)."""
     H, W = img.shape[:2]
     top = nav_bar_top(img)
     bands = scrim_bands(img, top)
@@ -156,7 +193,7 @@ def apply_overlays(svg: str, tap: dict, img: np.ndarray) -> tuple[str, dict, dic
             b = element_box(s)
             if b:
                 cy = (b[1] + b[3]) / 2
-                if any(y1 <= cy <= y2 for y1, y2 in bands):
+                if any(y1 <= cy <= y2 for y1, y2 in bands) or (hidden is not None and hidden(b)):
                     ln = _set_state(ln.replace(m.group(0), "", 1), "covered")
                     tap.pop(i, None)
                     log["covered"].append(i)

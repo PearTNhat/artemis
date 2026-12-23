@@ -156,6 +156,25 @@ class ListChoiceMixin:
         }
         return await self._open_pick_escape_card(state)
 
+    async def _ask_unchosen_list(self, state: Any) -> str | None:
+        """The run stopped short on a list of items nobody chose from: the list is the question, not whether to go
+        on (run d666eea5, L-261)."""
+        els = getattr(state, "indexed_elements", None)
+        items = addable_items(els, *self._screen_size(els)) if isinstance(els, list) else []
+        if len(items) < 2 or not self._current_user_choice_mode()[0] or getattr(self, "_item_added", False) \
+                or getattr(self, "_chosen_pick_items", None) or getattr(self, "_pick_escape_screens", None):
+            return None
+        known = self._list_labels() or items
+        if await self._judge_list(known, els) != "ask":
+            return None
+        items = [i for i in self._list_labels() or items if self._label_fold(i) not in self._not_list_items]
+        if not items:
+            return None
+        note = await self._ask_for_item(items, "", "AI định báo xong mà chưa có món nào được chọn.", state)
+        self._pick_escape_applied = None
+        self._stop_point_tapped = True  # the next turn needs a new look
+        return "Not finished yet: no item was chosen. " + note.removeprefix("Tap not sent: ")
+
     def _list_memory_has(self, name: str) -> bool:
         memory = getattr(self, "_list_memory", None)
         return memory is not None and bool(memory.family(name, self._label_fold))

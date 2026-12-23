@@ -48,7 +48,7 @@ Ba điều cần nhớ:
 
 ### 3.2. Đọc ảnh thành SVG
 - **Vào:** ảnh. **Ra:** SVG cho AI và danh sách phần tử (số thứ tự, chữ, khung, loại, trạng thái) cho các chốt.
-- `observe()` trong `mcp/observation.py` điều phối: chờ, chụp, tìm mép bàn phím, dựng SVG, chờ thông báo nổi tự tắt, đánh dấu biểu ngữ che app, đoán còn cuộn được không, lưu ảnh.
+- `observe()` trong `mcp/observation.py` điều phối: chờ, chụp, tìm mép bàn phím, so với màn trước để tìm phần nằm sau popup (`vision/popup_backdrop.py`), dựng SVG, chờ thông báo nổi tự tắt, đánh dấu biểu ngữ che app, đoán còn cuộn được không, lưu ảnh.
 - `build_svg_observation()` trong `vision/svg_observation.py` chuyển ảnh thành SVG. Bộ chuyển đổi thật vẫn nằm ở thư mục `benchmarks/img_to_svg`, nên **thư mục đó là code chạy thật, không phải chỉ để đo**.
 - Số `data-i` trong SVG trùng với số thứ tự trong danh sách phần tử. Lệch số là bấm nhầm, nên mọi bước thêm/bớt phần tử phải đánh lại cả hai.
 - "Còn cuộn được" chỉ là suy đoán từ nội dung bị cắt ở mép. Không thấy dấu hiệu không có nghĩa là đã hết trang.

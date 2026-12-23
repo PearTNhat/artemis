@@ -104,7 +104,8 @@ def _add_control_card(target: Any, elements: Any, w: int, h: int) -> tuple[tuple
 
 
 def is_nameless_add(target: dict[str, Any] | None, elements: Any, w: int, h: int) -> bool:
-    """A plus printed on a picture whose item name cannot be read, mostly because it is below the screen's edge."""
+    """A plus of an item card whose name cannot be read, mostly because it is below the screen's edge: printed on a
+    picture, or drawn like the plus of another item (a pale or cut picture is not always found, L-261)."""
     els = without_overlay(elements)
     pb = _box(target) if isinstance(target, dict) else None
     if not pb or not w or not h or not _is_plus(target, w) or _is_stepper(pb, els, w):
@@ -115,7 +116,11 @@ def is_nameless_add(target: dict[str, Any] | None, elements: Any, w: int, h: int
         return False
     # two photos side by side can be read as one wide picture
     on_photo = any(_kind(e) == "image" and b[2] - b[0] >= 0.18 * w and b[3] - b[1] <= 0.5 * h for e, b in boxes)
-    return on_photo and add_control_item(target, elements, w, h) is None
+    if add_control_item(target, elements, w, h) is not None:
+        return False
+    return on_photo or any(
+        _is_plus(e, w) and _kind(e) == _kind(target) and (b := _box(e)) and abs((b[2] - b[0]) - (pb[2] - pb[0])) <= 0.01 * w
+        and abs((b[3] - b[1]) - (pb[3] - pb[1])) <= 0.01 * w and add_control_item(e, elements, w, h) for e in els)
 
 
 def nameless_add_photo(target: Any, elements: Any, w: int, h: int) -> bool:

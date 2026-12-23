@@ -1,0 +1,489 @@
+[
+{
+"index": 1,
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"data_kind": "icon",
+"data_icon": "left arrow",
+"is_hint": true
+},
+{
+"index": 2,
+"text": "Trà sữa MayCh...",
+"bounds": [
+206,
+228,
+693,
+292
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 3,
+"text": "(3k plus icon)",
+"bounds": [
+777,
+223,
+847,
+288
+],
+"data_kind": "icon",
+"data_icon": "3k plus",
+"is_hint": true
+},
+{
+"index": 4,
+"text": "Đặt đơn nhóm",
+"bounds": [
+863,
+234,
+1175,
+280
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 5,
+"text": "Nổi bật nhất",
+"bounds": [
+52,
+359,
+733,
+465
+],
+"data_kind": "outline"
+},
+{
+"index": 6,
+"text": "(down icon)",
+"bounds": [
+652,
+403,
+681,
+420
+],
+"data_kind": "icon",
+"data_icon": "down",
+"is_hint": true
+},
+{
+"index": 7,
+"text": "P ĂN CHAY",
+"bounds": [
+758,
+359,
+1073,
+466
+],
+"data_kind": "outline"
+},
+{
+"index": 8,
+"text": "(plant 2 off icon)",
+"bounds": [
+801,
+391,
+843,
+434
+],
+"data_kind": "icon",
+"data_icon": "plant 2 off",
+"is_hint": true
+},
+{
+"index": 9,
+"text": "(screen search desktop icon)",
+"bounds": [
+1098,
+360,
+1227,
+463
+],
+"data_kind": "icon",
+"data_icon": "screen search desktop",
+"is_hint": true
+},
+{
+"index": 10,
+"text": "(search icon)",
+"bounds": [
+1143,
+392,
+1182,
+431
+],
+"data_kind": "icon",
+"data_icon": "search",
+"is_hint": true
+},
+{
+"index": 11,
+"text": "IUS.UUU",
+"bounds": [
+57,
+483,
+231,
+515
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 12,
+"text": "DU.UUU 00.000",
+"bounds": [
+691,
+483,
+998,
+519
+],
+"data_kind": "text"
+},
+{
+"index": 13,
+"text": "",
+"bounds": [
+1005,
+491,
+1051,
+515
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 14,
+"text": "Món đặc tuyển",
+"bounds": [
+82,
+610,
+372,
+679
+],
+"data_kind": "block",
+"card_id": 1
+},
+{
+"index": 15,
+"text": "",
+"bounds": [
+50,
+578,
+588,
+1116
+],
+"data_kind": "image",
+"card_id": 1,
+"is_hint": true
+},
+{
+"index": 16,
+"text": "",
+"bounds": [
+683,
+569,
+1280,
+1138
+],
+"data_kind": "image",
+"card_id": 2,
+"is_hint": true
+},
+{
+"index": 17,
+"text": "(add icon)",
+"bounds": [
+462,
+988,
+562,
+1090
+],
+"data_kind": "block",
+"data_icon": "add",
+"card_id": 1,
+"is_hint": true
+},
+{
+"index": 18,
+"text": "(add icon)",
+"bounds": [
+1100,
+988,
+1202,
+1090
+],
+"data_kind": "block",
+"data_icon": "add",
+"card_id": 2,
+"is_hint": true
+},
+{
+"index": 19,
+"text": "Mua 2 Best seller - Tặng 1 Best seller",
+"bounds": [
+46,
+1156,
+572,
+1263
+],
+"data_kind": "text",
+"card_id": 1
+},
+{
+"index": 20,
+"text": "COMBO 5 LY BEST SELLER",
+"bounds": [
+689,
+1162,
+1097,
+1261
+],
+"data_kind": "text",
+"card_id": 2
+},
+{
+"index": 21,
+"text": "93.000",
+"bounds": [
+48,
+1299,
+213,
+1348
+],
+"data_kind": "text",
+"card_id": 1
+},
+{
+"index": 22,
+"text": "130.000",
+"bounds": [
+694,
+1304,
+872,
+1345
+],
+"data_kind": "text",
+"card_id": 2
+},
+{
+"index": 23,
+"text": "150.000",
+"bounds": [
+887,
+1304,
+1034,
+1345
+],
+"data_kind": "text",
+"data_state": "strikethrough",
+"card_id": 2
+},
+{
+"index": 24,
+"text": "(heart icon)",
+"bounds": [
+1050,
+1310,
+1083,
+1342
+],
+"data_kind": "icon",
+"data_icon": "heart",
+"card_id": 2,
+"is_hint": true
+},
+{
+"index": 25,
+"text": "Được yêu thích",
+"bounds": [
+82,
+1436,
+377,
+1506
+],
+"data_kind": "block",
+"card_id": 3
+},
+{
+"index": 26,
+"text": "",
+"bounds": [
+50,
+1406,
+588,
+1945
+],
+"data_kind": "image",
+"card_id": 3,
+"is_hint": true
+},
+{
+"index": 27,
+"text": "",
+"bounds": [
+690,
+1406,
+1228,
+1945
+],
+"data_kind": "image",
+"card_id": 4,
+"is_hint": true
+},
+{
+"index": 28,
+"text": "(add icon)",
+"bounds": [
+462,
+1817,
+562,
+1918
+],
+"data_kind": "block",
+"data_icon": "add",
+"card_id": 3,
+"is_hint": true
+},
+{
+"index": 29,
+"text": "(add icon)",
+"bounds": [
+1102,
+1817,
+1202,
+1918
+],
+"data_kind": "block",
+"data_icon": "add",
+"card_id": 4,
+"is_hint": true
+},
+{
+"index": 30,
+"text": "Trà Sữa Mochi Triple Cheese",
+"bounds": [
+49,
+1987,
+491,
+2091
+],
+"data_kind": "text",
+"card_id": 3
+},
+{
+"index": 31,
+"text": "Milo Dầm Trân Châu Hồ Phách XL",
+"bounds": [
+689,
+1985,
+1194,
+2090
+],
+"data_kind": "text",
+"card_id": 4
+},
+{
+"index": 32,
+"text": "37.000",
+"bounds": [
+49,
+2130,
+206,
+2176
+],
+"data_kind": "text",
+"card_id": 3
+},
+{
+"index": 33,
+"text": "34.000",
+"bounds": [
+691,
+2130,
+855,
+2176
+],
+"data_kind": "text",
+"card_id": 4,
+"bold": true
+},
+{
+"index": 34,
+"text": "GrabMore",
+"bounds": [
+428,
+2254,
+855,
+2382
+],
+"data_kind": "block"
+},
+{
+"index": 35,
+"text": "(circle plus minus icon)",
+"bounds": [
+739,
+2285,
+803,
+2349
+],
+"data_kind": "icon",
+"data_icon": "circle plus minus",
+"is_hint": true
+},
+{
+"index": 36,
+"text": "MAYCHA - MÓN MƠI PHAI THỬ",
+"bounds": [
+51,
+2365,
+903,
+2433
+],
+"data_kind": "text"
+},
+{
+"index": 37,
+"text": "Thêm món để mở khoá ưu đãi 7.000",
+"bounds": [
+78,
+2544,
+880,
+2598
+],
+"data_kind": "text"
+},
+{
+"index": 38,
+"text": "(bag icon)",
+"bounds": [
+83,
+2620,
+124,
+2663
+],
+"data_kind": "icon",
+"data_icon": "bag",
+"is_hint": true
+},
+{
+"index": 39,
+"text": "(heart icon)",
+"bounds": [
+1154,
+2620,
+1197,
+2663
+],
+"data_kind": "icon",
+"data_icon": "heart",
+"is_hint": true
+}
+]

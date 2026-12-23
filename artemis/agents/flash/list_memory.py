@@ -46,7 +46,7 @@ _ENOUGH_NEW = 4
 _MAX_OPENED = 8
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 # same drag as the form probe: no fling, so a swipe never jumps over a row
-_NO_FLING = {"max_span_norm": 450, "duration": 700, "hold_ms": 150}
+NO_FLING = {"max_span_norm": 450, "duration": 700, "hold_ms": 150}
 
 
 class ListMemory:
@@ -359,7 +359,7 @@ class ListMemoryMixin:
         from artemis.agents.flash.user_choice import find_comparable_items
 
         els = [e for e in elements or [] if isinstance(e, dict)]
-        return dict(_NO_FLING) if els and find_comparable_items(els, *self._screen_size(els)) else None
+        return dict(NO_FLING) if els and find_comparable_items(els, *self._screen_size(els)) else None
 
     async def _list_swipe(self, direction: str, state: Any, tc_id: str) -> str:
         """One scroll of the list. Only ``MOVED`` adds items."""
@@ -373,7 +373,7 @@ class ListMemoryMixin:
         ``LEFT``."""
         shot = getattr(state, "latest_screenshot", None)
         before = list(getattr(state, "indexed_elements", None) or [])
-        self.ctx._form_probe_swipe_override = {**_NO_FLING, **({"max_span_norm": span} if span else {})}
+        self.ctx._form_probe_swipe_override = {**NO_FLING, **({"max_span_norm": span} if span else {})}
         try:
             res = await self.executor.execute("swipe", {"direction": direction}, tc_id, state)
         finally:

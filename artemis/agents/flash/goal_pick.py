@@ -102,6 +102,9 @@ def verified_pick(data: dict[str, Any], entries: Sequence[Entry], said: Sequence
     group = sorted(among) if n in among else list(range(1, len(entries) + 1))
     others = [entries[k - 1] for k in group if k != n]
     extreme = data.get("extreme")
+    dropped = {k for k in data.get("not_items") or [] if type(k) is int}
+    if extreme in ("first", "last") and len(set(range(1, len(entries) + 1)) - dropped) < 2:
+        return None  # the only entry is the first of nothing: the words did not choose it (L-261)
     line = dict(zip(_LINE_NAMES, entry.lines)).get(str(data.get("proof") or "").strip("[] ").lower())
     if extreme in ("first", "last"):
         proven = n == group[0 if extreme == "first" else -1]

@@ -453,12 +453,12 @@ def _fold_keyboard(svg: str, kb_top: int, width: int, height: int) -> str:
     return "\n".join(out)
 
 
-def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[str, Any]:
+def build_svg_observation(img_bytes: bytes, kb_top: int | None = None, backdrop: Any = None) -> dict[str, Any]:
     """Screenshot bytes -> {'svg' (sent to the model), 'svg_full', 'text' (legend + svg), 'elements', 'w', 'h',
     'timings'}. ``kb_top``: top edge of the open system keyboard (``svg_swipe.keyboard_top``, from dumpsys);
-    its keys are folded into one keyboard box. Cached by image hash + ``kb_top`` (the executor and the
-    runner often observe the same frame)."""
-    key = f"{hashlib.sha1(img_bytes).hexdigest()}:{kb_top}"
+    its keys are folded into one keyboard box. ``backdrop``: a ``popup_backdrop.Backdrop``, what lies behind a popup
+    gets no index. Cached by image hash + ``kb_top`` (the executor and the runner often observe the same frame)."""
+    key = f"{hashlib.sha1(img_bytes).hexdigest()}:{kb_top}:{backdrop.key if backdrop else ''}"
     with _lock:
         if key in _cache:
             _cache.move_to_end(key)
@@ -475,7 +475,7 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None) -> dict[s
     # icons stay their own elements: folding an icon into the text next to it (wireframe.attach_icons_to_text)
     # scored the same on the 110-case A/B (106/107 both ways, 2026-12-11) and can join an icon to the wrong row
     att, tap = full, {}
-    att, tap, ov = f["apply_overlays"](att, tap, img)
+    att, tap, ov = f["apply_overlays"](att, tap, img, backdrop.hides if backdrop else None)
     att, _ = f["mark_number_boxes"](att, img)
     att, tap, _ = f["unnumber_image_text"](att, tap, w, h)
     att = f["add_bar_positions"](att, w, h, ov["nav_top"])

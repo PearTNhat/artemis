@@ -1,0 +1,502 @@
+[
+{
+"index": 1,
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"data_kind": "icon",
+"data_icon": "left arrow",
+"is_hint": true
+},
+{
+"index": 2,
+"text": "Trà sữa MayCh...",
+"bounds": [
+206,
+228,
+693,
+292
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 3,
+"text": "(3k plus icon)",
+"bounds": [
+777,
+223,
+847,
+288
+],
+"data_kind": "icon",
+"data_icon": "3k plus",
+"is_hint": true
+},
+{
+"index": 4,
+"text": "Đặt đơn nhóm",
+"bounds": [
+863,
+234,
+1175,
+280
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 5,
+"text": "Nổi bật nhất",
+"bounds": [
+52,
+359,
+733,
+465
+],
+"data_kind": "outline"
+},
+{
+"index": 6,
+"text": "(down icon)",
+"bounds": [
+652,
+403,
+681,
+420
+],
+"data_kind": "icon",
+"data_icon": "down",
+"is_hint": true
+},
+{
+"index": 7,
+"text": "P ĂN CHAY",
+"bounds": [
+758,
+359,
+1073,
+466
+],
+"data_kind": "outline"
+},
+{
+"index": 8,
+"text": "(plant 2 off icon)",
+"bounds": [
+801,
+391,
+843,
+434
+],
+"data_kind": "icon",
+"data_icon": "plant 2 off",
+"is_hint": true
+},
+{
+"index": 9,
+"text": "(user round search icon)",
+"bounds": [
+1098,
+360,
+1227,
+463
+],
+"data_kind": "icon",
+"data_icon": "user round search",
+"is_hint": true
+},
+{
+"index": 10,
+"text": "(search icon)",
+"bounds": [
+1143,
+392,
+1182,
+431
+],
+"data_kind": "icon",
+"data_icon": "search",
+"is_hint": true
+},
+{
+"index": 11,
+"text": "",
+"bounds": [
+85,
+484,
+597,
+740
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 12,
+"text": "(add icon)",
+"bounds": [
+462,
+617,
+562,
+718
+],
+"data_kind": "block",
+"data_icon": "add",
+"is_hint": true
+},
+{
+"index": 13,
+"text": "(add icon)",
+"bounds": [
+492,
+648,
+529,
+685
+],
+"data_kind": "icon",
+"data_icon": "add",
+"is_hint": true
+},
+{
+"index": 14,
+"text": "(add icon)",
+"bounds": [
+1102,
+617,
+1202,
+718
+],
+"data_kind": "block",
+"data_icon": "add",
+"is_hint": true
+},
+{
+"index": 15,
+"text": "Trà Sữa Mochi Triple Cheese",
+"bounds": [
+49,
+786,
+491,
+891
+],
+"data_kind": "text"
+},
+{
+"index": 16,
+"text": "Milo Dầm Trân Châu Hồ Phách XL",
+"bounds": [
+689,
+787,
+1194,
+888
+],
+"data_kind": "text"
+},
+{
+"index": 17,
+"text": "37.000",
+"bounds": [
+48,
+926,
+205,
+975
+],
+"data_kind": "text"
+},
+{
+"index": 18,
+"text": "34.000",
+"bounds": [
+691,
+927,
+855,
+976
+],
+"data_kind": "text"
+},
+{
+"index": 19,
+"text": "MAYCHA - MÓN MỚI PHẢI THỬ",
+"bounds": [
+51,
+1164,
+899,
+1228
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 20,
+"text": "Trà Hồng Bì Hoà Bình Đơn Tùng Yashi",
+"bounds": [
+462,
+1352,
+1147,
+1460
+],
+"data_kind": "text"
+},
+{
+"index": 21,
+"text": "Trà Đơn Tùng Yashi đậm hương kết hợp",
+"bounds": [
+463,
+1475,
+1188,
+1525
+],
+"data_kind": "text"
+},
+{
+"index": 22,
+"text": "",
+"bounds": [
+0,
+1337,
+427,
+1707
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 23,
+"text": "cùng quất hồng bì nguyên quả thơm m..",
+"bounds": [
+463,
+1528,
+1206,
+1569
+],
+"data_kind": "text"
+},
+{
+"index": 24,
+"text": "36.000",
+"bounds": [
+463,
+1606,
+626,
+1652
+],
+"data_kind": "text"
+},
+{
+"index": 25,
+"text": "(latin cross icon)",
+"bounds": [
+1127,
+1612,
+1228,
+1712
+],
+"data_kind": "block",
+"data_icon": "latin cross",
+"is_hint": true
+},
+{
+"index": 26,
+"text": "Trà Sữa Bạc Hà Khúc Bạch Oreo Mint",
+"bounds": [
+459,
+1824,
+1161,
+1928
+],
+"data_kind": "text"
+},
+{
+"index": 27,
+"text": "",
+"bounds": [
+50,
+1804,
+412,
+2169
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 28,
+"text": "Đánh thức vị giác với nền trà sữa bạc hà the mát, đậm thơm vị trà và béo dịu..",
+"bounds": [
+462,
+1950,
+1215,
+2037
+],
+"data_kind": "text"
+},
+{
+"index": 29,
+"text": "31.500",
+"bounds": [
+466,
+2078,
+613,
+2119
+],
+"data_kind": "text"
+},
+{
+"index": 30,
+"text": "35.000",
+"bounds": [
+627,
+2078,
+757,
+2119
+],
+"data_kind": "text",
+"data_state": "strikethrough"
+},
+{
+"index": 31,
+"text": "(pricetags icon)",
+"bounds": [
+772,
+2084,
+805,
+2117
+],
+"data_kind": "icon",
+"data_icon": "pricetags",
+"is_hint": true
+},
+{
+"index": 32,
+"text": "(latin cross icon)",
+"bounds": [
+1127,
+2082,
+1228,
+2181
+],
+"data_kind": "block",
+"data_icon": "latin cross",
+"is_hint": true
+},
+{
+"index": 33,
+"text": "GrabMore",
+"bounds": [
+428,
+2254,
+855,
+2382
+],
+"data_kind": "block"
+},
+{
+"index": 34,
+"text": "",
+"bounds": [
+426,
+2250,
+854,
+2397
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 35,
+"text": "ark Lava",
+"bounds": [
+849,
+2295,
+1033,
+2342
+],
+"data_kind": "text"
+},
+{
+"index": 36,
+"text": "",
+"bounds": [
+52,
+2276,
+412,
+2486
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 37,
+"text": "",
+"bounds": [
+136,
+2324,
+244,
+2432
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 38,
+"text": "tậm thơm vị trà;",
+"bounds": [
+841,
+2359,
+1112,
+2406
+],
+"data_kind": "text"
+},
+{
+"index": 39,
+"text": "béo dịu vị sữa, thêm lớp sô cô la đông g..",
+"bounds": [
+460,
+2405,
+1227,
+2456
+],
+"data_kind": "text"
+},
+{
+"index": 40,
+"text": "Thêm món để mở khoá ưu đãi 7.000",
+"bounds": [
+80,
+2544,
+881,
+2598
+],
+"data_kind": "text"
+},
+{
+"index": 41,
+"text": "(bag icon)",
+"bounds": [
+83,
+2620,
+124,
+2663
+],
+"data_kind": "icon",
+"data_icon": "bag",
+"is_hint": true
+},
+{
+"index": 42,
+"text": "(heart icon)",
+"bounds": [
+1154,
+2620,
+1197,
+2663
+],
+"data_kind": "icon",
+"data_icon": "heart",
+"is_hint": true
+}
+]

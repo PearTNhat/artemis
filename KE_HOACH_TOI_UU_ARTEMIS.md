@@ -12,6 +12,8 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-262** Nhận popup tối trên app nền tối bằng cách so với màn trước: phần phía sau tối đi cùng một tỉ lệ thì không bấm được.
+- **L-261** Báo xong khi đang ở danh sách chưa ai chọn thì hiện thẻ chọn món; phần nằm sau popup không bấm được; cú vuốt kiểm tra của hệ thống không trôi; dấu "+" không thấy ảnh vẫn phải hỏi.
 - **L-260** Cú bấm của hệ thống vào chung bộ nhớ đường đi; hệ thống không tự mở lại đường đã quay về; quyền "Đi tiếp" chỉ thuộc đúng form; có bộ test chuỗi nhiều màn chạy đủ chốt.
 - **L-259** Trang của mục đã mở không bị mở lại; app báo lỗi form sau cú bấm của hệ thống thì hỏi đúng ô đó; thẻ chỉ còn phần chưa trả lời; dừng vuốt khi hết trang.
 - **L-258** Yêu cầu đã chỉ rõ mục thì chỉ mở đúng mục đó, kèm bằng chứng trên màn; khớp nhiều mục thì không tự cho qua.
@@ -867,6 +869,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Điểm dừng, đổi ý, bắt buộc hỏi món/topping/giỏ cũ** (L-245..L-247) | ✅ Xong (chưa chạy lại máy thật) | 27 test mới, 3 ảnh thật. |
 | **Điểm dừng ba trạng thái, hệ thống tự hỏi, nhớ danh sách và cuộn lại** (L-248, L-249) | ✅ Xong (chưa chạy lại máy thật) | 27 ca mới, 1 ảnh thật. |
 | **Quyền theo đúng nút, nút cuối là nút thật, "Xem thêm" tự cuộn, đổi ý ba lựa chọn** (L-250) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới. |
+| **Danh sách món luôn hiện để chọn khi chưa ai chọn, nhận lớp mờ sau popup** (L-261) | ✅ Xong (chưa chạy lại máy thật) | `test_flash_run_d666eea5.py`, `test_svg_dimmed_page.py`; luật lớp mờ đo trên khoảng 2600 ảnh cũ. |
+| **Nhận popup tối trên app nền tối** (L-262) | ✅ Xong (chưa chạy lại máy thật) | `popup_backdrop.py`, `test_dark_popup.py` (4 ca); đo trên 4200 cặp màn cũ: 24 popup thật, 0 nhận nhầm. |
 | **Chốt không gây lặp lẫn nhau, test chuỗi nhiều màn** (L-260) | ✅ Xong (chưa chạy lại máy thật) | 38 ca `test_flash_guard_chains.py`; 147 run cũ phát lại, không đổi quyết định nào. |
 | **Không mở lại trang đang đứng, thẻ lỗi form gọn, dừng ở cuối trang** (L-259) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới `test_flash_run_2755d873.py`, 4 ảnh thật. |
 | **Mở đúng mục mà yêu cầu chỉ ra** (L-258) | ✅ Xong (chưa chạy lại máy thật, chưa thử Qwen) | 18 ca mới `test_flash_goal_pick_l258.py`; Gemini 14/14 câu. |

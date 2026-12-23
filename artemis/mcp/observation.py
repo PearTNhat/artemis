@@ -104,6 +104,27 @@ def overlay_banners_hidden(ctx: Any):
         ctx.overlay_banner_policy = prev
 
 
+async def _svg_observation(ctx: Any, screenshot_bytes: bytes, kb_top: int | None) -> dict:
+    from artemis.vision.popup_backdrop import BackdropMemory
+    from artemis.vision.svg_observation import build_svg_observation
+
+    memory = getattr(ctx, "popup_backdrop_memory", None)
+    if not isinstance(memory, BackdropMemory):
+        memory = BackdropMemory()
+        try:
+            ctx.popup_backdrop_memory = memory
+        except (AttributeError, TypeError, ValueError):
+            pass
+    try:
+        backdrop = await asyncio.to_thread(memory.look, screenshot_bytes)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.debug(f"Popup backdrop check failed: {e}")
+        backdrop = None
+    if backdrop is None:
+        return await asyncio.to_thread(build_svg_observation, screenshot_bytes, kb_top)
+    return await asyncio.to_thread(build_svg_observation, screenshot_bytes, kb_top, backdrop)
+
+
 async def _hide_overlay_banner(
     ctx: Any, controller: Any, screenshot_bytes: bytes, svg_obs: dict, kb_top: int | None, timings: dict[str, float]
 ) -> tuple[bytes, dict, str]:
@@ -116,7 +137,6 @@ async def _hide_overlay_banner(
     if getattr(ctx, "overlay_banner_policy", None) != "hide":
         return screenshot_bytes, svg_obs, ""
     from artemis.vision import overlay_banner as ob
-    from artemis.vision.svg_observation import build_svg_observation
     from artemis.vision.transient_message import _region, gone
 
     driver = getattr(controller, "_driver", None)
@@ -152,7 +172,7 @@ async def _hide_overlay_banner(
             return screenshot_bytes, svg_obs, ""
         data = await _capture(controller)
         fresh = base64.b64decode(data.base64)
-        fresh_obs = await asyncio.to_thread(build_svg_observation, fresh, kb_top)
+        fresh_obs = await _svg_observation(ctx, fresh, kb_top)
     except Exception as e:  # pylint: disable=broad-exception-caught
         logger.debug(f"Overlay banner hide failed: {e}")
         return screenshot_bytes, svg_obs, ""
@@ -163,14 +183,13 @@ async def _hide_overlay_banner(
 
 
 async def _wait_out_transient_message(
-    controller: Any, screenshot_bytes: bytes, svg_obs: dict, kb_top: int | None, timings: dict[str, float]
+    ctx: Any, controller: Any, screenshot_bytes: bytes, svg_obs: dict, kb_top: int | None, timings: dict[str, float]
 ) -> tuple[bytes, dict, str]:
     """SVG mode: a toast/snackbar drawn over the page is waited out and the screen captured again (ce21fd03).
 
     Returns (screenshot, svg observation, note for the model); unchanged with an empty note when there is no
     such message, it does not close (a real control) or no quick screenshot source exists."""
     from artemis.vision import transient_message as tm
-    from artemis.vision.svg_observation import build_svg_observation
 
     client = getattr(getattr(controller, "_driver", None), "_ui_adb_client", None)
     if client is None or not hasattr(client, "get_screenshot"):
@@ -192,7 +211,7 @@ async def _wait_out_transient_message(
             return screenshot_bytes, svg_obs, ""
         data = await _capture(controller)
         fresh = base64.b64decode(data.base64)
-        fresh_obs = await asyncio.to_thread(build_svg_observation, fresh, kb_top)
+        fresh_obs = await _svg_observation(ctx, fresh, kb_top)
     except Exception as e:  # pylint: disable=broad-exception-caught
         logger.debug(f"Transient message wait failed: {e}")
         return screenshot_bytes, svg_obs, ""
@@ -272,17 +291,15 @@ async def observe(
             ctx.device.device_width = width
             ctx.device.device_height = height
 
-        from artemis.vision.svg_observation import build_svg_observation
-
         # Screenshot only: image -> SVG wireframe; the model gets the SVG, not the image or a tree.
         phase_start = time.monotonic()
         from artemis.vision.svg_swipe import keyboard_top
 
         # keyboard edge first (dumpsys, not the UI tree): its keys are folded out of the SVG
         kb_top = await keyboard_top(controller, int(height or 0) or 100000)
-        svg_obs = await asyncio.to_thread(build_svg_observation, screenshot_bytes, kb_top)
+        svg_obs = await _svg_observation(ctx, screenshot_bytes, kb_top)
         screenshot_bytes, svg_obs, message = await _wait_out_transient_message(
-            controller, screenshot_bytes, svg_obs, kb_top, timings
+            ctx, controller, screenshot_bytes, svg_obs, kb_top, timings
         )
         screenshot_bytes, svg_obs, banner_waited = await _hide_overlay_banner(
             ctx, controller, screenshot_bytes, svg_obs, kb_top, timings
