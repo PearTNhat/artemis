@@ -91,7 +91,7 @@ Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py`
 - `ensure_target_in_place()` và `ensure_page_unmoved()` trong `mcp/stale_field_guard.py` so ảnh ngay trước khi gửi lệnh: trang có thể đổi trong lúc AI đang nghĩ. Đây là bước cuối cùng trước thiết bị, không chèn việc chậm vào sau nó.
 - `tap_checked_sequence()` trong `mcp/checked_sequence.py`: khi có luật cấm, chuỗi bấm được gửi từng cú và so lại màn trước mỗi cú tiếp theo; màn đã khác thì dừng chuỗi.
 - `ActionSession()` trong `mcp/action_session.py` xếp hàng để mỗi lúc chỉ có một lệnh tới máy, rồi `mcp/actuators/adb.py` gửi qua ADB.
-- Vuốt thường có trôi quán tính. Vuốt khi đọc và điền form giữ ngón ở cuối nét để trang dừng đúng chỗ.
+- Vuốt dọc theo hướng giữ ngón ở cuối nét để trang dừng đúng chỗ và còn dòng của màn trước. Màn ít chữ, hoặc cú thử lại khi trang đứng yên, thì vuốt nhanh có quán tính.
 
 ### 3.7. Quan sát lại
 - `_wait_screen_settled()` trong `mcp/action_executor.py` chờ màn đứng yên, `wait_out_loading()` trong `mcp/loading_wait.py` chờ thêm nếu trang còn khung tải, rồi quay lại tầng 3.1.

@@ -85,11 +85,11 @@ async def test_settle_frames_skip_the_driver_delay_only_after_a_held_drag():
     ex = object.__new__(McpActionExecutor)
     ex.agent_name = "flash"
     ex._last_image_hash = None
-    ex.ctx = SimpleNamespace(_form_probe_swipe_override={"max_span_norm": 520, "hold_ms": 150})
+    ex.ctx, ex._held_drag = SimpleNamespace(), True
     res = await ex._wait_screen_settled(_Session(), "swipe", {"direction": "down"}, 400)
     assert res["stable"] and calls and all(calls)
     calls.clear()
-    ex.ctx = SimpleNamespace(_form_probe_swipe_override=None)
+    ex._held_drag = False
     await ex._wait_screen_settled(_Session(), "swipe", {"direction": "down"}, 400)  # a fling: delay kept
     await ex._wait_screen_settled(_Session(), "click", {"target": 3}, 400)
     assert calls and not any(calls)

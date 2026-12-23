@@ -1,0 +1,1150 @@
+{
+"height": 2772,
+"finger_px": 1004,
+"page_px": 934,
+"before": [
+{
+"index": 1,
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 2,
+"text": "1996 Matcha T...",
+"bounds": [
+209,
+232,
+667,
+282
+],
+"data_kind": "text"
+},
+{
+"index": 3,
+"text": "(3k plus icon)",
+"bounds": [
+777,
+223,
+847,
+288
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 4,
+"text": "Đặt đơn nhóm",
+"bounds": [
+863,
+234,
+1175,
+280
+],
+"data_kind": "text"
+},
+{
+"index": 5,
+"text": "Ưu đãi hôm nay",
+"bounds": [
+52,
+359,
+733,
+465
+],
+"data_kind": "outline"
+},
+{
+"index": 6,
+"text": "P ĂN CHAY",
+"bounds": [
+758,
+359,
+1073,
+465
+],
+"data_kind": "outline"
+},
+{
+"index": 7,
+"text": "(down icon)",
+"bounds": [
+652,
+403,
+681,
+420
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 8,
+"text": "(plant 2 off icon)",
+"bounds": [
+801,
+391,
+843,
+434
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 9,
+"text": "(screen search desktop icon)",
+"bounds": [
+1098,
+360,
+1227,
+463
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 10,
+"text": "",
+"bounds": [
+466,
+491,
+509,
+502
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 11,
+"text": "Matcha Latte Nhật 2",
+"bounds": [
+455,
+618,
+896,
+663
+],
+"data_kind": "text"
+},
+{
+"index": 12,
+"text": "Matcha cấp nghi lễ vùng Uji và sữa tươi thanh trùng. Đậm vị Ma..",
+"bounds": [
+452,
+684,
+1075,
+772
+],
+"data_kind": "text"
+},
+{
+"index": 13,
+"text": "",
+"bounds": [
+89,
+596,
+404,
+912
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 14,
+"text": "63.000",
+"bounds": [
+457,
+812,
+613,
+853
+],
+"data_kind": "text"
+},
+{
+"index": 15,
+"text": "70.000",
+"bounds": [
+627,
+812,
+754,
+853
+],
+"data_kind": "text"
+},
+{
+"index": 16,
+"text": "(pricetags icon)",
+"bounds": [
+770,
+818,
+802,
+850
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 17,
+"text": "(add icon)",
+"bounds": [
+981,
+809,
+1083,
+910
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 18,
+"text": "(latin cross icon)",
+"bounds": [
+978,
+806,
+1081,
+909
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 19,
+"text": "(square icon)",
+"bounds": [
+1204,
+944,
+1279,
+953
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 20,
+"text": "Nổi bật nhất",
+"bounds": [
+53,
+1100,
+400,
+1155
+],
+"data_kind": "text"
+},
+{
+"index": 21,
+"text": "Món ngon phải thử",
+"bounds": [
+80,
+1241,
+485,
+1312
+],
+"data_kind": "block"
+},
+{
+"index": 22,
+"text": "(user flame icon)",
+"bounds": [
+417,
+1259,
+444,
+1294
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 23,
+"text": "Món ngon phải thử",
+"bounds": [
+51,
+1211,
+589,
+1750
+],
+"data_kind": "outline"
+},
+{
+"index": 24,
+"text": "",
+"bounds": [
+690,
+1211,
+1228,
+1749
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 25,
+"text": "(photo circle plus icon)",
+"bounds": [
+458,
+1618,
+561,
+1721
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 26,
+"text": "(latin cross icon)",
+"bounds": [
+460,
+1620,
+564,
+1723
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 27,
+"text": "(latin cross icon)",
+"bounds": [
+1100,
+1620,
+1204,
+1723
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 28,
+"text": "(latin cross icon)",
+"bounds": [
+1098,
+1618,
+1201,
+1721
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 29,
+"text": "Matcha Latte Nhật 2",
+"bounds": [
+51,
+1791,
+486,
+1840
+],
+"data_kind": "text"
+},
+{
+"index": 30,
+"text": "Matcha Latte Nhật 2",
+"bounds": [
+689,
+1788,
+1128,
+1842
+],
+"data_kind": "text"
+},
+{
+"index": 31,
+"text": "42.000",
+"bounds": [
+55,
+1881,
+211,
+1922
+],
+"data_kind": "text"
+},
+{
+"index": 32,
+"text": "70.000",
+"bounds": [
+225,
+1881,
+352,
+1922
+],
+"data_kind": "text"
+},
+{
+"index": 33,
+"text": "(pricetag icon)",
+"bounds": [
+368,
+1887,
+400,
+1919
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 34,
+"text": "63.000",
+"bounds": [
+694,
+1881,
+850,
+1922
+],
+"data_kind": "text"
+},
+{
+"index": 35,
+"text": "70.000",
+"bounds": [
+864,
+1881,
+991,
+1922
+],
+"data_kind": "text"
+},
+{
+"index": 36,
+"text": "(heart icon)",
+"bounds": [
+1007,
+1887,
+1039,
+1919
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 37,
+"text": "",
+"bounds": [
+939,
+1963,
+1081,
+2162
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 38,
+"text": "",
+"bounds": [
+50,
+1984,
+588,
+2523
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 39,
+"text": "",
+"bounds": [
+1081,
+2162,
+1252,
+2304
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 40,
+"text": "(latin cross icon)",
+"bounds": [
+460,
+2393,
+564,
+2496
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 41,
+"text": "(add icon)",
+"bounds": [
+1100,
+2393,
+1204,
+2496
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 42,
+"text": "Cold Brew Bưới",
+"bounds": [
+52,
+2562,
+382,
+2612
+],
+"data_kind": "text"
+},
+{
+"index": 43,
+"text": "(circle plus minus icon)",
+"bounds": [
+753,
+2585,
+788,
+2620
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 44,
+"text": "(circle plus minus icon)",
+"bounds": [
+750,
+2571,
+803,
+2628
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 45,
+"text": "Sữa Xoài",
+"bounds": [
+860,
+2563,
+1053,
+2610
+],
+"data_kind": "text"
+},
+{
+"index": 46,
+"text": "GrabMore",
+"bounds": [
+428,
+2539,
+855,
+2668
+],
+"data_kind": "block"
+},
+{
+"index": 47,
+"text": "54.000",
+"bounds": [
+55,
+2654,
+210,
+2695
+],
+"data_kind": "text"
+},
+{
+"index": 48,
+"text": "60.000",
+"bounds": [
+224,
+2654,
+353,
+2695
+],
+"data_kind": "text"
+},
+{
+"index": 49,
+"text": "(pricetag icon)",
+"bounds": [
+370,
+2660,
+402,
+2692
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 50,
+"text": "49.500",
+"bounds": [
+688,
+2653,
+849,
+2695
+],
+"data_kind": "text"
+},
+{
+"index": 51,
+"text": "55.000",
+"bounds": [
+864,
+2653,
+993,
+2695
+],
+"data_kind": "text"
+},
+{
+"index": 52,
+"text": "(heart icon)",
+"bounds": [
+1009,
+2660,
+1041,
+2692
+],
+"data_kind": "icon",
+"is_hint": true
+}
+],
+"after": [
+{
+"index": 1,
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 2,
+"text": "1996 Matcha T...",
+"bounds": [
+208,
+231,
+667,
+282
+],
+"data_kind": "text"
+},
+{
+"index": 3,
+"text": "(3k plus icon)",
+"bounds": [
+777,
+223,
+847,
+288
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 4,
+"text": "Đặt đơn nhóm",
+"bounds": [
+863,
+234,
+1175,
+280
+],
+"data_kind": "text"
+},
+{
+"index": 5,
+"text": "Ưu đãi hôm nay",
+"bounds": [
+52,
+359,
+733,
+465
+],
+"data_kind": "outline"
+},
+{
+"index": 6,
+"text": "P ĂN CHAY",
+"bounds": [
+758,
+359,
+1073,
+465
+],
+"data_kind": "outline"
+},
+{
+"index": 7,
+"text": "(down icon)",
+"bounds": [
+652,
+403,
+681,
+420
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 8,
+"text": "(plant 2 off icon)",
+"bounds": [
+801,
+391,
+843,
+434
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 9,
+"text": "(screen search desktop icon)",
+"bounds": [
+1098,
+360,
+1227,
+463
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 10,
+"text": "(search icon)",
+"bounds": [
+1143,
+392,
+1182,
+431
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 11,
+"text": "match",
+"bounds": [
+692,
+490,
+1228,
+815
+],
+"data_kind": "outline"
+},
+{
+"index": 12,
+"text": "(photo circle plus icon)",
+"bounds": [
+458,
+684,
+561,
+787
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 13,
+"text": "(latin cross icon)",
+"bounds": [
+460,
+686,
+564,
+789
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 14,
+"text": "(photo circle plus icon)",
+"bounds": [
+1097,
+684,
+1201,
+793
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 15,
+"text": "(latin cross icon)",
+"bounds": [
+1100,
+686,
+1204,
+789
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 16,
+"text": "Matcha Latte Nhật 2",
+"bounds": [
+52,
+860,
+486,
+905
+],
+"data_kind": "text"
+},
+{
+"index": 17,
+"text": "Matcha Latte Nhật 2",
+"bounds": [
+691,
+856,
+1126,
+906
+],
+"data_kind": "text"
+},
+{
+"index": 18,
+"text": "42.000",
+"bounds": [
+54,
+946,
+211,
+987
+],
+"data_kind": "text"
+},
+{
+"index": 19,
+"text": "70.000",
+"bounds": [
+225,
+946,
+352,
+987
+],
+"data_kind": "text"
+},
+{
+"index": 20,
+"text": "(pricetag icon)",
+"bounds": [
+368,
+953,
+400,
+985
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 21,
+"text": "63.000",
+"bounds": [
+694,
+948,
+850,
+989
+],
+"data_kind": "text"
+},
+{
+"index": 22,
+"text": "70.000",
+"bounds": [
+864,
+948,
+991,
+989
+],
+"data_kind": "text"
+},
+{
+"index": 23,
+"text": "(pricetag icon)",
+"bounds": [
+1007,
+953,
+1039,
+985
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 24,
+"text": "",
+"bounds": [
+50,
+1049,
+588,
+1588
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 25,
+"text": "996 nato",
+"bounds": [
+691,
+1050,
+1230,
+1589
+],
+"data_kind": "outline"
+},
+{
+"index": 26,
+"text": "(latin cross icon)",
+"bounds": [
+460,
+1460,
+564,
+1561
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 27,
+"text": "(add icon)",
+"bounds": [
+1100,
+1460,
+1204,
+1561
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 28,
+"text": "Cold Brew Bưởi",
+"bounds": [
+51,
+1626,
+383,
+1680
+],
+"data_kind": "text"
+},
+{
+"index": 29,
+"text": "Lục Trà Sữa Xoài",
+"bounds": [
+691,
+1629,
+1051,
+1679
+],
+"data_kind": "text"
+},
+{
+"index": 30,
+"text": "54.000",
+"bounds": [
+55,
+1716,
+210,
+1761
+],
+"data_kind": "text"
+},
+{
+"index": 31,
+"text": "60.000",
+"bounds": [
+224,
+1716,
+353,
+1761
+],
+"data_kind": "text"
+},
+{
+"index": 32,
+"text": "(pricetag icon)",
+"bounds": [
+370,
+1726,
+402,
+1758
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 33,
+"text": "49.500",
+"bounds": [
+694,
+1718,
+849,
+1763
+],
+"data_kind": "text"
+},
+{
+"index": 34,
+"text": "55.000",
+"bounds": [
+864,
+1718,
+993,
+1763
+],
+"data_kind": "text"
+},
+{
+"index": 35,
+"text": "(heart icon)",
+"bounds": [
+1009,
+1726,
+1041,
+1758
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 36,
+"text": "",
+"bounds": [
+50,
+1822,
+597,
+2361
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 37,
+"text": "",
+"bounds": [
+690,
+1822,
+1228,
+2361
+],
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 38,
+"text": "(square icon)",
+"bounds": [
+53,
+2196,
+233,
+2361
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 39,
+"text": "(latin cross icon)",
+"bounds": [
+460,
+2233,
+564,
+2334
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 40,
+"text": "(add icon)",
+"bounds": [
+1100,
+2233,
+1204,
+2334
+],
+"data_kind": "block",
+"is_hint": true
+},
+{
+"index": 41,
+"text": "Bạc Xỉu",
+"bounds": [
+49,
+2400,
+213,
+2453
+],
+"data_kind": "text"
+},
+{
+"index": 42,
+"text": "Bạc Xỉu Hạnh Nhân",
+"bounds": [
+692,
+2403,
+1102,
+2453
+],
+"data_kind": "text"
+},
+{
+"index": 43,
+"text": "22.000",
+"bounds": [
+54,
+2488,
+209,
+2537
+],
+"data_kind": "text"
+},
+{
+"index": 44,
+"text": "40.000",
+"bounds": [
+223,
+2488,
+353,
+2537
+],
+"data_kind": "text"
+},
+{
+"index": 45,
+"text": "(pricetag icon)",
+"bounds": [
+370,
+2499,
+402,
+2531
+],
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 46,
+"text": "GrabMore",
+"bounds": [
+428,
+2539,
+855,
+2668
+],
+"data_kind": "block"
+},
+{
+"index": 47,
+"text": "",
+"bounds": [
+683,
+2475,
+1280,
+2711
+],
+"data_kind": "image",
+"is_hint": true
+}
+]
+}

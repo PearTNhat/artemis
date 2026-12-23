@@ -161,10 +161,11 @@ class ListChoiceMixin:
         on (run d666eea5, L-261)."""
         els = getattr(state, "indexed_elements", None)
         items = addable_items(els, *self._screen_size(els)) if isinstance(els, list) else []
-        if len(items) < 2 or not self._current_user_choice_mode()[0] or getattr(self, "_item_added", False) \
-                or getattr(self, "_chosen_pick_items", None) or getattr(self, "_pick_escape_screens", None):
+        if len(items) < 2 or not self._current_user_choice_mode()[0] or getattr(self, "_item_added", False):
             return None
         known = self._list_labels() or items
+        if any(self._item_is_users(i) for i in {*known, *items}):
+            return None
         if await self._judge_list(known, els) != "ask":
             return None
         items = [i for i in self._list_labels() or items if self._label_fold(i) not in self._not_list_items]

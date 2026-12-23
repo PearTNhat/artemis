@@ -45,8 +45,6 @@ _MORE_SWIPES = 4  # screens read for one "show more"
 _ENOUGH_NEW = 4
 _MAX_OPENED = 8
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
-# same drag as the form probe: no fling, so a swipe never jumps over a row
-NO_FLING = {"max_span_norm": 450, "duration": 700, "hold_ms": 150}
 
 
 class ListMemory:
@@ -348,19 +346,6 @@ class ListMemoryMixin:
             return self._complete_pick_options(left)
         return [{"id": str(n), "label": lb} for n, lb in enumerate(labels, 1)] or options
 
-    def _list_swipe_override(self, name: str, args: Any, elements: Any) -> dict[str, Any] | None:
-        """The model's own page swipe over a list of items: a fling can carry a whole screen of them past
-        unread (run 1a916c5c step 14 kept no row of the screen before)."""
-        if name != "swipe" or not isinstance(args, dict) or args.get("direction") not in ("up", "down"):
-            return None
-        if not getattr(self, "user_choice_enabled", False) or any(
-                args.get(k) is not None for k in ("start", "end", "coordinates", "from", "to")):
-            return None
-        from artemis.agents.flash.user_choice import find_comparable_items
-
-        els = [e for e in elements or [] if isinstance(e, dict)]
-        return dict(NO_FLING) if els and find_comparable_items(els, *self._screen_size(els)) else None
-
     async def _list_swipe(self, direction: str, state: Any, tc_id: str) -> str:
         """One scroll of the list. Only ``MOVED`` adds items."""
         outcome = await self._plain_swipe(direction, state, tc_id)
@@ -371,9 +356,11 @@ class ListMemoryMixin:
     async def _plain_swipe(self, direction: str, state: Any, tc_id: str, span: int | None = None) -> str:
         """One scroll without fling, of ``span`` thousandths of the screen at most: ``MOVED``, ``END``, ``FAILED`` or
         ``LEFT``."""
+        from artemis.vision.svg_swipe import HELD_DRAG
+
         shot = getattr(state, "latest_screenshot", None)
         before = list(getattr(state, "indexed_elements", None) or [])
-        self.ctx._form_probe_swipe_override = {**NO_FLING, **({"max_span_norm": span} if span else {})}
+        self.ctx._form_probe_swipe_override = {**HELD_DRAG, **({"max_span_norm": span} if span else {})}
         try:
             res = await self.executor.execute("swipe", {"direction": direction}, tc_id, state)
         finally:

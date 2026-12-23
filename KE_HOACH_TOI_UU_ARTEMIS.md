@@ -12,6 +12,8 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-264** Đo vuốt trên máy thật: trang chạy đúng theo ngón tay (93–98%, trước đó có trang chỉ 50%), trang đã cuộn không còn bị coi là đứng yên.
+- **L-263** Mọi cú vuốt trang dọc giữ lại dòng của màn trước và không đặt tay lên nút nổi; lựa chọn ở danh sách trước không còn chặn thẻ của danh sách sau.
 - **L-262** Nhận popup tối trên app nền tối bằng cách so với màn trước: phần phía sau tối đi cùng một tỉ lệ thì không bấm được.
 - **L-261** Báo xong khi đang ở danh sách chưa ai chọn thì hiện thẻ chọn món; phần nằm sau popup không bấm được; cú vuốt kiểm tra của hệ thống không trôi; dấu "+" không thấy ảnh vẫn phải hỏi.
 - **L-260** Cú bấm của hệ thống vào chung bộ nhớ đường đi; hệ thống không tự mở lại đường đã quay về; quyền "Đi tiếp" chỉ thuộc đúng form; có bộ test chuỗi nhiều màn chạy đủ chốt.
@@ -871,6 +873,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Quyền theo đúng nút, nút cuối là nút thật, "Xem thêm" tự cuộn, đổi ý ba lựa chọn** (L-250) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới. |
 | **Danh sách món luôn hiện để chọn khi chưa ai chọn, nhận lớp mờ sau popup** (L-261) | ✅ Xong (chưa chạy lại máy thật) | `test_flash_run_d666eea5.py`, `test_svg_dimmed_page.py`; luật lớp mờ đo trên khoảng 2600 ảnh cũ. |
 | **Nhận popup tối trên app nền tối** (L-262) | ✅ Xong (chưa chạy lại máy thật) | `popup_backdrop.py`, `test_dark_popup.py` (4 ca); đo trên 4200 cặp màn cũ: 24 popup thật, 0 nhận nhầm. |
+| **Vuốt giữ neo cho mọi trang, né nút nổi** (L-263) | ✅ Xong (đo máy thật ở L-264) | `test_swipe_keeps_anchor.py`; số đo trước khi sửa: 63/289 cú vuốt cũ mất hết dòng neo. |
+| **Kéo giữ tay chạy đủ quãng, không vuốt đúp** (L-264) | ✅ Xong | 3 ca đỏ → xanh; 2039 ca qua; đo trên Cài đặt, Shopee, Grab, YouTube. |
 | **Chốt không gây lặp lẫn nhau, test chuỗi nhiều màn** (L-260) | ✅ Xong (chưa chạy lại máy thật) | 38 ca `test_flash_guard_chains.py`; 147 run cũ phát lại, không đổi quyết định nào. |
 | **Không mở lại trang đang đứng, thẻ lỗi form gọn, dừng ở cuối trang** (L-259) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới `test_flash_run_2755d873.py`, 4 ảnh thật. |
 | **Mở đúng mục mà yêu cầu chỉ ra** (L-258) | ✅ Xong (chưa chạy lại máy thật, chưa thử Qwen) | 18 ca mới `test_flash_goal_pick_l258.py`; Gemini 14/14 câu. |

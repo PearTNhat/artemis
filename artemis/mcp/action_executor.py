@@ -155,15 +155,20 @@ def live_still_zones(
                                              for hk, hb in here)]
 
 
-def _content_held_still(pre: list[dict[str, Any]] | None, post: list[dict[str, Any]] | None, height: int) -> bool:
-    """A vertical scroll moved nothing: at least 5 texts found once on both screens, and none of them moved."""
-    from artemis.agents.flash.scroll_anchor import shared_anchors
+def _content_held_still(
+    pre: list[dict[str, Any]] | None, post: list[dict[str, Any]] | None, height: int, least: int = 5
+) -> bool:
+    """A vertical scroll moved nothing: at least ``least`` texts found once on both screens, none of them moved, and
+    they are most of the texts there: a pinned bar alone stands still on a page that scrolled (L-264)."""
+    from artemis.agents.flash.scroll_anchor import _anchor_texts, shared_anchors
 
     if not pre or not post or height <= 0:
         return False
     shared = shared_anchors(pre, post)
     tol = max(6.0, 0.006 * height)
-    return len(shared) >= 5 and all(abs(ya - yb) <= tol for ya, yb in shared.values())
+    if len(shared) < least or any(abs(ya - yb) > tol for ya, yb in shared.values()):
+        return False
+    return 2 * len(shared) > max(len(_anchor_texts(pre)), len(_anchor_texts(post)))
 
 
 class _ArgError(ValueError):
@@ -1404,7 +1409,11 @@ class McpActionExecutor(CommitmentGateMixin):
                                 not (xml_same and img_same)
                                 and raw_name == "swipe"
                                 and pre_swipe_direction in ("up", "down")
-                                and _content_held_still(pre_swipe_elements, obs_res.elements, obs_res.height or 0)
+                                and _content_held_still(
+                                    pre_swipe_elements, obs_res.elements, obs_res.height or 0,
+                                    # a video page that snapped back shows few texts and its picture keeps moving
+                                    least=3 if getattr(self, "_held_drag", False) else 5,
+                                )
                             ):
                                 # L-201: an icon or a carousel changed, but no text of the page moved: the
                                 # scroll did not happen (Grab run 17c78cf3 read two such swipes as "scrolled")
@@ -1418,6 +1427,7 @@ class McpActionExecutor(CommitmentGateMixin):
                                                        pre_swipe_direction}
                             elif raw_name != "swipe":
                                 self._scrolled_dirs = set()  # another page: what scrolled before says nothing
+                                self._flick_pages = False
                         if raw_name == "swipe" and pre_swipe_direction in ("up", "down") and not screen_unchanged:
                             # what stood still while the page scrolled is drawn over it: later swipes start
                             # elsewhere (L-201, the Grab "GrabMore" pill)
@@ -1588,6 +1598,11 @@ class McpActionExecutor(CommitmentGateMixin):
                                     curr_sig=curr_sig,
                                     tried_starts=tried_swipe_starts,
                                 )
+                                if pre_swipe_direction in ("up", "down") and not screen_unchanged:
+                                    message += self._lost_rows_note(
+                                        pre_swipe_elements, obs.elements, pre_swipe_direction, obs.height or 0,
+                                        retried=len(tried_swipe_starts) >= 2,
+                                    )
                             elif not screen_unchanged:
                                 # The hint is tied to its screen signature; a new
                                 # screen drops it. A no-change swipe on a screen with
@@ -2921,10 +2936,7 @@ class McpActionExecutor(CommitmentGateMixin):
         # A no-fling drag held still before lifting: the page is already still, so its frames are polled
         # without the driver's 0.3 s pre-capture delay (two frames ~0.6 s faster). Every other action keeps
         # the delay: frames 0.3 s apart are what tells a slow transition from a still screen.
-        raw_ov = getattr(getattr(self, "ctx", None), "_form_probe_swipe_override", None)
-        held = raw_name == "swipe" and bool(
-            args.get("hold_ms") or (raw_ov.get("hold_ms") if isinstance(raw_ov, dict) else 0)
-        )
+        held = raw_name == "swipe" and getattr(self, "_held_drag", False)
 
         async def _frame_hash() -> str | None:
             b64 = await (session.screenshot_b64(timeout=2.0, skip_settling=True) if held
@@ -3540,6 +3552,47 @@ class McpActionExecutor(CommitmentGateMixin):
             return index_elements
         return getattr(state, "indexed_elements", None) or []
 
+    def _swipe_manner(
+        self, args: dict[str, Any], elements: list[dict[str, Any]] | None, width: int, height: int, retry: bool
+    ) -> dict[str, Any]:
+        """How a page scroll is drawn: a held drag that keeps rows of this screen in sight, unless the caller set its
+        own. Plain where no rows are on screen, and on the second try: a full-screen pager turns only on a flick."""
+        from artemis.vision.svg_swipe import HELD_DRAG, has_rows
+
+        raw = getattr(self.ctx, "_form_probe_swipe_override", None)
+        own = raw if isinstance(raw, dict) else {}
+        kb = getattr(self.ctx, "last_svg_keyboard_top", None)
+        if args.get("direction") not in ("up", "down") or retry and not own.get("hold_ms") or not own and (
+            getattr(self, "_flick_pages", False) or not has_rows(elements, width, height, kb if isinstance(kb, int) else None)
+        ):
+            return own
+        manner = {**HELD_DRAG, **own}
+        if not own:
+            manner["max_span_norm"] = int(manner["max_span_norm"] * getattr(self, "_swipe_shorten", 1.0))
+        return manner
+
+    def _lost_rows_note(
+        self, pre: list[dict[str, Any]], post: list[dict[str, Any]], direction: str, height: int, retried: bool
+    ) -> str:
+        """After a page scroll: no row of the screen before is left, so the ones between may be unseen. The next
+        swipes are shorter until rows are kept again."""
+        from artemis.agents.flash.scroll_anchor import scroll_shift
+
+        if isinstance(getattr(self.ctx, "_form_probe_swipe_override", None), dict):
+            return ""  # the caller measures its own strokes
+        _, kept = scroll_shift(pre, post, height)
+        if not self._held_drag:
+            # a page the held drag did not move and a flick turned whole: flick it at once from now on
+            self._flick_pages = not kept and (retried or getattr(self, "_flick_pages", False))
+            return ""
+        if kept:
+            self._swipe_shorten = min(1.0, getattr(self, "_swipe_shorten", 1.0) / 0.85)
+            return ""
+        self._swipe_shorten = max(0.4, getattr(self, "_swipe_shorten", 1.0) * 0.6)
+        back = {"down": "up", "up": "down"}[direction]
+        return (f" No row of the screen before is left: rows between may have been skipped. If you are reading or"
+                f" looking for something, swipe direction='{back}' once to see them.")
+
     def _svg_safe_swipe(
         self,
         args: dict[str, Any],
@@ -3549,14 +3602,13 @@ class McpActionExecutor(CommitmentGateMixin):
         width: int,
         height: int,
         avoid_x: int | None,
+        probe_ov: dict[str, Any],
         retry_mid: bool = False,
     ) -> tuple[int, int, int, int] | None:
         """SVG mode: a directional scroll kept off the keyboard, pinned bars and small controls."""
         from artemis.vision.svg_swipe import safe_swipe
 
         elements = self._index_elements(state, index_elements) if state is not None else index_elements
-        raw_probe_ov = getattr(self.ctx, "_form_probe_swipe_override", None)
-        probe_ov = raw_probe_ov if isinstance(raw_probe_ov, dict) else {}
         container = None
         if args.get("target") is not None:
             box = resolve_scrollable_container_bounds(
@@ -3702,8 +3754,8 @@ class McpActionExecutor(CommitmentGateMixin):
         handle = self._sheet_handle_swipe(args, state, index_elements)
         if handle is not None:
             return handle
-        raw_probe_ov = getattr(self.ctx, "_form_probe_swipe_override", None)
-        probe_ov = raw_probe_ov if isinstance(raw_probe_ov, dict) else {}
+        probe_ov = self._swipe_manner(args, self._index_elements(state, index_elements), width, height, retry_mid)
+        self._held_drag = False
         default_duration = args.get("duration", probe_ov.get("duration", 400))
         kind, target, final_duration = parse_swipe_parameters(
             dict(args), default_duration=default_duration
@@ -3719,7 +3771,7 @@ class McpActionExecutor(CommitmentGateMixin):
                 width = int(raw_obs["width"])
                 height = int(raw_obs["height"])
             swipe_debug: dict[str, Any] = {"direction": dir_name}
-            svg_xy = self._svg_safe_swipe(args, target, state, index_elements, width, height, avoid_x, retry_mid)
+            svg_xy = self._svg_safe_swipe(args, target, state, index_elements, width, height, avoid_x, probe_ov, retry_mid)
             x1, y1, x2, y2, smart_dur = compute_smart_swipe_coordinates(
                 direction=finger_direction_for_scroll(target),
                 target=args.get("target"),
@@ -3771,6 +3823,7 @@ class McpActionExecutor(CommitmentGateMixin):
             if isinstance(hold_ms, int) and hold_ms > 0:
                 wire["hold_ms"] = hold_ms  # stop where the finger stops (L-167)
                 swipe_debug["hold_ms"] = hold_ms
+                self._held_drag = True
             return ("swipe", wire, finalize, resolved)
 
         if kind == "coords":

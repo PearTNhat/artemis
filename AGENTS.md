@@ -203,7 +203,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, thẻ form gửi trống = không chọn gì (L-247, L-251) |
 | `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
 | `flash/list_choice.py` | `ListChoiceMixin`: danh sách nào người dùng phải chọn (một câu hỏi riêng cho AI), tự mở thẻ, "+" chưa rõ tên món, bù thẻ một lựa chọn (L-254); báo xong ở danh sách chưa ai chọn thì hiện thẻ chọn món (L-261) |
-| `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua (theo thẻ, không theo một dòng chữ, L-256), bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249); cú vuốt của AI trên danh sách không trôi theo quán tính (L-251) |
+| `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua (theo thẻ, không theo một dòng chữ, L-256), bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249) |
 | `flash/twin_items.py` | `TwinItemsMixin` + hàm thuần: phân biệt các mục cùng tên bằng cả thẻ, tên ngắn nhất đủ để không trùng, hỏi khi không rõ, chặn AI bấm sang mục cùng tên khác (L-257) |
 | `flash/goal_pick.py` | `GoalPickMixin` + hàm thuần: mục mà chính yêu cầu chỉ ra (theo tên hoặc quy tắc), kiểm bằng chứng trên thẻ, bấm mục khác thì hệ thống mở mục đúng (L-258) |
 | `flash/form_card_trim.py` | Hàm thuần: thẻ form chỉ còn phần người dùng chưa trả lời, ô nhập không lặp lại thành lựa chọn (L-259); nhóm đã trả lời nhận theo tiêu đề và dấu tick của chính nó (L-260) |

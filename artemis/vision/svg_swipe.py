@@ -32,6 +32,12 @@ PINNED_ZONE = 0.70  # a pinned bar starts below this
 PINNED_MIN_W = 0.5
 SMALL_W, SMALL_H = 0.3, 0.12
 TRAVEL = 0.6  # a scroll moves 60% of the band (40% stays visible as an anchor)
+MIN_TRAVEL = 0.25
+MIN_ROWS = 3  # fewer texts than this in the band: a picture, a video, a canvas; nothing to keep in sight
+
+#: A page swipe that stops where the finger stops. A lift in motion lost every row of the screen before in 63 of 283
+#: recorded scrolls, this drag in none of 6 (L-263).
+HELD_DRAG = {"max_span_norm": 450, "duration": 700, "hold_ms": 150}
 
 
 def parse_keyboard_top(input_method_dump: str, window_dump: str, height: int) -> int | None:
@@ -135,6 +141,16 @@ def _floating(b: tuple[int, int, int, int], elements: list[dict[str, Any]], heig
     return sum(1 for o in elements if (ob := _bounds(o)) and ob != b and _crosses(b, ob)) >= 2
 
 
+def _rows(elements: list[dict[str, Any]] | None, top: int, bottom: int) -> list[tuple[int, int]]:
+    """``(top, bottom)`` of the texts that lie whole in the band."""
+    return [(b[1], b[3]) for el in elements or [] if str(el.get("text") or "").strip() and not el.get("is_hint")
+            and (b := _bounds(el)) and top <= b[1] and b[3] <= bottom]
+
+
+def has_rows(elements: list[dict[str, Any]] | None, width: int, height: int, kb_top: int | None = None) -> bool:
+    return len(_rows(elements, *scroll_band(elements, width, height, kb_top))) >= MIN_ROWS
+
+
 def _on_small_control(x: int, y: int, elements: list[dict[str, Any]] | None, width: int, height: int) -> bool:
     for el in elements or []:
         b = _bounds(el)
@@ -194,7 +210,11 @@ def safe_swipe(
     band = max(1, bottom - top)
     if d in ("up", "down"):
         frac = TRAVEL if not travel else max(0.1, min(0.85, float(travel)))
+        rows = [] if travel else _rows(elements, top, bottom)
         travel = int(band * frac)
+        if len(rows) >= MIN_ROWS:  # the last row the page moves away from stays in the band
+            way = max(r[0] for r in rows) - top if d == "up" else bottom - min(r[1] for r in rows)
+            travel = min(travel, max(int(band * MIN_TRAVEL), way))
         if max_span_norm:
             travel = min(travel, int(height * float(max_span_norm) / 1000))
         low = bottom - int(band * 0.12)  # start of a finger-up swipe, near the band bottom
@@ -202,28 +222,32 @@ def safe_swipe(
             travel = min(travel, int(band * 0.4))
             low = top + int(band * 0.7)
         high = low - travel
-        y1, y2 = (low, high) if d == "up" else (high, low)
+        # the touch-down height, then others further into the band when a button floats over every column there
+        shifts = [0, int(band * 0.15), int(band * 0.3)]
+        starts = [low - s for s in shifts] if d == "up" else [high + s for s in shifts]
+
+        def stroke(y: int) -> int:
+            return max(top, y - travel) if d == "up" else min(bottom, y + travel)
+
         xs = [0.5, 0.35, 0.65, 0.2, 0.8]
         if avoid_x is not None:
             xs.sort(key=lambda f: -abs(left + (right - left) * f - avoid_x))
         pad = int(height * 0.02)
         zones = [z for z in still_zones or () if len(z) == 4]
 
-        def blocked(x: int) -> bool:  # never: a floating button or a still zone under the touch-down point
-            if any(z[0] - pad <= x <= z[2] + pad and z[1] - pad <= y1 <= z[3] + pad for z in zones):
+        def blocked(x: int, y: int) -> bool:  # never: a floating button or a still zone under the touch-down point
+            if any(z[0] - pad <= x <= z[2] + pad and z[1] - pad <= y <= z[3] + pad for z in zones):
                 return True
-            return _on_floating(x, y1, elements, height)
+            return _on_floating(x, y, elements, height)
 
-        for f in xs:  # best: nothing small under the finger either
-            x = int(left + (right - left) * f)
-            if not blocked(x) and not _on_small_control(x, y1, elements, width, height):
-                return x, y1, x, y2
-        for f in xs:  # a control inside the list under the finger still scrolls the list
-            x = int(left + (right - left) * f)
-            if not blocked(x):
-                return x, y1, x, y2
-        x = int(left + (right - left) * xs[0])
-        return x, y1, x, y2
+        columns = [int(left + (right - left) * f) for f in xs]
+        for y in starts:
+            clear = [x for x in columns if not blocked(x, y)]
+            if clear:
+                # best: nothing small under the finger; a control inside the list still scrolls the list
+                x = next((x for x in clear if not _on_small_control(x, y, elements, width, height)), clear[0])
+                return x, y, x, stroke(y)
+        return columns[0], starts[0], columns[0], stroke(starts[0])
     if d in ("left", "right"):
         span = right - left
         x_hi = right - int(span * 0.15)
@@ -231,11 +255,9 @@ def safe_swipe(
         x1, x2 = (x_hi, x_lo) if d == "left" else (x_lo, x_hi)
         y_mid = (container[1] + container[3]) // 2 if container else (top + bottom) // 2
         y_mid = max(top, min(bottom, y_mid))
-        for dy in (0, -int(band * 0.15), int(band * 0.15)):
-            y = y_mid + dy
-            if not _on_small_control(x1, y, elements, width, height):
-                return x1, y, x2, y
-        return x1, y_mid, x2, y_mid
+        free = [y for dy in (0, -int(band * 0.15), int(band * 0.15)) if not _on_floating(x1, y := y_mid + dy, elements, height)]
+        y = next((y for y in free if not _on_small_control(x1, y, elements, width, height)), (free or [y_mid])[0])
+        return x1, y, x2, y
     return None
 
 

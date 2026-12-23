@@ -74,7 +74,7 @@ from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
 from artemis.agents.flash.form_either_or import FormEitherOrMixin
 from artemis.agents.flash.list_choice import ListChoiceMixin
 from artemis.agents.flash.goal_pick import GoalPickMixin
-from artemis.agents.flash.list_memory import NO_FLING, ListMemoryMixin
+from artemis.agents.flash.list_memory import ListMemoryMixin
 from artemis.agents.flash.twin_items import TwinItemsMixin
 from artemis.agents.flash.pick_change import PickChangeMixin
 from artemis.agents.flash.system_ask import SystemAskMixin
@@ -1656,8 +1656,7 @@ class FlashRunner(
             else:
                 drift_redirect = getattr(self, "_query_drift_redirect_note", None)
                 self._query_drift_redirect_note = None
-                form_swipe = self._form_swipe_override(name, args, index_elements) or self._list_swipe_override(
-                    name, args, index_elements)
+                form_swipe = self._form_swipe_override(name, args, index_elements)
                 if form_swipe:
                     self.ctx._form_probe_swipe_override = form_swipe
                 self.executor.pre_screenshot_bytes = shot_before_action
@@ -2730,24 +2729,20 @@ class FlashRunner(
 
         before_hash = dhash_hex(pre_screenshot_bytes)
         mark = len(messages)
-        self.ctx._form_probe_swipe_override = dict(NO_FLING)  # a fling jumps over what it should show (L-261)
-        try:
-            new_bytes, new_xml, new_sequence = await self._execute_and_record_action(
-                "swipe",
-                {"direction": "down"},
-                tc_id,
-                state,
-                messages,
-                "[system] Checking for unseen content below before accepting completion.",
-                step_token_usage,
-                pre_screenshot_bytes,
-                xml_list,
-                action_sequence,
-                turn,
-                native_text=native_text,
-            )
-        finally:
-            self.ctx._form_probe_swipe_override = None
+        new_bytes, new_xml, new_sequence = await self._execute_and_record_action(
+            "swipe",
+            {"direction": "down"},
+            tc_id,
+            state,
+            messages,
+            "[system] Checking for unseen content below before accepting completion.",
+            step_token_usage,
+            pre_screenshot_bytes,
+            xml_list,
+            action_sequence,
+            turn,
+            native_text=native_text,
+        )
         outcome = " ".join(
             str(getattr(m, "content", "")) for m in messages[mark:] if isinstance(m, ToolMessage)
         )

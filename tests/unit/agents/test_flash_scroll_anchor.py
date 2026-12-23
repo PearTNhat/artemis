@@ -1,7 +1,9 @@
 """Scroll anchors (L-167): real-device screens of trace 1e3508aa (option sheet, 1280x2772)."""
 
 import json
+import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -439,3 +441,35 @@ def test_executor_still_screen_check_ignores_a_role_changed_label():
     assert _content_held_still(pre, post, 2772)  # the five rows did not move; the heading/chip pair is no row
     moved = [_t(f"Món {i}", 400 + 150 * i) for i in range(5)]
     assert not _content_held_still(pre, moved + [post[-1]], 2772)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("end", [800, 2100])
+async def test_a_held_drag_carries_the_page_as_far_as_the_finger(end):
+    """Settings and Grab on a phone: the MOVE that starts the scroll moves nothing, so half the drag was lost when it
+    was the first of two equal steps (1100 px of finger, 550 px of page; L-264)."""
+    from artemis.drivers.android.adb_driver import AndroidAdbDriver
+
+    sent = []
+
+    class Drv(AndroidAdbDriver):
+        device = SimpleNamespace(shell=lambda cmd: sent.append(cmd) or "")
+
+    drv = object.__new__(Drv)
+    drv._height = 2772
+    assert await drv._drag_without_fling(640, 1500, 640, end, 700, 150)
+    moves = [int(m) for m in re.findall(r"MOVE 640 (\d+)", sent[0])]
+    slop = 16 * 520 / 160  # the larger touch slop of Android, on that phone
+    assert slop < abs(moves[0] - 1500) and abs(end - moves[0]) >= 0.85 * abs(end - 1500)
+    assert moves[-1] == end and sent[0].endswith(f"UP 640 {end}")
+
+
+def test_a_page_whose_pinned_bar_alone_is_found_again_did_scroll():
+    """A shop page moved 934 px; OCR read the shared dish as "Bưới", then "Bưởi", so only the pinned bar matched and
+    the page passed for still: a flick was sent on top and skipped dishes (L-264)."""
+    from artemis.mcp.action_executor import _content_held_still
+
+    d = json.loads((FIX.parent / "shop_page_scrolled_pinned_bar.json").read_text(encoding="utf-8"))
+    assert not _content_held_still(d["before"], d["after"], d["height"], least=3)
+    assert not _content_held_still(d["before"], d["after"], d["height"])
+    assert _content_held_still(d["before"], d["before"], d["height"])

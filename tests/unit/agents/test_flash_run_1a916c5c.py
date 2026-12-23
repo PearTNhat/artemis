@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from artemis.agents.flash import user_choice
 from artemis.agents.flash.form_extras import find_text_boxes
 from artemis.agents.flash.form_stitcher import stitch_and_group
 from artemis.agents.flash.runner import FlashRunner
@@ -141,25 +140,6 @@ async def test_a_note_typed_on_a_page_that_moved_is_not_typed_again():
     with patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
         assert await r._type_note("oke đi tiếp", state, "t", target=target)
         assert not await r._type_note("chữ khác hẳn", state, "t", target=target)
-
-
-# --- the model's own swipes on a list -------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("args,listed,held", [
-    ({"direction": "down"}, ["Shop A", "Shop B"], True),
-    ({"direction": "up"}, ["Shop A", "Shop B"], True),
-    ({"direction": "down"}, [], False),  # not a list: the swipe stays fast
-    ({"direction": "left"}, ["Shop A", "Shop B"], False),
-    ({"start": [500, 800], "end": [500, 200]}, ["Shop A", "Shop B"], False),
-])
-def test_a_swipe_of_the_model_over_a_list_stops_where_the_finger_stops(monkeypatch, args, listed, held):
-    """Step 14: the drag flew past a whole screen, no shop of the screen before was left."""
-    monkeypatch.setattr(user_choice, "find_comparable_items", lambda *_: listed)
-    r = object.__new__(FlashRunner)
-    r.user_choice_enabled, r.ctx = True, SimpleNamespace(device=SimpleNamespace(device_width=1280, device_height=2772))
-    override = r._list_swipe_override("swipe", args, [{"text": "x", "bounds": [0, 0, 9, 9]}])
-    assert bool(override and override["hold_ms"]) is held
 
 
 # --- the end of the run ---------------------------------------------------------------------------------------------

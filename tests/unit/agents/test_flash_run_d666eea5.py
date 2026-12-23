@@ -98,23 +98,6 @@ async def test_the_list_is_not_shown_when_it_is_not_the_question(tmp_path, monke
     assert [c["kind"] for c in chosen.cards] == ["confirm_tap"]
 
 
-# --- the system's own look below before it accepts a report
-
-
-@pytest.mark.asyncio
-async def test_the_look_below_does_not_fling(tmp_path, monkeypatch):
-    p = _phone(tmp_path, monkeypatch)
-    seen = []
-
-    async def swipe(name, args, *_a, **_k):
-        seen.append((name, dict(getattr(p.r.ctx, "_form_probe_swipe_override", None) or {})))
-        return b"IMG", p.xml, 1
-
-    p.r._execute_and_record_action = swipe
-    await p.r._probe_unseen_content({"status": "completed"}, "t", p.state, [], "", {}, b"IMG", p.xml, 0, None)
-    assert seen and seen[0][1].get("hold_ms") and not p.r.ctx._form_probe_swipe_override
-
-
 # --- a rule that picks one of a single entry
 
 
@@ -127,3 +110,26 @@ def test_first_of_one_entry_decides_nothing(not_items, picked):
     data = {"entry": 1, "by": "rule", "quote": "add it", "extreme": "first", "among": [], "not_items": not_items}
     got = verified_pick(data, [Entry("Oreo", ()), Entry("Unlock the offer", ())], ["please add it"], _fold)
     assert (got is not None) == picked
+
+
+# --- a choice made on another list
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name,value", [
+    ("_chosen_pick_items", {"shop a"}), ("_pick_escape_screens", {frozenset({"shop a", "shop b"})})])
+async def test_a_choice_on_the_list_before_does_not_hide_this_list(tmp_path, monkeypatch, name, value):
+    p = _phone(tmp_path, monkeypatch)
+    setattr(p.r, name, value)
+    await p.report()
+    assert [c["kind"] for c in p.cards] == ["pick_item"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["_chosen_pick_items", "_pick_escape_screens"])
+async def test_a_choice_on_this_list_is_not_asked_again(tmp_path, monkeypatch, name):
+    p = _phone(tmp_path, monkeypatch)
+    item = p.r._label_fold("Trà Sữa Mochi Triple Cheese")
+    setattr(p.r, name, {item} if name == "_chosen_pick_items" else {frozenset({item, "x"})})
+    await p.report()
+    assert [c["kind"] for c in p.cards] == ["confirm_tap"]

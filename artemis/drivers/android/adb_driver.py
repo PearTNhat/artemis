@@ -71,6 +71,10 @@ def _escape_for_adb_text(s: str) -> str:
     )
 
 
+#: first step of a held drag, as a share of the screen height (69 px of 2772; the slop there is 26 to 52 px)
+_DRAG_LEAD = 0.025
+
+
 class AndroidAdbDriver(BaseDeviceDriver):
     """Android device driver using ADB and UIAutomator2."""
 
@@ -334,14 +338,16 @@ class AndroidAdbDriver(BaseDeviceDriver):
         (Android 11+); returns False so the caller falls back to ``input swipe``."""
         if getattr(self, "_motionevent_ok", None) is False:
             return False
-        # each `input` call starts a process on the device: two MOVEs, the pause does the work (4 vs 2 MOVEs
-        # measured on the emulator: same landing, content still after the lift, ~50 ms less per drag)
-        steps = 2
-        cmds = [f"input motionevent DOWN {x1} {y1}"]
-        for i in range(1, steps + 1):
-            x = round(x1 + (x2 - x1) * i / steps)
-            y = round(y1 + (y2 - y1) * i / steps)
-            cmds.append(f"input motionevent MOVE {x} {y}")
+        # The MOVE that passes the touch slop only starts the scroll in many lists: its distance is lost. It is
+        # kept just above the slop (16 dp at most), the second MOVE carries the page (L-264). Two MOVEs, because
+        # each `input` call starts a process on the device.
+        length = max(abs(x2 - x1), abs(y2 - y1), 1)
+        lead = min(0.5, _DRAG_LEAD * (getattr(self, "_height", 0) or 2400) / length)
+        cmds = [
+            f"input motionevent DOWN {x1} {y1}",
+            f"input motionevent MOVE {round(x1 + (x2 - x1) * lead)} {round(y1 + (y2 - y1) * lead)}",
+            f"input motionevent MOVE {x2} {y2}",
+        ]
         cmds += [
             f"sleep {max(hold_ms, 60) / 1000.0:.3f}",
             f"input motionevent MOVE {x2} {y2}",
