@@ -20,7 +20,8 @@ import re
 import time
 from typing import Any
 
-from artemis.agents.flash.navigation_memory import NavigationMemory, ScreenSig, match_level, route_key, screen_sig
+from artemis.agents.flash.control_states import empty_body_note
+from artemis.agents.flash.navigation_memory import AI, NavigationMemory, ScreenSig, match_level, route_key, screen_sig
 from artemis.mcp.tap_safety_judge import element_label
 from artemis.vision.svg_scrollable import svg_scrollable
 from third_party.mobile_use.utils.logger import get_logger
@@ -132,7 +133,7 @@ class DeadEndGuardMixin:
             return None
         mem = self._nav_memory()
         here = screen_sig(svg)
-        confirmed, seen = mem.routes_from(here, key)
+        confirmed, seen = mem.routes_from(here, key, AI)
         if not seen:
             return None
         refused = getattr(self, "_dead_end_refused", None)
@@ -154,27 +155,59 @@ class DeadEndGuardMixin:
 
     def _dead_end_user_turn(self) -> None:
         """The run asked the user: no route is counted across that."""
-        if self._dead_end_mode() != "off":
-            self._nav_memory().mark("ask_user_choice")
+        self._nav_memory().mark("ask_user_choice")
+
+    def _screen_now(self) -> Any:
+        """The newest reading of the screen; the same object as before when nothing was read since."""
+        return getattr(getattr(self, "ctx", None), "last_svg_observation", None)
+
+    @staticmethod
+    def _reading_sig(reading: Any) -> ScreenSig:
+        return screen_sig(reading.get("text") if isinstance(reading, dict) else None)
+
+    def _page_is_blank(self, elements: list[dict[str, Any]] | None) -> bool:
+        """Nothing but the top bar: not loaded yet. A picture that fills the page did open."""
+        height = int(getattr(getattr(getattr(self, "ctx", None), "device", None), "device_height", 0) or 0)
+        return bool(empty_body_note(elements, height)) and not any(
+            str(e.get("data_kind") or "") == "image" for e in elements or [] if isinstance(e, dict))
+
+    def _led_back_before(self, el: dict[str, Any], elements: list[dict[str, Any]] | None) -> bool:
+        """A tap here on ``el`` already led away and back with nothing changed, whoever sent it. The system does not
+        send it again by itself; what the user picks and the model's own taps are not held by this (L-260)."""
+        key = route_key("click", {}, element_label(el), el, elements)
+        return bool(key) and self._nav_memory().routes_from(self._reading_sig(self._screen_now()), key)[0] > 0
+
+    def _note_system_tap(self, source: str, el: dict[str, Any] | None, elements: list[dict[str, Any]] | None,
+                         before: Any) -> None:
+        """A tap the system sent itself, into the same memory as the model's (``before``: ``_screen_now()`` just
+        before the tap). It is kept in every mode of ``flash.dead_end_guard``: that setting is about the model."""
+        now = self._screen_now()
+        label = element_label(el)
+        key = route_key("click", {}, label, el, elements)
+        after = self._reading_sig(now) if now is not before else ScreenSig(frozenset(), frozenset())
+        page = now.get("elements") if isinstance(now, dict) and now is not before else None
+        self._nav_memory().record(self._reading_sig(before), "click", key, label, after, source,
+                                  opened=not self._page_is_blank(page))
+        self._dead_end_log("system_tap", source=source, label=label, key=key)
 
     def _dead_end_after(self, name: str, args: dict[str, Any], elements: list[dict[str, Any]] | None,
                         pre_svg: str | None, post_svg: str | None,
                         post_elements: list[dict[str, Any]] | None = None) -> str | None:
         """After a model action ran: record it; a note when it closed a route (``warn`` / ``block``)."""
         mode = self._dead_end_mode()
-        if mode == "off":
-            return None
         el = _target_el(args, elements)
         label = element_label(el)
         key = route_key(name, args, label, el, elements)
         post = screen_sig(post_svg)
         mem = self._nav_memory()
-        exc = mem.record(screen_sig(pre_svg), name, key, label, post)
-        if exc is None:
+        exc = mem.record(screen_sig(pre_svg), name, key, label, post,
+                         opened=not self._page_is_blank(post_elements if post_svg else None))
+        if exc is None or mode == "off":
             return None
-        self._dead_end_log("route_back", label=exc.label, key=exc.key, level=exc.level, steps=exc.steps)
-        if exc.level not in ("exact", "sure"):
-            return None  # a "near" return is only logged: too loose to tell the model
+        self._dead_end_log("route_back", label=exc.label, key=exc.key, level=exc.level, steps=exc.steps,
+                           source=exc.source)
+        if exc.level not in ("exact", "sure") or exc.source != AI:
+            return None  # a "near" return is too loose to tell the model, and another's tap is not its to avoid
         self._dead_end_watch(exc.key, exc.label, "warn")
         if mode not in ("warn", "block"):
             return None

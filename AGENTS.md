@@ -157,6 +157,8 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 - **Hàm thuần đặt ngoài class.** Logic không cần `self` (so khớp nhãn, tính hình học, lọc phần tử) là hàm module-level, để test gọi thẳng mà không phải dựng runner bằng `object.__new__`.
 - **`runner.py` chỉ giữ:** vòng lặp turn, dựng observation/tail, điều phối thực thi tool và gọi các guard. Không thêm logic nghiệp vụ mới vào đây.
 - **Ngưỡng:** file > ~1500 dòng thì không thêm tính năng mới vào, mà tách ra. Hàm > ~150 dòng thì chia thành hàm con.
+- **Chốt tự thao tác** (tự mở mục, tự bấm nút): ghi cú bấm vào `NavigationMemory` qua `_note_system_tap` kèm nguồn; không tự bấm lại đường đã quay về cùng màn, trừ khi người dùng chọn; không nhớ sự đồng ý hay lần chặn chỉ theo index hoặc tên nút (L-260).
+- **Test chuỗi:** thêm hoặc sửa chốt tự thao tác phải có ca nhiều màn trong `tests/unit/agents/test_flash_guard_chains.py` (điện thoại giả `flash_phone.py`, chốt thật), gồm đường quay lại, câu trả lời của người dùng và ca đối chứng; đường chạy bình thường không tăng lượt AI, lần đọc màn, số cú bấm hay số lần hỏi.
 - **Tách code cũ:** commit riêng, chỉ di chuyển code, không đổi logic (`refactor(flash): extract ... into ...`), mỗi module một commit, chạy hồi quy ở mục 3 sau từng bước. Không trộn refactor với sửa lỗi trong cùng commit.
 - **Sau khi tách:** cập nhật bảng module bên dưới; sửa [`docs/FLOW_DIEU_KHIEN_THIET_BI.md`](docs/FLOW_DIEU_KHIEN_THIET_BI.md) nếu file hoặc hàm nêu trong đó đổi chỗ.
 
@@ -204,12 +206,13 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua (theo thẻ, không theo một dòng chữ, L-256), bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249); cú vuốt của AI trên danh sách không trôi theo quán tính (L-251) |
 | `flash/twin_items.py` | `TwinItemsMixin` + hàm thuần: phân biệt các mục cùng tên bằng cả thẻ, tên ngắn nhất đủ để không trùng, hỏi khi không rõ, chặn AI bấm sang mục cùng tên khác (L-257) |
 | `flash/goal_pick.py` | `GoalPickMixin` + hàm thuần: mục mà chính yêu cầu chỉ ra (theo tên hoặc quy tắc), kiểm bằng chứng trên thẻ, bấm mục khác thì hệ thống mở mục đúng (L-258) |
-| `flash/form_card_trim.py` | Hàm thuần: thẻ form chỉ còn phần người dùng chưa trả lời, ô nhập không lặp lại thành lựa chọn (L-259) |
+| `flash/form_card_trim.py` | Hàm thuần: thẻ form chỉ còn phần người dùng chưa trả lời, ô nhập không lặp lại thành lựa chọn (L-259); nhóm đã trả lời nhận theo tiêu đề và dấu tick của chính nó (L-260) |
+| `flash/go_on_consent.py` | `GoOnConsent` + hàm thuần: quyền "Đi tiếp" thuộc đúng bước người dùng đồng ý, khi nào hệ thống được tự bấm lại (L-260) |
 | `flash/form_either_or.py` | `FormEitherOrMixin` + hàm thuần: ô nhập và công tắc thay cho ô đó là một lựa chọn trên thẻ, AI đọc nghĩa công tắc một lần (L-251) |
 | `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |
 | `flash/fresh_start.py` | `FreshStartMixin` + hàm thuần: lần `manage_app(launch)` đầu của run thành `restart` (force-stop + launch) (L-222) |
-| `flash/navigation_memory.py` | Hàm thuần + `NavigationMemory`: chữ ký màn từ SVG (`exact`/`sure`/`near`), đường đi theo màn xuất phát + thao tác đầu tiên quay về màn không đổi (L-222) |
-| `flash/dead_end_guard.py` | `DeadEndGuardMixin`: ghi log / nhắc / chặn 1 lần đường ngõ cụt theo `flash.dead_end_guard` (L-222) |
+| `flash/navigation_memory.py` | Hàm thuần + `NavigationMemory`: chữ ký màn từ SVG (`exact`/`sure`/`near`), đường đi theo màn xuất phát + thao tác đầu tiên quay về màn không đổi (L-222); nguồn của cú bấm, đường vào của mỗi trang để không đổ lỗi cho thao tác quay về (L-260) |
+| `flash/dead_end_guard.py` | `DeadEndGuardMixin`: ghi log / nhắc / chặn 1 lần đường ngõ cụt theo `flash.dead_end_guard` (L-222); ghi cú bấm của hệ thống ở mọi chế độ, hệ thống không tự bấm lại đường đã quay về (L-260) |
 | `flash/svg_choice.py` | Hàm thuần: nhóm lựa chọn của form và danh sách món so sánh được, đọc từ phần tử SVG |
 | `flash/commitment_gate.py` | Mixin nối chốt cam kết độc lập (Prompt 2) vào Flash: chế độ `allow` / `ask` / `forbid`, thẻ `confirm_tap` (L-132) |
 | `flash/report.py` | Ghi báo cáo cuối của Flash vào `notes/output.md` |

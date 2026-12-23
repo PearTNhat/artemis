@@ -42,6 +42,11 @@ _WINDOW = 8
 #: a route that typed something or went through the user is work, not a dead end: a contact typed and saved
 #: comes back to the same list (run e2eb8a81), an answer from the user changes what the page means
 _WORK = frozenset({"input_text", "ask_user_choice"})
+#: the share of texts two looks at one page keep when what was done on the way changed it (a cart line, a badge)
+_CHANGED_PAGE = 0.5
+_MAX_ENTRIES = 40
+#: who sent a tap; any other source is a guard of the system
+AI, USER = "ai", "user"
 
 
 @dataclass(frozen=True)
@@ -97,6 +102,14 @@ def match_level(a: ScreenSig, b: ScreenSig) -> str | None:
     if len(a.texts & b.texts) >= 0.7 * len(union):
         return "near"
     return None
+
+
+def _changed_page(a: ScreenSig, b: ScreenSig) -> bool:
+    return bool(a and b) and len(a.texts & b.texts) >= _CHANGED_PAGE * len(a.texts | b.texts)
+
+
+def _same(a: ScreenSig, b: ScreenSig) -> bool:
+    return match_level(a, b) in ("exact", "sure")
 
 
 def action_key(name: str, args: dict[str, Any] | None, target_label: str = "") -> str:
@@ -205,12 +218,14 @@ class Excursion:
     key: str
     label: str
     level: str  # how sure the return to ``screen`` is
-    steps: int  # model actions from leaving to coming back
+    steps: int  # actions from leaving to coming back
+    source: str = AI  # who sent the tap that left
 
 
 @dataclass
 class NavigationMemory:
-    trail: list[tuple[ScreenSig, str, str, str]] = field(default_factory=list)  # (screen, key, name, label)
+    #: (screen, key, name, label, source)
+    trail: list[tuple[ScreenSig, str, str, str, str]] = field(default_factory=list)
     excursions: list[Excursion] = field(default_factory=list)
     #: trail positions of actions that closed a route: the way back is not a route of its own (the dialog's
     #: "OK" in run 22d349df brought the page back; it is not a route from the dialog to the dialog)
@@ -219,11 +234,36 @@ class NavigationMemory:
     #: (screen swiped on, direction, did it move): a real swipe tells for sure whether a page scrolls, the
     #: picture alone can only tell that it does
     swipes: list[tuple[ScreenSig, str, bool]] = field(default_factory=list)
+    #: (screen, key, screen it opened) of the taps that led into a page. Without it a way back that was not seen
+    #: as one (a question on the way, a changed list, a long visit) made the next visit look like a route that
+    #: starts on the page itself, and its "Back" got the blame (run 2755d873, L-260)
+    entries: list[tuple[ScreenSig, str, ScreenSig]] = field(default_factory=list)
 
-    def record(self, pre: ScreenSig, name: str, key: str, label: str, post: ScreenSig) -> Excursion | None:
-        """Add one executed model action; return the route it closed, if it brought the run back to a screen it
-        left with a tap a few actions ago, with nothing changed there."""
-        self.trail.append((pre, key, name, label))
+    def _led_in(self, pre: ScreenSig, key: str, post: ScreenSig) -> bool:
+        return any(k == key and _changed_page(page, post) and _changed_page(came_from, pre)
+                   for came_from, k, page in self.entries)
+
+    def _note_entry(self, pre: ScreenSig, name: str, key: str, post: ScreenSig) -> None:
+        if name not in _ROUTE_STARTS or not key or not pre or _same(pre, post) or self._led_in(pre, key, post):
+            return
+        if any(_changed_page(page, pre) and _changed_page(came_from, post) for came_from, _, page in self.entries):
+            return  # back to where this page was opened from; both may have loaded more since
+        self.entries = [*self.entries, (pre, key, post)][-_MAX_ENTRIES:]
+
+    def record(self, pre: ScreenSig, name: str, key: str, label: str, post: ScreenSig,
+               source: str = AI, opened: bool = True) -> Excursion | None:
+        """Add one executed action; return the route it closed, if it brought the run back to a screen it left
+        with a tap a few actions ago, with nothing changed there. ``opened=False``: the page it led to showed
+        nothing, so coming back from there says nothing about the route."""
+        if not opened:
+            key = ""
+        exc = self._record(pre, name, key, label, post, source)
+        if exc is None and post:
+            self._note_entry(pre, name, key, post)
+        return exc
+
+    def _record(self, pre: ScreenSig, name: str, key: str, label: str, post: ScreenSig, source: str) -> Excursion | None:
+        self.trail.append((pre, key, name, label, source))
         if name == "swipe" and key.startswith("swipe:") and pre and post:
             self.swipes.append((pre, key.split(":", 1)[1], match_level(pre, post) not in ("exact", "sure")))
         if len(self.trail) > _WINDOW:
@@ -235,12 +275,14 @@ class NavigationMemory:
         # the latest earlier screen the run is back on (the last action alone coming back is a tap with no
         # effect, another guard's business)
         for j in range(len(self.trail) - 2, -1, -1):
-            start, first_key, first_name, first_label = self.trail[j]
+            start, first_key, first_name, first_label, first_source = self.trail[j]
             level = match_level(start, post)
             if level is None:
                 continue
             if self._base + j in self.closing:
                 continue  # that action was a way back, look further
+            if self._led_in(pre, key, post):
+                return None  # going in again, not coming back
             if any(match_level(start, step[0]) in ("exact", "sure") for step in self.trail[j + 1:]):
                 return None  # the run was already back here before this action: that route was counted then
             if any(step[2] in _WORK for step in self.trail[j:]):
@@ -248,7 +290,7 @@ class NavigationMemory:
             nxt = self.trail[j + 1][0]
             if first_name not in _ROUTE_STARTS or not first_key or match_level(start, nxt) in ("exact", "sure"):
                 return None  # not a route that left the screen with a tap
-            exc = Excursion(start, first_key, first_label, level, len(self.trail) - j)
+            exc = Excursion(start, first_key, first_label, level, len(self.trail) - j, first_source)
             self.excursions.append(exc)
             self.closing.add(self._base + len(self.trail) - 1)
             return exc
@@ -258,13 +300,14 @@ class NavigationMemory:
         """A step outside the model's device actions (a question to the user) that no route may cross."""
         self.record(ScreenSig(frozenset(), frozenset()), name, "", "", ScreenSig(frozenset(), frozenset()))
 
-    def routes_from(self, screen: ScreenSig, key: str) -> tuple[int, int]:
-        """(confirmed, any) earlier routes from this screen that started with ``key`` and came back.
+    def routes_from(self, screen: ScreenSig, key: str, source: str | None = None) -> tuple[int, int]:
+        """(confirmed, any) earlier routes from this screen that started with ``key`` (sent by ``source``) and came
+        back.
 
         ``confirmed`` counts a route only when both its return and this screen match for sure."""
         confirmed = seen = 0
         for exc in self.excursions:
-            if exc.key != key:
+            if exc.key != key or (source and exc.source != source):
                 continue
             now = match_level(exc.screen, screen)
             if now is None:

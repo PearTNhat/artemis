@@ -78,7 +78,7 @@ def test_an_unsure_judge_still_asks_the_user_but_the_system_does_not_tap(monkeyp
                     return SimpleNamespace(content='{"final_control_visible": false, "next_control": 33}')
             return _L()
 
-        async def _ask_go_on(self, next_el, state, auto_tap=True):
+        async def _ask_go_on(self, next_el, state, auto_tap=True, **_):
             calls["auto_tap"] = auto_tap
             return "asked"
 

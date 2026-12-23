@@ -126,6 +126,7 @@ def _confirm(monkeypatch, looks, answer):
     r._card_note_offer = {"title": NOTE, "hint": "", "given": "", "seen": False}
     r._card_form_context = {"titles": ["huong dan giao don"], "names": ["gap mat o sanh", "khac"]}
     r._form_error_handover = False
+    r._asked_form_labels = {"gap mat o sanh", "khac"}  # answered before, as in the run
     r.typed = []
 
     async def type_note(text, state, tc_id, target=None):
@@ -168,9 +169,10 @@ def test_a_next_page_after_go_on_asks_nothing(monkeypatch):
 
 def test_the_user_says_go_on_through_a_button_once(monkeypatch):
     before, filled = _screen("grab_address_before_confirm_2755d873"), _screen("grab_address_note_filled_2755d873")
-    r = _confirm(monkeypatch, [before], None)
+    error = _screen("grab_address_note_error_2755d873")
+    r = _confirm(monkeypatch, [before, before, error], None)
+    r._ask_after_form_error = AsyncMock(return_value="")
     asyncio.run(r._stopped_short_refusal({"status": "completed"}, SimpleNamespace(indexed_elements=before, latest_screenshot=None)))
-    r._stop_point_go_on = None  # another look at the form: other texts, the same button
     looks = [filled]
 
     async def look(state):
@@ -237,6 +239,8 @@ MEMORY = [{"title": "Hướng dẫn giao đơn", "options": ["Gặp mặt ở s�
     ([NOTE, "Gặp mặt ở sảnh"], MEMORY, ["1", "2", "3"]),  # the model asks about this very group
     ([NOTE], [{**MEMORY[0], "chosen": ["Gặp mặt ở sảnh"]}], ["1", "2", "3"]),  # the tick is not what the user chose
     ([NOTE], [], ["1", "2", "3"]),
+    ([NOTE], [{**MEMORY[0], "title": "Hương oan giao đơn"}], ["3"]),  # how the run read the same title once
+    ([NOTE], [{**MEMORY[0], "title": "Hướng dẫn nhận đơn"}], ["1", "2", "3"]),
 ])
 def test_groups_answered_before_are_not_shown_again(asked, memory, left):
     from artemis.agents.flash.form_card_trim import without_answered_groups

@@ -758,13 +758,14 @@ class TapGuardsMixin:
         if not isinstance(refused, set):
             refused = self._mis_aim_refused = set()
         other = best[1]
-        key = (target, aimed if own else _fold(_label(other)))  # in other words it is still the same tap (L-259)
+        title = None if own else picture_title(target_el, listed, sw_hint, sh_hint)
+        # in other words it is still the same tap (L-259); a picture of another item is not (L-260)
+        key = (target, aimed if own else _fold(_label(other)), title)
         if key in refused:
             return None  # said twice: the model insists, never trap it
         refused.add(key)
         what = f"'{_label(target_el)}'" if own else "an unlabeled control"
         extra_hint = "Send the index of the element you mean."
-        title = None if own else picture_title(target_el, listed, sw_hint, sh_hint)
         if title:
             what = f"the picture of '{title}'"
             extra_hint = f"To open '{title}', send this tap again; else send the index of the element you mean."
@@ -1387,6 +1388,7 @@ class TapGuardsMixin:
         list_key = req.get("list_key") or frozenset()
         if not items:
             return "Tap not sent: ask the user first with ask_user_choice(kind='pick_item')."
+        self._dead_end_user_turn()
         norm_args = {
             "question": "Chọn mục nào trong danh sách này?",
             "options": self._complete_pick_options([{"id": str(i + 1), "label": it} for i, it in enumerate(items)]),

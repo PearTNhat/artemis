@@ -31,6 +31,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from artemis.agents.flash.form_answer_scope import page_texts, same_page
+from artemis.agents.flash.go_on_consent import GoOnConsent
 from artemis.agents.flash.svg_choice import _box, _flag, _kind, _text
 from artemis.agents.flash.system_ask import center_inside, system_card
 from artemis.clients.screen_client_factory import DeviceOfflineError
@@ -47,7 +48,6 @@ logger = get_logger(__name__)
 _TIMEOUT_S = 15.0
 _GO_ON_REMINDERS = 2
 _ATTEMPTS = 2
-_GO_ON_REPEATS = 2
 
 
 def screen_keys(elements: list[dict[str, Any]]) -> frozenset[str]:
@@ -202,9 +202,10 @@ class StopPointGuardMixin:
             + f"\n\nVISIBLE SCREEN ELEMENTS (top to bottom):\n{screen}"
         )
         status, next_el = await self._stop_point_status(llm, body, elements)
-        if status == REACHED and (known := self._went_on_through(elements)) and next_el in (None, known):
-            # the user already went on through this button, so it is not the final one (run 2755d873 was accepted as
-            # done in front of it, L-259); the judge below still looks at it
+        doubt = status == REACHED and (known := self._went_on_through(elements)) and next_el in (None, known)
+        if doubt:
+            # the user already went on through this button of this form, so it is hardly the final one (run 2755d873
+            # was accepted as done in front of it, L-259): the user settles it, after the judge below looked at it
             status, next_el = NOT_REACHED, known
         if status == REACHED:
             return self._dimmed_final_note(next_el, args)
@@ -228,21 +229,32 @@ class StopPointGuardMixin:
         # "unsure" (the judge timed out, run 37370bba) does not make the report true: the user still decides, but
         # the system taps only a button the judge called safe; otherwise the model taps it and the commitment gate
         # judges that tap
-        return await self._ask_go_on(next_el, state, auto_tap=verdict.verdict == "safe")
+        return await self._ask_go_on(next_el, state, auto_tap=verdict.verdict == "safe", ask=bool(doubt))
+
+    def _may_go_on(self, label: str, elements: list[dict[str, Any]]) -> bool:
+        """The user said "go on" through this button of this very step, and what held it back is settled."""
+        consent = getattr(self, "_go_on_consent", None)
+        return isinstance(consent, GoOnConsent) and consent.label == label and consent.covers(elements)
 
     def _went_on_through(self, elements: list[dict[str, Any]]) -> dict[str, Any] | None:
-        """The one button on screen that the user already chose to go on through, for a few times."""
-        taps = getattr(self, "_go_on_taps", None) or {}
-        hits = [e for e in elements if 0 < taps.get(element_label(e), 0) <= _GO_ON_REPEATS and is_control(e, elements)]
+        """The one button on screen that the user already chose to go on through."""
+        consent = getattr(self, "_go_on_consent", None)
+        if not isinstance(consent, GoOnConsent) or not consent.same_step(elements):
+            return None
+        hits = [e for e in elements if element_label(e) == consent.label and is_control(e, elements)]
         return hits[0] if len(hits) == 1 else None
 
     async def _error_after_go_on(self, idx: int, before: list[dict[str, Any]], state: Any) -> str:
         """The app may reject the form over a box: the same question as after a tap of the model (L-235)."""
-        ask = getattr(self, "_ask_after_form_error", None)
-        if not callable(ask) or not await self._look_again(state):
+        consent, ask = self._go_on_consent, getattr(self, "_ask_after_form_error", None)
+        if not await self._look_again(state):
             return ""
         after = getattr(state, "indexed_elements", None) or []
-        if not same_page(page_texts(before), after, None, ""):
+        if consent is not None and consent.held_back(after, next((e for e in before if e.get("index") == idx), None)):
+            consent.hold(after)
+        elif consent is not None and not consent.same_step(after):
+            self._go_on_consent = None  # it led on: the yes is used up
+        if not callable(ask) or not same_page(page_texts(before), after, None, ""):
             return ""
         note = await ask("click", {"target": idx}, before, after, ("", ""), ("", ""), success=True, fresh=True,
                          state=state, tc_id="stop_point_go_on")
@@ -348,6 +360,9 @@ class StopPointGuardMixin:
         if not isinstance(prev, dict) or not same_screen(prev["keys"], screen_keys(elements)):
             self._stop_point_go_on = None
             return None
+        if self._may_go_on(prev["label"], elements):
+            self._stop_point_go_on = None  # the system taps it again itself
+            return None
         if prev["repeats"] >= _GO_ON_REMINDERS:
             # the run ends, but not as done: the user asked to go on and the model never did (run a97e3859
             # reported "completed" 4 times on the screen before the stop point and the 4th was accepted)
@@ -368,12 +383,14 @@ class StopPointGuardMixin:
         args["status"] = "failed"
         args["explanation"] = stopped_short_explanation(label, str(args.get("explanation") or ""))
 
-    async def _ask_go_on(self, next_el: dict[str, Any], state: Any, auto_tap: bool = True) -> str | None:
+    async def _ask_go_on(self, next_el: dict[str, Any], state: Any, auto_tap: bool = True, ask: bool = False) -> str | None:
         label = element_label(next_el)
-        taps = getattr(self, "_go_on_taps", None)
-        if not isinstance(taps, dict):
-            taps = self._go_on_taps = {}
-        if auto_tap and 0 < taps.get(label, 0) <= _GO_ON_REPEATS:
+        shown = list(getattr(state, "indexed_elements", None) or [])
+        consent = getattr(self, "_go_on_consent", None)
+        again = auto_tap and not ask and self._may_go_on(label, shown)
+        if not again:
+            consent = GoOnConsent(label, shown, self._screen_size(shown)[1])
+        if again:
             answer = {"type": "option", "option_id": "1"}  # the user said so for this very button
             self._stop_point_tapped = True
         else:
@@ -389,20 +406,29 @@ class StopPointGuardMixin:
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
             seen = await self._look_again(state)
             now = [e for e in getattr(state, "indexed_elements", None) or [] if element_label(e) == label]
-            if not seen or len(now) != 1:
+            if not seen or len(now) != 1 or not consent.same_step(state.indexed_elements):
                 return (
-                    f"Not finished yet: the user wants to go on, but the screen may have changed since: '{label}' was "
-                    "not found on it again, and nothing was tapped. Look at the new screen. If the control for the "
+                    f"Not finished yet: the user wants to go on, but the screen may have changed since: '{label}' of "
+                    "the page they saw was not found on it again, and nothing was tapped. Look at the new screen. If the control for the "
                     "forbidden final action is visible, report completed and never tap that one; otherwise go on."
                 )
             next_el = now[0]
             open_items = open_required_items(getattr(state, "indexed_elements", None) or [])
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
-            taps[label] = taps.get(label, 0) + 1
             before = list(getattr(state, "indexed_elements", None) or [])
+            self._go_on_consent, consent.held = consent, None
+            consent.taps += 1
+            unasked = self._unasked_form_tap("click", {"target": next_el["index"]}, before, state)
+            if unasked or open_items:
+                consent.hold(before)
+            if unasked:
+                return f"Not finished yet: the user wants to go on. {unasked}"
+            screen = self._screen_now()
             tapped = await self._tap_go_on(next_el, label, state) if (auto_tap and not open_items) else False
             form_note = await self._error_after_go_on(next_el["index"], before, state) if tapped else ""
+            if tapped:
+                self._note_system_tap("stop_point_go_on", next_el, before, screen)
             # pinned to the tail of every later prompt, where the model reads the user's words (the tool reply
             # alone sat above a long screen and was ignored 3 times, run a97e3859)
             rules = getattr(self, "user_rules", None)

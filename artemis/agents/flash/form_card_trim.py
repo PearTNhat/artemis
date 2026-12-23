@@ -8,6 +8,7 @@ searched for on the page for a minute, since no such control exists.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from difflib import SequenceMatcher
 from typing import Any
 
 from artemis.agents.flash.svg_choice import _flag, _kind, _text
@@ -18,6 +19,15 @@ _CONTROLS = ("radio", "checkbox", "switch")
 
 def _name(text: Any) -> str:
     return fold_choice_label(str(text or "").rstrip(" *"))
+
+
+def _same_title(a: Any, b: Any) -> bool:
+    """One title read twice: a letter or two may differ inside a word ("dẫn" / "oan" in run 2755d873), a number or a
+    single letter may not ("Size 1" / "Size 2")."""
+    one, two = _name(a).split(), _name(b).split()
+    return bool(one) and len(one) == len(two) and all(
+        x == y or (len(x) >= 3 and x.isalpha() and y.isalpha() and SequenceMatcher(None, x, y).ratio() >= 0.6)
+        for x, y in zip(one, two)) and 2 * sum(x == y for x, y in zip(one, two)) >= len(one)
 
 
 def _controls(pages: Iterable[Any]) -> list[dict[str, Any]]:
@@ -44,11 +54,11 @@ def without_answered_groups(
 ) -> None:
     """Drops groups the user answered before whose choice is still ticked, unless the model asks about them
     (``asked``: the labels of its own options) or nothing else would be left to ask. What was dropped stays under
-    ``answered_groups``: it is still part of this form."""
+    ``answered_groups``: it is still part of this form. Another group can have the same options, so the title and the
+    ticks of the group itself must fit (L-260)."""
     asked_names = {_name(a) for a in asked}
-    controls = _controls(pages)
-    ticked = {_name(_text(e)) for e in controls
-              if _flag(e, "checked") or {"checked", "selected", "on"} & set(str(e.get("data_state") or "").split())}
+    on_page = {_name(_text(e)) for e in _controls(pages)
+               if _flag(e, "checked") or {"checked", "selected", "on"} & set(str(e.get("data_state") or "").split())}
     by_title: dict[str, list[dict[str, Any]]] = {}
     for o in card.get("options") or []:
         by_title.setdefault(str(o.get("group") or ""), []).append(o)
@@ -56,11 +66,12 @@ def without_answered_groups(
     dropped = []
     for title, options in by_title.items():
         names = {_name(o.get("label")) for o in options}
-        known = [g for g in answered if title and names <= {_name(x) for x in g.get("options") or []} and g.get("chosen")]
-        if len(known) != 1 or names & asked_names:
+        known = [g for g in answered if _same_title(title, g.get("title"))
+                 and names <= {_name(x) for x in g.get("options") or []} and g.get("chosen")]
+        if len(known) != 1 or len(names) < len(options) or names & asked_names:
             continue
-        chosen = {_name(c) for c in known[0]["chosen"]}
-        if chosen <= ticked and not (names - chosen) & ticked:
+        ticked = {_name(o.get("label")) for o in options if "already selected" in str(o.get("detail") or "")}
+        if ticked == {_name(c) for c in known[0]["chosen"]} and ticked <= on_page:
             gone |= {str(o.get("id")) for o in options}
             dropped.append(known[0])
     extras = card.get("extras") or {}

@@ -170,16 +170,22 @@ class GoalPickMixin:
         self._last_guard_event = {"guard": "goal_pick", "matched_item": matched, "goal_item": pick.label}
         opened_before = getattr(self, "_goal_pick_opened", None) or set()
         if text_key(self._label_fold(pick.label)) in opened_before:
+            opened: dict[str, Any] | None = {"led_back": True}
+        else:
+            logger.info(f"Tap on '{matched}' while the goal decides '{pick.label}' ({pick.quote})")
+            opened = await self._apply_pick_selection(pick.label, state, "goal_pick", skip_observe=False, source="goal_pick")
+        if opened and opened.get("led_back"):
             # opening it again leads back here: what this tap is for is not what the goal names (L-259)
-            items = [i for i in self._list_labels() if not same_item(i, pick.label, self._label_fold)]
+            items = self._list_labels()
             items += [matched] if matched and matched not in items else []
             return await self._ask_for_item(items or [pick.label], matched, (
                 f"'{pick.label[:60]}' đã được mở theo yêu cầu, giờ AI định bấm '{matched[:60]}'."), state)
-        logger.info(f"Tap on '{matched}' while the goal decides '{pick.label}' ({pick.quote})")
-        opened = await self._apply_pick_selection(pick.label, state, "goal_pick", skip_observe=False)
         if isinstance(opened, dict) and opened.get("applied"):
             self._pick_escape_applied = opened
-            self._goal_pick_opened = opened_before | {text_key(self._label_fold(pick.label))}
+            blank = self._page_is_blank(getattr(state, "indexed_elements", None))
+            self._goal_pick_failures = getattr(self, "_goal_pick_failures", 0) + 1 if blank else 0
+            if not blank or self._goal_pick_failures >= _FAILED_OPENINGS:
+                self._goal_pick_opened = opened_before | {text_key(self._label_fold(pick.label))}
             return (f"Tap not sent: by '{pick.quote}' the goal decides '{pick.label}', not '{matched}'. The system opened "
                     f"'{pick.label}': look at the new screen and proceed.{limit}")
         self._goal_pick_failures = getattr(self, "_goal_pick_failures", 0) + 1

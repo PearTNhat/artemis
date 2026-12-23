@@ -564,7 +564,7 @@ class FlashRunner(
         self._goal_pick_failures = 0
         self._goal_pick_opened: set[str] = set()
         self._opened_items: list[tuple[str, list[str]]] = []
-        self._go_on_taps: dict[str, int] = {}
+        self._go_on_consent: Any = None
         self._not_list_items: set[str] = set()
         self._wrong_titles: set[str] = set()
         self._picked_cards: dict[str, dict[str, Any]] = {}
@@ -1626,7 +1626,8 @@ class FlashRunner(
                         screenshot_bytes=pick_applied.get("screenshot_bytes"),
                         screenshot_path=pick_applied.get("screenshot_path"),
                         ui_elements_text=pick_applied.get("ui_elements_text"),
-                        metadata={"pick_applied": {k: v for k, v in pick_applied.items() if k not in ("screenshot_bytes", "pre_screenshot_bytes", "ui_elements_text")}},
+                        metadata={"pick_applied": {k: v for k, v in pick_applied.items() if k not in ("screenshot_bytes", "pre_screenshot_bytes", "ui_elements_text")},
+                                  "guard": getattr(self, "_last_guard_event", None)},
                     )
                 else:
                     guard_info = getattr(self, "_last_guard_event", None)

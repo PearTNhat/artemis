@@ -12,6 +12,7 @@ import logging
 import re
 from typing import Any, Callable
 
+from artemis.agents.flash.navigation_memory import USER
 from artemis.utils.ai_io_logger import log_diagnostic_event
 
 logger = logging.getLogger(__name__)
@@ -253,10 +254,13 @@ class PickApplierMixin:
         *,
         option_index: int | None = None,
         skip_observe: bool = False,
+        source: str = USER,
     ) -> dict[str, Any] | None:
-        """Tap the user's single picked item on the current screen via the standard executor.
+        """Tap the single picked item on the current screen via the standard executor.
 
-        Returns a summary dict when the tap succeeded, or ``None`` when unavailable/ambiguous/blocked.
+        ``source``: the guard that opens it when the user did not pick it; such a tap is not sent when the same one
+        already led back here (``led_back``). Returns a summary dict when the tap succeeded, or ``None`` when
+        unavailable/ambiguous/blocked.
         """
         executor = getattr(self, "executor", None)
         if executor is None:
@@ -299,6 +303,8 @@ class PickApplierMixin:
             target_el = target_el if target_el is not None and target_el.get("index") == found else card
         if target_el is None:
             return None
+        if source != USER and self._led_back_before(target_el, listed):
+            return {"applied": False, "led_back": True}
         idx = int(target_el["index"])
         target_text = _own_text(target_el)
         click_args = {
@@ -316,6 +322,7 @@ class PickApplierMixin:
                     executor.pre_screenshot_bytes = p.read_bytes()
             except Exception:  # pylint: disable=broad-exception-caught
                 pass
+        before = self._screen_now()
         res = await executor.execute(
             "click",
             click_args,
@@ -342,6 +349,7 @@ class PickApplierMixin:
         )
         if not ok:
             return None
+        self._note_system_tap(source, target_el, listed, before)
         if hasattr(self, "_record_opened_pick"):
             self._record_opened_pick(chosen_label)
         if hasattr(self, "_forget_list"):
