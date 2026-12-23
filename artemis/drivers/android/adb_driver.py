@@ -26,6 +26,7 @@ from artemis.clients.screen_client_factory import DeviceOfflineError, device_sta
 from artemis.config.paths import get_temp_dir
 from artemis.drivers.base import BaseDeviceDriver, KeyCode, ScreenData, SwipeDirection
 from artemis.toolchain import find_ffmpeg, find_scrcpy
+from artemis.utils.step_clock import timed_phase
 from artemis.utils.video import build_scrcpy_record_command
 from artemis.utils.ui_filter import filter_ui_hierarchy
 from third_party.mobile_use.clients.ui_automator_client import (
@@ -166,7 +167,8 @@ class AndroidAdbDriver(BaseDeviceDriver):
             logger.debug(f"Screen data: reusing the frame captured {(time.monotonic() - last[0]) * 1000:.0f} ms ago")
             return last[1]
         if not skip_settling:
-            await asyncio.sleep(0.3)
+            with timed_phase("wait"):
+                await asyncio.sleep(0.3)
 
         # 1. Capture raw screenshot
         screenshot_bytes: bytes = b""
@@ -177,7 +179,8 @@ class AndroidAdbDriver(BaseDeviceDriver):
         # Screenshot only: the accessibility tree is never read at runtime.
         if self._ui_adb_client and hasattr(self._ui_adb_client, "get_screenshot_jpeg"):
             try:
-                fast_jpg = await asyncio.to_thread(self._ui_adb_client.get_screenshot_jpeg, 92)
+                with timed_phase("capture"):
+                    fast_jpg = await asyncio.to_thread(self._ui_adb_client.get_screenshot_jpeg, 92)
                 if isinstance(fast_jpg, tuple) and len(fast_jpg) == 3 and isinstance(fast_jpg[0], (bytes, bytearray)) and fast_jpg[0]:
                     screenshot_bytes = bytes(fast_jpg[0])
                     self._width, self._height = int(fast_jpg[1]), int(fast_jpg[2])
@@ -189,7 +192,8 @@ class AndroidAdbDriver(BaseDeviceDriver):
 
         if not screenshot_base64 and self._ui_adb_client and hasattr(self._ui_adb_client, "get_screenshot"):
             try:
-                pil_img = await asyncio.to_thread(self._ui_adb_client.get_screenshot)
+                with timed_phase("capture"):
+                    pil_img = await asyncio.to_thread(self._ui_adb_client.get_screenshot)
                 if hasattr(pil_img, "save"):
                     buf = BytesIO()
                     pil_img.convert("RGB").save(buf, format="JPEG", quality=92)

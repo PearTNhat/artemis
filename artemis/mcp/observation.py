@@ -31,6 +31,7 @@ from artemis.clients.screen_client_factory import DeviceOfflineError
 from artemis.config import get_temp_dir
 from artemis.context import ArtemisContext
 from artemis.controllers.unified_controller import UnifiedMobileController
+from artemis.utils.step_clock import timed_phase
 from artemis.mcp.action_types import ActionCode, DEVICE_OFFLINE_PREFIX, ObserveResult
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -245,7 +246,8 @@ async def observe(
     try:
         if settle_ms > 0:
             logger.info(f"Delaying {settle_ms / 1000:.1f}s before capturing screen state...")
-            await asyncio.sleep(settle_ms / 1000.0)
+            with timed_phase("wait"):
+                await asyncio.sleep(settle_ms / 1000.0)
         else:
             logger.info("Retrieving screen data directly (skip settling)...")
         timings["settle"] = round(time.monotonic() - phase_start, 3)

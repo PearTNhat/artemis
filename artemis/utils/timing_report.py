@@ -101,6 +101,8 @@ def build_timing_report(db_path: Path | str, session: str | None = None) -> dict
                 "autopilot": is_autopilot,
                 "workflow_verified": meta.get("workflow_verified") if is_autopilot else None,
                 "workflow_id": wf_id,
+                "by_system": bool(meta.get("internal_phase")),
+                "phases": meta.get("phases"),
                 "prompt_tokens": usage.get("prompt_tokens"),
                 "completion_tokens": usage.get("completion_tokens"),
             }
@@ -130,7 +132,16 @@ def build_timing_report(db_path: Path | str, session: str | None = None) -> dict
         + totals["user_wait_s"]
     )
     totals["other_s"] = round(max(0.0, wall - measured), 2)
+    measured_steps = [s["phases"] for s in steps if s["phases"]]
+    phase_totals = {
+        key: {
+            name: round(sum(float(p.get(key, {}).get(name, 0)) for p in measured_steps), 2)
+            for name in sorted({n for p in measured_steps for n in p.get(key, {})})
+        }
+        for key in ("seconds", "counts")
+    } if measured_steps else None
     return {
+        "phase_totals": phase_totals,
         "session_id": sid,
         "goal": row["initial_goal"],
         "status": row["status"],
@@ -207,6 +218,11 @@ def format_timing_report(report: dict[str, Any]) -> str:
     if t.get("user_wait_s"):
         lines.append(f"  user wait      {pct(t['user_wait_s'])}")
     lines.append(f"  other/unmeasured {pct(t['other_s'])}")
+    if report.get("phase_totals"):
+        lines += ["", "By phase:"]
+        for name, seconds in sorted(report["phase_totals"]["seconds"].items(), key=lambda kv: -kv[1]):
+            count = report["phase_totals"]["counts"].get(name)
+            lines.append(f"  {name:<8} {pct(seconds)}" + (f" x{count:g}" if count else ""))
     if not report["has_timing"]:
         lines.append(
             "  (this session ran before per-step timing was recorded: only wall time is known)"

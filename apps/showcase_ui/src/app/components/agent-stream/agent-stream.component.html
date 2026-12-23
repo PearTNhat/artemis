@@ -516,6 +516,8 @@ limitations under the License.
           cdkConnectedOverlay
           [cdkConnectedOverlayOrigin]="timingOrigin"
           [cdkConnectedOverlayOpen]="isTimingOpen()"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayViewportMargin]="12"
           [cdkConnectedOverlayHasBackdrop]="true"
           cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
           (backdropClick)="isTimingOpen.set(false)"
@@ -530,16 +532,22 @@ limitations under the License.
               @let r = timingReport()!;
               <div class="timing-summary">
                 <span>Tổng <b>{{ fmtSec(r.totals.wall_s) }}</b></span>
+                @if (r.phase_totals) {
+                  @for (p of reportPhaseShares(r); track p.key) {
+                    <span class="seg" [ngClass]="'seg-' + p.key" [title]="p.hint">{{ p.label }} {{ fmtSec(p.seconds) }} ({{ timingPct(p.seconds, r) }}%)@if (p.count && p.key !== 'other') { · {{ p.count }} lần }</span>
+                  }
+                } @else {
                 <span class="seg seg-llm">Model {{ fmtSec(r.totals.llm_s) }} ({{ timingPct(r.totals.llm_s, r) }}%)</span>
                 @if (r.totals.silent_llm_s) {
                   <span class="seg seg-silent">Model (lượt trống) {{ fmtSec(r.totals.silent_llm_s) }} ({{ timingPct(r.totals.silent_llm_s, r) }}%)</span>
                 }
                 <span class="seg seg-action">Thao tác {{ fmtSec(r.totals.action_s) }} ({{ timingPct(r.totals.action_s, r) }}%)</span>
-                <span class="seg seg-observe">Chụp màn hình {{ fmtSec(r.totals.observe_s) }} ({{ timingPct(r.totals.observe_s, r) }}%)</span>
+                <span class="seg seg-observe">Chờ + chụp + đọc màn {{ fmtSec(r.totals.observe_s) }} ({{ timingPct(r.totals.observe_s, r) }}%)</span>
                 @if (r.totals.user_wait_s) {
-                  <span class="seg seg-wait">Chờ user {{ fmtSec(r.totals.user_wait_s) }} ({{ timingPct(r.totals.user_wait_s, r) }}%)</span>
+                  <span class="seg seg-user">Chờ user {{ fmtSec(r.totals.user_wait_s) }} ({{ timingPct(r.totals.user_wait_s, r) }}%)</span>
                 }
                 <span class="seg">Khác {{ fmtSec(r.totals.other_s) }}</span>
+                }
               </div>
               @if (!r.has_timing) {
                 <div class="timing-note">Phiên này chạy trước khi có đo chi tiết: chỉ biết tổng thời gian mỗi bước.</div>
@@ -547,7 +555,11 @@ limitations under the License.
               <div class="timing-table-wrap">
                 <table class="timing-table">
                   <thead>
-                    <tr><th>#</th><th>Bước</th><th>Tổng</th><th>Model</th><th>Model (lượt trống)</th><th>Thao tác</th><th>Chụp</th><th>Token vào/ra</th></tr>
+                    @if (r.phase_totals) {
+                      <tr><th>#</th><th>Bước</th><th>Tổng</th>@for (c of phaseColumns; track c.key) { <th [title]="c.hint">{{ c.label }}</th> }<th>Token vào/ra</th></tr>
+                    } @else {
+                      <tr><th>#</th><th>Bước</th><th>Tổng</th><th>Model</th><th>Model (lượt trống)</th><th>Thao tác</th><th>Chờ + chụp + đọc</th><th>Token vào/ra</th></tr>
+                    }
                   </thead>
                   <tbody>
                     @for (s of r.steps; track s.step) {
@@ -562,6 +574,9 @@ limitations under the License.
                               <span class="timing-tag wf" [title]="s.workflow_id ? ('Workflow ' + s.workflow_id + ' — không gọi AI') : 'Workflow — không gọi AI'">⚡ Workflow (không hỏi AI)</span>
                             }
                           }
+                          @if (s.by_system) {
+                            <span class="timing-tag" title="Hệ thống tự cuộn hoặc tự chọn, không hỏi AI">hệ thống</span>
+                          }
                           @if (s.agy) {
                             <span class="timing-tag">agy {{ s.agy.model_calls }} lần gọi · {{ s.agy.opened_screenshot ? 'mở ảnh' : 'không mở ảnh' }}</span>
                           }
@@ -570,12 +585,21 @@ limitations under the License.
                           }
                         </td>
                         <td>{{ fmtSec(s.wall_s) }}</td>
+                        @if (r.phase_totals) {
+                          @for (c of phaseColumns; track c.key) {
+                            <td [class.slowest]="isSlowestPhase(s.phases, c.key)">
+                              @if (s.phases?.seconds?.[c.key]) { {{ fmtSec(s.phases!.seconds[c.key]) }} } @else { – }
+                              @if (c.key === 'capture' && (s.phases?.counts?.[c.key] ?? 0) > 1) { <span class="timing-target">×{{ s.phases!.counts[c.key] }}</span> }
+                            </td>
+                          }
+                        } @else {
                         <td>{{ s.shared_model_call ? '(chung)' : fmtSec(s.llm_s) }}</td>
                         <td>
                           {{ fmtSec(s.silent_llm_s) }}@if ((s.silent_turns ?? 0) > 1) { <span class="timing-target">({{ s.silent_turns }}×)</span> }
                         </td>
                         <td>{{ fmtSec(s.action_s) }}</td>
                         <td>{{ fmtSec(s.observe_s) }}</td>
+                        }
                         <td>{{ s.prompt_tokens ?? '–' }}/{{ s.completion_tokens ?? '–' }}</td>
                       </tr>
                     }
@@ -926,9 +950,16 @@ limitations under the License.
                   <span class="phase-step-badge">Step {{ stepNo }}</span>
                 }
                 <span class="phase-worked-time">{{ isCheckerPhase(phase) ? 'Checked for ' + phase.durationSeconds + 's' : isUserChoicePhase(phase) ? 'Hỏi người dùng · chờ ' + phase.durationSeconds + 's' : 'Worked for ' + phase.durationSeconds + 's' }}</span>
-                @if (getPhaseBreakdown(phase); as bd) {
-                  <span class="phase-breakdown" title="Chi tiết: LLM suy nghĩ vs ADB thiết bị">
-                    (LLM: {{ bd.llmSeconds }}s · ADB: {{ bd.actionSeconds }}s)
+                @if (getPhaseShares(phase); as shares) {
+                  @if (shares.length) {
+                    <span class="phase-breakdown">
+                      (@for (p of shares; track p.key; let last = $last) {<span [title]="p.hint">{{ p.label }} {{ fmtSec(p.seconds) }}{{ p.key === 'capture' && p.count > 1 ? ' ×' + p.count : '' }}{{ last ? '' : ' · ' }}</span>})
+                    </span>
+                  }
+                }
+                @if (!getPhaseShares(phase).length && getPhaseBreakdown(phase); as bd) {
+                  <span class="phase-breakdown" title="Thao tác + đọc màn: bấm, chờ màn đứng yên, chụp ảnh, đọc chữ và mọi bước hệ thống tự làm trong lượt này">
+                    (LLM: {{ bd.llmSeconds }}s · Thao tác + đọc màn: {{ bd.actionSeconds }}s)
                   </span>
                 }
                 @if (phase.tokens) {

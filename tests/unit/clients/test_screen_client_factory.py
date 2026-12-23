@@ -240,3 +240,25 @@ def test_uiautomator_failure_raises_device_offline_when_phone_disconnects(compos
     u2.get_screen_data.side_effect = RuntimeError("u2 socket closed")
     with pytest.raises(DeviceOfflineError, match="offline"):
         client.get_screen_data()
+
+
+def test_the_jpeg_the_helper_took_is_used_as_it_is(composite):
+    """L-273: the composite never reached the helper's fast JPEG; every shot was the slow PNG, compressed again."""
+    client, helper, u2, _, _ = composite
+    helper.get_screenshot_jpeg.return_value = (b"phone-jpeg", 1280, 2772)
+    assert client.get_screenshot_jpeg(quality=92) == (b"phone-jpeg", 1280, 2772)
+    helper.get_screenshot.assert_not_called()
+    assert client.active_backend == "helper"
+
+
+@pytest.mark.parametrize("failure", [HelperUnavailable("gone"), None])
+def test_a_helper_without_a_jpeg_falls_back_to_an_ordinary_shot(composite, failure):
+    from PIL import Image
+
+    client, helper, u2, _, _ = composite
+    helper.get_screenshot_jpeg.side_effect = failure
+    helper.get_screenshot_jpeg.return_value = None
+    for source in (helper, u2):
+        source.get_screenshot.return_value = Image.new("RGB", (6, 4))
+    data, width, height = client.get_screenshot_jpeg()
+    assert data[:2] == b"\xff\xd8" and (width, height) == (6, 4)

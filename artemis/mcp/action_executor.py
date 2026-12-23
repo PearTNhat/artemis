@@ -74,6 +74,7 @@ from artemis.utils.notes import (
     read_note_content,
 )
 from third_party.mobile_use.utils.logger import get_logger
+from artemis.utils.step_clock import timed
 
 logger = get_logger(__name__)
 
@@ -2917,6 +2918,7 @@ class McpActionExecutor(CommitmentGateMixin):
     # start, else a still frame of the OLD screen would pass as "settled".
     _SETTLE_EXPECTS_CHANGE = frozenset({"click", "long_press", "click_sequence", "press_key", "manage_app"})
 
+    @timed("wait")
     async def _wait_screen_settled(
         self, session: Any, raw_name: str, args: dict[str, Any], settle_ms: int
     ) -> dict[str, Any] | None:

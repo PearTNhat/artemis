@@ -3267,7 +3267,7 @@ class FlashRunner(
         )
         logger.info(
             f"⏱ Turn {turn}: total {total_s:.1f}s = model {t.get('llm_s', 0):.1f}s{agy_note}"
-            f"{silent_note} + actions {action_s:.1f}s + screen capture {observe_s:.1f}s"
+            f"{silent_note} + actions {action_s:.1f}s + settle, capture and read screen {observe_s:.1f}s"
             f" + prompt prep {t.get('prep_s', 0):.1f}s"
         )
 

@@ -152,3 +152,36 @@ def test_report_tracks_silent_turns_and_user_wait(tmp_path):
     assert "empty" in text
     assert "model (empty)" in text
     assert "user wait" in text
+
+
+def test_phases_of_ai_and_system_steps_are_reported(tmp_path):
+    path = _db(tmp_path)
+    conn = sqlite3.connect(path)
+    meta = {"internal_phase": "form_apply",
+            "phases": {"total_s": 6.0, "seconds": {"read": 4.0, "capture": 1.0, "other": 1.0}, "counts": {"capture": 3}}}
+    conn.execute("INSERT INTO steps VALUES ('abc123', 4, 127.5, ?, ?)", (json.dumps({"action": "swipe"}), json.dumps(meta)))
+    conn.commit()
+    conn.close()
+    report = build_timing_report(path, "abc")
+    step = report["steps"][-1]
+    assert step["by_system"] and step["phases"]["seconds"]["read"] == 4.0
+    assert report["phase_totals"]["seconds"]["read"] == 4.0 and report["phase_totals"]["counts"]["capture"] == 3
+    assert not report["steps"][0]["by_system"] and report["steps"][0]["phases"] is None
+    assert "read" in format_timing_report(report)
+
+
+def test_a_recorded_step_carries_its_phases(tmp_path):
+    from types import SimpleNamespace
+
+    from artemis.data_engine.engine import DataEngine
+    from artemis.utils.step_clock import timed_phase
+
+    engine = DataEngine(SimpleNamespace(execution_setup=SimpleNamespace(traces_path=tmp_path)))
+    engine.start_session("goal")
+    with timed_phase("read"):
+        pass
+    seen = []
+    engine.storage.create_step = seen.append
+    engine._run_in_background = lambda fn: fn()
+    engine.record_step(action_taken={"action": "click"})
+    assert seen[0].extra_metadata["phases"]["counts"] == {"read": 1}

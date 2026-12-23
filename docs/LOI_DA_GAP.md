@@ -2784,3 +2784,20 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Số liệu.** Trong 25 lần chặn loại này đã ghi, 11 lần đủ điều kiện để tự sửa.
 - **Hồi quy.** `test_flash_block_notice.py`: ca đổi đích đỏ trên code cũ, xanh sau khi sửa; đối chứng: ô có tên, mô tả thừa chữ, cú bấm bình thường. Bốn ca trong `test_flash_mis_aim.py` đổi từ "bị chặn" sang "bấm đúng mục" vì hành vi đổi có chủ ý.
 - **Còn lại.** Chưa chạy trên máy thật. Run cũ chỉ hiện được lần chặn của executor vì trace cũ không ghi phần còn lại.
+
+### [L-273] Chụp màn hình qua Wi-Fi vẫn chậm sau L-267: đường JPEG nhanh chưa từng chạy (23/12/2026)
+
+- **Triệu chứng.** Run 5157f50d (sau L-267) vẫn chụp 1,1–2,4 s mỗi ảnh; vài bước mất thêm đúng 2, 4 hoặc 6 s không có dòng log nào giải thích.
+- **Nguyên nhân gốc.** `FallbackScreenClient.get_screenshot_jpeg` đọc `self._mode` (không tồn tại) và gọi `self._helper()` (là đối tượng, không phải hàm). Lỗi bị driver bắt ở mức debug nên mọi ảnh đi đường PNG rồi nén lại ở mức 92; đường JPEG của L-267 không bao giờ được gọi. Có từ 15/12. L-267 chỉ test `AccessibilityClient`, không test lớp bọc mà driver dùng. Các khoảng 2 s khớp với ảnh thăm dò của `_wait_screen_settled` hết giờ (2 s mỗi ảnh).
+- **Cách sửa.** Lớp bọc gọi thẳng `self._helper.get_screenshot_jpeg`; app hỗ trợ lỗi thì về ảnh thường như cũ. Nhãn "screen capture" / "ADB" đổi tên vì gồm cả chờ màn đứng yên và đọc chữ.
+- **Bằng chứng.** Bảng lượng tử của ảnh đã lưu: 90/90 ảnh của run là mức 92, ảnh của app hỗ trợ phải là mức 80.
+- **Hồi quy.** `test_screen_client_factory.py`: 3 ca đỏ trên code cũ, xanh sau khi sửa.
+- **Bài học.** Test đường nhanh phải đi qua đúng lớp mà lúc chạy dùng; đường dự phòng im lặng cần có dấu hiệu để biết nó đang được dùng.
+- **Còn lại.** Chưa đo lại trên máy thật.
+
+### [L-274] Bảng thời gian gộp chờ, chụp và đọc màn thành một số; bước hệ thống tự làm không có số nào (23/12/2026)
+
+- **Triệu chứng.** Giao diện hiện "ADB 26,9 s" nên tưởng chụp ảnh mất mấy chục giây. Các bước tự cuộn / tự tick (25/46 bước của run 5157f50d) không ghi thời gian từng phần.
+- **Cách sửa.** `utils/step_clock.py`: ghi khoảng thời gian tại các chỗ dùng chung (driver chụp ảnh, `build_svg_observation`, `ActionSession.call`, `_wait_screen_settled`, `RobustChatModelWrapper`, `wait_for_user_choice`); `DataEngine.record_step` gom lại vào `extra_metadata.phases` nên bước nào cũng có. Việc chồng nhau chỉ tính một lần, phần không ai nhận là "Khác". Hiện ở đầu mỗi bước, trong bảng "Thời gian" và ở `python -m artemis.utils.timing_report`.
+- **Hồi quy.** `test_step_clock.py` (có ca chạy qua phiên MCP thật với ảnh thật), `test_timing_report.py`, `step-phases.util.spec.ts`.
+- **Còn lại.** Run cũ không có số này. Chưa chạy trọn một yêu cầu trên máy thật.

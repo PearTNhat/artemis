@@ -23,6 +23,8 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
+from artemis.utils.step_clock import timed
+
 _IMG_TO_SVG = Path(__file__).resolve().parents[2] / "benchmarks" / "img_to_svg"
 
 SVG_LEGEND = (
@@ -453,6 +455,7 @@ def _fold_keyboard(svg: str, kb_top: int, width: int, height: int) -> str:
     return "\n".join(out)
 
 
+@timed("read")
 def build_svg_observation(img_bytes: bytes, kb_top: int | None = None, backdrop: Any = None) -> dict[str, Any]:
     """Screenshot bytes -> {'svg' (sent to the model), 'svg_full', 'text' (legend + svg), 'elements', 'w', 'h',
     'timings'}. ``kb_top``: top edge of the open system keyboard (``svg_swipe.keyboard_top``, from dumpsys);

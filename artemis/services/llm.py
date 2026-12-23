@@ -56,6 +56,7 @@ from artemis.llm.reliability import (
 )
 from artemis.llm.router import ModelEndpoint, ModelFactory, ModelProvider
 from artemis.services.token_meter import record_llm_usage
+from artemis.utils.step_clock import timed
 from artemis.llm.structured import (
     ParseFailure,
     StructuredOutputError,
@@ -825,6 +826,7 @@ class RobustChatModelWrapper:
             engine = _get_current_data_engine()
         record_llm_usage(engine, response, source=self._endpoint_key())
 
+    @timed("ai")
     async def ainvoke(self, *args, **kwargs):
         args, kwargs, _ = self._traced_call(args, kwargs)
         response = await _run_with_recovery(
@@ -836,6 +838,7 @@ class RobustChatModelWrapper:
         self._meter_usage(response)
         return response
 
+    @timed("ai")
     async def complete(self, *args, **kwargs):
         """Single completion entry point: returns the full final message.
 

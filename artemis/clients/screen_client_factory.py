@@ -313,11 +313,17 @@ class FallbackScreenClient:
         return self._call("get_screenshot")
 
     def get_screenshot_jpeg(self, quality: int = 92) -> tuple[bytes, int, int] | None:
-        if self._mode != HierarchyBackend.UIAUTOMATOR:
+        if self._helper_allowed():
+            self._release_uiautomation()
             try:
-                return self._helper().get_screenshot_jpeg(quality=quality)
-            except Exception:  # pylint: disable=broad-exception-caught
-                pass
+                shot = self._helper.get_screenshot_jpeg(quality=quality)
+            except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
+                self._degrade(exc)
+            else:
+                if shot is not None:
+                    self._set_active("helper", "helper recovered" if self._last_failure else None)
+                    self._last_failure = None
+                    return shot
         img = self.get_screenshot()
         if img is None:
             return None

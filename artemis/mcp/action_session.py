@@ -54,6 +54,7 @@ import anyio
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from artemis.mcp.action_types import ActionResult, ObserveResult
+from artemis.utils.step_clock import timed_phase
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -167,7 +168,8 @@ class ActionSession:
 
     async def call(self, name: str, args: dict[str, Any]) -> ActionResult:
         """Calls a device action tool and returns its typed result."""
-        result = await self.call_raw(name, args)
+        with timed_phase("action"):
+            result = await self.call_raw(name, args)
         return ActionResult.model_validate(result.structuredContent)
 
     async def observe(

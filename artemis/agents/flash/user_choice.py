@@ -37,6 +37,7 @@ from artemis.agents.flash.svg_choice import svg_comparable_items, svg_form_group
 from artemis.core.tool_declaration import ToolDeclaration
 from artemis.graph.perception import _check_injected_instruction_file
 from artemis.runtime import trace_store
+from artemis.utils.step_clock import timed
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -1067,6 +1068,7 @@ def user_answer_count(session_id: str | None) -> int:
     return _ANSWERS_BY_SESSION.get(str(session_id or ""), 0)
 
 
+@timed("user")
 async def wait_for_user_choice(
     *,
     trace_dir: str | Path,

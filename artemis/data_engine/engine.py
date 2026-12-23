@@ -45,6 +45,7 @@ from artemis.utils.coordinates import (
     normalize_any_structure,
     normalize_step_actions,
 )
+from artemis.utils.step_clock import StepClock, start_clock
 from artemis.utils.text import safe_extract_text
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -408,6 +409,7 @@ class DataEngine:
 
         self.current_session_id: UUID | None = None
         self.session_start_time: float | None = None
+        self.step_clock: StepClock | None = None
         self.current_step_id: UUID | None = None
         self.last_recorded_step_id: UUID | None = None
         self.current_step_dir: Path | None = None
@@ -592,6 +594,7 @@ class DataEngine:
                 session_id = uuid4()
         self.current_session_id = session_id
         self.session_start_time = time.time()
+        self.step_clock = start_clock()
 
         # Clear old pause file if it exists
         pause_file = PAUSE_FILE
@@ -916,6 +919,8 @@ class DataEngine:
         # parameter wins; otherwise it is derived best-effort from the UI
         # tree's package attributes — a pure string scan, no device call.
         extra_metadata = dict(extra_metadata or {})
+        if self.step_clock is not None:
+            extra_metadata.setdefault("phases", self.step_clock.take())
         try:
             app = foreground_app or _derive_foreground_app(ui_tree if ui_tree is not None else post_ui_tree)
             if app:

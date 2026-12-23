@@ -13,6 +13,8 @@
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
 - **L-271** Bàn phím che form: đóng bàn phím, xem cả form rồi mới cho bấm nút xác nhận; còn lựa chọn chưa hỏi thì hiện thẻ.
+- **L-274** Mỗi bước hiện thời gian từng phần: AI, thao tác, chờ màn, chụp, đọc màn, chờ người dùng, khác.
+- **L-273** Đường chụp JPEG nhanh qua Wi-Fi (L-267) chưa từng chạy vì gọi sai trong lớp bọc; đã nối lại. Chưa đo trên máy thật.
 - **L-272** AI trỏ vào ô không tên nhưng mô tả đúng một mục khác: hệ thống bấm luôn mục đó. Giao diện hiện mỗi lần hệ thống chặn, sửa đích hoặc làm thay AI.
 - **L-270** Ghi chú / số lượng khuất màn thì tự cuộn tới rồi gõ; "Cho bấm lần này" chỉ có hiệu lực trên đúng màn đã hỏi.
 - **L-269** Sau khi chờ người dùng trả lời, hệ thống xem lại màn rồi mới tự thao tác; lựa chọn chưa rõ tick được tự kiểm lại trước khi hỏi, thẻ chọn được nhiều mục.

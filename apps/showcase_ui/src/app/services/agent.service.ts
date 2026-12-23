@@ -23,6 +23,7 @@ import { ProTuningDefaults, ProTuningOptions } from '../core/models/pro-tuning.m
 import { StepItemData, StepReplayFrame, LLMStreamResetEventData, StreamResetNotice, DEFAULT_STREAM_RESET_MESSAGE, PersistedCheckerStream, StreamSegment } from '../core/models/stream.model';
 import { extractStepReplayFrames } from '../utils/action-formatter.util';
 import { persistedStreamToSegments } from '../utils/stream-aggregator.util';
+import type { StepPhases } from '../utils/step-phases.util';
 export type { Session, ModelInfo, TaskQueueItem, AgentStatusResponse, StepItemData, StepReplayFrame, LLMStreamResetEventData, StreamResetNotice, PendingChoice, UserChoiceHistoryItem };
 
 const SESSION_CACHE_KEY = 'artemis.sessions.v1';
@@ -82,6 +83,9 @@ export interface SessionTimingStep {
   autopilot?: boolean;
   workflow_verified?: boolean | null;
   workflow_id?: string | null;
+  /** The system did this step itself (scrolling a form, ticking a choice). */
+  by_system?: boolean;
+  phases?: StepPhases | null;
   prompt_tokens: number | null;
   completion_tokens: number | null;
 }
@@ -89,6 +93,7 @@ export interface SessionTimingStep {
 export interface SessionTimingReport {
   session_id: string;
   has_timing: boolean;
+  phase_totals?: Omit<StepPhases, 'total_s'> | null;
   steps: SessionTimingStep[];
   totals: {
     wall_s: number;

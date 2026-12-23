@@ -230,6 +230,8 @@ import {
 
 import { SystemNotice, getSystemBlockDetail, getSystemNotice, isSystemBlockNote } from '../../utils/system-notice.util';
 
+import { PHASE_COLUMNS, PhaseShare, StepPhases, phaseShares, slowestPhase, sumPhases } from '../../utils/step-phases.util';
+
 import { drawActionCoordinatesOnOverlay } from '../../utils/image-overlay.util';
 
 import {
@@ -1028,6 +1030,20 @@ export class AgentStreamComponent implements AfterViewInit {
       next: (report) => this.timingReport.set(report),
       error: (err) => this.timingError.set(err?.error?.detail || 'Không tải được số liệu thời gian.')
     });
+  }
+
+  public readonly phaseColumns = PHASE_COLUMNS;
+
+  public getPhaseShares(phase: PhaseBlock): PhaseShare[] {
+    return phaseShares(sumPhases(phase.blocks.map((block) => block.data)));
+  }
+
+  public reportPhaseShares(report: SessionTimingReport): PhaseShare[] {
+    return report.phase_totals ? phaseShares({ total_s: report.totals.wall_s, ...report.phase_totals }) : [];
+  }
+
+  public isSlowestPhase(phases: StepPhases | null | undefined, key: string): boolean {
+    return slowestPhase(phases) === key;
   }
 
   public timingPct(value: number | null | undefined, report: SessionTimingReport): number {
