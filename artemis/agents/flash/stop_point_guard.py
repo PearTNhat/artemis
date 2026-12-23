@@ -363,6 +363,9 @@ class StopPointGuardMixin:
         if not isinstance(prev, dict) or not same_screen(prev["keys"], screen_keys(elements)):
             self._stop_point_go_on = None
             return None
+        if not any(element_label(e) == prev["label"] for e in elements):
+            self._stop_point_go_on = None  # the page looks the same but its button is another one now (L-266)
+            return None
         if self._may_go_on(prev["label"], elements):
             self._stop_point_go_on = None  # the system taps it again itself
             return None

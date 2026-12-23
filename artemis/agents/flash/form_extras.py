@@ -561,9 +561,10 @@ class FormExtrasMixin:
             state,
         )
         self._raise_if_device_offline(exec_result=res)
-        if getattr(res, "status", "") != "success":
-            return False
-        self._box_text_sent = True
+        if getattr(res, "status", "") == "success":
+            self._box_text_sent = True
+        # after a failure too: the field may have the focus and the page may have jumped, and the ticks that follow
+        # aim at the rows of ``state`` (L-266)
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
         if not await self._refresh_live_state(state):

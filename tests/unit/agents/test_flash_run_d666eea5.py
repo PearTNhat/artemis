@@ -53,7 +53,7 @@ def _phone(tmp_path, monkeypatch, *, status=spg.NOT_REACHED, purpose="choose", a
         o = next((o for o in card["options"] if o["label"].startswith(item)), card["options"][0])
         return {"type": "option", "option_id": o["id"], "label": o["label"]}
 
-    p = Phone(tmp_path, monkeypatch, {"list": grid, "item": [text(1, item, 500)]}, {("list", "Được yêu thích"): "item"}, "list",
+    p = Phone(tmp_path, monkeypatch, {"list": grid, "item": [text(1, item, 500)]}, {("list", "Trà Sữa Mochi Triple Cheese"): "item"}, "list",
               goal="mua trà sữa, dừng trước khi đặt hàng", answer=answer or choose,
               think=lambda _p: {"purpose": purpose, "entry": 0, "not_items": []})
     p.r.ctx.device.device_width, p.r.ctx.device.device_height = W, H

@@ -12,6 +12,8 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-267** Chụp qua Wi-Fi bằng JPEG của app hỗ trợ: 3,3 s → 0,5 s mỗi ảnh.
+- **L-266** Không báo thất bại khi nút cuối đã hiện; mở đúng món khi thẻ nằm dưới thanh ghim; đọc lại màn sau khi gõ ghi chú lỗi; ô tìm kiếm đổi chữ gợi ý vẫn bấm được.
 - **L-265** Thẻ chọn món hiện ngay khi danh sách món có trên màn, không chờ thao tác của AI; câu chung chung không phải lựa chọn; tự cuộn không bỏ sót món.
 - **L-264** Đo vuốt trên máy thật: trang chạy đúng theo ngón tay (93–98%, trước đó có trang chỉ 50%), trang đã cuộn không còn bị coi là đứng yên.
 - **L-263** Mọi cú vuốt trang dọc giữ lại dòng của màn trước và không đặt tay lên nút nổi; lựa chọn ở danh sách trước không còn chặn thẻ của danh sách sau.
@@ -877,6 +879,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Vuốt giữ neo cho mọi trang, né nút nổi** (L-263) | ✅ Xong (đo máy thật ở L-264) | `test_swipe_keeps_anchor.py`; số đo trước khi sửa: 63/289 cú vuốt cũ mất hết dòng neo. |
 | **Kéo giữ tay chạy đủ quãng, không vuốt đúp** (L-264) | ✅ Xong | 3 ca đỏ → xanh; 2039 ca qua; đo trên Cài đặt, Shopee, Grab, YouTube. |
 | **Thẻ chọn món theo màn hình, không theo thao tác AI** (L-265) | ✅ Xong (chưa chạy trọn trên máy thật) | `test_flash_ask_on_sight.py`; 2055 ca qua. |
+| **Sửa 5 lỗi của run 8e3f3281** (L-266) | ✅ Xong (chưa chạy lại trên máy thật) | `test_flash_run_8e3f3281.py`, `test_stale_field_guard.py`. |
+| **Chụp nhanh qua Wi-Fi** (L-267) | ✅ Xong (đã đo trên máy, chưa chạy trọn yêu cầu) | `test_accessibility_client.py`. |
 | **Chốt không gây lặp lẫn nhau, test chuỗi nhiều màn** (L-260) | ✅ Xong (chưa chạy lại máy thật) | 38 ca `test_flash_guard_chains.py`; 147 run cũ phát lại, không đổi quyết định nào. |
 | **Không mở lại trang đang đứng, thẻ lỗi form gọn, dừng ở cuối trang** (L-259) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới `test_flash_run_2755d873.py`, 4 ảnh thật. |
 | **Mở đúng mục mà yêu cầu chỉ ra** (L-258) | ✅ Xong (chưa chạy lại máy thật, chưa thử Qwen) | 18 ca mới `test_flash_goal_pick_l258.py`; Gemini 14/14 câu. |

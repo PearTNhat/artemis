@@ -86,8 +86,10 @@ def _card_title_text(card_id: int, elements: list[dict[str, Any]]) -> str:
     return " ".join(txt for _, txt in rows[:3])
 
 
-def _open_element_in_card(card_id: int, elements: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Prefer tapping the card's title text (or its thumbnail image if no text box); never its '+' icon."""
+def _open_element_in_card(
+    card_id: int, elements: list[dict[str, Any]], is_name: Callable[[str], bool]
+) -> dict[str, Any] | None:
+    """Prefer tapping the item's name, then the card's first text, then its thumbnail; never its '+' icon."""
     texts: list[tuple[tuple[int, int, int, int], dict[str, Any]]] = []
     images: list[tuple[tuple[int, int, int, int], dict[str, Any]]] = []
     for el in elements:
@@ -100,7 +102,8 @@ def _open_element_in_card(card_id: int, elements: list[dict[str, Any]]) -> dict[
         elif _is_worded_text(_own_text(el)):
             texts.append((b, el))
     if texts:
-        texts.sort(key=lambda r: (r[0][1], r[0][0]))
+        # a pinned bar over a card scrolled under it is read as the card's first text (L-266)
+        texts.sort(key=lambda r: (not is_name(_own_text(r[1])), r[0][1], r[0][0]))
         return texts[0][1]
     if images:
         images.sort(key=lambda r: (r[0][1], r[0][0]))
@@ -131,6 +134,9 @@ def resolve_pick_tap_target(
     if len(pick_fold) < 3:
         return None
 
+    def is_name(text: str) -> bool:
+        return pick_fold in fold_fn(text) or match_fn(chosen_label, text)
+
     # 1. Explicit option index supplied by the pick card: verify label/card and redirect away from '+' icons.
     if option_index is not None:
         by_idx = next((e for e in els if e.get("index") == option_index), None)
@@ -139,7 +145,7 @@ def resolve_pick_tap_target(
             if cid is not None:
                 card_title = _card_title_text(int(cid), els)
                 if card_title and match_fn(chosen_label, card_title):
-                    target = _open_element_in_card(int(cid), els)
+                    target = _open_element_in_card(int(cid), els, is_name)
                     if target is not None:
                         return target
             if _is_usable_open_target(by_idx) and match_fn(chosen_label, _own_text(by_idx)):
@@ -153,7 +159,7 @@ def resolve_pick_tap_target(
             if (ct := _card_title_text(cid, els)) and (pick_fold == fold_fn(ct) or pick_fold in fold_fn(ct))
         ]
         if len(exact_cards) == 1:
-            target = _open_element_in_card(exact_cards[0], els)
+            target = _open_element_in_card(exact_cards[0], els, is_name)
             if target is not None:
                 return target
         if not exact_cards:
@@ -162,7 +168,7 @@ def resolve_pick_tap_target(
                 if (ct := _card_title_text(cid, els)) and match_fn(chosen_label, ct)
             ]
             if len(fuzzy_cards) == 1:
-                target = _open_element_in_card(fuzzy_cards[0], els)
+                target = _open_element_in_card(fuzzy_cards[0], els, is_name)
                 if target is not None:
                     return target
 

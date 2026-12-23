@@ -28,7 +28,7 @@ from typing import Any
 from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
 from artemis.agents.flash.pick_applier import resolve_pick_tap_target
 from artemis.agents.flash.svg_choice import ListRow, list_rows
-from artemis.agents.flash.scroll_anchor import same_scroll_position
+from artemis.agents.flash.scroll_anchor import same_scroll_position, scroll_shift
 from artemis.agents.flash.twin_items import (
     SILENT, UNCLEAR, is_mark, marked, same_card, same_item, same_lines, shortest_mark, telling_lines, which_card,
     within, without_name)
@@ -301,7 +301,10 @@ class ListMemoryMixin:
                        if not any(same_item(a, r.title, self._label_fold) for r in rows)]
 
     def _items_lost(self, before: Any, after: Any) -> bool:
-        """Both screens show items and none is on both: a pinned title that stayed proves nothing about them."""
+        """Both screens show items and none is on both: a pinned title that stayed proves nothing about them, two
+        texts that moved the same way do (a grid of two rows keeps no whole card, L-266)."""
+        if scroll_shift(before, after, self._screen_size(before)[1])[1] >= 2:
+            return False
         old, new = self._rows_on(before), self._rows_on(after)
         return bool(old and new) and not any(same_item(a.title, b.title, self._label_fold) for a in old for b in new)
 

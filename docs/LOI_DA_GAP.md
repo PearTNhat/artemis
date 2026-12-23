@@ -2722,3 +2722,20 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Cách sửa.** `_look_between_turns` → `_ask_list_on_sight`: màn có từ 2 món có nút "+" riêng, chưa ai chọn, và câu hỏi về danh sách trả lời `ask_now` thì hiện thẻ trước lượt AI; mỗi danh sách một lần. `_says_which`: chọn theo quy tắc phải qua một câu hỏi riêng, chỉ đưa câu nói của người dùng; không trả lời thì để người dùng chọn. `_list_swipe`: không còn mục nào của màn trước thì lùi nửa quãng một lần để đọc phần giữa; danh sách lật nguyên trang (lùi là về đúng màn cũ) thì đi tiếp và không lùi nữa. `_chosen_from`: lựa chọn mở từ danh sách khác không tính cho danh sách này.
 - **Hồi quy.** `test_flash_ask_on_sight.py`: 13 ca đỏ → xanh, có ca đi từ quán tới món. Ca lật nguyên trang thêm sau khi `test_flash_list_memory.py` chỉ ra bản sửa đầu bị đứng một chỗ. Hai câu hỏi đã thử với Gemini 3.1 flash-lite trên màn món thật.
 - **Còn lại.** Chưa chạy trọn trên máy thật. Yêu cầu chỉ hỏi giá các món vẫn có thể bị hỏi chọn một lần. Danh sách không có nút "+" riêng (quán, kết quả tìm kiếm) vẫn hỏi lúc AI bấm. Gemini không trả lời thì thẻ chờ tới lúc AI bấm hoặc báo xong như trước.
+
+### [L-266] Tới nút đặt hàng rồi mà báo thất bại, chọn món lại bấm vào bộ lọc, tick nhầm size sau khi gõ ghi chú, ô tìm kiếm có chữ chạy bị báo "đã đổi" (23/12/2026)
+
+- **Triệu chứng (run 8e3f3281).** (1) Màn đã có "Đặt đơn" nhưng run báo failed vì "AI không bấm 'Kiểm tra địa chỉ'". (2) Chọn "Combo Best Seller", hệ thống bấm bộ lọc "Ăn chay". (3) Topping người dùng chọn không vào giỏ, size bị tick nhầm. (4) Cuộn danh sách hai cột bị lùi lại rồi cuộn tiếp. (5) "Not sent: the target ... changed" ở ô tìm kiếm.
+- **Nguyên nhân gốc.** (1) `_go_on_already_answered` nhận ra "vẫn màn cũ" theo tỉ lệ chữ giống nhau; tóm tắt đơn chỉ đổi đúng một nút nên lời "đi tiếp" cũ còn hiệu lực. (2) Ảnh món cuộn xuống dưới thanh ghim nên nút lọc nằm trong cùng thẻ; `_open_element_in_card` lấy chữ đầu tiên của thẻ. (3) `_type_note` trả về ngay khi lệnh gõ báo lỗi, không đọc lại màn, trong khi trang đã nhảy; cú tick kế tiếp theo vị trí cũ. (4) `_items_lost` (L-265) chỉ so tên món: lưới hai hàng không giữ trọn thẻ nào sau một quãng cuộn bình thường. (5) Ô tìm kiếm đổi chữ gợi ý theo thời gian; chỉ lúc gõ mới bỏ qua, lúc bấm thì không.
+- **Cách sửa.** (1) Nút của lời "đi tiếp" không còn trên màn thì bỏ lời đó, kiểm điểm dừng lại từ đầu. (2) Trong thẻ, ưu tiên chữ khớp tên món. (3) Gõ lỗi vẫn đóng bàn phím, đọc lại màn và tìm chữ trong ô. (4) Từ 2 chữ cùng dời một quãng (`scroll_shift`) là đủ chứng minh hai màn nối nhau. (5) `only_hint_changed` trong `mcp/commitment_gate.py`: nền sáng không đổi, chữ xám nhạt nằm bên trái ở cả hai ảnh; không áp dụng cho nút đã qua kiểm an toàn.
+- **Hồi quy.** `test_flash_run_8e3f3281.py`, `test_stale_field_guard.py`: 8 ca đỏ → xanh, có ca đối chứng (nút đổi nhãn vẫn bị chặn, nút "đi tiếp" còn đó vẫn được nhắc).
+- **Còn lại.** Vì sao lệnh gõ báo lỗi sau ~30s chưa rõ (log không ghi). Lựa chọn "đã bấm nhưng không thấy tick" vẫn được cho qua sau vài lần nhắc (L-227). Chưa chạy lại trên máy thật.
+
+### [L-267] Chụp màn hình qua Wi-Fi mất 3–4 s mỗi ảnh (23/12/2026)
+
+- **Triệu chứng.** Run 8e3f3281 chạy qua Wi-Fi: mỗi lần nhìn màn 5–16 s; chốt an toàn có lúc hết 8 s chờ ảnh.
+- **Nguyên nhân gốc.** L-170 đổi sang PNG do điện thoại nén: vẫn 2,5 MB trên trang nhiều ảnh, riêng nén đã 1,3 s, truyền 2,3–2,8 s.
+- **Cách sửa.** `_helper_jpeg` trong `clients/accessibility_client.py`: qua Wi-Fi thì lấy JPEG do app hỗ trợ chụp (`/snapshot`, bỏ qua cây giao diện đi kèm); lỗi hoặc quá 2 s thì về PNG. Qua cáp giữ nguyên ảnh thô.
+- **Số đo (cùng một màn, xen kẽ 7 lần).** PNG trung vị 3,33 s / 2,54 MB; JPEG 0,46 s / 0,32 MB. Chữ đọc được trên 9 màn app nén lại ở mức 80: 18/293 dòng khác, chủ yếu dấu câu, tên icon, chữ trên ảnh quảng cáo; không mất tên món hay nút.
+- **Hồi quy.** `test_accessibility_client.py`: đỏ → xanh, có ca về PNG khi app hỗ trợ lỗi và ca qua cáp không đổi.
+- **Còn lại.** Mức nén 80 nằm trong APK; muốn nét hơn phải build và cài lại app hỗ trợ. Chưa chạy trọn một yêu cầu với cách chụp này.

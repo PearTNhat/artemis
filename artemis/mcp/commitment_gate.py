@@ -391,6 +391,35 @@ def region_pixels_changed(
     )
 
 
+def only_hint_changed(pre_bytes: bytes, live_bytes: bytes, bounds: Any) -> bool:
+    """The box is a light field with a pale grey text at its left in both frames: a search box whose hint rotates
+    (L-266). A button does not look like this: its label is centred, dark, coloured or on a filled box."""
+    import numpy as np
+
+    if not bounds:
+        return False
+    x1, y1, x2, y2 = (max(0, int(v)) for v in bounds)
+    grounds = []
+    for raw in (pre_bytes, live_bytes):
+        try:
+            box = _decode_image_array(raw)[y1:y2, x1:x2].astype(np.int16)
+        except (OSError, ValueError):
+            return False
+        h, w = box.shape[:2]
+        if h < 12 or w < 3 * h:
+            return False
+        box = box[h // 6 : h - h // 6, w // 12 : w - w // 12]
+        ground = np.median(box.reshape(-1, 3), axis=0)
+        contrast = np.abs(box - ground).max(axis=2)
+        ink = contrast > 30
+        if ground.min() < 225 or not ink.any() or np.percentile(contrast, 99.5) > 150:
+            return False
+        if np.percentile(np.ptp(box[ink], axis=1), 90) > 25 or np.flatnonzero(ink.any(axis=0))[0] > 0.15 * w:
+            return False
+        grounds.append(ground)
+    return bool(np.abs(grounds[0] - grounds[1]).max() <= 6)
+
+
 def _point_fallback_bounds(point: Any, width: int, height: int) -> tuple[int, int, int, int] | None:
     if not isinstance(point, (list, tuple)) or len(point) < 2 or width <= 0 or height <= 0:
         return None
@@ -552,7 +581,9 @@ class CommitmentGateMixin:
             if whole_box:
                 diff = analyze_region_pixel_change(pre_bytes, live, check_bounds, width, height)
                 return diff["box_ratio"] >= _MOVED_RATIO
-            return region_pixels_changed(pre_bytes, live, check_bounds, width, height)
+            return region_pixels_changed(pre_bytes, live, check_bounds, width, height) and not (
+                baseline is None and only_hint_changed(pre_bytes, live, check_bounds)
+            )
 
         check_bounds = bounds or _point_fallback_bounds(point, width, height)
         if not changed(live_bytes):

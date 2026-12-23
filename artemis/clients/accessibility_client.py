@@ -180,6 +180,9 @@ def parse_raw_screencap(raw: bytes) -> tuple[Any, int, int] | None:
         return None
 
 
+_WIFI_SHOT_TIMEOUT_S = 2.0  # tried twice by ``_http``; the PNG must still fit in the callers' 8 s
+
+
 def is_wireless_adb_serial(device_id: str) -> bool:
     """Return True when ``device_id`` uses a network/Wi-Fi ADB transport.
 
@@ -497,8 +500,24 @@ class AccessibilityClient:
             return None
         return parse_raw_screencap(raw)
 
+    def _helper_jpeg(self) -> tuple[bytes, int, int] | None:
+        """The JPEG the phone makes itself: a seventh of the PNG's time over Wi-Fi (L-267). The tree that comes with
+        it is not read."""
+        try:
+            data = json.loads(self._http("/snapshot?fields=xml", timeout=_WIFI_SHOT_TIMEOUT_S).decode("utf-8"))
+            if not data.get("has_screenshot"):
+                return None
+            return (base64.b64decode(data["screenshot_base64"]), *_dimensions(data))
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.debug(f"Helper screenshot unavailable, using screencap: {exc}")
+            return None
+
     def get_screenshot_jpeg(self, quality: int = 92) -> tuple[bytes, int, int] | None:
         """Fast path: raw screencap over ADB socket -> OpenCV JPEG (no PNG, no PIL)."""
+        if is_wireless_adb_serial(self._device_id):
+            shot = self._helper_jpeg()
+            if shot is not None:
+                return shot
         parsed = self._capture_raw_bgr()
         if parsed is not None:
             bgr, w, h = parsed

@@ -1,0 +1,698 @@
+[
+{
+"index": 1,
+"center": [
+729,
+234
+],
+"text": "Trà Sữa HongKong Baley - Nguyễn Thị",
+"bounds": [
+206,
+205,
+1252,
+264
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 2,
+"center": [
+116,
+255
+],
+"text": "",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 3,
+"center": [
+531,
+289
+],
+"text": "Khoảng cách tới chỗ bạn: 1,9 km",
+"bounds": [
+209,
+269,
+854,
+310
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 4,
+"center": [
+340,
+473
+],
+"text": "Tóm tắt đơn hàng",
+"bounds": [
+49,
+438,
+631,
+509
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 5,
+"center": [
+1072,
+473
+],
+"text": "Thêm món",
+"bounds": [
+960,
+446,
+1184,
+501
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 6,
+"center": [
+452,
+630
+],
+"text": "Combo Best Seller",
+"bounds": [
+275,
+610,
+629,
+651
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 7,
+"center": [
+1145,
+630
+],
+"text": "82.000",
+"bounds": [
+1075,
+607,
+1215,
+653
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 8,
+"center": [
+128,
+696
+],
+"text": "",
+"bounds": [
+0,
+597,
+256,
+796
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 9,
+"center": [
+589,
+805
+],
+"text": "Matcha Latte size M Trà sữa kem trứng nướng Thạch dừa nguyên vị Nha Đam Tươi",
+"bounds": [
+268,
+684,
+911,
+927
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 10,
+"center": [
+1176,
+913
+],
+"text": "1",
+"bounds": [
+1124,
+861,
+1228,
+965
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon"
+},
+{
+"index": 11,
+"center": [
+369,
+975
+],
+"text": "Chỉnh sửa",
+"bounds": [
+273,
+954,
+466,
+996
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 12,
+"center": [
+907,
+1226
+],
+"text": "",
+"bounds": [
+838,
+1168,
+976,
+1285
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 13,
+"center": [
+999,
+1248
+],
+"text": "",
+"bounds": [
+983,
+1232,
+1016,
+1265
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 14,
+"center": [
+238,
+1269
+],
+"text": "GrabMore",
+"bounds": [
+95,
+1234,
+381,
+1304
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 15,
+"center": [
+1025,
+1335
+],
+"text": "",
+"bounds": [
+950,
+1289,
+1100,
+1382
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 16,
+"center": [
+511,
+1362
+],
+"text": "Gộp đơn hai quán, chi một phí giao",
+"bounds": [
+91,
+1338,
+931,
+1387
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 17,
+"center": [
+310,
+1697
+],
+"text": "",
+"bounds": [
+89,
+1476,
+532,
+1918
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 18,
+"center": [
+788,
+1697
+],
+"text": "",
+"bounds": [
+567,
+1476,
+1010,
+1918
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 19,
+"center": [
+807,
+1859
+],
+"text": "70K",
+"bounds": [
+744,
+1822,
+870,
+1896
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "badge"
+},
+{
+"index": 20,
+"center": [
+326,
+1975
+],
+"text": "Chân Gà Rút Xươn...",
+"bounds": [
+92,
+1951,
+561,
+2000
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 21,
+"center": [
+745,
+1978
+],
+"text": "Chú Gấu Bakery",
+"bounds": [
+568,
+1953,
+923,
+2003
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 22,
+"center": [
+1158,
+1978
+],
+"text": "Trái Cây",
+"bounds": [
+1044,
+1950,
+1273,
+2006
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 23,
+"center": [
+278,
+2046
+],
+"text": "Giao hàng Miễn phí",
+"bounds": [
+91,
+2026,
+465,
+2067
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 24,
+"center": [
+756,
+2046
+],
+"text": "Giao hàng Miễn phí",
+"bounds": [
+569,
+2026,
+943,
+2067
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 25,
+"center": [
+1159,
+2046
+],
+"text": "Giao hàng",
+"bounds": [
+1042,
+2021,
+1276,
+2072
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 26,
+"center": [
+116,
+2103
+],
+"text": "",
+"bounds": [
+92,
+2080,
+141,
+2127
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 27,
+"center": [
+247,
+2104
+],
+"text": "4.8 (870)",
+"bounds": [
+151,
+2083,
+344,
+2125
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 28,
+"center": [
+594,
+2103
+],
+"text": "",
+"bounds": [
+570,
+2080,
+619,
+2127
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 29,
+"center": [
+724,
+2104
+],
+"text": "4.3 (793)",
+"bounds": [
+628,
+2083,
+821,
+2125
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 30,
+"center": [
+1072,
+2104
+],
+"text": "",
+"bounds": [
+1048,
+2081,
+1097,
+2127
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 31,
+"center": [
+1182,
+2105
+],
+"text": "4.9 (4:",
+"bounds": [
+1107,
+2084,
+1257,
+2126
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 32,
+"center": [
+168,
+2284
+],
+"text": "",
+"bounds": [
+135,
+2250,
+202,
+2318
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 33,
+"center": [
+1117,
+2284
+],
+"text": "",
+"bounds": [
+1096,
+2262,
+1138,
+2306
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 34,
+"center": [
+642,
+2300
+],
+"text": "Đã cập nhật chi tiết địa chỉ của bạn. 99.0000",
+"bounds": [
+80,
+2203,
+1204,
+2398
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 35,
+"center": [
+208,
+2383
+],
+"text": "Tong cọng",
+"bounds": [
+80,
+2355,
+337,
+2411
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 36,
+"center": [
+642,
+2555
+],
+"text": "Đặt đơn",
+"bounds": [
+82,
+2468,
+1202,
+2642
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+}
+]

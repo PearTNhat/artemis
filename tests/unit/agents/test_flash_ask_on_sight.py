@@ -26,7 +26,7 @@ def _pick(name):
 
 def _phone(tmp_path, monkeypatch, *, reply=ASK, answer=None, start="list", screens=None, moves=None):
     p = Phone(tmp_path, monkeypatch, {"list": GRID, "item": [text(1, DISH, 500)], **(screens or {})},
-              {("list", "Được yêu thích"): "item", **(moves or {})}, start,
+              {("list", DISH): "item", **(moves or {})}, start,
               goal="mua trà sữa, dừng trước khi đặt hàng", answer=answer or _pick(DISH), think=lambda _p: reply)
     p.r.ctx.device.device_width, p.r.ctx.device.device_height = W, H
     return p

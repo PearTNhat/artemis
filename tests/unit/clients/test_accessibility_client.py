@@ -448,3 +448,49 @@ def test_is_wireless_adb_serial_and_wireless_prefers_png_socket():
     assert res is not None and res[1:] == (6, 4) and res[0].startswith(b"\xff\xd8")
     assert png_mock.called
     assert not raw_mock.called
+
+
+def _wifi_client(serial, answer):
+    from artemis.clients.accessibility_client import AccessibilityClient
+
+    client = AccessibilityClient(serial, manager=MagicMock(), provision_on_connect=False)
+    client._http = MagicMock(side_effect=answer)
+    return client
+
+
+def _helper_shot():
+    buf = BytesIO()
+    Image.new("RGB", (6, 4), (40, 80, 120)).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+def test_wifi_capture_takes_the_jpeg_the_phone_made():
+    jpeg = _helper_shot()
+    body = json.dumps({"success": True, "has_screenshot": True, "width": 6, "height": 4,
+                       "screenshot_base64": base64.b64encode(jpeg).decode()}).encode()
+    client = _wifi_client("adb-X._adb-tls-connect._tcp", lambda *_a, **_k: body)
+    with patch("artemis.clients.accessibility_client.capture_png_screencap_socket") as png:
+        assert client.get_screenshot_jpeg() == (jpeg, 6, 4)
+    png.assert_not_called()
+
+
+@pytest.mark.parametrize("answer", [
+    lambda *_a, **_k: json.dumps({"success": True, "has_screenshot": False}).encode(),
+    lambda *_a, **_k: json.dumps({"success": True, "has_screenshot": True, "screenshot_base64": "eA=="}).encode(),
+    TimeoutError("slow"),
+])
+def test_wifi_capture_falls_back_to_png(answer):
+    png = BytesIO()
+    Image.new("RGB", (6, 4)).save(png, format="PNG")
+    client = _wifi_client("192.168.1.42:5555", answer)
+    with patch("artemis.clients.accessibility_client.capture_png_screencap_socket", return_value=png.getvalue()):
+        assert client.get_screenshot_jpeg()[1:] == (6, 4)
+
+
+def test_cable_capture_does_not_use_the_helper():
+    client = _wifi_client("R58M123456A", AssertionError("not over a cable"))
+    with patch.object(client, "_capture_raw_bgr", return_value=None) as cable, \
+            patch.object(client, "_get_screenshot_png_fallback", return_value=None):
+        assert client.get_screenshot_jpeg() is None
+    assert cable.called
+    client._http.assert_not_called()

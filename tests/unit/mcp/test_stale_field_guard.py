@@ -120,6 +120,25 @@ def test_rotating_hint_is_typed_into_even_with_rules_armed():
     assert _do(_executor(_Session(hint), judge=_Judge()), "input_text")[0].status == "success"
 
 
+def test_a_tap_on_a_search_box_ignores_its_rotating_hint():
+    session = _Session(_page("Find a shop"))
+    assert _do(_executor(session))[0].status == "success"
+
+
+def _button(label, ink):
+    img = np.full((H, W, 3), 255, np.uint8)
+    cv2.rectangle(img, (20, 300), (700, 400), (200, 200, 200), 3)
+    cv2.putText(img, label, (250, 365), cv2.FONT_HERSHEY_SIMPLEX, 1, ink, 2)
+    return _png(img)
+
+
+def test_a_tap_on_a_button_whose_label_changed_is_still_refused():
+    session = _Session(_button("Place order", (20, 20, 20)))
+    ex = _executor(session)
+    ex.pre_screenshot_bytes = _button("Check address", (20, 20, 20))
+    assert _do(ex)[0].status != "success"
+
+
 def test_failed_screenshot_lets_an_ordinary_step_through():
     assert _do(_executor(_Session(None)))[0].status == "success"
 
