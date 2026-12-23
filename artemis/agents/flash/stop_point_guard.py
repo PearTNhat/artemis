@@ -336,7 +336,7 @@ class StopPointGuardMixin:
 
     async def _stop_card(self, question: str, labels: list[str], state: Any) -> dict[str, Any]:
         self._stop_point_tapped = True  # the user took their time: the next turn needs a new look, tapped or not
-        return await system_card(self, question, labels, "Bước cuối vẫn không được bấm nếu bạn đã cấm.", state)
+        return await system_card(self, question, labels, "Bước cuối vẫn không được bấm nếu bạn đã cấm.", state, reread=False)
 
     async def _tap_go_on(self, next_el: dict[str, Any], label: str, state: Any) -> bool:
         """The user said "go on" through ``next_el``: the system taps it, the model does not get to report "done"

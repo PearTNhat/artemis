@@ -12,6 +12,10 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-271** Bàn phím che form: đóng bàn phím, xem cả form rồi mới cho bấm nút xác nhận; còn lựa chọn chưa hỏi thì hiện thẻ.
+- **L-270** Ghi chú / số lượng khuất màn thì tự cuộn tới rồi gõ; "Cho bấm lần này" chỉ có hiệu lực trên đúng màn đã hỏi.
+- **L-269** Sau khi chờ người dùng trả lời, hệ thống xem lại màn rồi mới tự thao tác; lựa chọn chưa rõ tick được tự kiểm lại trước khi hỏi, thẻ chọn được nhiều mục.
+- **L-268** Lựa chọn đã bấm mà chưa thấy tick không còn được báo là "đã áp dụng", hỏi người dùng trước khi gửi form; siết ngoại lệ chữ gợi ý động. Công cụ đo ngoài máy: `scripts/score_runs.py` (chấm run), `scripts/replay_turn.py` (so prompt cũ/mới trên lượt đã ghi).
 - **L-267** Chụp qua Wi-Fi bằng JPEG của app hỗ trợ: 3,3 s → 0,5 s mỗi ảnh.
 - **L-266** Không báo thất bại khi nút cuối đã hiện; mở đúng món khi thẻ nằm dưới thanh ghim; đọc lại màn sau khi gõ ghi chú lỗi; ô tìm kiếm đổi chữ gợi ý vẫn bấm được.
 - **L-265** Thẻ chọn món hiện ngay khi danh sách món có trên màn, không chờ thao tác của AI; câu chung chung không phải lựa chọn; tự cuộn không bỏ sót món.
@@ -880,6 +884,10 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Kéo giữ tay chạy đủ quãng, không vuốt đúp** (L-264) | ✅ Xong | 3 ca đỏ → xanh; 2039 ca qua; đo trên Cài đặt, Shopee, Grab, YouTube. |
 | **Thẻ chọn món theo màn hình, không theo thao tác AI** (L-265) | ✅ Xong (chưa chạy trọn trên máy thật) | `test_flash_ask_on_sight.py`; 2055 ca qua. |
 | **Sửa 5 lỗi của run 8e3f3281** (L-266) | ✅ Xong (chưa chạy lại trên máy thật) | `test_flash_run_8e3f3281.py`, `test_stale_field_guard.py`. |
+| **Xác nhận lựa chọn trước khi gửi form** (L-268) | ✅ Xong (chưa chạy lại trên máy thật) | `test_flash_unconfirmed_picks.py`, `test_stale_field_guard.py`; 2.078 ca pass. |
+| **Xem lại màn sau khi chờ người dùng** (L-269) | ✅ Xong (chưa chạy trên máy thật) | `test_flash_after_wait.py`, `test_flash_unconfirmed_picks.py`; 2.099 ca pass. |
+| **Form bị bàn phím che** (L-271) | ✅ Xong (chưa chạy trên máy thật) | `test_flash_form_under_keyboard.py`; 2.113 ca pass. |
+| **Ghi chú khuất màn, cho phép theo đúng màn** (L-270) | ✅ Xong (chưa chạy trên máy thật) | `test_flash_after_wait.py`, `test_flash_form_safety_and_extras.py`; 2.108 ca pass. |
 | **Chụp nhanh qua Wi-Fi** (L-267) | ✅ Xong (đã đo trên máy, chưa chạy trọn yêu cầu) | `test_accessibility_client.py`. |
 | **Chốt không gây lặp lẫn nhau, test chuỗi nhiều màn** (L-260) | ✅ Xong (chưa chạy lại máy thật) | 38 ca `test_flash_guard_chains.py`; 147 run cũ phát lại, không đổi quyết định nào. |
 | **Không mở lại trang đang đứng, thẻ lỗi form gọn, dừng ở cuối trang** (L-259) | ✅ Xong (chưa chạy lại máy thật) | 19 ca mới `test_flash_run_2755d873.py`, 4 ảnh thật. |

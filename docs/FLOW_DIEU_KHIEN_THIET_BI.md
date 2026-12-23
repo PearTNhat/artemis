@@ -68,7 +68,7 @@ Ba điều cần nhớ:
 ### 3.5. Chốt chặn trước khi gửi lệnh
 `_process_tool_calls()` trong `agents/flash/runner.py` xử lý từng lệnh, `_execute_and_record_action()` trong `agents/flash/runner.py` chạy các chốt theo thứ tự dưới đây. **Chốt đầu tiên từ chối thì các chốt sau không chạy**, nên thứ tự là một phần của thiết kế:
 
-Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py` có thể đổi cú bấm thành thẻ hỏi do hệ thống tự mở (hộp thoại quyền, form chưa hỏi).
+Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py` có thể đổi cú bấm thành thẻ hỏi do hệ thống tự mở (hộp thoại quyền, form chưa hỏi). Ngay trước đó, `_look_under_keyboard()` đóng bàn phím khi nút chính của form đang bị bàn phím đẩy lên, để các chốt xét cả phần form bị che.
 
 | Thứ tự | Nhóm chốt | Vì sao đứng ở đây |
 |---|---|---|
@@ -80,7 +80,7 @@ Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py`
 | 6 | Đường đã biết là ngõ cụt | Chỉ là gợi ý, nên đứng cuối |
 
 - Chưa hỏi mà chọn mục trong danh sách: `_unasked_item_tap()` trong `agents/flash/list_choice.py` hỏi AI một câu riêng "danh sách này để làm gì", rồi tự mở thẻ. Gửi lại lệnh không qua được chốt này.
-- Hai chốt suy đoán (sai nhóm, form chưa xong) dùng chung `GuardPolicy()` trong `agents/flash/guard_policy.py`: dừng một lần, gửi lại đúng lệnh đó thì cho qua kèm nhắc. Chốt không tự giữ bộ nhớ chặn riêng.
+- Hai chốt suy đoán (sai nhóm, form chưa xong) dùng chung `GuardPolicy()` trong `agents/flash/guard_policy.py`: dừng một lần, gửi lại đúng lệnh đó thì cho qua kèm nhắc; riêng nút chính của form còn lựa chọn đã bấm mà chưa thấy tick thì `_settle_unconfirmed_picks()` trong `agents/flash/unconfirmed_picks.py` tự tìm lại hàng đó, vẫn không rõ mới hỏi người dùng. Chốt không tự giữ bộ nhớ chặn riêng.
 - Trái lựa chọn rõ ràng của người dùng thì luôn chặn.
 - **Chuỗi nhiều lệnh:** sau bước chờ hoặc bước làm đổi màn, lệnh dùng số thứ tự hay toạ độ cũ bị dừng để AI nhìn lại màn mới.
 
@@ -99,6 +99,7 @@ Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py`
 
 ## 4. Hỏi người dùng
 
+- Trong lúc thẻ mở, người dùng có thể chạm vào máy. Có câu trả lời thì `_read_after_wait()` trong `agents/flash/after_wait.py` xem lại màn trước khi hệ thống tự thao tác tiếp; trang đã khác thì không bấm gì, để AI nhìn lại.
 - `_handle_ask_user_choice()` trong `agents/flash/choice_handler.py` xử lý mọi thẻ hỏi do AI gọi. Các loại chính: chọn món, chọn trong form, bị kẹt. Chốt chặn cũng có thể tự mở thẻ.
 - Chờ không giới hạn thời gian và không tính vào số lượt.
 - **Chọn món:** giữa hai lượt AI, `_look_between_turns()` trong `agents/flash/list_choice.py` hiện thẻ ngay khi màn có danh sách món (mỗi món có nút "+") mà người dùng chưa chọn. Hệ thống nhớ các món đã thấy qua các lần cuộn (`agents/flash/list_memory.py`), tự cuộn về và mở món người dùng chọn. **Form:** hệ thống tự cuộn gom đủ nhóm trước khi hiện thẻ, rồi tự tick và gõ vào các ô theo câu trả lời.

@@ -1451,6 +1451,7 @@ class TapGuardsMixin:
             labels_clean = [self._strip_price_suffix(lb) for lb in labels]
             pick_applied = None
             if len(labels_clean) == 1 and hasattr(self, "_apply_pick_selection"):
+                await self._read_after_wait(state)
                 pick_applied = await self._apply_pick_selection(
                     labels_clean[0], state, "pick_escape", skip_observe=False
                 )

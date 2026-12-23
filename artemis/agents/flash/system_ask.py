@@ -24,12 +24,21 @@ from __future__ import annotations
 
 from typing import Any
 
+from artemis.agents.flash.form_extras import is_text_box
+from artemis.agents.flash.required_field_guard import is_bottom_cta
 from artemis.agents.flash.svg_choice import _box, _kind, _letters, _text
 from artemis.agents.flash.user_rules import CONFIRM_TAP_KIND
+from third_party.mobile_use.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
-async def system_card(runner: Any, question: str, labels: list[str], reason: str, state: Any = None) -> dict[str, Any]:
-    """One card with fixed answers ("1", "2"...); waits for the user without a time limit."""
+async def system_card(
+    runner: Any, question: str, labels: list[str], reason: str, state: Any = None, *, multi: bool = False,
+    reread: bool = True,
+) -> dict[str, Any]:
+    """One card with fixed answers ("1", "2"...); waits for the user without a time limit. ``state`` is the screen of
+    now when it returns (L-269), unless the caller reads it itself (``reread=False``). ``multi``: several answers."""
     from artemis.agents.flash.commitment_gate import _wait_for_user_choice_fn
 
     engine = getattr(getattr(runner, "ctx", None), "data_engine", None)
@@ -37,14 +46,18 @@ async def system_card(runner: Any, question: str, labels: list[str], reason: str
     answer, waited_s = await _wait_for_user_choice_fn()(
         trace_dir=runner._user_choice_trace_dir(),
         session_id=str(session_id) if session_id else None,
-        kind=CONFIRM_TAP_KIND,
+        kind="form_options" if multi else CONFIRM_TAP_KIND,
         question=question,
         options=[{"id": str(i + 1), "label": lb} for i, lb in enumerate(labels)],
         reason=reason,
         screenshot_path=getattr(state, "latest_screenshot", None),
         data_engine=engine,
         poll_interval_s=float(getattr(runner, "_user_choice_poll_interval_s", 0.5)),
+        **({"multi_select": True, "allow_auto": False} if multi else {}),
     )
+    read = getattr(runner, "_read_after_wait", None)
+    if state is not None and reread and callable(read):
+        await read(state)
     timing = getattr(runner, "_turn_timing", None)
     if isinstance(timing, dict):
         timing["user_wait_s"] = round(float(timing.get("user_wait_s") or 0.0) + waited_s, 3)
@@ -110,8 +123,47 @@ def permission_ask_args(aimed: list[int], elements: Any) -> dict[str, Any] | Non
     }
 
 
+def button_over_keyboard(name: str, args: Any, elements: Any, width: int, height: int) -> dict[str, Any] | None:
+    """The tapped main button of a form, when it sits where an open keyboard would have pushed it: wide, last on the
+    page, above the bottom band, under a text box. A box in the top bar is a search: its page has no such button."""
+    target = args.get("target") if isinstance(args, dict) else None
+    if isinstance(target, list) and len(target) == 1:
+        target = target[0]
+    els = [(e, b) for e in elements or [] if isinstance(e, dict) and (b := _box(e))]
+    hit, box = next(((e, b) for e, b in els if e.get("index") == target), (None, None))
+    if name != "click" or hit is None or _kind(hit) not in ("block", "outline") or is_text_box(hit):
+        return None
+    if box[2] - box[0] < 0.45 * width or box[1] >= 0.8 * height or any(b[1] >= box[3] for _, b in els):
+        return None
+    return hit if any(is_text_box(e) and 0.15 * height <= b[1] and b[3] <= box[1] for e, b in els) else None
+
+
 class SystemAskMixin:
     """Turns a tap that needs the user's choice into the card itself."""
+
+    async def _look_under_keyboard(
+        self, name: str, args: Any, state: Any, listed: Any, tc_id: str
+    ) -> tuple[dict[str, Any], list, bytes, str] | None:
+        """Closes the keyboard before a form is sent, so the checks of that button see the whole form (L-271). The
+        same tap on the new screen with its elements, picture and text; ``None``: go on with the tap as it was, and
+        the executor drops it when its target is gone."""
+        w, h = self._screen_size(listed)
+        button = button_over_keyboard(name, args, listed, w, h)
+        if button is None:
+            return None
+        from artemis.mcp.actuators.adb import _keyboard_shown
+
+        if await _keyboard_shown(self.controller) is not True:  # Back would leave the page
+            return None
+        logger.info(f"'{_text(button)}' is over the keyboard: closing it to see the rest of the form")
+        res = await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_kb", state)
+        self._raise_if_device_offline(exec_result=res)
+        now = getattr(state, "indexed_elements", None) or []
+        same = [e for e in now if is_bottom_cta(e, w, h) and _text(e) == _text(button)]
+        shot, seen = getattr(res, "screenshot_bytes", None), getattr(res, "ui_elements_text", None)
+        if len(same) != 1 or not shot or not seen:
+            return None
+        return {**args, "target": same[0]["index"]}, now, shot, seen
 
     async def _system_ask_args(self, name: str, args: Any, state: Any, listed: Any) -> dict[str, Any] | None:
         if name not in ("click", "long_press", "click_sequence") or not isinstance(args, dict):

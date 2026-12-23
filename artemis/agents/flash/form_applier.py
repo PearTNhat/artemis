@@ -517,6 +517,7 @@ def match_screen_rows(
                 "index": el.get("index"),
                 "kind": c["type"],
                 "raw_kind": _kind(el),
+                "empty": bool({"unchecked", "unselected", "off"} & set(str(el.get("data_state") or "").split())),
                 "selected": bool(_flag(el, "checked") or _flag(el, "selected")),
                 "unavailable": bool(
                     _flag(el, "unavailable")
@@ -794,8 +795,11 @@ class FormApplierMixin:
         *,
         timeout_s: float = MAX_SECONDS,
         skip_final_observe: bool = False,
+        recheck: bool = False,
     ) -> dict[str, Any] | None:
-        """Scroll and tap each pending structured form selection, verifying ticks by pixels."""
+        """Scroll and tap each pending structured form selection, verifying ticks by pixels.
+
+        ``recheck``: the picks were tapped already; look at each row, and tap only one drawn empty (L-269)."""
         pmap = getattr(self, "_form_probe_map", None)
         pending = getattr(self, "_pending_form_selections", None)
         executor = getattr(self, "executor", None)
@@ -973,7 +977,11 @@ class FormApplierMixin:
                             }
                         )
                         continue
-                    if row["kind"] == "radio" and row["selected"]:
+                    if recheck and not row["selected"] and (not row["empty"] or int(t_item["sel"].get("sent") or 0) >= 2):
+                        t_item["done"] = True
+                        trace_events.append({"event": "still_unclear", "group": t_item["group"], "label": t_item["label"]})
+                        continue
+                    if row["selected"]:  # another tap would clear a checkbox
                         t_item["done"] = True
                         t_item["sel"]["seen"] = True
                         t_item["sel"]["tapped"] = True
@@ -1098,6 +1106,7 @@ class FormApplierMixin:
 
                     t_item["sel"]["seen"] = True
                     t_item["sel"]["tapped"] = True
+                    t_item["sel"]["sent"] = int(t_item["sel"].get("sent") or 0) + 1
                     if t_change == "filled":
                         progress.last_progress = time.monotonic()
                     if t_change == "filled" or row["kind"] in ("radio", "chip") or post_shot is None:
@@ -1157,7 +1166,9 @@ class FormApplierMixin:
                     break
                 if relocate:
                     # the rows on screen moved: read them again before the next tap, no drag
-                    await self._refresh_live_state(state)
+                    if await self._refresh_live_state(state) is False:
+                        stop_reason = "screen_unread"
+                        break
                     last_motion = None
                     trace_events.append({"event": "relocate_after_layout_shift", "count": layout_shifts})
                     continue
@@ -1318,7 +1329,12 @@ class FormApplierMixin:
         applied = [
             f"{t['group']}: '{t['label']}'" if t["group"] else f"'{t['label']}'"
             for t in targets
-            if t["done"] and not t["reason"]
+            if t["done"] and not t["reason"] and t["sel"].get("verified")
+        ]
+        unconfirmed = [
+            f"{t['group']}: '{t['label']}'" if t["group"] else f"'{t['label']}'"
+            for t in targets
+            if t["done"] and not t["reason"] and not t["sel"].get("verified")
         ]
         remaining = [
             (
@@ -1335,6 +1351,7 @@ class FormApplierMixin:
             "applied_count": len(applied),
             "total_count": len(targets),
             "applied": applied,
+            "unconfirmed": unconfirmed,
             "remaining": remaining,
             "taps": taps_done,
             "swipes": swipes_done,
@@ -1362,6 +1379,7 @@ class FormApplierMixin:
             [
                 f"applied={summary['applied_count']}/{summary['total_count']} stop={summary['stop_reason']} "
                 f"taps={summary['taps']} swipes={summary['swipes']} elapsed={summary['elapsed_s']}s",
+                *(["unconfirmed=" + "; ".join(summary["unconfirmed"])] if summary["unconfirmed"] else []),
                 *(["remaining=" + "; ".join(summary["remaining"])] if summary["remaining"] else []),
             ],
             session_dir=sdir,

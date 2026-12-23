@@ -117,12 +117,15 @@ class GuardPolicy:
                 or event.get("unapplied_user_choice"):
             return "protect"
         if any(first.matches(signature) for first in self.paused):
-            return "warn"
+            return "ask_user" if guard == "pending_form_selections" and event.get("context") == "cta" else "warn"
         self.paused.append(signature)
         return "pause_once"
 
 
 class GuardPolicyMixin:
+    def _cards_allowed(self) -> bool:
+        return bool(getattr(self, "user_choice_enabled", False)) and bool(self._current_user_choice_mode()[0])
+
     def _guard_response(
         self, note: str | None, name: str, args: dict, elements: list[dict], svg: str | None = None
     ) -> str | None:
@@ -140,9 +143,14 @@ class GuardPolicyMixin:
             int(getattr(dev, "device_width", 0) or 0), int(getattr(dev, "device_height", 0) or 0),
         )
         decision = policy.decide(event, signature)
+        if decision == "ask_user" and not self._cards_allowed():
+            decision = "warn"
         event["policy"] = decision
         if decision != "warn":
             return note
-        self._guard_advice[event["guard"]] = _ADVICE[event["guard"]]
-        self._last_guard_event = None
+        self._pass_with_advice(event["guard"])
         return None
+
+    def _pass_with_advice(self, guard: str) -> None:
+        self._guard_advice[guard] = _ADVICE[guard]
+        self._last_guard_event = None

@@ -240,8 +240,8 @@ class TwinItemsMixin:
         from artemis.agents.flash.system_ask import system_card
 
         fold, name = self._label_fold, item["name"]
-        rows = [(r, lines) for r, lines in self._rows_named(name, getattr(state, "indexed_elements", None))
-                if r.index is not None]
+        asked_on = getattr(state, "indexed_elements", None)
+        rows = [(r, lines) for r, lines in self._rows_named(name, asked_on) if r.index is not None]
         if not rows:
             return None
         family = [lines for _, lines in rows]
@@ -266,6 +266,10 @@ class TwinItemsMixin:
             return None
         item["lines"] = row[1]
         self._note_picked_cards([item["label"]])
+        if state.indexed_elements is not asked_on:  # read again after the answer: find the card once more (L-269)
+            now = [r.index for r, lines in self._rows_named(name, state.indexed_elements)
+                   if r.index is not None and lines == row[1]]
+            return {"index": now[0]} if len(now) == 1 else None
         return {"index": row[0].index}
 
     def _tapped_rows(self, name: str, args: Any, listed: Any) -> list[ListRow]:

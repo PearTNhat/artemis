@@ -490,6 +490,37 @@ async def test_note_is_typed_and_back_closes_only_an_open_keyboard():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("extra,swipes", [({"note": "xx"}, 2), ({"quantity": 1}, 2), ({}, 0)])
+async def test_extras_out_of_sight_are_scrolled_to(extra, swipes):
+    """Run 8e3f3281: the user scrolled up while the card was open, the note was given up and the form went without."""
+    r, reads = _extras_runner([1])
+    top = [{"index": 1, "text": "Size", "data_kind": "text", "bounds": [40, 900, 300, 960]}]
+    st, way = SimpleNamespace(indexed_elements=top, latest_screenshot=None), []
+
+    async def swipe(direction, state, *_):
+        way.append(direction)
+        if len(way) == 2:
+            state.indexed_elements, state.latest_screenshot = ELS, SHOT
+        return "moved"
+
+    r._plain_swipe = swipe
+    with reads, patch("artemis.mcp.actuators.adb._keyboard_shown", AsyncMock(return_value=False)):
+        await r._apply_form_extras(extra, st, "t")
+    assert way == ["down"] * swipes
+    assert [c.args[0] for c in r.executor.execute.await_args_list] == (["input_text"] if "note" in extra else [])
+
+
+@pytest.mark.asyncio
+async def test_a_form_without_a_note_box_ends_the_search_at_its_end():
+    r, reads = _extras_runner([1])
+    r._plain_swipe = AsyncMock(side_effect=["moved", "end"])
+    top = [{"index": 1, "text": "Size", "data_kind": "text", "bounds": [40, 900, 300, 960]}]
+    with reads:
+        out = await r._apply_form_extras({"note": "xx"}, SimpleNamespace(indexed_elements=top, latest_screenshot=None), "t")
+    assert r._plain_swipe.await_count == 2 and not r.executor.execute.await_count and "type the user's note 'xx'" in out
+
+
+@pytest.mark.asyncio
 async def test_note_is_not_confirmed_from_the_screen_read_before_typing():
     """L-243: the look after typing failed; the old screen already showed a text close to the note."""
     r, reads = _extras_runner([1])

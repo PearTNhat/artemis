@@ -23,7 +23,8 @@ def _png(img):
 def _page(hint="Search food"):
     img = np.full((H, W, 3), 255, np.uint8)
     cv2.rectangle(img, (20, 300), (700, 400), (200, 200, 200), 3)
-    cv2.putText(img, hint, (60, 365), cv2.FONT_HERSHEY_SIMPLEX, 1, (120, 120, 120), 2)
+    cv2.circle(img, (60, 350), 14, (120, 120, 120), 3)
+    cv2.putText(img, hint, (110, 365), cv2.FONT_HERSHEY_SIMPLEX, 1, (120, 120, 120), 2)
     return _png(img)
 
 
@@ -137,6 +138,22 @@ def test_a_tap_on_a_button_whose_label_changed_is_still_refused():
     ex = _executor(session)
     ex.pre_screenshot_bytes = _button("Check address", (20, 20, 20))
     assert _do(ex)[0].status != "success"
+
+
+@pytest.mark.parametrize("name, same_field", [("search_box", True), ("add_button", False), ("note_box", False)])
+def test_only_a_search_box_whose_icon_stayed_is_a_rotating_hint(name, same_field):
+    """Real crops: a dimmed main button whose price changed and a note box that scrolled are not hints (L-268)."""
+    from pathlib import Path
+
+    from artemis.mcp.commitment_gate import only_hint_changed, region_pixels_changed
+
+    before, after = (
+        cv2.imread(str(Path(__file__).parents[2] / "fixtures" / "rotating_hint" / f"{name}_{when}.png"))
+        for when in ("before", "after")
+    )
+    box = (0, 0, before.shape[1], before.shape[0])
+    assert region_pixels_changed(_png(before), _png(after), box)
+    assert only_hint_changed(_png(before), _png(after), box) is same_field
 
 
 def test_failed_screenshot_lets_an_ordinary_step_through():

@@ -57,6 +57,7 @@ from langchain_core.messages import (
 from artemis.core.tool_declaration import ToolDeclaration
 from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
+from artemis.agents.flash.after_wait import AfterWaitMixin
 from artemis.agents.flash.form_applier import FormApplierMixin
 from artemis.agents.flash.pick_applier import PickApplierMixin
 from artemis.agents.flash.form_memory import FormMemoryMixin
@@ -78,6 +79,7 @@ from artemis.agents.flash.list_memory import ListMemoryMixin
 from artemis.agents.flash.twin_items import TwinItemsMixin
 from artemis.agents.flash.pick_change import PickChangeMixin
 from artemis.agents.flash.system_ask import SystemAskMixin
+from artemis.agents.flash.unconfirmed_picks import UnconfirmedPicksMixin
 from artemis.agents.flash.fresh_start import FreshStartMixin
 from artemis.agents.flash.guard_policy import GuardPolicyMixin
 from artemis.agents.flash.required_field_guard import RequiredFieldGuardMixin
@@ -386,6 +388,7 @@ class FlashRunner(
     ChoiceHandlerMixin,
     PermissionGuardMixin,
     CommitmentGateRunnerMixin,
+    AfterWaitMixin,
     FormApplierMixin,
     PickApplierMixin,
     FormMemoryMixin,
@@ -412,6 +415,7 @@ class FlashRunner(
     GoalPickMixin,
     FormEitherOrMixin,
     SystemAskMixin,
+    UnconfirmedPicksMixin,
 ):
     """Reactive, ultra-fast agent execution loop supporting all VLM providers."""
 
@@ -1586,10 +1590,9 @@ class FlashRunner(
                 if declined_note:
                     declined_guard_name = "unasked_comparable_item"
             if not declined_note:
-                declined_note = await self._pending_picks_refusal(
-                    name, args, state, index_elements=index_elements, context="cta"
+                declined_note = await self._pending_picks_tap(
+                    name, args, state, index_elements, pre_elements_snapshot, xml_list
                 )
-                declined_note = self._guard_response(declined_note, name, args, pre_elements_snapshot, xml_list)
                 if declined_note:
                     declined_guard_name = "pending_form_selections"
             if not declined_note:
@@ -1616,6 +1619,10 @@ class FlashRunner(
                 pick_applied = getattr(self, "_pick_escape_applied", None)
                 self._pick_escape_applied = None
                 if isinstance(pick_applied, dict) and pick_applied.get("applied"):
+                    # the system scrolled before it tapped: the step shows the tapped screen, not the turn's (L-268)
+                    pre_screenshot_bytes = shot_before_action = (
+                        pick_applied.get("pre_screenshot_bytes") or shot_before_action
+                    )
                     # System pick card + pick_applier already opened the user's chosen item: reuse its
                     # observation so _capture_post_screenshot does not trigger a second redundant capture.
                     exec_result = ToolExecutionResult(
@@ -2279,6 +2286,8 @@ class FlashRunner(
                 )
                 continue
 
+            if is_last and (whole := await self._look_under_keyboard(name, args, state, index_elements, str(tc_id))):
+                args, index_elements, pre_screenshot_bytes, xml_list = whole
             asked_instead_of, ask_mark = None, len(messages)
             system_ask = await self._system_ask_args(name, args, state, index_elements)
             if system_ask:
@@ -3479,6 +3488,8 @@ class FlashRunner(
             poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
         )
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
+            if await self._moved_since_asked(state):
+                return "Tap not sent: the user allowed it, but the screen has changed since. Look at it, then go on."
             self._rule_tap_answers[key] = True
             return None
         if answer.get("type") == "custom":

@@ -20,7 +20,7 @@ from typing import Any
 
 from artemis.agents.flash.user_choice import wait_for_user_choice
 from artemis.agents.flash.user_rules import CONFIRM_TAP_KIND
-from artemis.mcp.commitment_gate import commitment_block_enabled, run_notes
+from artemis.mcp.commitment_gate import TargetMovedError, commitment_block_enabled, run_notes
 from artemis.mcp.tap_safety_judge import (
     is_harmless_action,
     is_pure_no_commitment_rules,
@@ -182,6 +182,8 @@ class CommitmentGateRunnerMixin:
             poll_interval_s=float(getattr(self, "_user_choice_poll_interval_s", 0.5)),
         )
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
+            if await self._moved_since_asked(state):
+                raise TargetMovedError(target_label)
             # One-shot approval only — NEVER cached as always-allow.
             return True, None
         if answer.get("type") == "custom":

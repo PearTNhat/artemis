@@ -1,0 +1,335 @@
+[
+{
+"index": 1,
+"center": [
+116,
+255
+],
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "left arrow",
+"is_hint": true
+},
+{
+"index": 2,
+"center": [
+412,
+255
+],
+"text": "Chi tiết địa chỉ",
+"bounds": [
+208,
+228,
+616,
+283
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 3,
+"center": [
+641,
+518
+],
+"text": "Bạn thanh toán bằng tiền mặt? Để sớm nhận đơn, hãy cho tài xế biết điểm gặp mặt trực tiếp.",
+"bounds": [
+53,
+402,
+1230,
+635
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 4,
+"center": [
+290,
+707
+],
+"text": "",
+"bounds": [
+270,
+686,
+311,
+729
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 5,
+"center": [
+626,
+746
+],
+"text": "Toa nha Mau",
+"bounds": [
+353,
+719,
+900,
+774
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 6,
+"center": [
+1074,
+746
+],
+"text": "Mau",
+"bounds": [
+931,
+719,
+1217,
+774
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 7,
+"center": [
+170,
+754
+],
+"text": "",
+"bounds": [
+85,
+683,
+256,
+825
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 8,
+"center": [
+755,
+862
+],
+"text": "So 1 Duong Mau, Quan 1, 70000, Vietnam",
+"bounds": [
+350,
+806,
+1160,
+919
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 9,
+"center": [
+228,
+873
+],
+"text": "map",
+"bounds": [
+139,
+852,
+317,
+894
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 10,
+"center": [
+190,
+905
+],
+"text": "OGraomaps",
+"bounds": [
+67,
+883,
+313,
+927
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 11,
+"center": [
+103,
+922
+],
+"text": "(g translate icon)",
+"bounds": [
+75,
+900,
+131,
+944
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "g translate",
+"is_hint": true
+},
+{
+"index": 12,
+"center": [
+229,
+931
+],
+"text": "",
+"bounds": [
+196,
+918,
+262,
+944
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 13,
+"center": [
+210,
+1030
+],
+"text": "Thông tin khác",
+"bounds": [
+54,
+1003,
+367,
+1057
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 14,
+"center": [
+381,
+1365
+],
+"text": "Không áp dung cho đia chỉ này",
+"bounds": [
+55,
+1343,
+707,
+1388
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 15,
+"center": [
+1163,
+1355
+],
+"text": "(circle half icon)",
+"bounds": [
+1105,
+1327,
+1221,
+1383
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "circle half",
+"is_hint": true
+},
+{
+"index": 16,
+"center": [
+642,
+1552
+],
+"text": "Xác nhận địa chỉ",
+"bounds": [
+82,
+1465,
+1202,
+1639
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 17,
+"center": [
+642,
+1181
+],
+"text": "Thông tin khác",
+"bounds": [
+48,
+1084,
+1236,
+1278
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block",
+"editable": true
+}
+]

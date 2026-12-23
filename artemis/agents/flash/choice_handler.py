@@ -620,6 +620,11 @@ class ChoiceHandlerMixin:
                 answer, waited_s = await self._ask_from_list(show_card, norm_args, state, str(tc_id), card_screenshot)
         else:
             answer, waited_s = await show_card(norm_args["options"], norm_args["question"], card_screenshot)
+        asked_on = getattr(state, "indexed_elements", None)
+        moved = (
+            norm_args["kind"] in ("form_options", "pick_item") and answer.get("type") in ("option", "options", "custom")
+            and hasattr(self, "_read_after_wait") and await self._read_after_wait(state)
+        )
         if norm_args["kind"] == "form_options":
             answer = answered_nothing(answer)
         self._note_card_answer(norm_args.get("options"), answer)
@@ -662,7 +667,8 @@ class ChoiceHandlerMixin:
             self._form_selection_refused = set()
             self._remember_form_answer(norm_args, answer)
             self._note_options_left(norm_args, answer)
-            asked_on = getattr(state, "indexed_elements", None)
+            if moved and not self._form_still_open(state):
+                state.indexed_elements = []  # another page: nothing of this card may be typed or ticked there (L-269)
             if hasattr(self, "_apply_form_selections"):
                 with overlay_banners_hidden(self.ctx):
                     # first: the probe left the page at the end of the form, where the note / quantity are
@@ -775,7 +781,9 @@ class ChoiceHandlerMixin:
             tool_msg = answer["text"]
         if mind_item:
             tool_msg += mind_item[1]
-        if isinstance(apply_summary, dict) and (apply_summary.get("applied") or apply_summary.get("remaining")):
+        if isinstance(apply_summary, dict) and any(
+            apply_summary.get(k) for k in ("applied", "unconfirmed", "remaining")
+        ):
             a_cnt = int(apply_summary.get("applied_count") or 0)
             t_cnt = int(apply_summary.get("total_count") or 0)
             a_list = ", ".join(apply_summary.get("applied") or [])
@@ -795,9 +803,15 @@ class ChoiceHandlerMixin:
                 if isinstance(g, dict) and not any(str(x).strip() for x in (g.get("labels") or []))
             ]
             empty_part = f" Unselected groups: {'; '.join(empty_groups)}." if empty_groups else ""
+            unconfirmed = apply_summary.get("unconfirmed") or []
+            if unconfirmed:
+                empty_part += (
+                    f" Tapped but no tick seen, so NOT confirmed: {', '.join(unconfirmed)}. Find each row and tap it "
+                    "only if it shows as not selected."
+                )
             if not rem_list:
                 applied_part = f" ({a_list})" if a_list else ""
-                verb = "all " if not unavail_rem else ""
+                verb = "all " if not unavail_rem and not unconfirmed else ""
                 tool_msg = (
                     f"System applied {verb}{a_cnt}/{t_cnt} user form selections{applied_part}.{empty_part}{unavail_part} "
                     "Verify the current screen and proceed with the next step "

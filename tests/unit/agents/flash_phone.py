@@ -8,10 +8,16 @@ where the action is the text of the tapped element, ``"back"`` or ``"swipe down"
 from __future__ import annotations
 
 from html import escape
+import io
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+import zlib
+
+from PIL import Image, ImageDraw
 
 from artemis.agents.flash import commitment_gate, form_applier
+from artemis.agents.flash.after_wait import AfterWaitMixin
 from artemis.agents.flash import runner as runner_mod
 from artemis.agents.flash.runner import FlashRunner, _TurnRecord
 from artemis.agents.flash.user_rules import UserRules
@@ -20,6 +26,7 @@ from artemis.graph.state import State
 from tests.unit.agents.test_flash_user_choice import _make_context
 
 W, H = 1220, 2712
+READ_AFTER_WAIT = AfterWaitMixin._read_after_wait
 
 
 def svg_of(elements):
@@ -30,6 +37,26 @@ def svg_of(elements):
 
 def text(i, words, y, x=60, kind="text", **more):
     return {"index": i, "data_kind": kind, "text": words, "bounds": [x, y, x + 900, y + 60], **more}
+
+
+def picture_of(elements):
+    """Each text is a bar pattern of its own; a tick box is a frame, filled when checked."""
+    im = Image.new("L", (W, H), 255)
+    draw = ImageDraw.Draw(im)
+    for e in elements:
+        l, t, r, b = e["bounds"]
+        if e.get("data_kind") in ("checkbox", "radio"):
+            draw.rectangle((l, t, r, b), outline=90, width=4)
+            if "checked" in str(e.get("data_state") or "").split():
+                draw.rectangle((l + 10, t + 10, r - 10, b - 10), fill=30)
+        else:
+            bits = zlib.crc32((e.get("text") or "").encode())
+            for n in range(32):
+                if bits >> n & 1:
+                    draw.rectangle((l + n * 14, t + 8, l + n * 14 + 9, b - 8), fill=40)
+    out = io.BytesIO()
+    im.save(out, "PNG", compress_level=1)
+    return out.getvalue()
 
 
 class Phone:
@@ -44,6 +71,8 @@ class Phone:
             self.r = r = FlashRunner(ctx, goal=goal)
         r.dead_end_mode, r.user_rules, r.user_choice_enabled = mode, UserRules(), True
         r.executor.execute = self._execute
+        r._capture_live_shot_bytes = self._photo
+        monkeypatch.setattr(AfterWaitMixin, "_read_after_wait", READ_AFTER_WAIT)
         r._ask_pick_model = self._think
         for mod in (runner_mod, form_applier):
             monkeypatch.setattr(mod, "observe", self._observe)
@@ -57,11 +86,21 @@ class Phone:
     def _show(self, state):
         self.looks += 1
         els = self.screens[self.at]
+        Path(state.latest_screenshot).write_bytes(picture_of(els))
         state.indexed_elements = els
         state.indexed_points = [[500, 500] for _ in els]
         self.r.ctx.last_svg_observation = {"text": svg_of(els), "svg": svg_of(els), "elements": els, "w": W, "h": H}
         self.r.ctx.last_svg_banner = self.r.ctx.last_raw_observation = None
         return svg_of(els)
+
+    def _under_finger(self, aimed):
+        """What really is there now: an old list may name another row (elements with a ``hit`` name only)."""
+        x, y = aimed["center"]
+        return next((e["hit"] for e in self.screens[self.at] if "hit" in e
+                     and e["bounds"][0] <= x <= e["bounds"][2] and e["bounds"][1] <= y <= e["bounds"][3]), "nothing")
+
+    async def _photo(self, _state):
+        return picture_of(self.screens[self.at])
 
     async def _observe(self, *_a, **_k):
         svg = self._show(self.state)
@@ -74,7 +113,8 @@ class Phone:
             what = f"swipe {args['direction']}"
         elif name == "click":
             listed = index_elements or state.indexed_elements
-            what = next(e["text"] for e in listed if e["index"] == args["target"])
+            aimed = next(e for e in listed if e["index"] == args["target"])
+            what = self._under_finger(aimed) if "hit" in aimed else aimed["text"]
         self.sent.append(what)
         after = self.moves.get((self.at, what), self.at)
         moved, self.at = after != self.at, after

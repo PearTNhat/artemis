@@ -368,6 +368,7 @@ class PickApplierMixin:
             "target_text": target_text,
             # the tapped screen's elements: the caller compares them with the new screen
             "before": list(listed),
+            "pre_screenshot_bytes": getattr(executor, "pre_screenshot_bytes", None),
             "screenshot_bytes": getattr(res, "screenshot_bytes", None),
             "screenshot_path": getattr(res, "screenshot_path", None),
             "ui_elements_text": getattr(res, "ui_elements_text", None),

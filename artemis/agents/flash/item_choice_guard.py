@@ -28,6 +28,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from artemis.agents.flash.after_wait import tap_still_aims
 from artemis.agents.flash.required_field_guard import is_bottom_cta
 from artemis.agents.flash.svg_choice import _below_title, _box, _flag, _kind, _letters, _right_title, _text, svg_comparable_cards, without_overlay
 from artemis.agents.flash.system_ask import system_card
@@ -286,12 +287,16 @@ class ItemChoiceGuardMixin:
         bar = amount_bar(target, listed)
         if not bar or not addable_items(listed, *self._screen_size(listed)):
             return None
+        asked_on = getattr(state, "indexed_elements", None)
         answer = await system_card(
             self, f"'{bar[:80]}' có sẵn từ trước, lần này AI chưa thêm món nào. Bạn muốn làm gì?",
             ["Chọn món mới", "Dùng những món có sẵn"], "Món có sẵn có thể không phải món bạn muốn đặt lần này.", state)
         self._last_guard_event = {"guard": "old_cart_tap", "target": target.get("index"), "answer": answer.get("type")}
         if answer.get("type") == "auto" or str(answer.get("option_id")) == "2":
             self._old_cart_settled = True
+            if state.indexed_elements is not asked_on and not tap_still_aims(
+                    name, args, listed, state.indexed_elements, *self._screen_size(listed)):
+                return "Tap not sent: the user keeps the items, but the screen has changed. Look at it, then go on."
             advice = getattr(self, "_guard_advice", None)
             if isinstance(advice, dict):
                 advice["old_cart_tap"] = (

@@ -31,6 +31,7 @@ from typing import Any
 import cv2
 import numpy as np
 
+from artemis.agents.flash.list_memory import MOVED
 from artemis.agents.flash.svg_choice import _box, _kind, _text, without_overlay
 from artemis.clients.screen_client_factory import DeviceOfflineError
 from third_party.mobile_use.utils.logger import get_logger
@@ -40,6 +41,7 @@ logger = get_logger(__name__)
 NOTE_MAX_CHARS = 200
 QUANTITY_MAX = 99
 _MAX_EXTRA_REFUSALS = 2
+_MAX_SWIPES_TO_EXTRAS = 12
 
 
 # --------------------------------------------------------------------------- pixels
@@ -470,6 +472,18 @@ class FormExtrasMixin:
         left = self._extras_left_text()
         return text + (f" Still to do before the form's main button: {left}" if left else "")
 
+    async def _scroll_to_extra(self, find: Any, state: Any, tc_id: str) -> dict[str, Any] | None:
+        """Down to the end of the form, where these are: the user may have scrolled while the card was open (run
+        8e3f3281: the note was given up and the model was sent looking for it, L-270)."""
+        for n in range(_MAX_SWIPES_TO_EXTRAS):
+            if not getattr(state, "indexed_elements", None):
+                return None  # the screen could not be read, or is no longer the form
+            moved = await self._plain_swipe("down", state, f"{tc_id}_way_{n}") == MOVED
+            found = find(getattr(state, "indexed_elements", None), decode_shot(getattr(state, "latest_screenshot", None)))
+            if found is not None or not moved:
+                return found
+        return None
+
     def _extras_left_text(self) -> str:
         left = getattr(self, "_pending_form_extras", None) or {}
         parts = []
@@ -504,11 +518,13 @@ class FormExtrasMixin:
 
     async def _set_quantity(self, want: int, state: Any, tc_id: str) -> bool:
         shot: Any = getattr(state, "latest_screenshot", None)
-        els = getattr(state, "indexed_elements", None) or []
-        img = decode_shot(shot)
-        st = find_stepper(els, img)
+        st = find_stepper(getattr(state, "indexed_elements", None) or [], decode_shot(shot))
+        if st is None:
+            st = await self._scroll_to_extra(find_stepper, state, f"{tc_id}_qty")
+            shot = getattr(state, "latest_screenshot", None)
         if st is None:
             return False
+        els = getattr(state, "indexed_elements", None) or []
         have, step = st["value"], 1 if want > st["value"] else -1
         button = st["plus"] if step > 0 else st["minus"]
         num_box = next(
@@ -545,6 +561,9 @@ class FormExtrasMixin:
                    "hint": ""}
         else:
             box = find_note_box(getattr(state, "indexed_elements", None), decode_shot(shot))
+            if box is None:
+                box = await self._scroll_to_extra(find_note_box, state, f"{tc_id}_note")
+                shot = getattr(state, "latest_screenshot", None)
         if box is None:
             return False
         from artemis.agents.flash.form_box_text import box_holding, boxes_holding
@@ -563,11 +582,14 @@ class FormExtrasMixin:
         self._raise_if_device_offline(exec_result=res)
         if getattr(res, "status", "") == "success":
             self._box_text_sent = True
+        else:
+            logger.warning(f"Form note typing failed: {getattr(res, 'text_summary', '')}")
         # after a failure too: the field may have the focus and the page may have jumped, and the ticks that follow
         # aim at the rows of ``state`` (L-266)
         if await _keyboard_shown(self.controller) is True:  # Back closes only the keyboard while it is shown
             await self.executor.execute("press_key", {"key": "back"}, f"{tc_id}_note_kb", state)
         if not await self._refresh_live_state(state):
+            state.indexed_elements = []  # the page may have jumped: nothing may aim at the old rows (L-268)
             return False
         els = getattr(state, "indexed_elements", None)
         if note_in_box(note, els, box["box"]):

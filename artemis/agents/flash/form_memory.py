@@ -492,7 +492,7 @@ class FormMemoryMixin:
                 return None
             self._form_refusal_to_commit = ("count", budget)
         elif context == "cta":
-            pass  # only "tapped, no tick seen" left, a guess: guard_policy pauses once, a resend runs (L-227)
+            pass  # only "tapped, no tick seen" left, a guess: guard_policy pauses once, then the user says (L-268)
         elif sig in refused:
             return None
         else:

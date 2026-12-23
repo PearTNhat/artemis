@@ -392,14 +392,14 @@ def region_pixels_changed(
 
 
 def only_hint_changed(pre_bytes: bytes, live_bytes: bytes, bounds: Any) -> bool:
-    """The box is a light field with a pale grey text at its left in both frames: a search box whose hint rotates
-    (L-266). A button does not look like this: its label is centred, dark, coloured or on a filled box."""
+    """A search box whose hint rotates (L-266): a light field with pale grey ink that starts, in both frames, with
+    the same small icon at its left. A dimmed button or a scrolled field has no icon that stayed in place (L-268)."""
     import numpy as np
 
     if not bounds:
         return False
     x1, y1, x2, y2 = (max(0, int(v)) for v in bounds)
-    grounds = []
+    grounds, icons = [], []
     for raw in (pre_bytes, live_bytes):
         try:
             box = _decode_image_array(raw)[y1:y2, x1:x2].astype(np.int16)
@@ -408,16 +408,22 @@ def only_hint_changed(pre_bytes: bytes, live_bytes: bytes, bounds: Any) -> bool:
         h, w = box.shape[:2]
         if h < 12 or w < 3 * h:
             return False
-        box = box[h // 6 : h - h // 6, w // 12 : w - w // 12]
+        box = box[h // 4 : h - h // 4, h // 8 : w - h // 8]  # inside the rounded corners
         ground = np.median(box.reshape(-1, 3), axis=0)
         contrast = np.abs(box - ground).max(axis=2)
         ink = contrast > 30
         if ground.min() < 225 or not ink.any() or np.percentile(contrast, 99.5) > 150:
             return False
-        if np.percentile(np.ptp(box[ink], axis=1), 90) > 25 or np.flatnonzero(ink.any(axis=0))[0] > 0.15 * w:
+        if np.percentile(np.ptp(box[ink], axis=1), 90) > 25:
             return False
+        columns = np.flatnonzero(ink.any(axis=0))
+        gaps = np.flatnonzero(np.diff(columns) > 0.1 * h)
+        if columns[0] > 0.1 * w or not gaps.size or columns[gaps[0]] - columns[0] > h:
+            return False
+        icons.append(box[:, : columns[gaps[0]] + 1])
         grounds.append(ground)
-    return bool(np.abs(grounds[0] - grounds[1]).max() <= 6)
+    same_icon = icons[0].shape == icons[1].shape and np.abs(icons[0] - icons[1]).mean() <= 4
+    return bool(same_icon and np.abs(grounds[0] - grounds[1]).max() <= 6)
 
 
 def _point_fallback_bounds(point: Any, width: int, height: int) -> tuple[int, int, int, int] | None:

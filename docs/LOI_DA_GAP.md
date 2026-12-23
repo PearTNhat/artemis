@@ -2739,3 +2739,39 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Số đo (cùng một màn, xen kẽ 7 lần).** PNG trung vị 3,33 s / 2,54 MB; JPEG 0,46 s / 0,32 MB. Chữ đọc được trên 9 màn app nén lại ở mức 80: 18/293 dòng khác, chủ yếu dấu câu, tên icon, chữ trên ảnh quảng cáo; không mất tên món hay nút.
 - **Hồi quy.** `test_accessibility_client.py`: đỏ → xanh, có ca về PNG khi app hỗ trợ lỗi và ca qua cáp không đổi.
 - **Còn lại.** Mức nén 80 nằm trong APK; muốn nét hơn phải build và cài lại app hỗ trợ. Chưa chạy trọn một yêu cầu với cách chụp này.
+
+### [L-268] Topping bấm rồi nhưng không có tick vẫn được báo "đã áp dụng" và vào giỏ thiếu; nút mờ đổi giá bị coi là ô tìm kiếm; AI bấm ô tìm kiếm chung thay vì vào mục (23/12/2026)
+
+- **Triệu chứng (run 8e3f3281, 1a916c5c, 10ffc5dd).** (1) Giỏ thiếu "Topping Thập Cẩm 6 Loại". Cùng một lượt AI đọc hai câu trái nhau: "System applied … Topping Thập Cẩm" và "still to apply … Topping Thập Cẩm". (2) Gõ ghi chú lỗi mà đọc lại màn cũng lỗi thì hệ thống vẫn tick theo màn cũ. (3) Kế hoạch ghi "chọn mục đồ ăn" nhưng AI bấm ô "Tìm món ăn" ở trang chủ; ở 10ffc5dd cú này lọt và ra màn chọn điểm đến của dịch vụ khác. (4) Bước mở món ghi ảnh "trước" chụp từ 3 phút trước.
+- **Nguyên nhân gốc.** (1) `_apply_form_selections` tính "applied" là đã bấm xong, không xét `verified` (trace: `tick: null`); sau một lần tạm dừng, `GuardPolicy` cho nút chính đi qua (L-227). (2) `_type_note` và nhánh đọc lại sau khi trang dời không xử lý lần đọc hỏng. (3) AI coi ô có chữ gợi ý "Tìm món ăn" là lối vào mục. Chốt "mục tiêu đã đổi" từng chặn nhầm cú bấm này nên che lỗi. (4) `_apply_pick_selection` không trả ảnh nó đã dùng để bấm.
+- **`only_hint_changed` (L-266) quá rộng.** Đo trên 2.440 cặp ảnh trace: 38 lần miễn chặn, chỉ 4 lần là ô tìm kiếm; còn lại là nút "Thêm vào giỏ hàng" mờ đổi giá và ô ghi chú bị cuộn.
+- **Cách sửa.** (1) Thêm nhóm `unconfirmed` trong tóm tắt, câu báo cho AI nói rõ chưa xác nhận; nút chính gửi lại lần hai thì `GuardPolicy` trả `ask_user` và `_ask_unconfirmed_picks` hỏi người dùng còn thiếu mục nào, mục thiếu được hệ thống tick lại. Tắt hỏi hoặc trả lời "AI tự chọn" thì giữ cách cũ (cho qua kèm nhắc). (2) Đọc lại hỏng thì xoá danh sách phần tử cũ, bộ tick tự dừng. (3) **Không sửa**, xem dòng đã thử bên dưới. (4) Trả `pre_screenshot_bytes`. (5) `only_hint_changed` đòi icon nhỏ ở đầu ô giữ nguyên ở cả hai ảnh.
+- **Hồi quy.** `test_flash_unconfirmed_picks.py`, `test_stale_field_guard.py` (ảnh cắt thật trong `fixtures/rotating_hint/`): đỏ → xanh, có ca đối chứng. Đo lại: 1.498 cặp chỉ còn 3 lần miễn, đều là ô tìm kiếm; ca ô tìm kiếm thứ tư kiểm riêng vẫn được miễn.
+- **Đã thử và bỏ.** Ba cách viết lại luật 4 ("ô tìm kiếm không phải là mục…"), đo bằng `scripts/replay_turn.py` trên 6 lượt trang chủ, nhiệt độ 0,7. Số lần bấm ô tìm kiếm: bản cũ 0/48, bản viết dài 13/48 (riêng 8e3f3281 là 12/12), bản ngắn 1/48 và 3/24. Nhắc tới ô tìm kiếm làm AI chú ý vào nó, nên giữ bản cũ.
+- **Còn lại.** Phần (3) chưa sửa: phát lại với prompt cũ không ra lỗi gốc (2 trong khoảng 27 run Grab). Chưa rõ vì sao lệnh gõ lỗi sau ~30 s; từ nay log có ghi lý do. Chưa chạy lại trên máy thật.
+
+### [L-269] Người dùng cuộn, tự tick hoặc chuyển trang khi thẻ đang mở, hệ thống vẫn thao tác theo màn cũ; báo thiếu một món thì các món khác bị coi là đủ (23/12/2026)
+
+- **Triệu chứng (soi lại L-268, tái hiện bằng điện thoại giả, chưa gặp trong run thật).** (1) Ba lựa chọn chưa rõ tick, người dùng báo thiếu một: hai cái kia thành `verified`. (2) Sau câu trả lời, hệ thống tick ngay theo `state.indexed_elements` cũ: người dùng cuộn đúng một hàng thì tick nhầm hàng bên cạnh, tự tick rồi thì bị bấm lần nữa. (3) Người dùng sang form khác có một lựa chọn trùng tên thì hệ thống tick vào form đó.
+- **Nguyên nhân gốc.** Thời gian chờ người dùng không được coi là lúc màn có thể đổi, dù L-260 và L-266 cùng gốc này. Thẻ một đáp án không phân biệt "không nhắc tới" với "đã đủ". Ô vuông đã tick vẫn bị bấm (bỏ tick rồi tick lại).
+- **Cách sửa.** `after_wait.py`: `_read_after_wait` chụp một ảnh sau câu trả lời, ảnh khác thì đọc lại màn, đọc hỏng thì bỏ danh sách cũ; `_form_still_open` xét còn đúng form không; `tap_still_aims` chỉ cho cú bấm dự định trước thẻ đi tiếp khi vẫn cùng màn, cùng nút, cùng chỗ. Nối vào `system_card`, thẻ form, thẻ chọn món, thẻ mục trùng tên, thẻ giỏ cũ. `unconfirmed_picks.py`: trước khi hỏi thì tự tìm lại từng hàng theo bản đồ form (thấy tick thì xong, thấy ô trống thì tick, không rõ mới hỏi); thẻ chọn nhiều, kèm tên nhóm; mục không được nhắc giữ nguyên chưa xác nhận. Tự bấm lại một lần mỗi mục, chỉ tính cú đã tới máy; tìm không thấy có giới hạn riêng là hai lần; hết lượt thì để người dùng tự bấm.
+- **Hồi quy.** `test_flash_after_wait.py` chạy chuỗi trên ảnh vẽ thật (`flash_phone.py` nay vẽ màn và bấm theo vị trí). Tắt phần đọc lại: 8 ca đỏ; trả lại cách tự xác nhận: 1 ca đỏ. Đối chứng: không ai chạm máy, và form đã xác nhận đủ thì không thêm lượt AI, lần đọc màn hay thẻ.
+- **`score_runs.py`** tách AI muốn gì, cú bấm có được gửi không, màn sau đó hiện gì (trước đây lời AI nói bị trình bày như kết quả).
+- **Còn lại.** Chưa chạy trên máy thật. Thẻ "Cho bấm lần này": xem L-270.
+
+### [L-270] Ghi chú trên thẻ form không được gõ khi người dùng đã cuộn lúc thẻ mở; cho phép bấm một lần nhưng trang đã đổi vẫn bấm (23/12/2026)
+
+- **Triệu chứng.** (1) Run 8e3f3281: thẻ form mở ở giây 66,7 (tính từ lúc mở món), trả lời ở giây 112,9, ghi chú `xx` không được gõ, ảnh đầu tiên sau đó ở giây 151,4; AI bị nhắc gõ `xx` hai lần. (2) Thẻ "Cho bấm lần này": sau câu trả lời chỉ so ảnh tại chỗ nút, nên nút giống hệt trên trang khác (hoặc cùng trang nhưng tổng tiền đã đổi) vẫn được bấm.
+- **Nguyên nhân gốc.** (1) Trước thẻ, màn ở cuối form và chưa chọn size. Sau thẻ, màn ở đầu form và size L đã chọn. Hệ thống không ghi cú vuốt hay cú bấm nào như vậy, nên nhiều khả năng người dùng đã thao tác trong lúc thẻ mở (suy ra từ ảnh và giờ, không có log xác nhận). Hệ thống nhắm ô ghi chú ở chỗ cũ rồi bỏ. Không phải do chốt an toàn hết hạn 30 giây: `tap_safety_judge.jsonl` của run không có lần nào hết hạn. (2) Câu "cho bấm" được hiểu là cho nút, không phải cho màn người dùng đang xem.
+- **Cách sửa.** (1) Đọc lại màn sau thẻ (L-269); ô ghi chú hoặc bộ "− số +" không còn trên màn thì `_scroll_to_extra` cuộn xuống cuối form, thấy thì gõ, hết trang thì dừng. (2) `_moved_since_asked` so cả trang (bỏ thanh trạng thái); khác thì không bấm, để AI nhìn lại, và không nhớ sự cho phép đó.
+- **Hồi quy.** `test_flash_after_wait.py`, `test_flash_form_safety_and_extras.py`: bỏ hai phần sửa thì 6 ca đỏ. Đối chứng: đồng hồ đổi phút vẫn bấm; ô đang trên màn thì không cuộn.
+- **Còn lại.** Chưa rõ lệnh gõ mất thời gian vào bước nào (run cũ không ghi); log từ L-268 sẽ cho biết. Chưa chạy trên máy thật.
+
+### [L-271] Form địa chỉ có bàn phím đang mở: AI bấm nút xác nhận mà không hỏi người dùng (23/12/2026)
+
+- **Triệu chứng.** Run 5157f50d step 36: trang mở ra đã có con trỏ trong ô nhập và bàn phím mở (AI không bấm vào ô). AI bấm "Xác nhận địa chỉ" ngay, app báo lỗi đỏ, thẻ hỏi chỉ hiện ở lượt sau.
+- **Nguyên nhân gốc.** Bàn phím đẩy nút chính lên 53% chiều cao màn, còn `is_bottom_cta` cần từ 80%, nên `_unasked_form_groups` và `_required_field_tap` đều bỏ qua. Nhóm radio cũng bị bàn phím che.
+- **Cách sửa.** `system_ask._look_under_keyboard` (runner gọi trước `_system_ask_args`): nút rộng, nằm cuối trang, dưới một ô nhập, và `_keyboard_shown` xác nhận bàn phím mở → Back đóng bàn phím, đọc lại màn, tìm lại nút theo tên rồi để các chốt có sẵn xét. Không có gì phải hỏi thì bấm luôn trong cùng lượt.
+- **Hồi quy.** `test_flash_form_under_keyboard.py`: 3 ca đỏ trên code cũ, 5 ca xanh sau khi sửa. Đối chứng: không có bàn phím, nút đáy bình thường, gợi ý dưới ô tìm kiếm.
+- **Chi phí.** Mỗi lần bấm nút form khi bàn phím mở tốn thêm một phím Back và một lần đọc màn.
+- **Còn lại.** Chưa chạy trên máy thật.
