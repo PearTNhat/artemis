@@ -2132,6 +2132,29 @@ $stream-row-height: 25px;
                   }
                 }
 
+               &.is-system-notice {
+                 background: #fffbeb;
+                 border-color: #fcd34d;
+
+                 .action-status-badge.is-system-notice {
+                   background: #fef3c7;
+                   color: #92400e;
+                   border: 1px solid #fcd34d;
+                 }
+
+                 .system-notice-reason,
+                 .system-notice-detail {
+                   font-size: 12px;
+                   line-height: 1.5;
+                   color: #78350f;
+                   overflow-wrap: anywhere;
+                 }
+
+                 .system-notice-detail {
+                   color: #64748b;
+                 }
+               }
+
                &.task-report-card {
                   background: #f0fdf4;
                   border: 1px solid #bbf7d0;

@@ -19,6 +19,13 @@ def _runner() -> FlashRunner:
     return FlashRunner.__new__(FlashRunner)
 
 
+def _sent_to(r, target, description, listed, state=None):
+    """The index the tap goes to when the guard corrects it instead of refusing (L-272)."""
+    args = {"target": target, "target_description": description}
+    assert r._mis_aimed_tap("click", args, listed, state) is None
+    return args["target"]
+
+
 def test_description_naming_another_element_is_refused_once():
     r = _runner()
     args = {"target": 4, "target_description": "Food"}
@@ -34,9 +41,8 @@ def test_matching_description_unlabeled_target_and_unknown_name_pass():
     assert r._mis_aimed_tap("click", {"target": 3, "target_description": "Food tab"}, _LIST_NO_KB, None) is None
     # Unknown icon purpose (not matching another listed label) is left alone.
     assert r._mis_aimed_tap("click", {"target": 8, "target_description": "Camera icon"}, _LIST_NO_KB, None) is None
-    # Unlabeled control whose description names ANOTHER listed element ("Food" [3]) IS refused once.
-    food_note = r._mis_aimed_tap("click", {"target": 8, "target_description": "Food icon"}, _LIST_NO_KB, None)
-    assert food_note and "'Food' is [3]" in food_note
+    # Unlabeled control whose description names ANOTHER listed element ("Food" [3]): the tap goes to that one.
+    assert _sent_to(r, 8, "Food icon", _LIST_NO_KB) == 3
     # Names nothing in the list (app language may differ): not judged.
     assert r._mis_aimed_tap("click", {"target": 10, "target_description": "Phone input field"}, _LIST_NO_KB, None) is None
     # Keyboard keys never count as the intended element.
@@ -217,8 +223,7 @@ def test_unlabeled_small_button_checks_named_element_first_and_allows_real_icons
         {"index": 45, "text": "Review address", "is_ocr": True, "bounds": [300, 910, 700, 960]},
     ]
     # Calling [18] "Review address button" is caught by `best` and redirected to [45].
-    note = r._mis_aimed_tap("click", {"target": 18, "target_description": "Review address button"}, basket_list, st)
-    assert note is not None and "unlabeled control" in note and "'Review address' is [45]" in note
+    assert _sent_to(r, 18, "Review address button", basket_list, st) == 45
     # Calling [18] "back arrow" has no competing named element -> small-icon exemption still passes.
     assert r._mis_aimed_tap("click", {"target": 18, "target_description": "back arrow"}, basket_list, st) is None
 
@@ -426,8 +431,7 @@ def test_icon_tile_with_caption_under_it_is_not_refused():
     ]
     assert r._mis_aimed_tap("click", {"target": 8, "target_description": "Đồ ăn"}, grid, None) is None
     # the NEXT tile's caption still counts as a mis-aim: [9] is over "Xe máy", not "Đồ ăn"
-    note = r._mis_aimed_tap("click", {"target": 9, "target_description": "Đồ ăn"}, grid, None)
-    assert note and "'Đồ ăn' is [10]" in note
+    assert _sent_to(r, 9, "Đồ ăn", grid) == 10
 
 
 def test_unlabeled_top_bar_icon_is_not_named_by_the_title_beside_it():
@@ -442,8 +446,7 @@ def test_unlabeled_top_bar_icon_is_not_named_by_the_title_beside_it():
         {"index": 5, "text": "", "data_kind": "icon", "bounds": [960, 900, 1040, 980]},
         {"index": 6, "text": "Trà Sữa Maycha", "bounds": [40, 910, 600, 970]},
     ]
-    note = r._mis_aimed_tap("click", {"target": 1, "target_description": "Đồ ăn"}, bar, None)
-    assert note and "'Đồ ăn' is [2]" in note
+    assert _sent_to(r, 1, "Đồ ăn", bar) == 2
     # a list row keeps working: "+" button named by its item on the same row
     assert r._mis_aimed_tap("click", {"target": 5, "target_description": "Trà Sữa Maycha"}, bar, None) is None
 

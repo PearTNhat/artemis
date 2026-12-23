@@ -47,7 +47,7 @@ def test_suggestion_that_drops_a_typed_word_moves_to_the_one_exact_row():
     args = {"target": 10, "target_description": "Trà Sữa"}
     assert r._query_drift_tap("click", args, listed, None) is None
     assert args["target"] == 9 and args["target_description"] == "Trà Sữa Maycha"
-    assert "[9] 'Trà Sữa Maycha'" in r._query_drift_redirect_note
+    assert "[9] 'Trà Sữa Maycha'" in r._redirect_note
     assert r._query_drift_tap("click", {"target": 9}, listed, None) is None  # every word there
 
 
@@ -91,7 +91,7 @@ def test_suggestion_is_not_refused_when_no_row_holds_the_typed_query():
     ]
     args = {"target": 10}
     assert r._query_drift_tap("click", args, listed, None) is None
-    assert args["target"] == 10 and not getattr(r, "_query_drift_redirect_note", None)
+    assert args["target"] == 10 and not getattr(r, "_redirect_note", None)
 
 
 def test_query_drift_ignores_off_search_screens_and_bottom_cta_buttons():

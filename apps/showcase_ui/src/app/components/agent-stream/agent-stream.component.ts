@@ -228,6 +228,8 @@ import {
   cleanErrorMessage
 } from '../../utils/tool-formatter.util';
 
+import { SystemNotice, getSystemBlockDetail, getSystemNotice, isSystemBlockNote } from '../../utils/system-notice.util';
+
 import { drawActionCoordinatesOnOverlay } from '../../utils/image-overlay.util';
 
 import {
@@ -2369,6 +2371,7 @@ export class AgentStreamComponent implements AfterViewInit {
       || this.isLLMRetry(t)
       || this.isReportStatusAction(t)
       || this.isBackendSwitchNote(t)
+      || this.isSystemBlockNote(t)
     );
     const suppressChoiceAction = Boolean(block.data?._suppressUserChoiceAction) && isUserChoiceAction(block.data?.action_taken);
     const hasAndroidActions = !suppressChoiceAction
@@ -2422,6 +2425,18 @@ export class AgentStreamComponent implements AfterViewInit {
   /** Mid-run change of the UI-hierarchy source (helper <-> UIAutomator2). */
   public isBackendSwitchNote(tool: any): boolean {
     return isBackendSwitchNote(tool);
+  }
+
+  public getSystemNotice(stepData: any): SystemNotice | null {
+    return getSystemNotice(stepData);
+  }
+
+  public isSystemBlockNote(tool: any): boolean {
+    return isSystemBlockNote(tool);
+  }
+
+  public getSystemBlockDetail(tool: any): string {
+    return getSystemBlockDetail(tool);
   }
 
   public getBackendSwitchMessage(tool: any): string {

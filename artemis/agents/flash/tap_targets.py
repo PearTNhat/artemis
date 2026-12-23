@@ -45,6 +45,18 @@ def _raw_points(args: dict) -> list[Any]:
     return out
 
 
+#: words for what an element is, as the model writes them after its name; the kinds of the SVG list
+_ROLE_WORDS = frozenset({"icon", "button", "checkbox", "radio", "switch", "image", "text"})
+
+
+def names_exactly(description: str, label: str) -> bool:
+    """The (folded) description is the label itself, at most followed by the kind of element."""
+    words = description.split()
+    while words and words[-1] in _ROLE_WORDS and words != label.split():
+        words.pop()
+    return bool(words) and words == label.split()
+
+
 def element_at(point: tuple[float, float], elements: list[dict], width: int, height: int) -> dict | None:
     """The smallest listed element whose bounds hold the 0-1000 normalized point."""
     x, y = point[0] * width / 1000.0, point[1] * height / 1000.0

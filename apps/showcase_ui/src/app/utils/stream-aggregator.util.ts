@@ -17,6 +17,7 @@
 import { StepBlock, PhaseBlock, StepEvent, StreamSegment, StreamResetNotice, DEFAULT_STREAM_RESET_MESSAGE, PersistedCheckerStream } from '../core/models/stream.model';
 import { isAndroidAction, isReportStatusAction, isUserChoiceAction, getReportStatusExplanation, getReportStatusValue, getActionObject } from './action-formatter.util';
 import { getUniqueGenericTools, isInternalPlumbingTool } from './tool-formatter.util';
+import { isSystemBlockNote } from './system-notice.util';
 
 /**
  * Helper to safely extract milliseconds timestamp
@@ -626,7 +627,7 @@ export function consolidateLogsToBlocks(rawLogs: any[]): StepBlock[] {
       const isTool = log.data.type === 'tool' || isAction;
       const isVisibleLLMEvent = log.data.type === 'llm_call'
         && (log.data.status === 'failed' || log.data.status === 'retrying');
-      if (!isTool && !isVisibleLLMEvent && !isBackendSwitchNote(log.data)) return;
+      if (!isTool && !isVisibleLLMEvent && !isBackendSwitchNote(log.data) && !isSystemBlockNote(log.data)) return;
 
       let stepId = log.data.step_id;
       let existingIndex = -1;

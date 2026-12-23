@@ -1301,7 +1301,8 @@ limitations under the License.
                               @if (item.type === 'action' && !isReportStatusAction(item.data) && (isAndroidAction(item.data) || item.data?.type === 'action')) {
                                 <div class="step-android-action-card"
                                   [class.is-running]="isItemRunning(item, block)"
-                                  [class.is-failed]="isActionFailed(item.data, block.data)"
+                                  [class.is-failed]="isActionFailed(item.data, block.data) && !getSystemNotice(block.data)"
+                                  [class.is-system-notice]="getSystemNotice(block.data)"
                                   [class.is-autopilot]="isAutopilotAction(item.data, block.data)"
                                   [class.is-user-choice]="isUserChoiceAction(item.data)"
                                   [class.is-expanded]="isActionExpanded('action-' + block.id + '-' + itemIdx)"
@@ -1324,7 +1325,12 @@ limitations under the License.
                                         </span>
                                       }
                                     }
-                                    @if (isActionFailed(item.data, block.data)) {
+                                    @if (getSystemNotice(block.data); as notice) {
+                                      <span class="action-status-badge is-system-notice">
+                                        <span class="material-symbols-outlined status-icon">{{ notice.kind === 'blocked' ? 'block' : 'alt_route' }}</span>
+                                        {{ notice.label }}
+                                      </span>
+                                    } @else if (isActionFailed(item.data, block.data)) {
                                       <span class="action-status-badge is-failed">
                                         <span class="material-symbols-outlined status-icon">error</span>
                                         Failed
@@ -1334,6 +1340,9 @@ limitations under the License.
                                       {{ isActionExpanded('action-' + block.id + '-' + itemIdx) ? 'expand_less' : 'expand_more' }}
                                     </span>
                                   </div>
+                                  @if (getSystemNotice(block.data); as notice) {
+                                    <div class="system-notice-reason">{{ notice.reason }}</div>
+                                  }
                                   <!-- Compact preview body (when collapsed) -->
                                   @if (!isActionExpanded('action-' + block.id + '-' + itemIdx) && (getActionTargetText(item.data) || getActionInputText(item.data) || getActionCoords(item.data))) {
                                     <div class="action-card-body">
@@ -1357,7 +1366,7 @@ limitations under the License.
                                       }
                                     </div>
                                   }
-                                  @if (!isActionExpanded('action-' + block.id + '-' + itemIdx) && isActionFailed(item.data, block.data)) {
+                                  @if (!isActionExpanded('action-' + block.id + '-' + itemIdx) && isActionFailed(item.data, block.data) && !getSystemNotice(block.data)) {
                                     @if (getActionErrorMessage(item.data, block.data); as errMsg) {
                                       <div class="expanded-error-banner collapsed-error-banner" (click)="$event.stopPropagation()">
                                         <span class="material-symbols-outlined icon">error</span>
@@ -1514,6 +1523,20 @@ limitations under the License.
                                         <span class="llm-retry-status-line">{{ getBackendSwitchMessage(item.data) }}</span>
                                       </div>
                                     </div>
+                                  </div>
+                                }
+                                @if (isSystemBlockNote(item.data)) {
+                                  <div class="step-android-action-card is-system-notice">
+                                    <div class="action-card-header">
+                                      <span class="material-symbols-outlined action-icon">flag</span>
+                                      <span class="action-title">AI báo xong</span>
+                                      <span class="action-status-badge is-system-notice">
+                                        <span class="material-symbols-outlined status-icon">block</span>
+                                        Hệ thống chặn
+                                      </span>
+                                    </div>
+                                    <div class="system-notice-reason">Hệ thống chưa chấp nhận lời báo xong, AI phải kiểm tra hoặc làm tiếp.</div>
+                                    <div class="system-notice-detail">{{ getSystemBlockDetail(item.data) }}</div>
                                   </div>
                                 }
                                 <!-- Only SDK-observed Gemini retries are shown as quiet stream notes. -->

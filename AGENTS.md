@@ -202,6 +202,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/pick_change.py` | `PickChangeMixin` + hàm thuần: câu trả lời trên thẻ nào cũng có thể đổi lựa chọn, "xem thêm" không phải tên món, dòng yêu cầu gốc bị thay thế (L-246) |
 | `flash/item_choice_guard.py` | `ItemChoiceGuardMixin` + hàm thuần: nút cộng của thẻ món chưa chọn, nút đáy của form chưa hỏi, giỏ có từ trước run, thẻ form gửi trống = không chọn gì (L-247, L-251) |
 | `flash/system_ask.py` | `SystemAskMixin` + hàm thuần: hệ thống tự hiện thẻ khi màn đã có sẵn câu hỏi (form chưa hỏi, hộp thoại quyền); `system_card` cho mọi thẻ có câu trả lời cố định (L-248) |
+| `flash/block_notice.py` | Hàm thuần: ghi cho giao diện biết hệ thống đã chặn, sửa đích hay làm thay lệnh của AI, kể cả lời báo xong bị từ chối (L-272) |
 | `flash/after_wait.py` | `AfterWaitMixin` + hàm thuần: xem lại màn sau khi chờ người dùng, còn đúng form không, cú bấm dự định trước thẻ còn đúng chỗ không (L-269) |
 | `flash/unconfirmed_picks.py` | `UnconfirmedPicksMixin` + hàm thuần: lựa chọn đã bấm mà chưa thấy tick: tự kiểm lại, tick ô trống, hỏi mục không rõ, giới hạn bấm lại (L-268, L-269) |
 | `flash/list_choice.py` | `ListChoiceMixin`: danh sách nào người dùng phải chọn (một câu hỏi riêng cho AI), tự mở thẻ, "+" chưa rõ tên món, bù thẻ một lựa chọn (L-254); báo xong ở danh sách chưa ai chọn thì hiện thẻ chọn món (L-261); nhìn màn giữa hai lượt AI: thấy danh sách món chưa ai chọn thì hiện thẻ ngay, câu chung chung không được coi là chọn theo thứ tự (L-265) |

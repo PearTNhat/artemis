@@ -18,8 +18,9 @@ import re
 import sys
 from typing import Any
 
-from artemis.agents.flash.item_choice_guard import picture_title
-from artemis.agents.flash.tap_targets import tap_targets
+from artemis.agents.flash.item_choice_guard import _is_plus, picture_title
+from artemis.agents.flash.required_field_guard import is_bottom_cta
+from artemis.agents.flash.tap_targets import names_exactly, tap_targets
 from artemis.agents.flash.user_choice import wait_for_user_choice
 from artemis.mcp.screen_effect import action_had_no_effect
 from artemis.utils.ai_io_logger import log_diagnostic_event
@@ -596,7 +597,8 @@ class TapGuardsMixin:
             # one row reads the whole query: tap it instead of spending an AI turn (L-219)
             args["target"] = verdict["index"]
             args["target_description"] = verdict["row"]
-            self._query_drift_redirect_note = verdict["note"]
+            self._redirect_note = verdict["note"]
+            self._redirect_guard = "query_drift_tap"
             return None
         return verdict["note"]
 
@@ -759,6 +761,15 @@ class TapGuardsMixin:
             refused = self._mis_aim_refused = set()
         other = best[1]
         title = None if own else picture_title(target_el, listed, sw_hint, sh_hint)
+        if (name != "input_text" and unlabeled_or_icon and t_card is None and not title and not _is_plus(target_el, sw_hint)
+                and not is_bottom_cta(other, sw_hint, sh_hint) and names_exactly(aimed, _fold(_label(other)))
+                and sum(isinstance(e, dict) and _fold(_label(e)) == _fold(_label(other)) for e in listed) == 1):
+            # the named element is the only one of its name, the tapped one has none: no turn is needed (L-272)
+            args["target"] = other["index"]
+            self._redirect_note = (
+                f"[{target}] has no name; '{_label(other)}' is [{other['index']}], so the tap was sent there.")
+            self._redirect_guard = "mis_aimed_tap"
+            return None
         # in other words it is still the same tap (L-259); a picture of another item is not (L-260)
         key = (target, aimed if own else _fold(_label(other)), title)
         if key in refused:

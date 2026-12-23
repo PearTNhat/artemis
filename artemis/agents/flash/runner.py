@@ -58,6 +58,7 @@ from artemis.core.tool_declaration import ToolDeclaration
 from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
 from artemis.agents.flash.after_wait import AfterWaitMixin
+from artemis.agents.flash.block_notice import publish_report_refusals, step_notice
 from artemis.agents.flash.form_applier import FormApplierMixin
 from artemis.agents.flash.pick_applier import PickApplierMixin
 from artemis.agents.flash.form_memory import FormMemoryMixin
@@ -1414,6 +1415,8 @@ class FlashRunner(
             timing = self._step_timing(exec_result)
             if timing:
                 extra_metadata["timing"] = timing
+            if notice := step_notice(exec_result):
+                extra_metadata["system_notice"] = notice
             if injected:
                 # Stamped verbatim on the step it reached: the chunk ledger
                 # keeps it as a never-evicted line at every compression level.
@@ -1509,7 +1512,7 @@ class FlashRunner(
                 rule_check_raw = None
             declined_guard_name = ""
             args = self._fresh_start_args(name, args)  # first launch of the run opens the app fresh (L-222)
-            self._query_drift_redirect_note = None  # set by _query_drift_tap when it moves the tap (L-219)
+            self._redirect_note = None  # set by a guard that moves the tap to the element meant (L-219, L-272)
             declined_note = await self._rule_check_tap(name, args, rule_check_raw, state)
             if declined_note:
                 declined_guard_name = "rule_check_tap"
@@ -1661,8 +1664,8 @@ class FlashRunner(
                         metadata={"guard": guard_info},
                     )
             else:
-                drift_redirect = getattr(self, "_query_drift_redirect_note", None)
-                self._query_drift_redirect_note = None
+                drift_redirect = getattr(self, "_redirect_note", None)
+                self._redirect_note = None
                 form_swipe = self._form_swipe_override(name, args, index_elements)
                 if form_swipe:
                     self.ctx._form_probe_swipe_override = form_swipe
@@ -1690,6 +1693,7 @@ class FlashRunner(
                     exec_result.text_summary = f"{exec_result.text_summary or ''}\n{overshoot}".strip()
                 if drift_redirect and getattr(exec_result, "status", "") == "success":
                     exec_result.text_summary = f"{drift_redirect}\n{exec_result.text_summary or ''}".strip()
+                    exec_result.metadata["corrected"] = {"guard": self._redirect_guard}
                 if getattr(exec_result, "status", "") == "success":
                     route_note = self._dead_end_after(
                         name, args, index_elements, xml_list, getattr(exec_result, "ui_elements_text", None),
@@ -4221,6 +4225,7 @@ class FlashRunner(
                 injected=injected,
                 native_text=native_text,
             )
+            publish_report_refusals(self.ctx.data_engine, messages[turn_base:])
             if not self._turn_ended_by_user_choice:
                 counted_turns += 1
                 if final_report_from_calls is None:

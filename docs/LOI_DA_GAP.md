@@ -2775,3 +2775,12 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Hồi quy.** `test_flash_form_under_keyboard.py`: 3 ca đỏ trên code cũ, 5 ca xanh sau khi sửa. Đối chứng: không có bàn phím, nút đáy bình thường, gợi ý dưới ô tìm kiếm.
 - **Chi phí.** Mỗi lần bấm nút form khi bàn phím mở tốn thêm một phím Back và một lần đọc màn.
 - **Còn lại.** Chưa chạy trên máy thật.
+
+### [L-272] AI bấm lệch vào ô không tên bị chặn dù hệ thống biết mục đúng; giao diện không báo lần hệ thống chặn (23/12/2026)
+
+- **Triệu chứng.** AI mô tả "Đồ ăn" nhưng trỏ vào icon không tên bên cạnh; hệ thống biết "Đồ ăn" là mục số mấy mà vẫn bắt AI làm lại một lượt. Trên giao diện, cú bấm bị hệ thống chặn chỉ hiện "Failed" như lỗi thiết bị; lời báo xong bị từ chối thì không hiện gì.
+- **Nguyên nhân gốc.** `_mis_aimed_tap` chỉ biết từ chối. Bước trong trace không ghi ai là bên chặn, còn `report_task_status` không tạo bước.
+- **Cách sửa.** `_mis_aimed_tap` đổi đích khi đủ mọi điều kiện: ô bị trỏ không có tên và không thuộc thẻ nào, không phải nút cộng, không phải `input_text`, mô tả trùng hẳn tên một mục (`tap_targets.names_exactly`), chỉ một mục mang tên đó, mục đó không phải nút đáy. Còn lại vẫn chặn như cũ. `block_notice.step_notice` ghi `extra_metadata.system_notice` (`blocked` / `corrected` / `taken_over`), `publish_report_refusals` ghi trace `system_block`; `system-notice.util.ts` đổi thành câu tiếng Việt.
+- **Số liệu.** Trong 25 lần chặn loại này đã ghi, 11 lần đủ điều kiện để tự sửa.
+- **Hồi quy.** `test_flash_block_notice.py`: ca đổi đích đỏ trên code cũ, xanh sau khi sửa; đối chứng: ô có tên, mô tả thừa chữ, cú bấm bình thường. Bốn ca trong `test_flash_mis_aim.py` đổi từ "bị chặn" sang "bấm đúng mục" vì hành vi đổi có chủ ý.
+- **Còn lại.** Chưa chạy trên máy thật. Run cũ chỉ hiện được lần chặn của executor vì trace cũ không ghi phần còn lại.
