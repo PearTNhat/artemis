@@ -1727,7 +1727,7 @@ class FlashRunner(
                 step = own_scroll_step(args, exec_result)  # page scrolls only, not a sheet/slider drag (L-168)
                 self._record_page_scroll(pre_elements_snapshot, getattr(state, "indexed_elements", None) or [], step)
                 if getattr(exec_result, "status", "") == "success" and not skip_observe:
-                    self._see_list(getattr(state, "indexed_elements", None), step)
+                    self._see_list(getattr(state, "indexed_elements", None), step, getattr(state, "latest_screenshot", None))
             elif name in action_names:
                 self._scroll_streak = 0
                 if name not in ("click", "tap", "input_text", "wait_for_screen_change", "wait_for_delay"):

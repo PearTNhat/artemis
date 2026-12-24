@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from artemis.agents.flash.item_choice_guard import addable_items
 from artemis.agents.flash import commitment_gate, tap_guards
 from artemis.agents.flash.runner import FlashRunner
 from artemis.agents.flash.user_choice import find_comparable_items
@@ -111,12 +112,19 @@ def test_let_the_ai_choose_frees_the_list(monkeypatch, shops):
     assert _tap(r, _shop_tap(shops), shops, state) is None and len(r.cards) == 1
 
 
-def test_rows_that_are_not_items_stay_off_the_card(monkeypatch, menu):
-    found = find_comparable_items(menu, W, H)
-    assert found[0] == "Giao hàng"  # the reader takes the header for two rows of the list
-    r, _ = _runner(monkeypatch, menu, reply={**ALL, "not_items": [1, 2]})
-    asyncio.run(r._judge_list(r._list_labels(), menu))
-    assert r._list_labels() == [found[2]]
+def test_rows_that_are_not_items_stay_off_the_card(monkeypatch):
+    grid = _screen("grab_two_line_menu_grid")
+    found = find_comparable_items(grid, W, H)
+    assert len(found) == 4
+    r, _ = _runner(monkeypatch, grid, reply={**ALL, "not_items": [1, 2]})
+    asyncio.run(r._judge_list(r._list_labels(), grid))
+    assert r._list_labels() == found[2:]
+
+
+def test_the_header_of_a_shop_is_not_read_as_dishes(menu):
+    """One dish on the screen is no list to compare; its add button still names it (L-303)."""
+    assert find_comparable_items(menu, W, H) == []
+    assert [x[:23] for x in addable_items(menu, W, H)] == ["MUA 1 món series Oreo T"]
 
 
 def test_cards_with_an_add_button_are_never_passed_by(monkeypatch, menu):

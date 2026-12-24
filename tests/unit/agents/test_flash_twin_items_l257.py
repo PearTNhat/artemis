@@ -67,7 +67,7 @@ def test_a_badge_other_items_carry_too_is_not_what_tells_two_apart():
 
 def test_the_other_differences_are_in_the_detail_line():
     d = _details(_list(["Shop", "25 min", "Le Loi", "Open"], ["Shop", "30 min", "Tran Phu", "Open"], OTHER))
-    assert d == {"Shop · Le Loi": "25 min", "Shop · Tran Phu": "30 min", "Beta shop": None}
+    assert d == {"Shop · Le Loi": "25 min", "Shop · Tran Phu": "30 min", "Beta shop": "Nearby"}
 
 
 def test_two_items_that_read_the_same_are_one_row_that_says_so():

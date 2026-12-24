@@ -56,8 +56,8 @@ def _strokes(shot: Any) -> np.ndarray | None:
     return np.abs(np.diff(drawn, axis=0))[top:bottom, : int(_COMPARED_W * 0.97)]
 
 
-def _moving_part(a: np.ndarray, b: np.ndarray, full: float) -> tuple[np.ndarray, np.ndarray] | None:
-    """The rows between the first and the last one that changed; ``None`` when the page stood still."""
+def _moving_part(a: np.ndarray, b: np.ndarray, full: float) -> tuple[int, int] | None:
+    """The first and the last row that changed; ``None`` when the page stood still."""
     drawn = np.maximum(a.mean(axis=1), b.mean(axis=1))
     changed = np.abs(a - b).mean(axis=1) > np.maximum(0.35 * drawn, 0.4)
     inked = drawn > 0.4
@@ -66,8 +66,8 @@ def _moving_part(a: np.ndarray, b: np.ndarray, full: float) -> tuple[np.ndarray,
     rows = np.flatnonzero(changed & inked)
     first, last = int(rows[0]), int(rows[-1]) + 1
     if last - first < _MIN_BAND * full:
-        first, last = 0, len(a)
-    return a[first:last], b[first:last]
+        return 0, len(a)
+    return first, last
 
 
 def _best_moves(
@@ -101,6 +101,10 @@ def _drawn_alike(a: np.ndarray, b: np.ndarray, full: float, way: str | None, fin
     return abs(moved) >= finger - _SLOP * full and fit > here
 
 
+def _within(els: Any, top: float, bottom: float) -> list[Any]:
+    return [e for e in els or [] if isinstance(e, dict) and e.get("bounds") and top <= (e["bounds"][1] + e["bounds"][3]) / 2 <= bottom]
+
+
 def _named_moves(before: Any, after: Any, height: int, way: str | None) -> tuple[list[float], float | None]:
     """The moves the names suggest, and the one they are sure enough of to stand alone."""
     from artemis.agents.flash.form_stitcher import pair_scroll_shift
@@ -132,8 +136,11 @@ def page_move(
         part = _moving_part(a, b, full)
         if part is None and not (finger and _drawn_alike(a, b, full, way, finger * full / height)):
             return 0.0
-        part = part or (a, b)
-        rows, fit, second = _best_moves(*part, full, way, finger and finger * full / height)
+        first, last = part or (0, len(a))
+        if last - first < len(a):  # a header that takes a third of the screen stands still, the page under it does not
+            top = int(_BODY[0] * full)
+            before, after = (_within(els, (top + first) * height / full, (top + last) * height / full) for els in (before, after))
+        rows, fit, second = _best_moves(a[first:last], b[first:last], full, way, finger and finger * full / height)
     else:
         rows, fit, second = 0, 0.0, 0.0
     move = 0.0 if abs(rows) <= _STILL * full else rows * height / full

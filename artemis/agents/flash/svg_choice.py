@@ -17,6 +17,8 @@ from __future__ import annotations
 import re
 from typing import Any, NamedTuple
 
+from artemis.agents.flash.list_cards import CardsRead, NameStyle, TextCard, text_cards
+
 _CHOICE_CONTROLS = ("radio", "checkbox")
 _CHIP_KINDS = ("block", "outline")
 
@@ -502,6 +504,7 @@ class ListRow(NamedTuple):
     index: int | None = None
     box: tuple[int, int, int, int] | None = None
     same: int = 1
+    spot: tuple[int, int, int] | None = None  # left, top and bottom of the name on screen
 
 
 def _lines_of_cards(cards, elements, width: int | None, height: int | None):
@@ -531,11 +534,35 @@ def _is_choice(items, elements, w: int, h: int) -> bool:
     return len({x for x in lines if x}) >= 2
 
 
+def read_text_cards(elements: Any, width: int | None, height: int | None, style: NameStyle | None = None) -> CardsRead:
+    """The priced cards of the screen by their text (L-303). A page without prices or ratings is read by its pictures."""
+    els = without_overlay(elements)
+    boxes = [b for b in map(_box, els) if b]
+    if not boxes:
+        return CardsRead([], style)
+    return text_cards(els, int(width or 0) or max(b[2] for b in boxes), int(height or 0) or max(b[3] for b in boxes), style)
+
+
+def rows_of_cards(cards: list[TextCard]) -> list[ListRow]:
+    out: list[ListRow] = []
+    for c in cards:
+        k = next((k for k, r in enumerate(out) if r.title == c.title and r.lines == c.lines), None)
+        if k is None:
+            out.append(ListRow(c.title, c.lines, False, c.index, c.box, 1, (c.name_box[0], c.name_box[1], c.name_box[3])))
+        else:
+            out[k] = out[k]._replace(same=out[k].same + bool(c.lines))
+    return out
+
+
 def list_rows(
     elements: list[dict[str, Any]] | None, width: int | None = None, height: int | None = None
 ) -> list[ListRow]:
     """The cards of the list on screen, one row each: two cards may read the same title (a badge above the name, two
     branches of a shop), so a title does not stand for a card (L-256). Empty when there is no such list."""
+    read = read_text_cards(elements, width, height)
+    if read.cards or read.priced:
+        rows = rows_of_cards(read.cards)
+        return rows if len(rows) >= 2 else []
     cards = svg_comparable_cards(elements, width, height)
     signs = _unlike_the_names(cards, elements)
     if len({title for _, title in cards}) == 1:
@@ -596,6 +623,9 @@ def svg_comparable_cards(
 ) -> list[tuple[tuple[int, int, int, int], str]]:
     """``(thumbnail, title)`` of comparable items: thumbnails of about the same size repeated in a column or a
     grid, each with a text title beside or below it."""
+    read = read_text_cards(elements, width, height)
+    if read.cards or read.priced:
+        return [(c.box, c.title) for c in read.cards]
     els = without_overlay(elements)
     boxes = [b for b in (_box(e) for e in els) if b]
     if not boxes:

@@ -11,6 +11,9 @@ A loading page is recognised by layout, not by words or app:
 - the SVG draws at least ``MIN_BARS`` placeholder bars there: passive blocks (no ``data-i``, no label) shaped
   like a text line or a thumbnail row, with no text inside.
 
+A placeholder may also be too thin and pale to be drawn in the SVG, under a header that takes a third of the screen
+(L-305): ``pale_bars`` then looks for it on the screenshot, only when hardly any text stands in the middle of the page.
+
 The legacy check (body text only, after app launch / keys / long settles) keeps its single extra second.
 A page with placeholder bars is observed again until it loads or ``LOADING_CAP_S`` has passed; when it still
 loads, the model is told so with the time waited (soft handover: it decides to wait more or to act).
@@ -44,6 +47,9 @@ TOP_BAR_ZONE = 0.35
 #: after an observation that still shows the skeleton (shimmer, partial paint), poll slower and stop at a cap
 BACKOFF_POLL_S = 1.5
 MAX_LOADING_OBSERVES = 3
+
+#: pale bars must reach over this part of the screen: a page that loads only its end shows content here
+PALE_FROM, PALE_TO = 0.45, 0.65
 
 _RECT_RE = re.compile(r"<rect\b([^>]*)/?>")
 _TEXT_RE = re.compile(r"<(?:text|tspan)\b([^>]*)>([^<]*)")
@@ -115,6 +121,35 @@ def body_text_count(elements: list[dict[str, Any]] | None, height: int, top: flo
     )
 
 
+def pale_bars(shot: bytes | None) -> list[tuple[int, int]]:
+    """``(top, bottom)`` in pixels of the blank bars on the picture that are a little darker than the page: grey, flat,
+    with straight edges, at least a fifth of the screen wide and not a line across all of it."""
+    import cv2
+    import numpy as np
+
+    img = cv2.imdecode(np.frombuffer(shot, np.uint8), cv2.IMREAD_COLOR) if shot else None
+    if img is None:
+        return []
+    h, w = img.shape[:2]
+    top = int(BODY_TOP * h)
+    body = img[top:int(BODY_BOTTOM * h)].astype(np.int16)
+    page = np.median(body.reshape(-1, 3)[::97], axis=0)
+    darker = (page - body).min(axis=2)
+    mask = ((darker >= 6) & ((page - body).max(axis=2) <= 40) & (np.ptp(body, axis=2) <= 6)).astype(np.uint8)
+    _, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=4)
+    return sorted((top + int(y), top + int(y + bh)) for x, y, bw, bh, area in stats[1:]
+                  if 0.2 * w <= bw <= 0.95 * w and 0.005 * h <= bh <= 0.12 * h and area >= 0.95 * bw * bh)
+
+
+def _pale_skeleton(obs: Any, height: int) -> bool:
+    middle = [el for el in getattr(obs, "elements", None) or [] if isinstance(el, dict) and str(el.get("text") or "").strip()
+              and isinstance(el.get("center"), (list, tuple)) and PALE_FROM * height <= el["center"][1] <= PALE_TO * height]
+    if len(middle) > 1:
+        return False
+    bars = pale_bars(_obs_screenshot_bytes(obs))
+    return len(bars) >= MIN_BARS and bars[0][0] <= PALE_FROM * height and bars[-1][1] >= PALE_TO * height
+
+
 def looks_loading(obs: Any) -> bool:
     """A skeleton page: several blank placeholder bars and almost no text among them.
 
@@ -125,6 +160,8 @@ def looks_loading(obs: Any) -> bool:
         return False
     height = _int(getattr(obs, "height", 0))
     width = _int(getattr(obs, "width", 0))
+    if height > 0 and _pale_skeleton(obs, height):
+        return True
     svg = getattr(obs, "elements_text", None)
     if height <= 0 or width <= 0 or not isinstance(svg, str):
         return False

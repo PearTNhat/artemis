@@ -42,7 +42,7 @@ import threading
 import time
 from typing import Any
 
-from artemis.utils.foreign_script import read_again
+from artemis.utils.foreign_script import is_odd_amount, read_again
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -162,7 +162,7 @@ def read_lines(image_bytes: bytes, boxes: list[tuple[int, int, int, int]], cfg: 
             if crop.width <= 1 or crop.height <= 1:
                 return ""
             text, lowest = _decode(model, crop)
-            return text if lowest >= _DOUBT else read_again(crop, text, lambda part: _decode(model, part)[0])
+            return text if lowest >= _DOUBT and not is_odd_amount(text) else read_again(crop, text, lambda part: _decode(model, part)[0])
         except Exception as e:  # pylint: disable=broad-exception-caught
             logger.debug(f"VietOCR failed on one line: {e}")
             return ""

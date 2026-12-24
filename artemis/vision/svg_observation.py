@@ -21,6 +21,7 @@ from collections import OrderedDict
 from typing import Any
 
 from artemis.utils.step_clock import timed
+from artemis.vision.text_look import add_text_look
 
 SVG_LEGEND = (
     "The screen is given as an SVG wireframe built from the screenshot (viewBox = screen pixels); there is no"
@@ -149,6 +150,8 @@ def _element(e: dict[str, Any]) -> dict[str, Any]:
         el["data_pos"] = str(e["pos"])
     if e.get("bold"):
         el["bold"] = True
+    if e.get("ink"):
+        el.update(ink=e["ink"], paper=e["paper"], line_h=e["line_h"])
     if state:
         el["data_state"] = state
     # Whole tokens, not substrings: "unchecked" / "unselected" contain "checked" / "selected" (L-134).
@@ -498,6 +501,7 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None, backdrop:
             cx, cy = (eb[0] + eb[2]) / 2.0, (eb[1] + eb[3]) / 2.0
             if any(bx1 - 4 <= cx <= bx2 + 4 and by1 - 4 <= cy <= by2 + 4 for bx1, by1, bx2, by2 in bold_boxes):
                 e["bold"] = True
+    add_text_look(els, r.get("elements") or [])
     trimmed = f["trim_wire_svg"](sent)
     icons = {m.group(1): m.group(2) for m in re.finditer(r'<[^>]*\bdata-i="(\d+)"[^>]*\bdata-icon="([^"]*)"', sent)}
     icons.update({m.group(2): m.group(1) for m in re.finditer(r'<[^>]*\bdata-icon="([^"]*)"[^>]*\bdata-i="(\d+)"', sent)})

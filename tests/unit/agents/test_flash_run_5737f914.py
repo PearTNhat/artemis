@@ -31,7 +31,7 @@ def _screen(name):
 
 @pytest.mark.parametrize("screen,names", [
     ("grab_search_scrolled_1_5737f914", ["Trà sữa MayCha", "Trà Hú", "Trà Sữa HongKong"]),
-    ("grab_search_scrolled_2_5737f914", ["Trà Hú", "Trà Sữa HongKong"]),
+    ("grab_search_scrolled_2_5737f914", ["Trà Hú", "Trà Sữa HongKong", "Hồng Trà Ngô Gia"]),
 ])
 def test_a_row_whose_name_scrolled_away_gives_no_name(screen, names):
     found = find_comparable_items(_screen(screen), W, H)

@@ -743,3 +743,25 @@ async def test_runner_reads_the_new_screen_after_the_system_go_on_tap(tmp_path):
     out = await r._process_tool_calls([call], state, msgs, "t", {}, b"OLD", "<svg old/>", 0, _TurnRecord())
     assert out[0] is None and out[1] == b"NEW" and out[2] == "<svg new/>"
     assert "system tapped" in msgs[-1].content and not r._stop_point_tapped
+
+
+def test_a_note_box_that_holds_text_is_offered_with_it():
+    """L-306: a note left from an earlier visit hid the box from the card."""
+    from artemis.vision.svg_observation import build_svg_observation
+
+    shot = (Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "note_box_holding_text.jpg").read_bytes()
+    note = fx.detect_form_extras([(build_svg_observation(shot)["elements"], shot)])["note"]
+    assert note["title"] == "Thêm lưu ý cho quán" and note["value"].lower() == "xx" and not note["hint"]
+
+
+def _outlined(text_y):
+    img = np.full((2772, 1280, 3), 255, np.uint8)
+    cv2.rectangle(img, (48, 1760), (1236, 2071), (120, 120, 120), 3)
+    cv2.putText(img, "Save this place", (100, text_y), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (20, 20, 20), 4)
+    return img
+
+
+@pytest.mark.parametrize("text_y,found", [(1840, True), (1935, False)])
+def test_an_outlined_card_with_its_text_in_the_middle_is_no_note_box(text_y, found):
+    el = {"index": 1, "text": "Save this place", "data_kind": "outline", "bounds": [48, 1760, 1236, 2071]}
+    assert bool(fx.find_note_box([el], _outlined(text_y))) is found

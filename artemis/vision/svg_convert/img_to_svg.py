@@ -40,7 +40,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from artemis.utils.foreign_script import UNREAD, Reading, has_han, is_han_only, is_han_page, latin_only, lone_han
+from artemis.utils.foreign_script import UNREAD, Reading, has_han, is_han_only, is_han_page, latin_only, lone_han, same_word
 
 from .captioned_icons import detect_pictorial, find_captioned_icons
 from .icon_vector import paths_svg, vectorize
@@ -91,6 +91,7 @@ class El:
     i: int = -1                    # số thứ tự cho phần tử bấm được (-2: thêm sau bước đánh số, chờ đánh lại)
     thick: bool = False            # thanh trượt rãnh dày (viên thuốc tô một phần), không phải nét mảnh
     icon: str = ""                 # tên icon do model nhận icon đặt (icon_names.py) -> data-icon
+    word: bool = False             # chữ: 2 ký tự mà cả hai model OCR đọc giống nhau (không phải icon)
     fill: str = ""                 # "solid" | "outline": độ đặc của icon trên ảnh thật (icon_names.py) -> data-fill
 
     @property
@@ -467,6 +468,11 @@ def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recogn
             continue
         xs, ys = [p["x"] for p in pts], [p["y"] for p in pts]
         out.append(El("text", (min(xs), min(ys), max(xs), max(ys)), label=t))
+    if img is not None:
+        for t in out:
+            x1, y1, x2, y2 = (max(0, v) for v in t.box)
+            if len(t.label) == 2 and t.label.isalpha() and t.w < 1.3 * t.h and x2 > x1 and y2 > y1:
+                t.word = same_word(Image.fromarray(np.ascontiguousarray(img[y1:y2, x1:x2, ::-1])), t.label)
     return out
 
 
@@ -836,7 +842,7 @@ def merge_paragraphs(texts: list[El], unit: float) -> list[El]:
                     prev.lines = [(prev.box, prev.label, prev.color, prev.state)]
                 label = "" if is_han_only(t.label) and not has_han(prev.label) else t.label  # see latin_only
                 prev.lines.append((t.box, label, t.color, t.state))
-                prev.label = f"{prev.label} {label}".strip()
+                prev.label = f"{prev.label} {label}".strip() if label or not t.label else prev.label.rstrip(" -–—·")
                 prev.box = (min(prev.box[0], t.box[0]), prev.box[1], max(prev.box[2], t.box[2]), t.box[3])
                 merged = True
             break  # chỉ xét dòng gần nhất phía trên trong cùng cột
@@ -2265,7 +2271,7 @@ def _chip_rows(cands: list[El], unit: float, H: int | None = None, page_bg=None)
 def _short_word(t: El) -> bool:
     """Từ 2 chữ cái thật (AM, PM, OK): hộp rộng >= 1.3 lần cao. Icon bị OCR đọc nhầm ("ID", "B") có hộp gần
     vuông theo hình icon, nên giữ luật icon cho chúng (đo trên clock_time_picker: AM 1.70, PM 1.51, OK 1.47)."""
-    return len(t.label) == 2 and t.label.isalpha() and t.w >= 1.3 * t.h
+    return t.word or (len(t.label) == 2 and t.label.isalpha() and t.w >= 1.3 * t.h)
 
 
 def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg=None) -> list[El]:

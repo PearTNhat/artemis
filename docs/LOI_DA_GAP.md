@@ -2996,5 +2996,55 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 
 - **Gốc lỗi.** Trạng thái đã chọn có trong SVG nhưng chỉ đi tới thẻ dưới dạng chữ "already selected".
 - **Sửa.** `merge_form_options_across_screens` giữ cờ `selected`; thẻ tick sẵn và gửi `unselected_ids` cho mục người dùng bỏ tick. Module `preselected.py` kiểm câu trả lời, `form_applier` bấm bỏ tick và kiểm lại dấu tick. Câu trả lời không có `unselected_ids` (dòng lệnh) thì không bỏ gì.
-- **Giới hạn.** Ô ghi chú đã có chữ từ trước chưa được hiện lên thẻ.
 - **Đỏ → xanh.** `test_flash_preselected.py`, 2 ca trong `user-choice-card.component.spec.ts`. Máy thật: bỏ một, thêm một, giữ một, đúng cả ba.
+
+### [L-303] Danh sách món, quán, sản phẩm trên thẻ sai tên, thiếu mục, trùng mục (24/12/2026)
+
+- **Triệu chứng (máy thật).** Shopee: thẻ lấy chữ in trên ảnh và nhãn làm tên, 0 sản phẩm đúng. Grab: sót quán, lẫn món vào danh sách quán, tên hai dòng bị cắt, "Quán trứ danh Grab" thành món.
+- **Gốc lỗi.** Danh sách được tìm theo ảnh thẻ rồi lấy chữ gần ảnh; mỗi app đặt chữ một kiểu. Ghép các màn chỉ theo tên, nên một tên đọc hai kiểu thành hai mục.
+- **Sửa.**
+  - `vision/text_look.py`: phần tử chữ mang màu chữ, màu nền, cỡ chữ (`ink`, `paper`, `line_h`).
+  - `flash/list_cards.py` `text_cards`: tên là nhóm chữ cùng kiểu, lặp lại, có giá hoặc điểm đi kèm; bỏ chữ trên ảnh, nhãn, tiêu đề trang, dải món dưới quán. Trang không có giá/điểm vẫn đọc theo ảnh như cũ; form thì không đọc.
+  - `list_memory.py`: nhớ kiểu chữ của tên; ghép thẻ theo vị trí đo trên ảnh (`PageTrack`) trước, theo tên sau; mục do hệ thống thêm có giá, điểm, phút giao trong `detail`.
+  - `scroll_picture.page_move`: tên trong phần đầu trang đứng yên không còn chứng minh "trang đứng yên". Trước đó hai quán khác nhau bị gộp làm một.
+  - `list_cards.style_across`: trang mỗi màn chỉ có một quán thì học kiểu chữ từ hai màn, rồi đọc lại các màn đã qua. Trước đó danh sách rỗng.
+  - Thẻ của một danh sách phải có giá/điểm cùng phía với tên (quán: điểm ở dưới, món dưới quán: giá ở trên). Độ đậm của chữ đôi khi đọc sai nên không dùng một mình.
+  - `list_cards._left_out`: chữ đầu dòng hai bị bộ đọc bỏ rơi được trả về tên của nó.
+- **Giới hạn.** Thứ tự chữ trong tên bị tách có thể đảo; Lazada còn sót vài mục khi thẻ quảng cáo có cỡ chữ khác.
+- **Đỏ → xanh.** `test_flash_list_cards.py` (dữ liệu bốn app), ảnh `shopee_product_grid.jpg`. Kỳ vọng đổi có chủ ý: `test_flash_svg_choice.py` (thứ tự theo hàng, thêm món bị sót), `test_flash_run_5737f914.py` (thêm quán thứ ba có thật trên ảnh), `test_flash_list_choice.py` ("Giao hàng" không còn là món), `test_flash_twin_items_l257.py` (mục đứng một mình cũng có mô tả).
+
+### [L-304] Số tiền đọc sai khi có biểu tượng đứng trước: 39.000 thành 30.000, 17.000 thành 0011.000 (24/12/2026)
+
+- **Gốc lỗi.** Biểu tượng bị cắt chung với số nên VietOCR đọc sai chữ số (độ chắc 11–17%). Model thứ hai đọc đúng nhưng bị bỏ: nó đọc "đ" thành "g" nên không khớp mẫu số tiền, và luật cũ chỉ cho sửa dấu.
+- **Sửa.** `utils/foreign_script.py` `_amount`: dòng số tiền VietOCR không chắc thì lấy chữ số của model thứ hai khi mọi chữ số đạt 0,9. "g" chỉ giữ khi cả hai cùng đọc là "g". Dấu "·" sau số được bỏ qua khi so mẫu; "10.0000" (4 số sau dấu chấm) luôn được đọc lại.
+- **Đo.** 195 dòng số tiền không chắc của màn cũ: hai model lệch nhau 23 lần, model thứ hai đúng cả 23.
+- **Đỏ → xanh.** `test_ocr_second_look.py` (7 ca số tiền, ảnh `prices_after_a_badge.png`).
+
+### [L-305] Trang đang tải với thanh xám mảnh, nhạt không được nhận ra, AI bấm lại nút vừa bấm (24/12/2026)
+
+- **Triệu chứng.** Run 48bcaeb0: bấm "Trà sữa" đã ăn, trang đang tải, AI bấm lần nữa thành bỏ chọn.
+- **Gốc lỗi.** Thanh mảnh hơn 1% chiều cao nên không vào SVG; phần đầu trang cao hơn 35% màn nên chữ trên đó bị tính là nội dung.
+- **Sửa.** `mcp/loading_wait.py` `pale_bars`: tìm thanh xám nhạt trên ảnh, chỉ khi giữa trang gần như không có chữ; thanh phải trải qua 45–65% màn.
+- **Đo.** 3.191 ảnh cũ: báo 10, cả 10 đang tải thật. 184 màn đã tải: 0 báo nhầm. Khoảng 12 ms mỗi lần đọc.
+- **Đỏ → xanh.** `test_loading_wait.py` (`pale_skeleton_669f403f.jpg`, 2 ca đối chứng).
+
+### [L-306] Ô ghi chú đã có chữ không hiện trên thẻ; dấu "-" thừa sau tên có chữ Hán ở dòng dưới (24/12/2026)
+
+- **Ghi chú.** `find_note_box` bỏ mọi ô có chữ đậm để tránh nhầm nút. Giờ ô cao mà chữ nằm ở nửa trên là ô nhập; chữ nằm giữa vẫn là nút. Thẻ ghi "Đang có sẵn: …", để trống thì giữ nguyên, gõ mới thì thay.
+- **Dấu "-".** `merge_paragraphs` bỏ dòng chữ Hán nhưng để lại dấu nối ở cuối dòng trên.
+- **Giới hạn.** Ô chứa nhiều dòng chữ kín quá nửa ô thì chưa nhận ra.
+- **Đỏ → xanh.** `test_flash_form_safety_and_extras.py`, `test_flash_run_36ef56da.py`, `user-choice-card.component.spec.ts`. `system.service.spec.ts` hết 7 ca đỏ: test chưa trả lời hai yêu cầu mà service gửi lúc khởi tạo.
+
+### [L-307] Nhóm có tiêu đề 2 chữ cái bị nhập vào nhóm trên, nhãn "Chọn 1" thành một lựa chọn (24/12/2026)
+
+- **Triệu chứng.** Máy thật: nhóm "Ớt" mất tiêu đề, ba lựa chọn của nó nằm trong "Nước Chấm".
+- **Gốc lỗi.** `img_to_svg._short_word` chỉ tin chữ 2 ký tự khi khung rộng từ 1,3 lần chiều cao; "Ớt" là 1,25 nên bị vẽ thành icon.
+- **Sửa.** `foreign_script.same_word`: hai model OCR đọc giống nhau thì là chữ (`El.word`). Không nới ngưỡng hình học. Ảnh cũ: chữ thật (QC, Ít, HA, he) đều giống, hình và chữ cắt dở đều khác.
+- **Đỏ → xanh.** `test_ocr_second_look.py::test_a_two_letter_title_is_a_word_and_starts_its_group` (`two_letter_group_title.jpg`).
+
+### [L-308] Mở danh sách quán giữa một dải món: thẻ liệt kê món của dải thay vì quán (24/12/2026)
+
+- **Gốc lỗi.** `list_cards.py` chỉ bỏ dải món còn sót ở đầu màn khi đã biết có dải khác; logo ít màu được đọc là khối màu nên quán đó không có ảnh.
+- **Sửa.** Có quán trên màn thì dải ở đầu màn cũng bị bỏ; khối gần vuông được tính là logo (`_is_flat_logo`).
+- **Đo.** 150 màn cũ: danh sách không đổi.
+- **Đỏ → xanh.** `test_flash_list_cards.py::test_a_list_opened_at_the_dishes_of_a_shop_that_scrolled_away`.

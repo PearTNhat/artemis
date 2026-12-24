@@ -236,6 +236,9 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                     @if (choice.extras?.note; as note) {
                       <label class="uc-extra-note">
                         <span class="uc-group-title">{{ note.title || 'Ghi chú' }}</span>
+                        @if (note.value) {
+                          <span class="uc-note-now">Đang có sẵn: “{{ note.value }}”. Để trống thì giữ nguyên, gõ mới thì thay.</span>
+                        }
                         <textarea
                           class="uc-custom-input"
                           rows="2"
@@ -336,6 +339,10 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
         display: flex;
         align-items: center;
         justify-content: space-between;
+      }
+      .uc-note-now {
+        font-size: 12px;
+        opacity: 0.8;
       }
       .uc-extra-note {
         display: flex;

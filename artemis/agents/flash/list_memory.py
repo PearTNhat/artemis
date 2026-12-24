@@ -25,9 +25,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
+from artemis.agents.flash.form_applier import extract_swipe_coords, finger_px, record_internal_step
 from artemis.agents.flash.pick_applier import resolve_pick_tap_target
-from artemis.agents.flash.svg_choice import ListRow, list_rows
+from artemis.agents.flash.scroll_picture import PageTrack
+from artemis.agents.flash.list_cards import style_across
+from artemis.agents.flash.svg_choice import ListRow, list_rows, read_text_cards, rows_of_cards
 from artemis.agents.flash.scroll_anchor import same_scroll_position, scroll_shift
 from artemis.agents.flash.twin_items import (
     SILENT, UNCLEAR, is_mark, marked, same_card, same_item, same_lines, shortest_mark, telling_lines, which_card,
@@ -45,6 +47,8 @@ _MORE_SWIPES = 4  # screens read for one "show more"
 _ENOUGH_NEW = 4
 _MAX_OPENED = 8
 _BACK_SPAN = 225  # half a held drag
+_MAX_UNREAD = 4
+_FACTS, _MAX_FACT = 4, 60  # lines of a card shown beside its name; a longer one is a description
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 
 
@@ -52,7 +56,8 @@ class ListMemory:
     """``items``: ``name``, ``label`` (what the card shows; ``None``: a row without a name), ``mark`` (the lines the
     label adds to the name), ``title`` (the line it was read by), ``lines``, ``page``, ``open`` (the name is still to be
     asked), ``seen`` (the screens it was on), ``same`` (cards that read exactly like it). A row is known by its card,
-    never by the title alone (L-256)."""
+    never by the title alone (L-256). ``at``: its place on the page, measured on the pictures: two readings at one place are
+    one item, whatever was read there (L-303). ``was``: names a card may have shown for it before."""
 
     def __init__(self) -> None:
         self.items: list[dict[str, Any]] = []
@@ -61,6 +66,36 @@ class ListMemory:
         self.ended = False  # the bottom of the list was reached
         self.paged = False  # a scroll turns a whole page: two screens never share an item
         self.full = False  # an item was left out: the card says so instead of offering more
+        self.style: Any = None  # the type the names of this list are set in
+        self.unread: list[tuple[int, Any, Any]] = []  # screens seen before the style was known
+        self.lone: tuple[Any, ...] = ()  # the names on them that may each be the only card
+        self.track: PageTrack | None = None
+
+    def follow(self, elements: Any, shot: Any, step: int, height: int, finger: float | None = None) -> tuple[int, float] | None:
+        """The place of the screen on the page; ``None`` without a picture."""
+        if shot is None or not height:
+            self.track = None
+            return None
+        if self.track is None:
+            self.track = PageTrack(elements, shot, height)
+        elif self.track.here.els is not elements:
+            self.track.follow(elements, shot, "down" if step > 0 else "up" if step < 0 else None, finger)
+        return self.here()
+
+    def here(self) -> tuple[int, float] | None:
+        return (self.track.here.stretch, self.track.here.y) if self.track is not None and self.track.pictured else None
+
+    def current_label(self, label: str) -> str:
+        return next((it["label"] for it in self.items if it["label"] and label in it["was"]), label)
+
+    def _at_place(self, row: ListRow, screen: tuple[int, float] | None, width: int, height: int, taken: set[int]) -> int | None:
+        if screen is None or row.spot is None:
+            return None
+        x, *edges = row.spot
+        # the page's header may cover the first line of a name, the edge of the screen its last one
+        return next((i for i, it in enumerate(self.items) if i not in taken and it["at"] and it["at"][0] == screen[0]
+                     and abs(it["at"][1] - x) <= 0.2 * width
+                     and any(abs(a - screen[1] - b) <= 0.012 * height for a, b in zip(it["at"][2:], edges))), None)
 
     def labels(self) -> list[str]:
         return [it["label"] for it in sorted(self.items, key=lambda it: it["page"]) if it["label"]]
@@ -76,10 +111,12 @@ class ListMemory:
         return [it for it in self.items if it["label"] and _key(fold(it["name"])) == _key(fold(name))]
 
     def detail(self, it: dict[str, Any], fold: Any) -> str:
-        """What else tells the item from the others of its name."""
+        """What else tells the item from the others of its name; an item alone with its name: its price, its rating."""
         family = self.family(it["name"], fold)
         own = [without_name(o["lines"], it["name"], fold) for o in family]
         rest = [x for x in telling_lines(family.index(it), own, fold) if x not in it["mark"]][:3] if it in family else []
+        if len(family) < 2 and not it["mark"]:
+            rest = [x for x in own[0] if len(x) <= _MAX_FACT][:_FACTS] if own else []
         if it["same"] > 1:
             rest.append(f"có {it['same']} mục giống nhau trên màn")
         return " · ".join(rest)
@@ -126,12 +163,22 @@ class ListMemory:
                     self._take(self.items.index(family[at]), rows[n], taken, fold)
         return done
 
-    def add_screen(self, rows: list[ListRow | str], fold: Any) -> None:
-        """Two rows on one screen are two items, however alike their names are."""
+    def add_screen(self, rows: list[ListRow | str], fold: Any, screen: tuple[int, float] | None = None,
+                   size: tuple[int, int] = (0, 0)) -> None:
+        """Two rows on one screen are two items, however alike their names are. ``screen``: its place (``follow``)."""
         rows = [ListRow(r) if isinstance(r, str) else r for r in rows]
         self.screens += 1
         taken: set[int] = set()
-        done = self._match_names(rows, taken, fold)
+        spots = [(screen[0], r.spot[0], *(screen[1] + y for y in r.spot[1:])) if screen and r.spot else None for r in rows]
+        placed = set()
+        for n, row in enumerate(rows):
+            i = self._at_place(row, screen, *size, taken)
+            if i is not None:
+                self._take(i, row, taken, fold)
+                self._read_better(self.items[i], row, spots[n])
+                placed.add(n)
+        left = [n for n in range(len(rows)) if n not in placed]
+        done = {left[k] for k in self._match_names([rows[n] for n in left], taken, fold)} | placed
         left = [n for n in range(len(rows)) if n not in done]
         for exact in (True, False):
             for n in list(left):
@@ -145,7 +192,8 @@ class ListMemory:
                 self.full = True
                 continue
             self.items.append({"name": row.title, "label": row.title, "mark": (), "title": row.title, "lines": row.lines,
-                               "page": self.page, "open": row.doubtful, "seen": set(), "same": row.same})
+                               "page": self.page, "open": row.doubtful, "seen": set(), "same": row.same,
+                               "at": spots[n], "was": set()})
             self._take(len(self.items) - 1, row, taken, fold)
         self._relabel(fold)
 
@@ -158,6 +206,13 @@ class ListMemory:
             it["lines"] = row.lines
         if it["label"] and not it["mark"] and len(row.title) > len(it["name"]) and same_item(it["name"], row.title, fold):
             it["name"] = row.title
+
+    def _read_better(self, it: dict[str, Any], row: ListRow, spot: Any) -> None:
+        """The longer reading of one card wins: the page's header may have covered the first line of the name."""
+        if it["label"] and not it["open"] and len(row.title) > 1.2 * len(it["name"]):
+            it["was"].add(it["label"])
+            it["name"] = it["title"] = row.title
+            it["at"] = spot
 
     def _relabel(self, fold: Any) -> None:
         """The name, plus the fewest lines that no other item of the name has. A label the user saw stays while it
@@ -289,14 +344,16 @@ class ListMemoryMixin:
     def _see_screen(self, state: Any) -> None:
         """Once a turn: what the list and the amount bar show now."""
         elements = getattr(state, "indexed_elements", None)
-        self._see_list(elements)
+        self._see_list(elements, shot=getattr(state, "latest_screenshot", None))
         self._track_cart_bar(elements)
 
     def _rows_on(self, elements: Any) -> list[ListRow]:
         from artemis.agents.flash.item_choice_guard import addable_items
 
         w, h = self._screen_size(elements)
-        rows = list_rows(elements, w, h)
+        memory = getattr(self, "_list_memory", None)
+        style = memory.style if isinstance(memory, ListMemory) else None
+        rows = rows_of_cards(read_text_cards(elements, w, h, style).cards) if style else list_rows(elements, w, h)
         return rows + [ListRow(a) for a in addable_items(elements, w, h)
                        if not any(same_item(a, r.title, self._label_fold) for r in rows)]
 
@@ -308,14 +365,40 @@ class ListMemoryMixin:
         old, new = self._rows_on(before), self._rows_on(after)
         return bool(old and new) and not any(same_item(a.title, b.title, self._label_fold) for a in old for b in new)
 
-    def _see_list(self, elements: Any, step: int = 0) -> None:
-        """Add the items on screen. ``step``: +1 after a scroll toward the bottom, -1 toward the top."""
+    def _see_list(self, elements: Any, step: int = 0, shot: Any = None, place: Any = None) -> None:
+        """Add the items on screen. ``step``: +1 after a scroll toward the bottom, -1 toward the top. ``shot``: the
+        picture of the screen, ``place``: where it is on the page, when that is known already."""
         if not isinstance(elements, list) or not getattr(self, "user_choice_enabled", False):
             return
         memory = getattr(self, "_list_memory", None)
         if not isinstance(memory, ListMemory):
             memory = ListMemory()
+        self._list_memory = memory
         memory.page += step
+        size = self._screen_size(elements)
+        place = place or memory.follow(elements, shot, step, size[1])
+        self._learn_style(memory, elements, place, size)
+        self._add_rows(memory, elements, place, size)
+
+    def _learn_style(self, memory: ListMemory, elements: Any, place: Any, size: tuple[int, int]) -> None:
+        """The first screen with two cards tells how a name of this list looks. A screen before it may have shown one
+        card (a shop over a strip of its dishes): it is read again."""
+        if memory.style is not None:
+            return
+        read = read_text_cards(elements, *size)
+        memory.style = read.style if read.cards else style_across(memory.lone, read.lone, size[0])
+        memory.lone += read.lone
+        if memory.style is None:
+            if read.priced:
+                memory.unread = [*memory.unread, (memory.page, elements, place)][-_MAX_UNREAD:]
+            return
+        now = memory.page
+        for page, els, at in memory.unread:
+            memory.page = page
+            self._add_rows(memory, els, at, size)
+        memory.page, memory.unread = now, []
+
+    def _add_rows(self, memory: ListMemory, elements: Any, place: Any, size: tuple[int, int]) -> None:
         rows = self._rows_on(elements)
         entries = self._without_page_titles([r.title for r in rows])
         rows = [r for r in rows if r.title in entries]
@@ -323,9 +406,8 @@ class ListMemoryMixin:
         if rows and page_name and self._pick_matches(page_name, rows[0].title):
             rows = rows[1:]  # the header of the shop the user picked, above its products
         if rows:
-            memory.add_screen(rows, self._label_fold)
+            memory.add_screen(rows, self._label_fold, place, size)
             self._note_seen_items([r.title for r in rows])
-        self._list_memory = memory
 
     def _complete_pick_options(self, options: list[dict[str, Any]]) -> list[dict[str, Any]]:
         labels = self._list_labels()
@@ -333,6 +415,7 @@ class ListMemoryMixin:
             return options
         memory, used, named = self._list_memory, set(), []
         for o in options:
+            o = {**o, "label": memory.current_label(str(o.get("label") or ""))}
             twins = memory.family(str(o.get("label") or ""), self._label_fold)
             twins = twins if len(twins) > 1 else []
             free = next((t["label"] for t in twins if t["label"] not in used), None)
@@ -368,7 +451,8 @@ class ListMemoryMixin:
         memory = getattr(self, "_list_memory", None)
         if outcome in (MOVED, LEFT) and not getattr(memory, "paged", False) \
                 and self._items_lost(before, getattr(state, "indexed_elements", None)):
-            jumped = list(getattr(state, "indexed_elements", None) or [])
+            jumped = getattr(state, "indexed_elements", None) or []
+            jumped_to = memory.here() if isinstance(memory, ListMemory) else None
             back = await self._plain_swipe("up" if direction == "down" else "down", state, f"{tc_id}_between", _BACK_SPAN,
                                            why="read_skipped")
             now = getattr(state, "indexed_elements", None)
@@ -381,10 +465,11 @@ class ListMemoryMixin:
             elif not self._items_lost(before, now):
                 outcome = MOVED
             elif outcome == MOVED:
-                self._see_list(jumped)
+                self._see_list(jumped, place=jumped_to)
                 logger.warning("List scroll: no item of the screen before was found again, some may be missing")
         if outcome == MOVED:
-            self._see_list(getattr(state, "indexed_elements", None), 1 if direction == "down" else -1)
+            self._see_list(getattr(state, "indexed_elements", None), 1 if direction == "down" else -1,
+                           getattr(state, "latest_screenshot", None))
         return outcome
 
     async def _plain_swipe(self, direction: str, state: Any, tc_id: str, span: int | None = None, *, why: str) -> str:
@@ -412,11 +497,16 @@ class ListMemoryMixin:
         if not sent:
             return FAILED
         after = getattr(state, "indexed_elements", None)
+        memory = getattr(self, "_list_memory", None)
+        if isinstance(memory, ListMemory):
+            height = self._screen_size(after or before)[1]
+            memory.follow(after, getattr(state, "latest_screenshot", None), 1 if direction == "down" else -1, height,
+                          finger_px(res, height))
         return swipe_outcome(before, after, getattr(res, "text_summary", ""), self._screen_size(after or before)[1])
 
     async def _more_of_list(self, state: Any, tc_id: str) -> str:
         """Scroll down until a few new items were read. ``MOVED`` when the card can be shown again."""
-        self._see_list(getattr(state, "indexed_elements", None))
+        self._see_list(getattr(state, "indexed_elements", None), shot=getattr(state, "latest_screenshot", None))
         memory = self._list_memory
         known = len(memory.items)
         below = max([it["page"] for it in memory.items], default=memory.page) - memory.page
@@ -478,7 +568,7 @@ class ListMemoryMixin:
 
     async def _probe_list(self, state: Any, tc_id: str, swipes: int = 4) -> list[str]:
         """Look further down the list before the system shows its card."""
-        self._see_list(getattr(state, "indexed_elements", None))
+        self._see_list(getattr(state, "indexed_elements", None), shot=getattr(state, "latest_screenshot", None))
         try:
             for k in range(swipes):
                 if await self._list_swipe("down", state, f"{tc_id}_list_{k + 1}", "read_list") != MOVED:

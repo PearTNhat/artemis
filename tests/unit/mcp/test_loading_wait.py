@@ -56,6 +56,37 @@ def test_a_passive_card_with_text_inside_is_not_a_placeholder():
     assert placeholder_bars(svg, W, H) == 0
 
 
+def _pale(tmp_path, change=None):
+    from PIL import Image
+
+    path = _FIX / "pale_skeleton_669f403f.jpg"
+    if change:
+        img = Image.open(path).convert("RGB")
+        change(img)
+        path = tmp_path / "shot.png"
+        img.save(path)
+    chips = [{"index": 1, "text": "Lọc theo", "center": [400, 893]}, {"index": 2, "text": "Trà sữa", "center": [170, 748]}]
+    foot = [{"index": 3, "text": "Deal", "center": [400, 2467]}, {"index": 4, "text": "Khám phá", "center": [130, 2684]}]
+    obs = _obs("<svg></svg>", chips + foot)
+    obs.screenshot_path = str(path)
+    return obs
+
+
+def test_thin_pale_bars_under_a_tall_header_are_a_loading_page(tmp_path):
+    """Run 48bcaeb0: the bars are too thin and pale for the SVG, and the header ends below a third of the screen."""
+    assert looks_loading(_pale(tmp_path))
+
+
+def test_a_page_whose_rest_is_loading_is_not_a_loading_page(tmp_path):
+    obs = _pale(tmp_path)
+    obs.elements = obs.elements + [{"index": 9 + n, "text": "Món", "center": [500, 1300 + 200 * n]} for n in range(3)]
+    assert not looks_loading(obs)
+
+
+def test_an_empty_page_is_not_a_loading_page(tmp_path):
+    assert not looks_loading(_pale(tmp_path, lambda img: img.paste((255, 255, 255), (0, 1000, 1280, 2380))))
+
+
 class _Session:
     def __init__(self, frames: list[SimpleNamespace]) -> None:
         self.frames = frames

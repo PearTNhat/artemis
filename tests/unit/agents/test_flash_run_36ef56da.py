@@ -76,6 +76,16 @@ def test_a_page_in_chinese_keeps_its_text():
     assert not is_han_page(["Trà đào - 蜜桃紅茶", "Thêm vào giỏ hàng"])
 
 
+def test_the_dash_before_a_chinese_line_goes_with_it():
+    from artemis.vision.svg_convert.img_to_svg import El, merge_paragraphs
+
+    def line(text, y):
+        return El("text", (100, y, 500, y + 40), label=text, color="#222222")
+
+    assert merge_paragraphs([line("Để đá riêng -", 100), line("冰塊分開装", 145)], 3.5)[0].label == "Để đá riêng"
+    assert merge_paragraphs([line("Trà sữa -", 100), line("size lớn", 145)], 3.5)[0].label == "Trà sữa - size lớn"
+
+
 def test_names_that_differ_only_in_chinese_keep_it():
     assert latin_only(["Trà A - 大", "Trà A - 小", "Trà B - 大", "Trà C"]) == ["Trà A - 大", "Trà A - 小", "Trà B", "Trà C"]
 

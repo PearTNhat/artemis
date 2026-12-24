@@ -39,6 +39,7 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 NOTE_MAX_CHARS = 200
+_UNREAD_VALUE = "chữ chưa đọc được"
 QUANTITY_MAX = 99
 _MAX_EXTRA_REFUSALS = 2
 _MAX_SWIPES_TO_EXTRAS = 12
@@ -169,14 +170,15 @@ def _holds_picture(b: tuple[int, int, int, int], els: list[tuple]) -> bool:
 
 
 def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | None:
-    """``{"el", "title", "hint", "box"}`` of the lowest empty text box on the screen, else ``None``."""
+    """``{"el", "title", "hint", "value", "box"}`` of the lowest text box on the screen, else ``None``; ``value`` is the
+    text it holds already."""
     if img is None:
         return None
     h, w = img.shape[:2]
     els = [(e, b) for e in without_overlay(elements) if (b := _box(e))]
     best = None
     for e, b in els:
-        hint = _text(e)
+        hint = _text(e) or (_UNREAD_VALUE if e.get("text") == "(unread text)" else "")
         if _kind(e) not in ("block", "outline", "input") or not hint:
             continue
         if _holds_picture(b, els):
@@ -193,8 +195,11 @@ def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | Non
             continue  # filled: a button or a card
         diff = np.abs(inner - fill).sum(axis=2)
         ys, xs = np.nonzero(diff > 60)
-        if len(xs) < 30 or diff.max() > 520:
-            continue  # no text, or dark text: a card, or a box that already holds a value
+        if len(xs) < 30:
+            continue  # no text
+        filled = diff.max() > 520
+        if filled and (bh < 0.08 * h or np.nonzero(diff > 520)[0].max() > 0.5 * inner.shape[0]):
+            continue  # dark text in the middle of its height: a card or a button; a tall text box starts at its top
         left, right = xs.min(), inner.shape[1] - xs.max()
         if left > 0.12 * inner.shape[1] or right < left:
             continue  # centred text: a button
@@ -212,7 +217,8 @@ def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | Non
             and b[1] <= (tb[1] + tb[3]) / 2 <= b[3] and "low-contrast" in str(t.get("data_state") or "").split()
         )
         if best is None or b[1] > best["box"][1]:
-            best = {"el": e, "title": title, "hint": inner_hint or hint, "box": b}
+            value = re.sub(r"\s*\d+\s?/\s?\d+$", "", hint) if filled else ""  # "3/255": how much may be typed
+            best = {"el": e, "title": title, "hint": "" if filled else inner_hint or hint, "value": value, "box": b}
     return best
 
 
@@ -267,7 +273,7 @@ def detect_form_extras(screens: list[tuple[Any, Any]]) -> dict[str, Any]:
         if "quantity" not in out and (st := find_stepper(els, img)):
             out["quantity"] = {"value": st["value"]}
         if "note" not in out and (nb := find_note_box(els, img)):
-            out["note"] = {"title": nb["title"], "hint": nb["hint"]}
+            out["note"] = {"title": nb["title"], "hint": nb["hint"], **({"value": nb["value"]} if nb["value"] else {})}
     found: list[dict[str, Any]] = []
     for els, shot in screens:
         img = decode_shot(shot)

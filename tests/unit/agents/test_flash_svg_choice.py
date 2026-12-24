@@ -327,8 +327,8 @@ def test_real_screenshot_two_line_menu_grid_returns_full_titles():
     assert any("Trà Sữa Trân Châu Phô Mai" in ts for ts in card_texts.values())
     items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
     assert items == [
-        "COMBO 5 LY BEST SELLER",
         "Trà Sữa Trân Châu Phô Mai",
+        "COMBO 5 LY BEST SELLER",
         "COMBO 3 LY TRÁI CÂY TƯƠI",
         "Milo Dầm Trân Châu Hồ Phách XL",
     ]
@@ -350,9 +350,10 @@ def test_real_screenshot_pale_photo_does_not_swallow_title_and_merges_two_lines(
     assert "Mai" not in texts
     items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
     assert items == [
+        "MUA 1 MÓN MỚI - TẶNG BEST SELLER",
         "COMBO 3 LY SIGNATURE MAYCHA",
-        "COMBO 5 LY BEST SELLER",
         "Trà Sữa Trân Châu Phô Mai",
+        "COMBO 5 LY BEST SELLER",
     ]
 
 

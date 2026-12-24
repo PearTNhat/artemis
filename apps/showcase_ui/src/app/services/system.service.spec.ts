@@ -30,6 +30,8 @@ describe('SystemService readiness polling', () => {
     service = TestBed.inject(SystemService);
     http = TestBed.inject(HttpTestingController);
     service.stopAutoPolling();
+    http.expectOne('/api/system/debug-ai-io').flush({ enabled: false });
+    http.expectOne('/api/system/recording').flush({ enabled: false });
   });
 
   afterEach(() => http.verify());

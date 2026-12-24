@@ -217,6 +217,24 @@ describe('UserChoiceCardComponent', () => {
     );
   });
 
+  it('tells what the note box holds and keeps it when the user types nothing', () => {
+    const agentSpy = TestBed.inject(AgentService) as any;
+    spyOn(agentSpy, 'answerChoice').and.returnValue(of({ ok: true }));
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.choice.set({
+      choice_id: 'c_n', session_id: 's', kind: 'form_options', question: '?', multi_select: true,
+      options: [{ id: '1', label: 'A', group: 'G' }],
+      groups: [{ id: 'g1', title: 'G', multi_select: false, option_ids: ['1'] }],
+      extras: { note: { title: 'Lưu ý', value: 'ít đá' } }
+    } as any);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.uc-note-now').textContent).toContain('ít đá');
+    const card = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
+    card.selectGroupRadio('g1', '1');
+    card.submit();
+    expect(agentSpy.answerChoice.calls.mostRecent().args[0].note).toBeUndefined();
+  });
+
   describe('options the app has already chosen', () => {
     const card = (): PendingChoice => ({
       choice_id: 'c_pre',

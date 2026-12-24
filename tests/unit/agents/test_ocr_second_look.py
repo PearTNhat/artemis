@@ -66,6 +66,37 @@ def test_a_line_that_may_be_right_stays(monkeypatch, read, other, score):
     assert (text, _settled(text)) == (read, read)
 
 
+@pytest.mark.parametrize("read,other,text", [
+    ("30.000", "39.000g", "39.000đ"),  # an icon in front of the price confuses VietOCR (L-304)
+    ("0011.000đ", "17.000g", "17.000đ"),
+    ("40 45.0000", "45.000g", "45.000đ"),
+    ("10.0004", "10.000g", "10.000đ"),
+    ("446.000g", "446.000g", "446.000g"),  # both read a weight
+    ("44.000", "+4.000", "+4.000"),
+    ("-5.000", "-5.000", "-5.000"),
+])
+def test_the_digits_of_a_doubtful_amount_come_from_the_second_model(monkeypatch, read, other, text):
+    assert _settled(_second(monkeypatch, read, other)) == text
+
+
+@pytest.mark.parametrize("read,odd", [("10.0000", True), ("1.250.0004", True), ("10.000", False), ("4.5", False), ("10.000đ", False)])
+def test_an_amount_with_four_digits_after_the_dot_is_read_again(read, odd):
+    assert fs.is_odd_amount(read) is odd
+
+
+def test_a_doubtful_amount_the_second_model_doubts_too_stays(monkeypatch):
+    assert _second(monkeypatch, "30.000", "39.000g", 0.6) == "30.000"
+
+
+def test_prices_behind_a_badge_on_a_real_screen():
+    from artemis.utils import viet_ocr
+    from artemis.utils.local_ocr import local_ocr_settings
+
+    boxes = [(12, 60 * n + 9, 228, 60 * n + 50) for n in range(5)]
+    read = viet_ocr.read_lines((_FIX / "prices_after_a_badge.png").read_bytes(), boxes, local_ocr_settings())
+    assert [str(_settled(t)) for t in read] == ["33.000đ", "29.000đ", "17.000đ", "39.000đ", "30.000đ"]
+
+
 def test_without_the_second_model_nothing_changes(monkeypatch):
     monkeypatch.setattr(fs, "_load", lambda: None)
     assert fs.read_again(Image.new("RGB", (200, 40)), "4 Dưới", lambda img: "") == "4 Dưới"
@@ -126,3 +157,25 @@ def test_rows_in_another_script_stay_on_the_screen():
     found = [e for e in build_svg_observation(raw.getvalue())["elements"] if 560 < e["bounds"][1] < 680]
     assert found
     assert "Settings" in [e["text"] for e in build_svg_observation(raw.getvalue())["elements"]]
+
+
+def test_a_two_letter_title_is_a_word_and_starts_its_group():
+    """L-307: "Ớt" was drawn as an icon, so its options went to the group above and its badge became an option."""
+    from artemis.agents.flash.svg_choice import svg_form_groups
+
+    r = build_svg_observation((_FIX / "two_letter_group_title.jpg").read_bytes())
+    groups = svg_form_groups(r["elements"], width=1280, height=2772)
+    assert groups[-1]["title"] == "Ớt" and len(groups[-1]["options"]) == 3
+    assert not any("Chọn" in o["label"] for g in groups for o in g["options"])
+
+
+@pytest.mark.parametrize("read,second,word", [("Ớt", "Ot", True), ("QC", "QC", True), ("ID", "", False), ("TE", "T", False)])
+def test_two_letters_are_a_word_when_both_models_read_them(monkeypatch, read, second, word):
+    monkeypatch.setattr(fs, "_look", lambda img: [fs._Char(c, 0.5, 0.9) for c in second])
+    assert fs.same_word(None, read) is word
+
+
+def test_the_dot_after_a_fee_does_not_hide_the_amount():
+
+    line = Image.open(_FIX / "fee_before_a_dot.png").convert("RGB").crop((460, 192, 639, 255))
+    assert fs.read_again(line, "10.0000", lambda part: "") == "10.000đ"

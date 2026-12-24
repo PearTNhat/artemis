@@ -35,13 +35,14 @@ from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-__all__ = ["UNREAD", "Reading", "has_han", "is_han_only", "is_han_page", "latin_only", "lone_han", "read_again"]
+__all__ = ["UNREAD", "Reading", "has_han", "is_han_only", "is_odd_amount", "same_word", "is_han_page", "latin_only", "lone_han", "read_again"]
 
 _HAN = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 _LETTER = re.compile(r"[^\W_]")
-_AMOUNT = re.compile(r"[+\-−]?\d{1,3}(?:[.,]\d{3})+")
+_AMOUNT = re.compile(r"([+\-−]?\d{1,3}(?:[.,]\d{3})+)([gdđ₫]?)")  # it reads "đ" as "g"
+_NO_AMOUNT = re.compile(r"\d{1,3}(?:[.,]\d{3})*[.,]\d{4}")  # "10.0000": the last digit is a "đ"
 _SURE_HAN = 0.85
-_SURE_AMOUNT = 0.95
+_SURE_AMOUNT = 0.9
 _SURE_SYMBOL = 0.9
 _SURE_LINE = 0.85
 _ALIKE = 0.35  # below it the two models did not read the same letters (138 screens: no Vietnamese line, L-292)
@@ -168,6 +169,23 @@ def _settle(read: str, chars: list[_Char]) -> str:
     return Reading(text, _joined(["" if n in invented else c for n, c in enumerate(out)])) if invented else text
 
 
+def is_odd_amount(read: str) -> bool:
+    return bool(_NO_AMOUNT.fullmatch(read))
+
+
+def _amount(read: str, digits: str, unit: str, chars: list[_Char]) -> str:
+    """An amount VietOCR is unsure of, as the second model reads it: VietOCR takes "+9.000" for "49.000", the last "đ"
+    for a digit, and an icon in front changes the digits themselves ("39.000đ" -> "30.000", L-304)."""
+    if re.search(r"[^\W\d_]", read.rstrip("gdđ₫ ")) or min(c.score for c in chars if c.text.isdigit()) < _SURE_AMOUNT:
+        return read
+    return digits + ("g" if unit and read.endswith("g") else "đ" if unit else "")
+
+
+def same_word(img: Any, read: str) -> bool:
+    """Both models read the same letters: an icon is read as other letters by each, or as none (L-307)."""
+    return [_plain(c) for c in read] == [_plain(c.text) for c in _look(img)]
+
+
 def read_again(img: Any, read: str, vietnamese: Callable[[Any], str]) -> str:
     """The text of a line first read as ``read``; ``vietnamese`` reads a picture. One Chinese character alone may as
     well be an icon, so that line stays as read (see ``lone_han``)."""
@@ -175,10 +193,8 @@ def read_again(img: Any, read: str, vietnamese: Callable[[Any], str]) -> str:
         return read
     chars = _look(img)
     other = "".join(c.text for c in chars)
-    if _AMOUNT.fullmatch(other):  # VietOCR reads "+9.000" as "-9.000" or "49.000"
-        digits = re.sub(r"\D", "", read)
-        same = digits.endswith(re.sub(r"\D", "", other)) and not re.search(r"[^\W\d_]", read)
-        return other if same and min(c.score for c in chars) >= _SURE_AMOUNT else read
+    if amount := _AMOUNT.fullmatch(other.rstrip("·•.")):  # the "·" before the next fact on the line
+        return _amount(read, *amount.groups(), chars)
     if not any(has_han(c.text) for c in chars) or _han_score(chars) < _SURE_HAN:
         return _settle(read, [c for c in chars if not has_han(c.text)])
     if len(chars) < 2:
