@@ -1145,6 +1145,7 @@ def detect_overlay_buttons(img, images: list[El]) -> list[El]:
     phần ảnh ngay bên ngoài, ở giữa có một hình icon tương phản chiếm 3–55% diện tích đĩa."""
     H, W = img.shape[:2]
     unit = W / 360.0
+    grey_full = None
     out: list[El] = []
     for im in images:
         x1, y1, x2, y2 = im.box
@@ -1167,7 +1168,9 @@ def detect_overlay_buttons(img, images: list[El]) -> list[El]:
         for cx, cy, r in _translucent_disc_candidates(small, f, x1, y1, su):
             if any(_iou((cx - r, cy - r, cx + r, cy + r), o.box) > 0.2 for o in out):
                 continue
-            el = _check_translucent_disc(img, cx, cy, r, unit)
+            if grey_full is None:
+                grey_full = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+            el = _check_translucent_disc(img, grey_full, cx, cy, r, unit)
             if el is not None:
                 out.append(el)
     return out
@@ -1182,7 +1185,7 @@ def _translucent_disc_candidates(small, f: float, ox: int, oy: int, su: float) -
     """Nút tròn bán trong suốt nổi trên ảnh (lớp xám/đen mờ đè lên ảnh, như nút quay lại/chia sẻ/giỏ trên ảnh bìa
     sản phẩm): màu đĩa đổi theo ảnh bên dưới nên không phải một màu, nhưng mép đĩa thì ở MỌI hướng bên trong
     đều sáng hơn (hoặc đều tối hơn) bên ngoài. Quét lưới tâm x bán kính 14–28 dp, giữ chỗ mép nhất quán >= 80%."""
-    g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.int16)
     h, w = g.shape
     step = max(2, int(1.5 * su))
     out = []
@@ -1195,10 +1198,16 @@ def _translucent_disc_candidates(small, f: float, ox: int, oy: int, su: float) -
         xs = np.arange(pad, w - pad, step)
         ix, iy = _ring_offsets(0.88 * r)
         ox2, oy2 = _ring_offsets(1.14 * r)
-        Y, X = ys[:, None, None], xs[None, :, None]
-        d = g[Y + iy, X + ix] - g[Y + oy2, X + ox2]  # (ny, nx, 48)
-        sgn = np.sign(np.median(d, axis=2, keepdims=True))
-        cons = ((d * sgn) > 6).mean(axis=2)
+        def shifted(dx, dy):
+            return g[pad + dy:h - pad + dy:step, pad + dx:w - pad + dx:step]
+
+        lighter = np.zeros((len(ys), len(xs)), np.uint8)
+        darker = lighter.copy()
+        for a in range(len(ix)):
+            d = shifted(ix[a], iy[a]) - shifted(ox2[a], oy2[a])
+            lighter += d > 6
+            darker += d < -6
+        cons = np.maximum(lighter, darker) / len(ix)  # only shares >= 75% count, so the larger side is the edge's sign
         for yi, xi in zip(*np.nonzero(cons >= 0.75)):
             out.append((float(cons[yi, xi]), (xs[xi]) / f + ox, (ys[yi]) / f + oy, r / f))
     out.sort(reverse=True)
@@ -1209,13 +1218,12 @@ def _translucent_disc_candidates(small, f: float, ox: int, oy: int, su: float) -
     return keep[:24]
 
 
-def _check_translucent_disc(img, cx, cy, r, unit):
+def _check_translucent_disc(img, g, cx, cy, r, unit):
     """Kiểm đĩa bán trong suốt. Dò lại bán kính (mép rõ nhất), rồi đòi:
       - mép nhất quán >= 75% chu vi (chừa chỗ badge "99+" đè lên mép);
       - ở giữa có icon gọn (một hình hoặc vài mảnh như ⋮), nằm giữa, chiếm 3–45% đĩa;
       - icon màu trung tính trắng/đen (icon hệ thống trên lớp phủ), không phải mảng màu của ảnh chụp."""
     H, W = img.shape[:2]
-    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
     best = None
     for rr in np.arange(0.6 * r, 1.3 * r, max(1.0, 0.5 * unit)):
         if not (1.2 * rr <= cx < W - 1.2 * rr and 1.2 * rr <= cy < H - 1.2 * rr) or rr < 11 * unit:
@@ -1287,34 +1295,46 @@ def _flat_disc_candidates(small, f: float, ox: int, oy: int, su: float) -> list:
     return out
 
 
+def _colour_dist(px: np.ndarray, colour: np.ndarray) -> np.ndarray:
+    b, g, r = (px[:, c] - colour[c] for c in range(3))
+    return np.sqrt(b * b + g * g + r * r)
+
+
 def _check_disc(img, cx, cy, r, unit):
+    """Every test must pass, so the cheap one (the edge, 96 points) goes first: photos give thousands of candidates."""
     H, W = img.shape[:2]
+
+    def around(half):
+        box = int(max(0, cx - half)), int(max(0, cy - half)), int(min(W, cx + half)), int(min(H, cy + half))
+        x1, y1, x2, y2 = box
+        return box, np.hypot(np.arange(x1, x2) - cx, np.arange(y1, y2)[:, None] - cy)
+
     R = int(r * 1.35)
-    X1, Y1, X2, Y2 = int(max(0, cx - R)), int(max(0, cy - R)), int(min(W, cx + R)), int(min(H, cy + R))
-    reg = img[Y1:Y2, X1:X2].astype(np.int16)
-    yy, xx = np.mgrid[Y1:Y2, X1:X2]
-    d = np.hypot(xx - cx, yy - cy)
-    inner, outer = reg[d < 0.85 * r], reg[(d > 1.12 * r) & (d < 1.32 * r)]
-    if len(inner) < 50 or len(outer) < 30:
+    (x1, y1, x2, y2), d = around(min(R, int(0.85 * r) + 2))
+    inner = img[y1:y2, x1:x2][d < 0.85 * r]
+    if len(inner) < 50:
         return None
-    q = (inner // 16).astype(np.int32)
+    q = (inner >> 4).astype(np.int32)
     code = q[:, 0] * 256 + q[:, 1] * 16 + q[:, 2]
-    vals, cnt = np.unique(code, return_counts=True)
-    disc = inner[code == vals[cnt.argmax()]].mean(axis=0)
-    near = np.linalg.norm(inner - disc, axis=1) < 30
-    glyph = np.linalg.norm(inner - disc, axis=1) > 70
-    out_far = (np.linalg.norm(outer - disc, axis=1) > 30).mean()
-    if near.mean() < 0.45 or not 0.03 <= glyph.mean() <= 0.55 or out_far < 0.5:
-        return None
+    disc = inner[code == np.bincount(code).argmax()].mean(axis=0)
     # mép đĩa: quanh toàn bộ chu vi, ngay trong mép cùng màu đĩa, ngay ngoài mép khác màu đĩa
     ang = np.linspace(0, 2 * np.pi, 48, endpoint=False)
     def ring(f):
         px = np.clip((cx + f * r * np.cos(ang)).astype(int), 0, W - 1)
         py = np.clip((cy + f * r * np.sin(ang)).astype(int), 0, H - 1)
-        return np.linalg.norm(img[py, px].astype(np.int16) - disc, axis=1)
+        return _colour_dist(img[py, px], disc)
     # ngoài mép khác màu đĩa gần như khắp chu vi: vùng trắng của ô tìm kiếm quanh kính lúp chạy tiếp sang ngang
     # (~30% chu vi ngoài vẫn trắng) không phải nút tròn nổi
     if (ring(0.88) < 28).mean() < 0.7 or (ring(1.18) > 28).mean() < 0.85:
+        return None
+    far = _colour_dist(inner, disc)
+    glyph = far > 70
+    if (far < 30).mean() < 0.45 or not 0.03 <= glyph.mean() <= 0.55:
+        return None
+    (X1, Y1, X2, Y2), d = around(R)
+    reg = img[Y1:Y2, X1:X2]
+    outer = reg[(d > 1.12 * r) & (d < 1.32 * r)]
+    if len(outer) < 30 or (_colour_dist(outer, disc) > 30).mean() < 0.5:
         return None
     gm = np.zeros(d.shape, np.uint8)
     gm[d < 0.85 * r] = glyph.astype(np.uint8)

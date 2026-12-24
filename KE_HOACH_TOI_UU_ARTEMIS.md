@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **Đọc màn nhanh hơn** (24/12): đọc các dòng chữ song song, dò lớp nền mờ bằng phép tính mảng, loại sớm ứng viên nút nổi. 12 cặp màn thật, máy rảnh, trung bình: màn mới 2,64 → 2,16 s, màn kế tiếp 1,98 → 1,66 s. 125 màn, 146 lần đọc: SVG, phần tử và điểm bấm không đổi. Chưa đo trên điện thoại thật.
 - **L-275** Bộ đọc ảnh → SVG chuyển từ `benchmarks/` vào gói `artemis/vision/svg_convert`; thiếu model đặt tên icon không còn làm hỏng việc đọc màn.
 - **L-271** Bàn phím che form: đóng bàn phím, xem cả form rồi mới cho bấm nút xác nhận; còn lựa chọn chưa hỏi thì hiện thẻ.
 - **L-274** Mỗi bước hiện thời gian từng phần: AI, thao tác, chờ màn, chụp, đọc màn, chờ người dùng, khác.
