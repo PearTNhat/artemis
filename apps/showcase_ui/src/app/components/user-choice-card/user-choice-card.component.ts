@@ -106,7 +106,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                           @if (grp.rule) {
                             <span class="uc-group-rule">{{ grp.rule }}</span>
                           }
-                          @if (!grp.multi_select && isGroupActive(grp.id)) {
+                          @if (!grp.multi_select && isGroupActive(grp.id) && !hasPreselected(grp.options)) {
                             <button
                               type="button"
                               class="uc-group-clear"
@@ -145,7 +145,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                             <div class="uc-opt-text">
                               <span class="uc-opt-label">{{ opt.id }}. {{ opt.label }}</span>
                               @if (opt.detail) {
-                                <span class="uc-opt-detail">{{ opt.detail }}</span>
+                                <span class="uc-opt-detail">{{ detailText(opt.detail) }}</span>
                               }
                             </div>
                           </label>
@@ -186,7 +186,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                       <div class="uc-opt-text">
                         <span class="uc-opt-label">{{ opt.id }}. {{ opt.label }}</span>
                         @if (opt.detail) {
-                          <span class="uc-opt-detail">{{ opt.detail }}</span>
+                          <span class="uc-opt-detail">{{ detailText(opt.detail) }}</span>
                         }
                       </div>
                     </label>
@@ -675,6 +675,7 @@ export class UserChoiceCardComponent {
       this.isSending.set(false);
       this.errorMsg.set(null);
       this.screenshotBroken.set(false);
+      this.showPreselected();
     }
   }
   public get choice(): PendingChoice | null {
@@ -702,6 +703,45 @@ export class UserChoiceCardComponent {
   public setFieldText(id: string, text: string): void {
     this.fieldText.set({ ...this.fieldText(), [id]: text });
     this.errorMsg.set(null);
+  }
+
+  public hasPreselected(options: PendingChoice['options']): boolean {
+    return options.some((o) => o.selected);
+  }
+
+  public detailText(detail: string): string {
+    return detail.replace('already selected', 'đang chọn sẵn');
+  }
+
+  /** Ticks what the app has already chosen on the phone. */
+  private showPreselected(): void {
+    const chosen = (o: { selected?: boolean; unavailable?: boolean }) => !!o.selected && !o.unavailable;
+    const groups = this.choiceGroups();
+    const ids = this.itemOptions().filter(chosen).map((o) => o.id);
+    if (!ids.length || this.choiceSignal()?.kind !== 'form_options') return;
+    if (groups.length) {
+      const byGroup: Record<string, string[]> = {};
+      for (const g of groups) {
+        const on = g.options.filter(chosen).map((o) => o.id);
+        if (on.length) byGroup[g.id] = g.multi_select ? on : on.slice(0, 1);
+      }
+      this.selectedByGroup.set(byGroup);
+      this.selectedOption.set('groups');
+    } else if (this.isMulti()) {
+      this.selectedItems.set(ids);
+      this.selectedOption.set('items');
+    } else {
+      this.selectedOption.set(ids[0]);
+    }
+  }
+
+  /** Options the app had chosen that the user unticked; in a choose-one group another pick replaces them. */
+  private unticked(keptIds: string[]): string[] {
+    const groups = this.choiceGroups();
+    const pool = groups.length
+      ? groups.filter((g) => g.multi_select).flatMap((g) => g.options)
+      : this.isMulti() ? this.itemOptions() : [];
+    return pool.filter((o) => o.selected && !o.unavailable && !keptIds.includes(o.id)).map((o) => o.id);
   }
 
   private hasFields(): boolean {
@@ -1033,6 +1073,14 @@ export class UserChoiceCardComponent {
       summary = found ? `${found.id}. ${found.label}` : sel;
     }
 
+    if (payload.type === 'options') {
+      const off = this.unticked(payload.option_ids);
+      if (off.length) {
+        payload.unselected_ids = off;
+        const names = this.itemOptions().filter((o) => off.includes(o.id)).map((o) => o.label).join(', ');
+        summary = `${payload.option_ids.length ? summary + '; ' : ''}Bỏ chọn -> ${names}`;
+      }
+    }
     if (payload.type === 'option' || payload.type === 'options') {
       const extra = this.addExtras(payload);
       if (extra) summary = summary ? `${summary}; ${extra}` : extra;

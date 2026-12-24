@@ -10,6 +10,10 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+- **L-299 đến L-302 (24/12/2026).** Form nhiều nhóm giống nhau được tick theo vị trí đo trên ảnh; thẻ có giá cộng thêm, tên nhóm hai dòng đầy đủ, mục app chọn sẵn được tick và bỏ tick được. Chạy máy thật trên 6 form của 4 quán.
+- **L-297 (24/12/2026).** Vị trí các màn của form đo trên ảnh thay vì suy từ chữ OCR, chữ đọc sai không còn làm thừa hay thiếu nhóm.
+- **L-295, L-296 (24/12/2026).** Flash dùng chung kết quả ghép màn giữa thẻ form và bước lập quãng cuộn. Đoạn mất neo có hệ toạ độ riêng.
+
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
 - **L-292** (24/12): ký hiệu ($, @, ★) và chữ lạ không còn bị đọc thành chữ bịa; chữ không đọc được ghi "(unread text)", ô vẫn bấm được. Chưa chạy trên máy thật.
@@ -456,6 +460,8 @@
 
 ## 1. DỮ LIỆU THỰC NGHIỆM
 
+**Form, đối chiếu offline L-295, L-296 (24/12/2026).** 0 lượt AI, không đo thời gian thiết bị. 14 bộ có đáp án giữ nguyên dữ liệu của 71 nhóm và 727 lựa chọn. Trong 100 probe nhiều màn, 89 có đủ SVG lưu để dựng lại gần đúng. So tiêu đề và dãy nhãn trước/sau cho 85 kết quả giống, 4 khác. Có 9 bộ mất neo trước và 7 sau khi bỏ màn cuối bị đọc lặp. Đây là so sánh thay đổi, chưa có đáp án cho tất cả trace cũ. Đọc lại ảnh bằng SVG hiện tại cho cả `36ef56da` và `48bcaeb0` đều ra 11, 5, 5 lựa chọn đúng thứ tự. Bản dựng từ SVG cũ còn các đoạn không có tiêu đề ở `7f6fc0f6`, `5567b4ab` và `36ef56da`.
+
 **L-234, Grab_API34, Gemini 3.1 Flash Lite (21/12/2026).** Tính cả lượt báo xong trong `turns.jsonl`. Thời gian tính từ lúc bắt đầu đến khi kết thúc trace.
 
 | Trace | Lượt AI | Giây | Kết quả |
@@ -867,6 +873,10 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 
 | Hạng mục | Trạng thái | Ghi chú |
 |:--|:-:|:--|
+| **Đo quãng cuộn form bằng ảnh** (L-297) | ✅ Xong, đã chạy máy thật | Ảnh quyết định vị trí màn, tên hàng kiểm chéo. 23 ca mới. |
+| **Tick form nhiều nhóm trùng tên, giá, tiêu đề hai dòng, mục chọn sẵn** (L-299 đến L-302) | ✅ Xong, đã chạy máy thật | Combo 5 ly 3/6 → 6/6. 2305 test đạt. |
+| **Bản đồ form theo đoạn** (L-295, L-296) | ✅ Xong | 8 ca mới về OCR, tách đoạn, hàng ghim và quãng tự cuộn. |
+| **Thẻ form khi cuộn đến cuối** (L-293, L-294) | ✅ Xong | Kiểm neo và từng hàng trước khi cuộn bù, bỏ mô tả trùng tên. 4 ca mới, đối chiếu điều kiện dừng trên 109 probe đã lưu. |
 | **Chống lặp vô hạn Flash** (chốt vòng lặp theo nội dung màn + thao tác) | ✅ Xong | Bản 3.11; bắt 2/2 vòng lặp thật, chặn nhầm 1/57 phiên offline; chưa chạy lại trên máy (Colab hết giờ) |
 | **Đổi key khi Gemini treo** (L-287) | ✅ Code + test, chờ chạy lại trên máy | 9 ca đỏ → xanh |
 | **OCR đọc bịa: chữ Hán, dấu giá, ký hiệu, chữ lạ** (L-288 … L-292) | ✅ Code + test, chờ chạy lại trên máy | `test_flash_run_36ef56da.py`, `test_ocr_second_look.py`; so 138 ảnh trước/sau |

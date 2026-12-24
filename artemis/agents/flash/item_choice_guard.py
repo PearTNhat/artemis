@@ -188,7 +188,7 @@ def control_groups(groups: list[dict[str, Any]], elements: Any) -> list[dict[str
 
 def answered_nothing(answer: dict[str, Any]) -> dict[str, Any]:
     """Marks a form card sent with nothing chosen and nothing filled: the user wants none of the options."""
-    if answer.get("type") != "options" or any(answer.get(k) for k in ("option_ids", "note", "quantity", "fields")):
+    if answer.get("type") != "options" or any(answer.get(k) for k in ("option_ids", "note", "quantity", "fields", "unselected")):
         return answer
     none = [{"id": "g1", "title": "Options", "rule": "", "option_ids": [], "labels": [], "details": []}]
     return {**answer, "nothing": True, "group_selections": answer.get("group_selections") or none}

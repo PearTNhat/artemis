@@ -104,7 +104,8 @@ Trước chuỗi chốt, `_system_ask_args()` trong `agents/flash/system_ask.py`
 - `_handle_ask_user_choice()` trong `agents/flash/choice_handler.py` xử lý mọi thẻ hỏi do AI gọi. Các loại chính: chọn món, chọn trong form, bị kẹt. Chốt chặn cũng có thể tự mở thẻ.
 - Chờ không giới hạn thời gian và không tính vào số lượt.
 - **Quyền hệ thống:** cũng giữa hai lượt AI, `_settle_permission_dialogs()` trong `agents/flash/permission_guard.py` hiện thẻ ngay khi thấy hộp thoại quyền và tự bấm nút người dùng chọn. Câu trả lời chỉ dùng cho đúng hộp thoại đó, nhận ra bằng cách so ảnh phần câu hỏi (`agents/flash/dialog_consent.py`).
-- **Chọn món:** giữa hai lượt AI, `_look_between_turns()` trong `agents/flash/list_choice.py` hiện thẻ ngay khi màn có danh sách món (mỗi món có nút "+") mà người dùng chưa chọn. Hệ thống nhớ các món đã thấy qua các lần cuộn (`agents/flash/list_memory.py`), tự cuộn về và mở món người dùng chọn. **Form:** hệ thống tự cuộn gom đủ nhóm trước khi hiện thẻ, rồi tự tick và gõ vào các ô theo câu trả lời.
+- **Chọn món:** giữa hai lượt AI, `_look_between_turns()` trong `agents/flash/list_choice.py` hiện thẻ ngay khi màn có danh sách món (mỗi món có nút "+") mà người dùng chưa chọn. Hệ thống nhớ các món đã thấy qua các lần cuộn (`agents/flash/list_memory.py`), tự cuộn về và mở món người dùng chọn.
+- **Form:** hệ thống tự cuộn, `page_move()` trong `agents/flash/scroll_picture.py` đo quãng cuộn trên ảnh (tên hàng chỉ kiểm chéo). `stitch_and_group()` trong `agents/flash/form_stitcher.py` lưu vị trí theo từng đoạn có neo. Không rõ vị trí thì bắt đầu đoạn mới và báo thẻ có thể thiếu lựa chọn. `probe_screen_segments()` trong `agents/flash/form_applier.py` dùng lại độ dịch khi lập quãng cuộn để tick và điền ô, chỉ dùng khoảng cách có ít nhất hai neo.
 - Câu trả lời mới nhất thắng câu cũ. Câu trả lời của form chỉ dùng cho đúng form đó.
 
 ## 5. Khi nào kết thúc

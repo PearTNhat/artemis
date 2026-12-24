@@ -166,7 +166,44 @@ def _row_left(c: dict[str, Any], controls: list[dict[str, Any]]) -> int:
 # --------------------------------------------------------------------------- headings
 
 
+_LINE = 0.028  # of the screen height: one line of a heading
 _PRICE = re.compile(r"^[+\-−]?\s*\d{1,3}(?:[.,]\d{3})+\s*[đ₫d]?$")
+
+
+def _wraps_onto(a: tuple[int, int, int, int], b: tuple[int, int, int, int], b_text: str, right: float) -> bool:
+    """``b`` goes on with the line ``a``: right under it, as large, and its first word had no room left beside ``a``."""
+    ha, hb = a[3] - a[1], b[3] - b[1]
+    if not 0 <= b[1] - a[3] <= 0.9 * min(ha, hb) or max(ha, hb) > 1.4 * min(ha, hb) or abs(a[0] - b[0]) > 0.35 * ha:
+        return False
+    first_word = (b[2] - b[0]) * len(b_text.split()[0]) / len(b_text)
+    return a[2] + first_word + 0.3 * ha > right
+
+
+def whole_headings(elements: Any, width: int | None = None) -> list[dict[str, Any]]:
+    """The elements with each bold text that wraps read as one block, as the converter reads most of them: the last
+    line alone is no name (L-301)."""
+    els = [e for e in elements or [] if isinstance(e, dict)]
+    boxes = {id(e): b for e in els if (b := _box(e))}
+    w = width or max((b[2] for b in boxes.values()), default=0)
+    lines = sorted((e for e in els if e.get("bold") and _kind(e) == "text" and _text(e) and id(e) in boxes),
+                   key=lambda e: boxes[id(e)][1])
+    whole: dict[int, dict[str, Any]] = {}
+    joined: set[int] = set()
+    for n, first in enumerate(lines):
+        if id(first) in joined:
+            continue
+        box = last = boxes[id(first)]
+        text = _text(first)
+        for e in lines[n + 1:]:
+            b = boxes[id(e)]
+            right = min((o[0] for o in boxes.values() if o[0] > last[2] and _same_row(last, o)), default=0.97 * w)
+            if id(e) not in joined and _wraps_onto(last, b, _text(e), right - 0.03 * w):
+                text, last = f"{text} {_text(e)}", b
+                box = (min(box[0], b[0]), box[1], max(box[2], b[2]), b[3])
+                joined.add(id(e))
+        if last is not boxes[id(first)]:
+            whole[id(first)] = {**first, "text": text, "bounds": list(box)}
+    return [whole.get(id(e), e) for e in els if id(e) not in joined]
 
 
 def _headings(elements: list[dict[str, Any]], controls: list[dict[str, Any]], h: int) -> list[tuple[dict[str, Any], tuple[int, int, int, int]]]:
@@ -244,6 +281,8 @@ def _rule_text(head_box: tuple[int, int, int, int], elements: list[dict[str, Any
         txt = _text(e)
         if txt and (b[3] - b[1]) <= h * 0.08:
             parts.append((b[0], txt))
+    if not parts and head_box[3] - head_box[1] > 1.5 * _LINE * h:  # a name of several lines: the rule is by the first
+        return _rule_text((*head_box[:3], round(head_box[1] + _LINE * h)), elements, h)
     return " ".join(t for _, t in sorted(parts))
 
 
@@ -336,7 +375,7 @@ def svg_form_groups(
 ) -> list[dict[str, Any]]:
     """Option groups on screen, top to bottom: ``{"title", "rule", "multi_select", "max_select",
     "options": [{"label", "detail"?, "selected"?, "unavailable"?}]}`` (same shape as before)."""
-    els = without_overlay(elements)
+    els = whole_headings(without_overlay(elements), width)
     if not els:
         return []
     boxes = [b for b in (_box(e) for e in els) if b]

@@ -27,6 +27,8 @@ export interface PendingChoiceOption {
   detail?: string;
   /** Drawn dimmed on the phone (sold out / disabled): shown but not selectable. */
   unavailable?: boolean;
+  /** The app had chosen it before the card was shown. */
+  selected?: boolean;
   group?: string;
   group_rule?: string;
   group_multi_select?: boolean;

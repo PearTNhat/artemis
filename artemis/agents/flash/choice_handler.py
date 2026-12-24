@@ -25,6 +25,7 @@ import uuid
 from langchain_core.messages import BaseMessage, ToolMessage
 
 from artemis.mcp.observation import overlay_banners_hidden
+from artemis.agents.flash.preselected import cleared_note, picks_to_clear
 from artemis.agents.flash.user_choice import (
     choice_signature,
     comparable_items_notice,
@@ -670,7 +671,8 @@ class ChoiceHandlerMixin:
                     lbl_s = str(lbl or "").strip()
                     if lbl_s:
                         tracked.append({"group": "", "label": lbl_s, "verified": False, "seen": False, "no_effect_near_bottom": False})
-            self._pending_form_selections = tracked
+            to_clear = picks_to_clear(answer)
+            self._pending_form_selections = tracked + to_clear
             self._form_reapply_tries = 0
             self._form_selection_refused = set()
             self._remember_form_answer(norm_args, answer)
@@ -682,10 +684,12 @@ class ChoiceHandlerMixin:
                     # first: the probe left the page at the end of the form, where the note / quantity are
                     if answer.get("note") or answer.get("quantity"):
                         extras_note = await self._apply_form_extras(answer, state, str(tc_id))
-                    if tracked:
+                    if tracked or to_clear:
                         apply_summary = await self._apply_form_selections(
                             state, str(tc_id), skip_final_observe=True
                         )
+            self._pending_form_selections = tracked
+            extras_note += cleared_note(to_clear)
             # a page the system could not finish ticking is the model's to walk through
             if not (apply_summary or {}).get("remaining") and hasattr(self, "_fill_card_fields"):
                 from artemis.agents.flash.form_answer_scope import card_context

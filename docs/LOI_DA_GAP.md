@@ -2930,3 +2930,71 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Cách sửa.** `foreign_script._settle` so dòng không chắc với model thứ hai theo chữ bỏ dấu: ký hiệu `$` `@` `★` lấy theo model kia khi nó chắc và đúng vị trí; từ đứng ở đầu/cuối mà model kia không thấy thì bỏ; hai bên gần như không có chữ chung (< 0,35, từ 4 ký tự) thì là `UNREAD`. `★` đầu dòng phải được model icon xác nhận (`ocr_symbols.starts_with_star`). `img_to_svg.settle_labels` thay tên ở **bước cuối**: các bước dò hình cần chữ gốc, vì chính chữ sai ("4", "Đ") cho biết ở đó có icon; bỏ sớm thì mất cả nút quay lại. Hàng không đọc được giữ ô, tên thành "(unread text)".
 - **Giới hạn.** Chữ Thái, Nga và dòng chữ lạ dưới 4 ký tự vẫn lọt: siết thêm thì mất chữ tiếng Việt.
 - **Hồi quy.** `test_ocr_second_look.py`.
+
+### [L-293] Hết trang vẫn cuộn ngược, thẻ form lặp nhóm và đưa radio vào ô ghi chú (24/12/2026)
+
+- **Triệu chứng.** Run `48bcaeb0` có 3 nhóm nhưng thẻ hiện 5 nhóm. Sau khi bộ vuốt xác nhận hết trang, hộp chữ trên một hàng lệch 1–2 px.
+- **Nguyên nhân.** So khớp toạ độ tuyệt đối coi đây là màn mới. Không có neo dịch chuyển nên probe lùi tìm hàng bị bỏ qua. Màn lùi nằm trên vùng đã đọc, bị ghép thêm vào cuối.
+- **Sửa.** `form_probe._collect_form_groups_across_scrolls` dùng `_same_form_viewport` khi bộ vuốt báo hết trang. Neo giữa màn phải đứng yên, các hàng phải cùng chữ, cùng thứ tự và chỉ lệch nhẹ. Dừng trước bước tìm khoảng trống. Có thêm hàng vẫn giữ đường đọc bù.
+- **Hồi quy.** `test_flash_form_end.py::test_jitter_at_bottom_keeps_the_note_out_of_choice_groups` đỏ với 2 nhóm thừa → xanh với 11, 5, 5 lựa chọn và 5 lần vuốt xuống. `test_flash_run_758919ec.py` kiểm thêm rung 3 px và ca xuất hiện hàng mới. Đối chiếu điều kiện dừng trên 792 lượt vuốt xuống của 109 probe cũ, chỉ đổi ở `48bcaeb0` và `758919ec`.
+
+### [L-294] Mô tả lựa chọn trên thẻ form lặp tên của chính nó (24/12/2026)
+
+- **Nguyên nhân.** Cùng một nhãn có ở control và dòng chữ cùng hàng. `form_stitcher._screen_items` coi dòng chữ là mô tả.
+- **Sửa.** Đánh dấu đã dùng dòng chữ khớp toàn bộ tên sau chuẩn hoá, giữ chi tiết khác và phần nối tên.
+- **Hồi quy.** `test_control_label_is_not_its_own_description` đỏ với 4 tên lặp ở màn đầu `48bcaeb0` → xanh. `test_a_different_detail_on_the_same_row_survives` giữ chi tiết khác.
+
+### [L-295] Cuộn ngược ở cuối form khi OCR đổi chữ, mất icon hoặc đổi độ đậm (24/12/2026)
+
+- **Gốc lỗi.** L-293 so toàn bộ phần tử theo thứ tự và chữ chính xác. Hai lần đọc cùng vị trí trong `36ef56da` khác cả chữ lẫn số phần tử.
+- **Sửa.** `form_probe._same_form_viewport` chỉ xét khi bộ vuốt báo hết trang. Giữ kiểm tra neo giữa màn, đối chiếu vị trí và nhãn control bằng `_same_line_reading`, bỏ icon và kiểm tra hàng mới. Không bỏ qua số khác trong nhãn.
+- **Đỏ → xanh.** `test_jitter_at_bottom_keeps_the_note_out_of_choice_groups` trên `48bcaeb0` với lỗi dấu, mất icon, thêm hậu tố từng hiện 5 nhóm, nay đúng 3 nhóm và đủ 21 tên theo thứ tự. `test_noisy_end_still_distinguishes_a_new_option` dùng SVG lưu từ `36ef56da`, đổi 50 thành 60 vẫn phải đọc tiếp. `test_same_bottom_after_rereading_both_real_screens` chạy lại bộ đọc ảnh trên hai ảnh thật.
+
+### [L-296] Mất neo làm hàng cuối nhóm trước chen vào nhóm sau, tự tick dùng quãng cuộn khác thẻ (24/12/2026)
+
+- **Gốc lỗi.** Bỏ màn giữa trong `48bcaeb0` làm mất neo. Khi đó `_dedup_and_order` tự cộng 65% chiều cao màn, đưa một topping vào nhóm đá. Bộ áp lựa chọn tự đo lại, lệch 19 px ở cuối `caa16367`.
+- **Sửa.** `form_stitcher.stitch_and_group` lưu độ dịch, vị trí và đoạn trên từng màn đã lọc thanh ghim. `_dedup_and_order` và `_group_segment` chỉ so toạ độ trong một đoạn. `form_probe._collect_form_groups_across_scrolls` cảnh báo khi có đoạn mất neo. `form_applier.probe_screen_segments` dùng lại độ dịch đã lưu, không dùng một neo đơn để lập quãng vuốt dài.
+- **Giới hạn.** Đoạn chỉ có lựa chọn thiếu tiêu đề có thể tiếp tục nhóm chọn nhiều có luật nếu cùng kiểu, cùng cột và vị trí đầu/cuối phù hợp. Đây là suy luận, vẫn cảnh báo thiếu dữ liệu. Dãy nút ở đáy trùng cả nhãn và khung được giữ một lần.
+- **Đỏ → xanh.** `test_a_missing_middle_screen_cannot_move_an_option_into_the_next_group`, `test_applier_keeps_the_same_position_for_repeated_bottom_screens`, `test_fixed_pair_below_moving_text_appears_once`. Ca đối chứng `test_probe_merges_same_title_missing_rule_and_split_headerless_tail` giữ phần tiếp theo của nhóm.
+
+### [L-297] OCR đọc lệch một chữ số là thẻ form lại thừa nhóm: đo quãng cuộn bằng ảnh (24/12/2026)
+
+- **Triệu chứng.** Trên dữ liệu `48bcaeb0`, màn cuối đọc "0% đường" thành "O% đường" hoặc "50%" thành "5O%" thì thẻ ra 5 đến 7 nhóm thay vì 3. Form 3 ly `f8fa4fee` thiếu 9 topping của ly 3 và thừa một nhóm không tên.
+- **Gốc lỗi.** Vị trí màn trên trang suy ra từ tên hàng do OCR đọc, nên một chữ sai làm hệ thống không biết trang đứng yên, cuộn bù ngược rồi nối màn đó vào cuối. Các nhóm có lựa chọn trùng tên ("Ít", "Không") còn làm neo ra quãng cuộn sai.
+- **Sửa.** `scroll_picture.page_move` so nét vẽ của hai ảnh, tên hàng chỉ kiểm chéo khi ảnh chưa đủ rõ, không rõ thì trả `None`. `PageTrack` giữ vị trí từng màn kể cả khi cuộn ngược, `page_order` xếp màn theo trang. `form_stitcher._in_same_place` coi hai lần đọc ở cùng chỗ là một hàng dù chữ khác. `_without_half_read_rows` bỏ dòng bị cắt nửa và nhãn luật bị nhận nhầm. `_has_unnamed_control` và đoạn mất vị trí làm thẻ báo có thể thiếu. Thiếu ảnh thì dùng lại đường neo cũ (L-293 đến L-296).
+- **Bất biến.** Phải giới hạn hướng dò theo hướng vuốt: Ly 2 và Ly 3 vẽ giống hệt nhau, dò cả hai hướng thì ảnh khớp tuyệt đối ở quãng sai.
+- **Đo.** 773 cặp màn cũ: 617 khớp neo, 7 khác neo (neo sai), 137 cặp neo không đo được thì ảnh đo được, 12 không rõ. 15 form đọc lại từ 176 ảnh qua cả vòng cuộn: 14 giống bản trước, `f8fa4fee` đủ lại 23 topping cho cả ba ly.
+- **Giới hạn.** OCR sót hẳn cả ô chọn lẫn tên ở mọi màn thì không biết là thiếu. Tên AI tự đưa khác tên OCR thì giữ cả hai dòng, vì có thể là hai món thật.
+- **Đỏ → xanh.** `tests/unit/agents/test_flash_scroll_picture.py`. Ca đối chứng: hàng chỉ đọc được ở lần thứ hai vẫn được giữ, không ai biết vị trí thì báo thiếu.
+
+### [L-298] Vuốt đóng bảng khuyến mãi đầu run báo lỗi `'McpActionExecutor' object has no attribute '_held_drag'` (24/12/2026)
+
+- **Gốc lỗi.** `_held_drag` chỉ được gán trong nhánh cuộn trang của `_translate_swipe`; kéo thanh nắm bảng, thanh trượt và banner trả về trước đó, nên lần vuốt đầu chưa có biến, lần sau dùng nhầm cách vuốt của lần trước.
+- **Sửa.** `action_executor._translate_swipe` đặt lại `_held_drag` ngay đầu hàm.
+- **Đỏ → xanh.** `tests/unit/agents/test_drag_handle.py::test_a_sheet_dragged_shut_is_not_read_as_a_held_page_scroll`.
+
+### [L-299] Form có nhiều nhóm giống hệt nhau (combo 5 ly): tự tick lạc nhóm, báo "không tìm thấy", trả trang về giữa chừng (24/12/2026)
+
+- **Triệu chứng.** Trên máy thật, combo 5 ly chỉ tick được 3/6 rồi 5/6, dừng với `reached_top` khi trang còn ở ly 2. Đọc form xong, trang trả về dừng ở ly 4 thay vì đầu trang. Combo mua 1 tặng 1 vuốt sai hướng.
+- **Gốc lỗi.** Bộ tự tick biết mình ở đâu nhờ tên hàng; ly 1 đến ly 5 có cùng 10 tên nên khớp nhầm ly khác. Phép kiểm "đã về đầu trang" (`same_scroll_position`) cũng khớp nhầm. Hướng vuốt tính theo số thứ tự màn chứ không theo vị trí trên trang.
+- **Sửa.** `form_applier.drag_toward_pick` tính hướng và độ dài vuốt theo vị trí mục trên trang. `form_applier._locate_after_drag` dùng quãng `scroll_picture.page_move` đo trên ảnh, bỏ kết quả khớp tên trái với nó. `page_move` nhận thêm `finger`: quãng ngón tay kéo (kéo giữ, trang đi kém ngón tay dưới 6% chiều cao màn) để chọn giữa các chỗ vẽ giống nhau. `_scroll_form_probe_back` theo dõi bằng `PageTrack.at_start`.
+- **Đỏ → xanh.** `test_flash_apply_position.py`: trang combo thật ghép từ 12 ảnh, chạy trọn đọc → tick → trả về đầu trang. Chạy lại máy thật: 6/6, và 6/6 trên một combo 4 nhóm nước giống nhau của quán khác.
+
+### [L-300] Thẻ form không có giá cộng thêm của từng lựa chọn; món hết hàng lặp tên trong mô tả (24/12/2026)
+
+- **Gốc lỗi.** `form_stitcher._screen_items` loại mọi dòng bắt đầu bằng "+" để không lấy giá làm tên, nên mất luôn giá. Tên của món hết hàng nằm trong nhãn "tên + trạng thái" nên phép so bằng nhau không bắt được.
+- **Sửa.** Dòng "+" là giá thì vào mô tả; dòng là phần đầu của chính nhãn thì bỏ.
+- **Đỏ → xanh.** `test_the_card_tells_the_extra_price_of_each_option_and_never_repeats_its_name`.
+
+### [L-301] Tiêu đề nhóm xuống hai dòng: thẻ chỉ còn dòng cuối ("đậu)") và mất luật "tối đa 6" (24/12/2026)
+
+- **Gốc lỗi.** Bộ đọc ảnh lúc gộp hai dòng thành một khối, lúc để rời. Để rời thì dòng gần lựa chọn nhất thành tên nhóm; gộp thì khối cao bị coi là đoạn mô tả.
+- **Sửa.** `svg_choice.whole_headings` nối dòng in đậm khi từ đầu của dòng dưới không còn chỗ ở dòng trên. Dùng chung ở `svg_form_groups`, `stitch_and_group` và `visible_group_headings` (thiếu chỗ cuối thì hàng bị gán cho nhóm phía trên). `_rule_text` tìm luật cạnh dòng đầu.
+- **Đỏ → xanh.** `test_flash_wrapped_heading.py`; ca đối chứng: hai tiêu đề còn chỗ trống ở giữa vẫn là hai.
+
+### [L-302] Mục app đã chọn sẵn không được tick trên thẻ, bỏ tick cũng không có tác dụng (24/12/2026)
+
+- **Gốc lỗi.** Trạng thái đã chọn có trong SVG nhưng chỉ đi tới thẻ dưới dạng chữ "already selected".
+- **Sửa.** `merge_form_options_across_screens` giữ cờ `selected`; thẻ tick sẵn và gửi `unselected_ids` cho mục người dùng bỏ tick. Module `preselected.py` kiểm câu trả lời, `form_applier` bấm bỏ tick và kiểm lại dấu tick. Câu trả lời không có `unselected_ids` (dòng lệnh) thì không bỏ gì.
+- **Giới hạn.** Ô ghi chú đã có chữ từ trước chưa được hiện lên thẻ.
+- **Đỏ → xanh.** `test_flash_preselected.py`, 2 ca trong `user-choice-card.component.spec.ts`. Máy thật: bỏ một, thêm một, giữ một, đúng cả ba.

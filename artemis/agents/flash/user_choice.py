@@ -33,6 +33,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable
 
+from artemis.agents.flash.preselected import unticked_options
 from artemis.agents.flash.svg_choice import svg_comparable_items, svg_form_groups
 from artemis.core.tool_declaration import ToolDeclaration
 from artemis.graph.perception import _check_injected_instruction_file
@@ -972,7 +973,8 @@ def _validate_answer_for_pending(
 
 
 def _open_required_groups(
-    ids: list[str], answer: dict[str, Any], pending: dict[str, Any], by_id: dict[str, dict[str, Any]]
+    ids: list[str], answer: dict[str, Any], pending: dict[str, Any], by_id: dict[str, dict[str, Any]],
+    unticked: set[str],
 ) -> list[str]:
     """Groups starred on their own heading with nothing chosen. A star on a parent heading ("Delivery *" over two
     ways of delivery) asks for one choice in all, so its sub-groups do not count (L-252)."""
@@ -984,7 +986,8 @@ def _open_required_groups(
         rows = [by_id[str(i)] for i in g.get("option_ids") or [] if str(i) in by_id]
         title = str(g.get("title") or "")
         if (g.get("required") and any(not o.get("unavailable") for o in rows)
-                and not any(str(o.get("id")) in ids or "already selected" in str(o.get("detail") or "") for o in rows)
+                and not any(str(o.get("id")) in ids or "already selected" in str(o.get("detail") or "")
+                            and str(o.get("id")) not in unticked for o in rows)
                 and fold_choice_label(title) not in filled):
             out.append(title)
     return out
@@ -1032,8 +1035,10 @@ def _validate_multi_answer_with_reason(
             ids.append(sid)
     if not ids and (missing := _missing_choice(answer, pending, groups, by_id)):
         return None, missing
+    unticked = unticked_options(answer, pending, ids)
     if groups:
-        if pending.get("kind") == "form_options" and (left := _open_required_groups(ids, answer, pending, by_id)):
+        if pending.get("kind") == "form_options" and (
+                left := _open_required_groups(ids, answer, pending, by_id, {u["id"] for u in unticked})):
             return None, f"Mục bắt buộc chưa chọn: {', '.join(left)}."
         group_err = _validate_group_constraints(ids, groups)
         if group_err:
@@ -1048,6 +1053,7 @@ def _validate_multi_answer_with_reason(
         "option_ids": ids,
         "labels": [by_id[i].get("label", "") for i in ids],
         "details": [by_id[i].get("detail", "") for i in ids],
+        **({"unselected": unticked} if unticked else {}),
     }
     _attach_group_selections(out, ids, pending)
     return out, None
@@ -1333,6 +1339,8 @@ def merge_form_options_across_screens(
                 if not detail:
                     detail = str(matched.get("detail") or "").strip()
             item: dict[str, Any] = {"label": label}
+            if opt.get("selected"):
+                item["selected"] = True
             if opt.get("unavailable"):
                 item["unavailable"] = True
                 if UNAVAILABLE_NOTE not in detail:

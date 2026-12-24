@@ -111,9 +111,10 @@ def _page(*names, jitter=0):
 
 
 class _Probe(FormProbeMixin):
-    """Page A, then B, where the first swipe that does not move is read three pixels off (as in the run)."""
+    """A new row becomes readable at the bottom, so the gap check still matters."""
 
-    def __init__(self, back_to):
+    def __init__(self, back_to, new_row):
+        self.new_row = new_row
         self.ctx = SimpleNamespace(device=SimpleNamespace(device_width=W, device_height=H), data_engine=None)
         self.swipes, self.back_to, self.at_end = [], back_to, False
         self.executor = SimpleNamespace(execute=self._execute)
@@ -131,7 +132,8 @@ class _Probe(FormProbeMixin):
         if args["direction"] == "up":
             state.indexed_elements = _page("Thạch dừa", "Kem trứng", "Nha đam")
         elif n == 1:
-            state.indexed_elements = _page("Thạch dừa", "Kem trứng", "Nha đam", "Pudding", "Sương sáo")
+            names = ["Thạch dừa", "Kem trứng", "Nha đam", "Pudding", "Sương sáo"]
+            state.indexed_elements = _page(*(names[:-1] if self.new_row else names))
         elif n == 2:
             text = "End of the page reached: swipes from two places moved nothing."
             state.indexed_elements = _page("Thạch dừa", "Kem trứng", "Nha đam", "Pudding", "Sương sáo", jitter=3)
@@ -142,13 +144,8 @@ class _Probe(FormProbeMixin):
         return SimpleNamespace(status="success", text_summary=text, metadata={})
 
 
-async def _probe(back_to, monkeypatch):
-    from artemis.agents.flash import form_probe
-
-    real = form_probe.scroll_shift
-    # the run found no shared row between the two readings of the last screen
-    monkeypatch.setattr(form_probe, "scroll_shift", lambda a, b, h: (None, 0) if a[1]["text"] == b[1]["text"] else real(a, b, h))
-    r = _Probe(back_to)
+async def _probe(back_to, *, new_row=True):
+    r = _Probe(back_to, new_row)
     r._focused_package_for_screen = lambda _s: _none()
     state = SimpleNamespace(indexed_elements=_page("Trân châu", "Thạch dừa", "Kem trứng"), latest_screenshot=None, screen_scrollable=True)
     args = {"kind": "form_options", "question": "?", "options": [{"id": "1", "label": "Trân châu"}]}
@@ -161,14 +158,21 @@ async def _none():
 
 
 @pytest.mark.asyncio
-async def test_the_end_of_the_page_is_proven_once(monkeypatch):
-    r, args = await _probe(_page("Thạch dừa", "Kem trứng", "Nha đam", "Pudding", "Sương sáo", jitter=3), monkeypatch)
+async def test_jitter_alone_needs_no_step_back():
+    r, args = await _probe(None, new_row=False)
+    assert r.swipes == ["down", "down"]
+    assert {"Trân châu", "Thạch dừa", "Kem trứng", "Nha đam", "Pudding", "Sương sáo"} <= {o["label"] for o in args["options"]}
+
+
+@pytest.mark.asyncio
+async def test_the_end_of_the_page_is_proven_once():
+    r, args = await _probe(_page("Thạch dừa", "Kem trứng", "Nha đam", "Pudding", "Sương sáo", jitter=3))
     assert r.swipes == ["down", "down", "up", "down"]
     assert r._last_form_probe_summary["stop_reason"] == "page_end_revisited"
     assert {"Trân châu", "Thạch dừa", "Kem trứng", "Nha đam", "Pudding", "Sương sáo"} <= {o["label"] for o in args["options"]}
 
 
 @pytest.mark.asyncio
-async def test_another_screen_after_the_step_back_is_scrolled_further(monkeypatch):
-    r, args = await _probe(_page("Hạt sen", "Đậu đỏ", "Củ năng"), monkeypatch)
+async def test_another_screen_after_the_step_back_is_scrolled_further():
+    r, args = await _probe(_page("Hạt sen", "Đậu đỏ", "Củ năng"))
     assert len(r.swipes) > 4 and "Củ năng" in {o["label"] for o in args["options"]}

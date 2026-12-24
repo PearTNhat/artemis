@@ -216,4 +216,56 @@ describe('UserChoiceCardComponent', () => {
       'G -> 1. A; Số lượng -> 2; Ghi chú -> "ít đá"'
     );
   });
+
+  describe('options the app has already chosen', () => {
+    const card = (): PendingChoice => ({
+      choice_id: 'c_pre',
+      session_id: 'sess-1',
+      kind: 'form_options',
+      question: '?',
+      options: [
+        { id: '1', label: 'Cay', group: 'Gà' },
+        { id: '2', label: 'Không cay', group: 'Gà' },
+        { id: '3', label: 'Pepsi', group: 'Nước', detail: 'already selected', selected: true },
+        { id: '4', label: 'Lipton', group: 'Nước' },
+        { id: '5', label: 'Tương ớt', group: 'Thêm', detail: '+2.000, already selected', selected: true },
+        { id: '6', label: 'Tương cà', group: 'Thêm' }
+      ],
+      groups: [
+        { id: 'g1', title: 'Gà', rule: 'Chọn 1', multi_select: false, option_ids: ['1', '2'] },
+        { id: 'g2', title: 'Nước', rule: '', multi_select: false, option_ids: ['3', '4'] },
+        { id: 'g3', title: 'Thêm', rule: '', multi_select: true, option_ids: ['5', '6'] }
+      ]
+    } as PendingChoice);
+
+    const open = () => {
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.componentInstance.choice.set(card());
+      fixture.detectChanges();
+      const comp = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
+      const sent = spyOn(TestBed.inject(AgentService), 'answerChoice').and.returnValue(of({ ok: true }) as any);
+      return { fixture, comp, sent };
+    };
+
+    it('shows them ticked and sends them along with a new pick', () => {
+      const { fixture, comp, sent } = open();
+      const inputs = Array.from(fixture.nativeElement.querySelectorAll('.uc-group-options input')) as HTMLInputElement[];
+      expect(inputs.map((i) => i.checked)).toEqual([false, false, true, false, true, false]);
+      expect(fixture.nativeElement.textContent).toContain('đang chọn sẵn');
+      expect(fixture.nativeElement.textContent).not.toContain('already selected');
+      comp.selectGroupRadio('g1', '2');
+      comp.submit();
+      expect(sent.calls.mostRecent().args[0].option_ids).toEqual(['2', '3', '5']);
+      expect(sent.calls.mostRecent().args[0].unselected_ids).toBeUndefined();
+    });
+
+    it('says which one the user unticked, not a choose-one option that was replaced', () => {
+      const { comp, sent } = open();
+      comp.selectGroupRadio('g2', '4');
+      comp.toggleGroupItem('g3', '5', null);
+      comp.submit();
+      expect(sent.calls.mostRecent().args[0].option_ids).toEqual(['4']);
+      expect(sent.calls.mostRecent().args[0].unselected_ids).toEqual(['5']);
+    });
+  });
 });
