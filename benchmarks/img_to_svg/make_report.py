@@ -23,8 +23,8 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from img_to_svg import convert  # noqa: E402
-from svg_compact import scope_classes  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import convert  # noqa: E402
+from artemis.vision.svg_convert.svg_compact import scope_classes  # noqa: E402
 
 DATA = ROOT / "benchmarks/payload_grounding"
 
@@ -176,7 +176,7 @@ def main(argv=None) -> int:
 
     page = f"""<!doctype html><html lang="vi"><meta charset="utf-8"><title>Báo cáo: ảnh màn hình → SVG</title><style>{CSS}</style><body>
 <header class="hero"><div class="wrap"><h1>Chuyển ảnh màn hình thành SVG có ngữ nghĩa</h1>
-<p>Dự án ARTEMIS · <code>benchmarks/img_to_svg/img_to_svg.py</code> · báo cáo <code>make_report.py</code> · đầu vào chỉ là ảnh PNG/JPG</p></div></header>
+<p>Dự án ARTEMIS · <code>artemis/vision/svg_convert/img_to_svg.py</code> · báo cáo <code>make_report.py</code> · đầu vào chỉ là ảnh PNG/JPG</p></div></header>
 <nav class="toc"><div class="wrap"><a href="#s1">Tóm tắt</a><a href="#s2">Thuật toán</a><a href="#s3">Tốc độ</a><a href="#s4">Giới hạn</a>
 <a href="#s5">{len(rows)} màn hình</a><a href="#s6">Tái lập</a></div></nav>
 <main class="wrap">
@@ -255,8 +255,8 @@ Chữ 1–2 ký tự đứng riêng mà OCR đọc ra ("B", "ID", "O") thường
 {''.join(blocks)}
 
 <h2 id="s6">6. Tái lập</h2>
-<pre>uv run python benchmarks/img_to_svg/img_to_svg.py --image &lt;ảnh&gt; --out out/ten      # .svg .txt .json .html
-uv run python benchmarks/img_to_svg/img_to_svg.py --serial emulator-5554 --out out/live
+<pre>uv run python -m artemis.vision.svg_convert.img_to_svg --image &lt;ảnh&gt; --out out/ten      # .svg .txt .json .html
+uv run python -m artemis.vision.svg_convert.img_to_svg --serial emulator-5554 --out out/live
 uv run python benchmarks/img_to_svg/make_report.py                                     # báo cáo này</pre>
 </main><footer>Báo cáo tạo tự động bởi make_report.py</footer>
 </body></html>"""

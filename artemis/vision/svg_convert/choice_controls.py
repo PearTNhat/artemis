@@ -20,7 +20,7 @@ DISABLED_REL = 0.55   # ... or below this share of the median of the other label
 
 
 def _rel_contrast(t) -> float:
-    from img_to_svg import _bgr, contrast_ratio  # late import: this module is loaded by img_to_svg itself
+    from .img_to_svg import _bgr, contrast_ratio  # late import: this module is loaded by img_to_svg itself
     ink = getattr(t, "ink_contrast", None)  # measured on the image by measure_label_ink (preferred)
     if ink is not None:
         return ink
@@ -35,7 +35,7 @@ def measure_label_ink(img, outlines: list, texts: list) -> None:
     that anti-aliasing pulls toward the background on short words ("Tắc ép" read #4e4e4e on white while the
     greyed-out rows read #5a5a5a), so it cannot separate black from grey; the stroke cores can."""
     import numpy as np
-    from img_to_svg import _bgr, contrast_ratio
+    from .img_to_svg import _bgr, contrast_ratio
     ctrls = [o for o in outlines if o.kind in _CONTROLS]
     H, W = img.shape[:2]
     for t in texts:
@@ -58,7 +58,7 @@ def _line_parts(texts: list) -> list:
     Labels are matched line by line; the per-line pieces are cached on the paragraph so every caller (ink
     measure, labelling, disabled marks) sees the same objects. A two-line label of one control is rebuilt by the
     continuation rule of ``label_lines``."""
-    from img_to_svg import El  # late import: this module is loaded by img_to_svg itself
+    from .img_to_svg import El  # late import: this module is loaded by img_to_svg itself
     out = []
     for t in texts:
         lines = getattr(t, "lines", None) or []
@@ -181,7 +181,7 @@ def rescue_in_columns(img, outlines: list, icons: list, texts: list) -> list:
     a filled checked box whose tick blurs on a small screen was taken for a coloured icon tile (Grab filter at
     540 px). Needs at least two sure options of one kind in the column. Returns the icons that became options
     (the caller drops them from its icon list)."""
-    from img_to_svg import _empty_inside, _local_bg, _plain_inside, _radio_state, _with_state  # late import
+    from .img_to_svg import _empty_inside, _local_bg, _plain_inside, _radio_state, _with_state  # late import
     moved = []
     groups = [g for k in _CONTROLS for g in _columns([o for o in outlines if o.kind == k])]
     for group in groups:
@@ -213,7 +213,7 @@ def check_lone(img, outlines: list) -> None:
     """A radio/checkbox with no option of its size in its column or row is held to a stricter shape: a checked
     radio needs a round dot with a clear gap to the ring (a clock face, a close button or a letter "o" has strokes
     there), an unchecked box an empty inside, a checked box one fill (+ tick). Otherwise it is an icon."""
-    from img_to_svg import RADII, _empty_inside, _local_bg, _plain_inside, _ring_profile  # late import
+    from .img_to_svg import RADII, _empty_inside, _local_bg, _plain_inside, _ring_profile  # late import
     ctrls = [o for o in outlines if o.kind in _CONTROLS]
     for o in ctrls:
         if not _alone(o, ctrls):
@@ -326,18 +326,14 @@ def _label_beside(o, texts, unit) -> bool:
 
 
 def classify_controls(img, outlines, icons, texts):
-    """Second opinion of the small classifier (choice_cnn/, trained on drawn controls only) after the rules:
+    """Second opinion of the small classifier (choice_cnn.py, trained on drawn controls only) after the rules:
     a control the rules found keeps the rules' reading unless the model is sure of another one (CNN_OVERRULE);
     an icon of control size with a label beside it becomes a control when the model says so (CNN_RESCUE).
-    Returns (icons that became controls, controls that became icons). No model file -> nothing changes."""
+    Returns (icons that became controls, controls that became icons). The model ships with the package."""
     import os
-    import sys
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choice_cnn")
-    if os.environ.get("ARTEMIS_CHOICE_CNN") == "0" or not os.path.exists(os.path.join(d, "model", "choice_cnn.onnx")):
+    if os.environ.get("ARTEMIS_CHOICE_CNN") == "0":
         return [], []
-    if d not in sys.path:
-        sys.path.insert(0, d)
-    from choice_cnn import predict
+    from .choice_cnn import predict
     unit = img.shape[1] / 360
     ctrls = [o for o in outlines if o.kind in _CONTROLS + ("switch",)]  # switches too: their knob reading can fail
     cands = [e for e in list(icons) + [o for o in outlines if o.kind in ("icon", "tile")] if e.kind in ("icon", "tile")

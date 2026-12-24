@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(ROOT / "benchmarks/xml_to_svg"))
-from img_to_svg import convert  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import convert  # noqa: E402
 from xml_to_svg import _parse_bounds, _truthy, flatten  # noqa: E402
 
 DATA = ROOT / "benchmarks/payload_grounding"

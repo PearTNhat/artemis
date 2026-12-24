@@ -11,8 +11,7 @@ FIX = Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
 
 
 def _textured_frame():
-    so._converter()
-    from photo_frame import textured_frame
+    from artemis.vision.svg_convert.photo_frame import textured_frame
 
     return textured_frame
 

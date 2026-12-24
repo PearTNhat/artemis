@@ -1,16 +1,13 @@
 """L-166 step 2-3: rule helpers around the choice classifier (benchmarks/img_to_svg): labels merged by OCR into
 one paragraph, one kind per group of options, faint option boxes found beside a column of labels."""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
 cv2 = pytest.importorskip("cv2")
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "benchmarks" / "img_to_svg"))
-from img_to_svg import El  # noqa: E402
-from choice_controls import label_controls, unify_column_kinds  # noqa: E402
-from choice_candidates import label_anchored_candidates  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import El  # noqa: E402
+from artemis.vision.svg_convert.choice_controls import label_controls, unify_column_kinds  # noqa: E402
+from artemis.vision.svg_convert.choice_candidates import label_anchored_candidates  # noqa: E402
 
 
 def _text(label, box, lines=None):
@@ -68,14 +65,14 @@ def test_no_candidate_beside_lines_with_nothing_drawn():
 
 def test_switch_before_its_label_takes_the_line_after_it():
     # web form switch (Bootstrap / Pico): the switch comes first, its label follows on the same row
-    from choice_controls import switch_label_lines
+    from artemis.vision.svg_convert.choice_controls import switch_label_lines
     sw = El("switch", (40, 100, 80, 120), state="off")
     texts = [_text("Thông báo", (92, 100, 200, 120)), _text("Mô tả khác", (92, 160, 220, 180))]
     assert [t.label for t in switch_label_lines(sw, texts, [sw])] == ["Thông báo"]
 
 
 def test_settings_switch_keeps_the_title_on_its_left():
-    from choice_controls import switch_label_lines
+    from artemis.vision.svg_convert.choice_controls import switch_label_lines
     sw = El("switch", (300, 100, 340, 120), state="on")
     texts = [_text("Wi-Fi", (20, 100, 90, 120)), _text("Bật", (350, 100, 358, 120))]
     assert [t.label for t in switch_label_lines(sw, texts, [sw])] == ["Wi-Fi"]
@@ -83,7 +80,7 @@ def test_settings_switch_keeps_the_title_on_its_left():
 
 def test_box_cut_by_the_label_box_is_refit_to_its_ink():
     # OCR took the right half of a small filled checkbox into the label's box: the icon left is half a box
-    from choice_controls import _refit
+    from artemis.vision.svg_convert.choice_controls import _refit
     img = np.full((120, 300, 3), 255, np.uint8)
     cv2.rectangle(img, (40, 40), (61, 61), (230, 110, 30), -1)
     cv2.line(img, (44, 51), (49, 56), (255, 255, 255), 3)  # the white tick crosses the box's centre
@@ -100,7 +97,7 @@ def test_label_box_reaching_into_a_small_checkbox_still_labels_it():
 
 def test_switches_after_labels_of_one_list_are_peers():
     # web form: each switch right after its label, so their x differs, but the labels share one left edge
-    from choice_controls import _same_list_switch
+    from artemis.vision.svg_convert.choice_controls import _same_list_switch
     a = El("switch", (277, 963, 345, 1002), state="on")
     b = El("switch", (239, 1031, 305, 1070), state="off")
     texts = [_text("Thông báo đơn hàng", (62, 962, 249, 995)), _text("Chế độ tiết kiệm", (62, 1033, 215, 1066))]

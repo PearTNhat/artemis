@@ -123,12 +123,10 @@ def test_input_text_on_an_explorer_element_is_not_refused_in_svg_mode(monkeypatc
 
 def test_notched_outlined_field_is_detected_with_its_floating_label():
     """Run a9510ec9: a Material outlined field whose label sits in a gap of its top border was not an outline."""
-    import sys
 
     import numpy as np
 
-    sys.path.insert(0, str(svg_obs._IMG_TO_SVG))
-    from img_to_svg import El, _notched_label
+    from artemis.vision.svg_convert.img_to_svg import El, _notched_label
 
     edges = np.zeros((300, 400), np.uint8)
     x1, y1, x2, y2 = 20, 100, 380, 200
@@ -174,10 +172,8 @@ def test_caret_bar_marks_the_focused_field_only():
 
 
 def test_two_letter_words_stay_text_but_square_misreads_become_icons():
-    import sys
 
-    sys.path.insert(0, str(svg_obs._IMG_TO_SVG))
-    from img_to_svg import El, _short_word
+    from artemis.vision.svg_convert.img_to_svg import El, _short_word
 
     assert _short_word(El("text", (562, 267, 618, 300), label="AM"))  # 56x33: a word
     assert not _short_word(El("text", (100, 100, 130, 128), label="ID"))  # square: an icon read as letters
@@ -185,12 +181,10 @@ def test_two_letter_words_stay_text_but_square_misreads_become_icons():
 
 def test_switch_with_a_big_knob_over_the_track_middle_reads_on():
     """Run 4f5f3bff: dark theme, the ON knob covered the track's middle; read as OFF, the model toggled it off."""
-    import sys
 
     import numpy as np
 
-    sys.path.insert(0, str(svg_obs._IMG_TO_SVG))
-    from img_to_svg import _knob_side_from_row
+    from artemis.vision.svg_convert.img_to_svg import _knob_side_from_row
 
     img = np.full((80, 120, 3), 30, np.uint8)
     img[8:72, 6:111] = (255, 225, 219)  # light track (ON)

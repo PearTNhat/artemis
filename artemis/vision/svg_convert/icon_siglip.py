@@ -1,7 +1,7 @@
 """SigLIP 2 (google/siglip2-base-patch32-256, Apache-2.0) icon naming on a real screenshot crop.
 
 Only the vision tower runs (ONNX, onnxruntime); the text vectors of ~9.4k icon names (Material, tabler, lucide,
-ionicons) were computed once with the prompt "an icon of <name>" and stored in assets/siglip2/names_emb.npy.
+ionicons) were computed once with the prompt "an icon of <name>" and stored in names_emb.npy beside the model.
 The name is the one whose vector is closest to the crop's vector (zero-shot, no threshold).
 
 Cost: ~40-50 ms per icon on CPU (4 threads), ~380 MB file, ~0.6 GB RAM. Results are cached by a hash of the
@@ -17,18 +17,20 @@ from pathlib import Path
 
 import numpy as np
 
-MODEL_DIR = Path(__file__).resolve().parent / "assets" / "siglip2"
+from .icon_models import model_dir
+
 ONNX = "siglip2-base-patch32-256-vision.onnx"
 
 
 class IconSiglip:
-    def __init__(self, model_dir: Path = MODEL_DIR, threads: int = 4, cache_size: int = 4096):
+    def __init__(self, folder: Path | None = None, threads: int = 4, cache_size: int = 4096):
         import onnxruntime as ort
+        folder = folder or model_dir("siglip2")
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
-        self.sess = ort.InferenceSession(str(model_dir / ONNX), so, providers=["CPUExecutionProvider"])
-        self.names = json.loads((model_dir / "names.json").read_text(encoding="utf-8"))
-        self.T = np.load(model_dir / "names_emb.npy").astype(np.float32)  # (N, D), unit length
+        self.sess = ort.InferenceSession(str(folder / ONNX), so, providers=["CPUExecutionProvider"])
+        self.names = json.loads((folder / "names.json").read_text(encoding="utf-8"))
+        self.T = np.load(folder / "names_emb.npy").astype(np.float32)  # (N, D), unit length
         self.cache: OrderedDict[str, tuple[str, float]] = OrderedDict()
         self.cache_size = cache_size
 

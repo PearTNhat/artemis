@@ -1,3 +1,4 @@
+> Bộ chuyển đổi đã chuyển sang `artemis/vision/svg_convert/`. Thư mục này chỉ còn script đo, dữ liệu và báo cáo.
 
 ## Tên icon trong SVG: thử Qwen 35B chọn phần tử (110 ca, báo cáo `report/bao_cao_wire_llm_35b_v3.html`)
 
@@ -6,7 +7,7 @@
 > đã xoá; bảng dưới là ghi chép đã thử gì và được bao nhiêu (bản đã commit trước đó vẫn còn trong git).
 
 Chỉ có ảnh, không dùng XML của điện thoại. `icon_names.py`: Dekho S ≥ 0.95 → SigLIP 2 base-patch32-256 (ONNX,
-`assets/siglip2/`, thay CNN), trên ảnh cắt thật, ~0.17s mỗi màn (trung vị, CPU). `make_icon_ab_svgs.py` sinh các bản
+thư mục model của ứng dụng, xem `artemis/vision/svg_convert/icon_models.py`; thay CNN), trên ảnh cắt thật, ~0.17s mỗi màn (trung vị, CPU). `make_icon_ab_svgs.py` sinh các bản
 từ cùng một lần chuyển; chạy `test_wire_llm.py --modes wire_trim`; trang tổng hợp `make_icon_ab_report.py`.
 
 | SVG gửi 35B | Đúng /110 | Chữ /70 | Icon /40 | Token vào | Thời gian/lần (trung vị / TB) |

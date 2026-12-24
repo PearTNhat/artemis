@@ -2,7 +2,7 @@
 import re
 import xml.etree.ElementTree as ET
 
-from card_group import group_cards
+from artemis.vision.svg_convert.card_group import group_cards
 
 W, H = 1280, 2772
 

@@ -28,8 +28,7 @@ def test_search_field_text_on_a_header_next_to_a_photo_like_button_is_kept():
 
 
 def _ring_flat():
-    so._converter()
-    from photo_grow import _ring_flat
+    from artemis.vision.svg_convert.photo_grow import _ring_flat
 
     return _ring_flat
 

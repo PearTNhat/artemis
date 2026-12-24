@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ocr_symbols import clean_repeated_ocr_words, detect_ge_le, reattach, split_symbols  # noqa: E402
+from artemis.vision.svg_convert.ocr_symbols import clean_repeated_ocr_words, detect_ge_le, reattach, split_symbols  # noqa: E402
 
 
 def _ge_mask(flip=False) -> np.ndarray:

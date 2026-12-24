@@ -202,14 +202,9 @@ def test_svg_legend_not_repeated_on_flash_but_preserved_for_other_callers():
 
 
 def test_img_to_svg_ocr_repeated_word_filter_in_detect_text(monkeypatch):
-    import sys
-    from pathlib import Path
     import artemis.utils.local_ocr as local_ocr
 
-    img_to_svg_dir = str(Path(__file__).resolve().parents[3] / "benchmarks" / "img_to_svg")
-    if img_to_svg_dir not in sys.path:
-        sys.path.insert(0, img_to_svg_dir)
-    import img_to_svg
+    from artemis.vision.svg_convert import img_to_svg
 
     fake_lines = [
         {

@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from icon_clean import clean_crop, is_busy  # noqa: E402
+from artemis.vision.svg_convert.icon_clean import clean_crop, is_busy  # noqa: E402
 
 BOX = (100, 100, 200, 200)
 

@@ -22,9 +22,9 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import icon_clean  # noqa: E402
-import icon_names  # noqa: E402
-import img_to_svg as its  # noqa: E402
+from artemis.vision.svg_convert import icon_clean  # noqa: E402
+from artemis.vision.svg_convert import icon_names  # noqa: E402
+from artemis.vision.svg_convert import img_to_svg as its  # noqa: E402
 
 
 def _png(im: Image.Image, side: int = 96) -> str:

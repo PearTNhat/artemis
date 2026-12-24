@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 import cv2
 import numpy as np
 
-from test_wire_llm import _element_bbox
+from artemis.vision.svg_convert.wire_svg import _element_bbox
 
 STEPS = ("group", "shape", "role")
 

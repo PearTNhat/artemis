@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from overlays import element_box
+from .overlays import element_box
 
 
 def _items(svg: str):

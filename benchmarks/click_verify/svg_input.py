@@ -26,6 +26,7 @@ CACHE = HERE / "svg"
 NAMED = Path(__file__).resolve().parent / "svg_named"
 sys.path.insert(0, str(IMG2SVG))
 
+from artemis.vision.svg_convert.wire_svg import _element_bbox, parse_wire_svg, trim_wire_svg  # noqa: E402
 import test_wire_llm as wire  # noqa: E402  (SYSTEM_PROMPT, WIRE_LEGEND, parse/trim helpers, OpenAI caller)
 import svg_enrich  # noqa: E402  (group / shape / role, image-only)
 
@@ -60,22 +61,22 @@ def load_svg(sid: str, jpg_path: str, enrich: tuple = ()) -> dict:
     if "named" in enrich:  # current img_to_svg.convert(), icons named from the real pixels (data-icon)
         path, source = NAMED / f"{sid}.svg", "click_verify/svg_named (convert + icon_names)"
         if not path.exists():
-            from img_to_svg import convert
+            from artemis.vision.svg_convert.img_to_svg import convert
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(convert(Path(jpg_path).read_bytes(), output="wire")["svg_wire"], encoding="utf-8")
     elif not (path and path.exists()):
         path = CACHE / sid / "screen_wire.svg"
         source = "click_verify/svg (generated)"
         if not path.exists():
-            from img_to_svg import convert  # heavy: OCR + OpenCV, only for screens not converted yet
+            from artemis.vision.svg_convert.img_to_svg import convert  # heavy: OCR + OpenCV, only for screens not converted yet
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(convert(Path(jpg_path).read_bytes())["svg_wire"], encoding="utf-8")  # same call as img_to_svg/make_report.py
     full = path.read_text(encoding="utf-8")
     steps = tuple(x for x in enrich if not x.startswith("icon") and x != "named")
     if steps:
         full = svg_enrich.enrich(full, steps)
-    (w, h), els = wire.parse_wire_svg(full)
-    _store[key] = dict(full=full, trim=wire.trim_wire_svg(full), els=els, w=w, h=h, source=source, path=str(path),
+    (w, h), els = parse_wire_svg(full)
+    _store[key] = dict(full=full, trim=trim_wire_svg(full), els=els, w=w, h=h, source=source, path=str(path),
                        enrich=tuple(enrich))
     if "named" in enrich:  # names already written by the converter
         _store[key]["icon_names"] = {int(i): n for i, n in re.findall(r'data-i="(\d+)"[^>]*?data-icon="([^"]*)"', full)}
@@ -125,7 +126,7 @@ def tag_icons(svg_text: str, names: dict) -> str:
 def name_icons_dekho(svg: dict, jpg_path: str, min_score: float = 0.95) -> dict:
     """{data-i: icon name} for unlabeled icons the shape rules did not name: Dekho UI Classify Small on the icon cut
     from the screenshot when it is sure (sigmoid >= min_score), otherwise the tiny CNN on the SVG path (>= 0.5)."""
-    import icon_dekho
+    from artemis.vision.svg_convert import icon_dekho
     from PIL import Image
     im = Image.open(jpg_path).convert("RGB")
     kx, ky = im.width / svg["w"], im.height / svg["h"]
@@ -482,7 +483,7 @@ def svg_snippet(svg: dict, S: dict, pt, win: float = 0.4) -> tuple[str, int, int
     for ch in root:
         if ch.tag == "style" or (ch.tag == "rect" and not ch.get("class") and ch.get("fill") == "#fff" and not ch.get("x")):
             continue  # stylesheet, page background
-        b = wire._element_bbox(ch)
+        b = _element_bbox(ch)
         if not b or b[2] < x0 or b[0] > x1 or b[3] < y0 or b[1] > y1:
             continue
         if (b[2] - b[0]) * (b[3] - b[1]) > 0.5 * svg["w"] * svg["h"]:

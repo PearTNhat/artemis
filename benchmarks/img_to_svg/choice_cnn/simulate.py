@@ -39,7 +39,7 @@ def converted(set_name, name, path, width=None):
     cp = os.path.join(HERE, "data", "cache", f"{set_name}_{name}{'_w%d' % width if width else ''}.json")
     if os.path.exists(cp):
         return json.load(open(cp))
-    from img_to_svg import convert
+    from artemis.vision.svg_convert.img_to_svg import convert
     img = load(path, width)
     r = convert(cv2.imencode(".png", img)[1].tobytes(), output="wire", icon_names=False)
     els = [{"kind": e["kind"], "box": [int(v) for v in e["box"]], "state": str(e.get("state") or "")} for e in r["elements"]]
@@ -94,7 +94,7 @@ def main():
     ap.add_argument("--width", type=int, default=0, help="resize every screen to this width first")
     ap.add_argument("--set", default="")
     ap.add_argument("--show", action="store_true"); a = ap.parse_args()
-    from choice_cnn import predict
+    from artemis.vision.svg_convert.choice_cnn import predict
     for set_name, its in items().items():
         if a.set and set_name != a.set:
             continue

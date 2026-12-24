@@ -149,7 +149,7 @@ setup(
         ],
     ),
     package_data={
-        "artemis": ["**/*.json", "**/*.md"],
+        "artemis": ["**/*.json", "**/*.md", "vision/svg_convert/models/*.onnx"],
         "artemis.resources": ["config/*.jsonc", "showcase_ui/*", "showcase_ui/**/*"],
         "apps.admin_console": ["index.html"],
         # third_party has no __init__.py (namespace package), so it does not clash

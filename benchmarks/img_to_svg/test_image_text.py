@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from image_text import unnumber_image_text  # noqa: E402
+from artemis.vision.svg_convert.image_text import unnumber_image_text  # noqa: E402
 
 IMG = '<g data-kind="image" data-i="5"><rect x="100" y="100" width="150" height="150"/></g>'
 

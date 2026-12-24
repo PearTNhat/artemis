@@ -356,14 +356,9 @@ async def test_rule_check_unsure_defers_to_prompt2_when_armed(tmp_path, monkeypa
 
 
 def test_parse_wire_svg_and_element_propagate_data_pos():
-    import sys
-    from pathlib import Path
     from artemis.vision.svg_observation import _element
 
-    img_to_svg_dir = str(Path(__file__).resolve().parents[3] / "benchmarks" / "img_to_svg")
-    if img_to_svg_dir not in sys.path:
-        sys.path.insert(0, img_to_svg_dir)
-    from test_wire_llm import parse_wire_svg
+    from artemis.vision.svg_convert.wire_svg import parse_wire_svg
 
     svg = '<svg width="720" height="1280"><text data-i="10" data-pos="2/5" x="150" y="1200" font-size="24">Ví</text></svg>'
     _, els = parse_wire_svg(svg)

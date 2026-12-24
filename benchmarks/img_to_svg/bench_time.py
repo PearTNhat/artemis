@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import img_to_svg as m  # noqa: E402
+from artemis.vision.svg_convert import img_to_svg as m  # noqa: E402
 import make_report as R  # noqa: E402
 
 

@@ -24,7 +24,7 @@ import re
 
 import numpy as np
 
-from overlays import element_box
+from .overlays import element_box
 
 _engine = None
 

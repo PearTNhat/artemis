@@ -16,7 +16,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -24,16 +23,14 @@ from typing import Any
 
 from PIL import Image, ImageDraw
 
-TRAINER_DIR = Path(__file__).resolve().parent
-IMG_TO_SVG_DIR = TRAINER_DIR.parent
-if str(IMG_TO_SVG_DIR) not in sys.path:
-    sys.path.insert(0, str(IMG_TO_SVG_DIR))
+from artemis.config.paths import get_env_file
 
-from icon_trainer import library as lib
+from . import library as lib
+from ..icon_models import model_dir
 
 log = logging.getLogger(__name__)
 
-SIGLIP_NAMES_FILE = IMG_TO_SVG_DIR / "assets" / "siglip2" / "names.json"
+SIGLIP_NAMES_FILE = model_dir("siglip2") / "names.json"
 
 _vocab_cache: set[str] | None = None
 
@@ -62,7 +59,7 @@ def _api_key() -> str:
     for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         if os.environ.get(k):
             return os.environ[k].strip()
-    env_file = IMG_TO_SVG_DIR.parents[1] / ".env"
+    env_file = get_env_file()
     if env_file.exists():
         for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
             line = line.strip()

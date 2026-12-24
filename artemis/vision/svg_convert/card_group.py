@@ -16,7 +16,7 @@ Pure geometry, nothing tied to an app:
 """
 from __future__ import annotations
 
-from overlays import element_box
+from .overlays import element_box
 
 
 def _one_line(s: str) -> bool:

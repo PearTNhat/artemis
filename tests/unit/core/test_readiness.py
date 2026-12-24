@@ -133,6 +133,7 @@ def test_sort_by_fix_order_follows_check_order_and_appends_unknown_ids():
         "android_adb",
         "toolchain",
         "vision_ocr_key",
+        "icon_models",
     ]
 
 

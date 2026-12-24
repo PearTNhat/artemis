@@ -12,8 +12,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from img_to_svg import El  # noqa: E402
-from svg_compact import _classify, compact_svg, expand_classes, prune_dividers, scope_classes  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import El  # noqa: E402
+from artemis.vision.svg_convert.svg_compact import _classify, compact_svg, expand_classes, prune_dividers, scope_classes  # noqa: E402
 
 SAMPLE = """<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300" font-family="sans-serif">
 <rect width="400" height="300" fill="#fff"/>

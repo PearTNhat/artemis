@@ -116,7 +116,7 @@ def split_symbols(img: np.ndarray, r: dict, is_star=None) -> dict:
 def _is_star(img: np.ndarray, box) -> bool:
     from PIL import Image
 
-    import icon_names
+    from . import icon_names
     H, W = img.shape[:2]
     x1, y1, x2, y2 = box
     p = int(0.25 * max(x2 - x1, y2 - y1))

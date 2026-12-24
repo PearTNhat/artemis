@@ -1,16 +1,10 @@
-"""L-166: the small choice-control classifier (benchmarks/img_to_svg/choice_cnn) on plainly drawn controls."""
-import sys
-from pathlib import Path
+"""L-166: the small choice-control classifier (artemis/vision/svg_convert/choice_cnn.py) on plainly drawn controls."""
 
 import numpy as np
 import pytest
 
 cv2 = pytest.importorskip("cv2")
-CNN = Path(__file__).resolve().parents[3] / "benchmarks" / "img_to_svg" / "choice_cnn"
-if not (CNN / "model" / "choice_cnn.onnx").exists():
-    pytest.skip("choice_cnn model not built", allow_module_level=True)
-sys.path.insert(0, str(CNN))
-from choice_cnn import predict  # noqa: E402
+from artemis.vision.svg_convert.choice_cnn import predict  # noqa: E402
 
 
 def _canvas(bg=255):

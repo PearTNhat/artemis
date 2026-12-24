@@ -2801,3 +2801,12 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Cách sửa.** `utils/step_clock.py`: ghi khoảng thời gian tại các chỗ dùng chung (driver chụp ảnh, `build_svg_observation`, `ActionSession.call`, `_wait_screen_settled`, `RobustChatModelWrapper`, `wait_for_user_choice`); `DataEngine.record_step` gom lại vào `extra_metadata.phases` nên bước nào cũng có. Việc chồng nhau chỉ tính một lần, phần không ai nhận là "Khác". Hiện ở đầu mỗi bước, trong bảng "Thời gian" và ở `python -m artemis.utils.timing_report`.
 - **Hồi quy.** `test_step_clock.py` (có ca chạy qua phiên MCP thật với ảnh thật), `test_timing_report.py`, `step-phases.util.spec.ts`.
 - **Còn lại.** Run cũ không có số này. Chưa chạy trọn một yêu cầu trên máy thật.
+
+### [L-275] Máy thiếu model đặt tên icon thì đọc màn bị lỗi; cài từ wheel không có bộ đọc ảnh (24/12/2026)
+
+- **Triệu chứng.** Thiếu file Dekho (bị gitignore, máy mới clone không có), màn có icon không chữ làm `convert` ném lỗi `NO_SUCHFILE`. Cài từ wheel thì `svg_observation` không tìm thấy bộ chuyển đổi.
+- **Nguyên nhân gốc.** `IconDekho()` không mở file lúc tạo mà chờ tới cú đọc đầu, nên `try` trong `icon_names._load` không bắt được. Code chạy thật nằm ở `benchmarks/`, nạp bằng `sys.path`, kể cả hai hàm trong `test_wire_llm.py`; `setup.py` không đóng gói thư mục đó.
+- **Cách sửa.** Chuyển nguyên bộ chuyển đổi sang `artemis/vision/svg_convert/` (không đổi luật hay ngưỡng), hai hàm kia sang `wire_svg.py`. `choice_cnn.onnx` đi kèm gói; Dekho và SigLIP 2 nằm ở `<app dir>/models/icons`, cài bằng `python -m artemis.vision.svg_convert.icon_models --from <thư mục>`. `icon_names._load` kiểm file trước khi mở; `IconModelProbe` báo trong `artemis doctor`.
+- **Hồi quy.** `test_svg_icon_models.py` (thiếu model vẫn đọc được màn; code cũ ném `NO_SUCHFILE`). So trước/sau bằng `benchmarks/svg_snapshot.py`: 126 màn, 147 lần đọc, 0 khác.
+- **Bài học.** Bước "tuỳ chọn" phải được thử ở trạng thái thiếu thật; `try` quanh hàm tạo không bảo vệ việc nạp trễ.
+- **Còn lại.** Wheel cài từ PyPI kéo nhầm gói `artemis-client` của người khác (trùng tên); phải cài kèm wheel của `packages/artemis-client`.

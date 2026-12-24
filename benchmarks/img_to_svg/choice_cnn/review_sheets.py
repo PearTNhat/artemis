@@ -3,7 +3,7 @@ opinion (a person or a vision model) on label noise. Writes data/review/sheet_K.
     python review_sheets.py --neg real_neg2.npz --top 200"""
 import argparse, json, os
 import cv2, numpy as np
-from choice_cnn import prep
+from artemis.vision.svg_convert.choice_cnn import MODEL, prep
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -12,7 +12,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--neg", default="real_neg2.npz"); ap.add_argument("--top", type=int, default=200)
     a = ap.parse_args()
     x = np.load(os.path.join(HERE, "data", a.neg))["x"]
-    net = cv2.dnn.readNetFromONNX(os.path.join(HERE, "model", "choice_cnn.onnx"))
+    net = cv2.dnn.readNetFromONNX(os.path.join(MODEL, "choice_cnn.onnx"))
     net.setInput(np.stack([prep(c) for c in x])); z = net.forward()
     p = np.exp(z - z.max(1, keepdims=True)); p /= p.sum(1, keepdims=True)
     order = np.argsort(p[:, 6])[:a.top]  # least "other" first

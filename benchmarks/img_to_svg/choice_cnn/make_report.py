@@ -281,10 +281,9 @@ VN_CLS = {"radio_off": "radio chưa chọn", "radio_on": "radio đã chọn", "c
 def _crop_level():
     """The classifier alone on crops cut exactly at each control (no candidate search): old model (v1, trained on
     the first data) vs the current one, per measuring set; plus the training-data counts."""
-    sys.path.insert(0, HERE)
-    from choice_cnn import prep
-    classes = json.load(open(os.path.join(HERE, "model", "classes.json")))
-    models = {"v2": os.path.join(HERE, "model", "choice_cnn_v2.onnx"), "v3c": os.path.join(HERE, "model", "choice_cnn.onnx")}
+    from artemis.vision.svg_convert.choice_cnn import MODEL, prep
+    classes = json.load(open(os.path.join(MODEL, "choice_cnn_classes.json")))
+    models = {"v2": os.path.join(HERE, "model", "choice_cnn_v2.onnx"), "v3c": os.path.join(MODEL, "choice_cnn.onnx")}
     out = {"sets": {}, "train": {}}
     for n in ("real", "styles", "styles_out", "realneg"):
         if not os.path.exists(os.path.join(HERE, "data", f"eval_{n}.npz")):

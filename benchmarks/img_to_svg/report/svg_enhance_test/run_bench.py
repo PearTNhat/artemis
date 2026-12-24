@@ -39,10 +39,10 @@ sys.path.insert(0, str(ARTEMIS_ROOT))
 sys.path.insert(0, str(IMG_TO_SVG_DIR))
 sys.path.insert(0, str(CLICK_VERIFY_DIR))
 
-import icon_names as icon_names_mod
-import img_to_svg as its
+from artemis.vision.svg_convert import icon_names as icon_names_mod
+from artemis.vision.svg_convert import img_to_svg as its
 import svg_enrich
-import wireframe as wf
+from artemis.vision.svg_convert import wireframe as wf
 from make_report_icons import CLASSES as ICON_CLASSES, ok as icon_ok
 
 TARGET_SCREENS = [
@@ -416,8 +416,8 @@ class EnhancedIconNamer:
     """
 
     def __init__(self, use_material_knn: bool = False):
-        import icon_dekho
-        import icon_siglip
+        from artemis.vision.svg_convert import icon_dekho
+        from artemis.vision.svg_convert import icon_siglip
 
         self.dekho = icon_dekho.IconDekho(min_score=0.95)
         self.siglip = icon_siglip.IconSiglip()
@@ -575,7 +575,7 @@ def _parse_svg_elements(svg: str) -> tuple[int, int, list[dict], list[int]]:
     dividers_y: list[int] = []
     items: list[dict] = []
 
-    from test_wire_llm import _element_bbox
+    from artemis.vision.svg_convert.wire_svg import _element_bbox
 
     for child in list(root):
         tag = child.tag

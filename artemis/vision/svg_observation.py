@@ -2,13 +2,12 @@
 
 Always on: the accessibility XML tree is not read at runtime. The driver captures only the screenshot, and :func:`build_svg_observation` turns it into
 
-* the SVG sent to the model (version 12 of ``benchmarks/img_to_svg``: icon names from the real crop,
+* the SVG sent to the model (``artemis.vision.svg_convert``: icon names from the real crop,
   icon folded into its text, nav bar / sheet backdrop, ``data-pos``, number boxes, cards), and
 * an element list in the usual ``indexed_elements`` shape (``index`` = ``data-i``, ``bounds`` = where to
   tap) so index-based actions keep working.
 
-The converter still lives in ``benchmarks/img_to_svg`` (imported from there until it is moved into the
-package). Guards that read the XML tree are off in this mode (see KE_HOACH_USER_CHOICE_SVG_KHONG_XML.md,
+Guards that read the XML tree are off in this mode (see KE_HOACH_USER_CHOICE_SVG_KHONG_XML.md,
 sections 9-11).
 """
 
@@ -16,16 +15,12 @@ from __future__ import annotations
 
 import hashlib
 import re
-import sys
 import threading
 import time
 from collections import OrderedDict
-from pathlib import Path
 from typing import Any
 
 from artemis.utils.step_clock import timed
-
-_IMG_TO_SVG = Path(__file__).resolve().parents[2] / "benchmarks" / "img_to_svg"
 
 SVG_LEGEND = (
     "The screen is given as an SVG wireframe built from the screenshot (viewBox = screen pixels); there is no"
@@ -96,17 +91,15 @@ def svg_mode() -> bool:
 
 
 def _converter():
-    if str(_IMG_TO_SVG) not in sys.path:
-        sys.path.insert(0, str(_IMG_TO_SVG))
     import cv2  # noqa: F401  (fail early with a clear import error)
-    from bar_pos import add_bar_positions
-    from card_group import group_cards
-    from image_text import unnumber_image_text
-    from img_to_svg import convert
-    from number_box import mark_number_boxes
-    from overlays import apply_overlays
-    from test_wire_llm import parse_wire_svg, trim_wire_svg
-    from wireframe import compact_named_icons
+    from artemis.vision.svg_convert.bar_pos import add_bar_positions
+    from artemis.vision.svg_convert.card_group import group_cards
+    from artemis.vision.svg_convert.image_text import unnumber_image_text
+    from artemis.vision.svg_convert.img_to_svg import convert
+    from artemis.vision.svg_convert.number_box import mark_number_boxes
+    from artemis.vision.svg_convert.overlays import apply_overlays
+    from artemis.vision.svg_convert.wire_svg import parse_wire_svg, trim_wire_svg
+    from artemis.vision.svg_convert.wireframe import compact_named_icons
 
     return dict(convert=convert, add_bar_positions=add_bar_positions, group_cards=group_cards,
                 unnumber_image_text=unnumber_image_text, mark_number_boxes=mark_number_boxes,

@@ -11,21 +11,21 @@ from the SVG path. Preprocessing follows the release's dekho_ui_classify.py: fit
 from __future__ import annotations
 
 import json
-import os
 from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageOps
 
-MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "dekho")
+from .icon_models import model_dir
 
 
 @lru_cache(maxsize=1)
 def _session():
     import onnxruntime as ort
-    s = ort.InferenceSession(os.path.join(MODEL_DIR, "dekho-ui-classify-small.onnx"), providers=["CPUExecutionProvider"])
-    labels = json.load(open(os.path.join(MODEL_DIR, "labels.json"), encoding="utf-8"))
-    cfg = json.load(open(os.path.join(MODEL_DIR, "preprocessing.json"), encoding="utf-8"))
+    folder = model_dir("dekho")
+    s = ort.InferenceSession(str(folder / "dekho-ui-classify-small.onnx"), providers=["CPUExecutionProvider"])
+    labels = json.loads((folder / "labels.json").read_text(encoding="utf-8"))
+    cfg = json.loads((folder / "preprocessing.json").read_text(encoding="utf-8"))
     return s, labels, cfg
 
 

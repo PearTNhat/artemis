@@ -1,6 +1,6 @@
 """Self-learning icon library: capture unknown icons, deduplicate, manage review, and match fast.
 
-Data layout under ``icon_trainer/data/``:
+Data layout under ``<app dir>/icon_library/``:
   - ``index.json``: metadata of all captured icons, each with status:
       * ``pending``  - newly captured / low-confidence icon waiting for CLI labeling & user review
       * ``approved`` - approved by user, active immediately via ``prototypes.npz`` (no retrain needed)
@@ -21,7 +21,6 @@ import logging
 import os
 import re
 import shutil
-import sys
 import threading
 import time
 from pathlib import Path
@@ -31,11 +30,11 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from artemis.config.paths import get_app_dir
+
 log = logging.getLogger(__name__)
 
-TRAINER_DIR = Path(__file__).resolve().parent
-IMG_TO_SVG_DIR = TRAINER_DIR.parent
-LIB_DIR = TRAINER_DIR / "data"
+LIB_DIR = get_app_dir() / "icon_library"
 INDEX_FILE = LIB_DIR / "index.json"
 CONFIG_FILE = LIB_DIR / "config.json"
 PROTO_FILE = LIB_DIR / "prototypes.npz"
@@ -59,11 +58,6 @@ _lock = threading.RLock()
 _proto_cache: dict[str, Any] = {"mtime": -1.0, "data": None}
 _config_cache: dict[str, Any] = {"mtime": -1.0, "data": None}
 _label_threads: set[str] = set()
-
-
-def _ensure_img_to_svg_on_path() -> None:
-    if str(IMG_TO_SVG_DIR) not in sys.path:
-        sys.path.insert(0, str(IMG_TO_SVG_DIR))
 
 
 def _ensure_dirs(lib_dir: Path = LIB_DIR) -> None:
@@ -196,7 +190,6 @@ def save_index(index: dict[str, dict[str, Any]], lib_dir: Path = LIB_DIR) -> Non
 def rebuild_prototypes(lib_dir: Path = LIB_DIR, compute_siglip: bool = True) -> dict[str, int]:
     """Rebuild ``prototypes.npz`` from all ``approved`` and ``trained`` icons."""
     _ensure_dirs(lib_dir)
-    _ensure_img_to_svg_on_path()
     with _lock:
         index = load_index(lib_dir)
         active = [item for item in index.values()
@@ -239,7 +232,7 @@ def rebuild_prototypes(lib_dir: Path = LIB_DIR, compute_siglip: bool = True) -> 
         siglip_vecs = np.zeros((0, 0), dtype=np.float32)
         if compute_siglip and crops_for_siglip:
             try:
-                import icon_siglip
+                from .. import icon_siglip
                 sig = icon_siglip.IconSiglip()
                 batch = np.stack([sig.preprocess(c) for c in crops_for_siglip])
                 siglip_vecs = sig.sess.run(None, {"pixel_values": batch})[0].astype(np.float32)
@@ -410,7 +403,7 @@ def spawn_background_cli_label(icon_id: str, lib_dir: Path = LIB_DIR) -> bool:
 
     def _worker():
         try:
-            from icon_trainer import cli_labeler
+            from . import cli_labeler
             cli_labeler.label_icon_by_id(icon_id, lib_dir=lib_dir)
         except Exception as exc:
             log.warning("Background CLI labeling failed for %s: %s", icon_id, exc)
@@ -552,10 +545,9 @@ def scan_directory(
     lib_dir: Path = LIB_DIR,
 ) -> dict[str, Any]:
     """Scan screenshots in ``folder`` and capture unknown / low-confidence icons into ``pending``."""
-    _ensure_img_to_svg_on_path()
-    import img_to_svg as s
-    import icon_names
-    from icon_clean import clean_crop
+    from .. import img_to_svg as s
+    from .. import icon_names
+    from ..icon_clean import clean_crop
 
     root = Path(folder).expanduser().resolve()
     if not root.exists():

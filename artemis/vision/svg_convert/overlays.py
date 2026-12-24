@@ -152,7 +152,7 @@ def _text_box(line: str):
 
 def element_box(line: str):
     """(x1, y1, x2, y2) of the element on one SVG line."""
-    from wireframe import _line_box
+    from .wireframe import _line_box
     if line.lstrip().startswith("<text"):
         return _text_box(line)
     b = _line_box(line)

@@ -23,7 +23,7 @@ def test_only_the_popup_can_be_tapped():
 
 def test_a_dark_app_with_a_light_keyboard_is_not_a_dimmed_page():
     import cv2
-    from overlays import nav_bar_top, scrim_bands
+    from artemis.vision.svg_convert.overlays import nav_bar_top, scrim_bands
 
     img = cv2.imread(str(FIXTURES / "dark_search_with_light_keyboard.jpg"))
     assert scrim_bands(img, nav_bar_top(img)) == []

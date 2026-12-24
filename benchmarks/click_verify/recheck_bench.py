@@ -38,7 +38,7 @@ def svg_of(img_path: str) -> str:
     raw = Path(img_path).read_bytes()
     f = CACHE / (hashlib.sha1(raw).hexdigest()[:16] + ".svg")
     if not f.exists():
-        from img_to_svg import convert
+        from artemis.vision.svg_convert.img_to_svg import convert
         CACHE.mkdir(exist_ok=True)
         f.write_text(convert(raw, output="wire")["svg_wire"], encoding="utf-8")
     return svg_enrich.enrich(f.read_text(encoding="utf-8"), ENRICH)

@@ -12,6 +12,7 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-275** Bộ đọc ảnh → SVG chuyển từ `benchmarks/` vào gói `artemis/vision/svg_convert`; thiếu model đặt tên icon không còn làm hỏng việc đọc màn.
 - **L-271** Bàn phím che form: đóng bàn phím, xem cả form rồi mới cho bấm nút xác nhận; còn lựa chọn chưa hỏi thì hiện thẻ.
 - **L-274** Mỗi bước hiện thời gian từng phần: AI, thao tác, chờ màn, chụp, đọc màn, chờ người dùng, khác.
 - **L-273** Đường chụp JPEG nhanh qua Wi-Fi (L-267) chưa từng chạy vì gọi sai trong lớp bọc; đã nối lại. Chưa đo trên máy thật.
@@ -861,6 +862,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | Hạng mục | Trạng thái | Ghi chú |
 |:--|:-:|:--|
 | **Chống lặp vô hạn Flash** (chốt vòng lặp theo nội dung màn + thao tác) | ✅ Xong | Bản 3.11; bắt 2/2 vòng lặp thật, chặn nhầm 1/57 phiên offline; chưa chạy lại trên máy (Colab hết giờ) |
+| **Đưa bộ đọc ảnh → SVG vào gói** (L-275) | ✅ Xong | Cài từ wheel ngoài repo đọc được màn; so SVG, danh sách phần tử và điểm bấm trước/sau bằng `benchmarks/svg_snapshot.py`: 126 màn, 147 lần đọc, 0 khác |
 | **Chờ UI đứng yên** (thay settle cố định, Flash) | ✅ Xong | Bản 3.11; 0.7–1.8 s/thao tác trên emulator |
 | **Tối ưu Context & KV Prefix Cache cho Flash (`agent.flash.history`, P0–P5)** | ✅ Code + unit test offline xong (mặc định `"frozen"`), chờ probe Ollama/Colab | Bản 3.14 (`docs/KE_HOACH_CONTEXT_FLASH.md` v3): `history_context.py`, `probe_prefix_cache.py`, `frozen_history` trên `TranscriptLedger`, `ScreenMemoryTracker` + tín hiệu thị giác P2 v4, nén tất định 0-LLM & tách `[S]`; 13/13 unit test mới pass; hồi quy 997 pass / 2 fail có sẵn. |
 | **App workflow** (ghi luồng + autopilot phát lại có kiểm màn đích, Flash, cờ `agent.flash.workflow.mode`) | ✅ Code + unit test W0–W4 xong (mặc định off), chờ `W5` emulator | Bản 3.10 + 3.12 (`docs/KE_HOACH_APP_WORKFLOW.md` v6): 82 unit test workflow; offline W0 `0` lỗi bấm sai không phát hiện trên 33 phiên; hồi quy 1028 pass, 2 fail có sẵn. |

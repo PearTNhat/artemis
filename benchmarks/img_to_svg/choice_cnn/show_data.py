@@ -4,10 +4,11 @@ measuring sets (not trained on).
     python show_data.py   -> ../report/du_lieu_train_o_chon.html"""
 import base64, glob, json, os
 import cv2, numpy as np
+from artemis.vision.svg_convert.choice_cnn import MODEL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.join(HERE, "data")
-CLASSES = json.load(open(os.path.join(HERE, "model", "classes.json")))
+CLASSES = json.load(open(os.path.join(MODEL, "choice_cnn_classes.json")))
 VN = {"radio_off": "radio chưa chọn", "radio_on": "radio đã chọn", "check_off": "checkbox chưa chọn",
       "check_on": "checkbox đã chọn", "switch_off": "công tắc tắt", "switch_on": "công tắc bật", "other": "không phải ô chọn"}
 
@@ -68,9 +69,8 @@ lấy từ mã HTML đã vẽ nó, nên không có nhãn sai do gắn tay; đi�
             im = cv2.imread(p); im = cv2.resize(im, (im.shape[1] // 2, im.shape[0] // 2))
             parts.append(f'<img class="page" src="data:image/jpeg;base64,{base64.b64encode(cv2.imencode(".jpg", im)[1]).decode()}">')
     x = neg["x"]
-    net = cv2.dnn.readNetFromONNX(os.path.join(HERE, "model", "choice_cnn.onnx"))
-    import sys; sys.path.insert(0, HERE)
-    from choice_cnn import prep
+    net = cv2.dnn.readNetFromONNX(os.path.join(MODEL, "choice_cnn.onnx"))
+    from artemis.vision.svg_convert.choice_cnn import prep
     net.setInput(np.stack([prep(c) for c in x])); z = net.forward()
     p = np.exp(z - z.max(1, keepdims=True)); p /= p.sum(1, keepdims=True)
     order = np.argsort(p[:, 6])

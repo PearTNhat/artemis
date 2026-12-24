@@ -3,6 +3,7 @@
 Training data: data/synth/crops.npz (gen_data.py) + data/real_neg.npz (real_negatives.py, "other" only).
 Measured after every epoch on data/eval_real.npz and data/eval_styles.npz (never trained on).
 Needs torch (separate env):  python train.py --epochs 25  -> model/choice_cnn.onnx + classes.json
+To ship it: copy them to artemis/vision/svg_convert/models/ (classes.json as choice_cnn_classes.json).
 Inference: choice_cnn.py (OpenCV DNN, no torch).
 """
 from __future__ import annotations

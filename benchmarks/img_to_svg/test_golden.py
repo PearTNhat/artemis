@@ -17,7 +17,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from img_to_svg import _overlap_frac, convert  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import _overlap_frac, convert  # noqa: E402
 
 DATA = [HERE / "data", HERE.parent / "payload_grounding" / "data"]
 SCREENS = ["n02_grab_home", "case_00", "case_01", "case_04", "case_06", "case_07", "case_09", "case_13", "case_14", "case_16",
@@ -221,7 +221,7 @@ def test_14_sheet_corners_not_icons(sid):
 @pytest.mark.parametrize("sid", ["emu_s06", "emu_s12"])
 def test_15_progress_bar_drawn_filled(sid):
     """Thanh pin 100% / bộ nhớ 7.3 GB: khối dẹt tối phải được tô (thấy mức đầy), không vẽ thành khung rỗng."""
-    from img_to_svg import convert as _c
+    from artemis.vision.svg_convert.img_to_svg import convert as _c
     svg = _c(_image(sid).read_bytes(), output="wire")["svg_wire"]
     import re
     bars = [m for m in re.finditer(r'<rect data-kind="block"[^>]*height="(\d+)"[^>]*fill="#000"', svg) if int(m.group(1)) <= 40]
@@ -379,8 +379,8 @@ def test_31_solid_toolbar_icons_not_digits():
 def test_32_wire_shapes_opaque():
     """Wireframe vẽ như giấy dán chồng: khung/khối/ảnh tô trắng đặc, không để nét lớp dưới lộ qua (n08: nút "+"
     nổi che viền thẻ báo thức bên dưới)."""
-    from img_to_svg import convert as _c
-    from svg_compact import expand_classes
+    from artemis.vision.svg_convert.img_to_svg import convert as _c
+    from artemis.vision.svg_convert.svg_compact import expand_classes
     svg = expand_classes(_c(_image("n08_clock_alarms_off").read_bytes(), output="wire")["svg_wire"])
     import re
     rects = re.findall(r'<rect[^>]*data-kind="(?:block|outline)"[^>]*>', svg)

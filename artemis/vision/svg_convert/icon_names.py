@@ -30,20 +30,29 @@ _models: dict = {}
 
 
 def _load():
+    from .icon_models import INSTALL_COMMAND, missing_files
+
     if "dekho" not in _models:
-        try:
-            import icon_dekho
-            _models["dekho"] = icon_dekho.IconDekho(min_score=0.95)
-        except Exception as exc:  # optional step: never break the conversion
-            log.warning("Dekho icon naming disabled: %s", exc)
-            _models["dekho"] = None
-        try:
-            import icon_siglip
-            _models["siglip"] = icon_siglip.IconSiglip()
-        except Exception as exc:
-            log.warning("SigLIP icon naming disabled: %s", exc)
-            _models["siglip"] = None
-    return _models["dekho"], _models["siglip"]
+        for name in ("dekho", "siglip2"):
+            _models[name] = None
+            absent = missing_files(name)
+            if absent:
+                log.warning("Icon model '%s' is not installed (%s): icons without text get fewer or no names. "
+                            "Install: %s", name, absent[0].parent, INSTALL_COMMAND)
+                continue
+            try:
+                _models[name] = _open(name)
+            except Exception as exc:  # optional step: never break the conversion
+                log.warning("Icon model '%s' disabled: %s", name, exc)
+    return _models["dekho"], _models["siglip2"]
+
+
+def _open(name: str):
+    if name == "dekho":
+        from . import icon_dekho
+        return icon_dekho.IconDekho(min_score=0.95)
+    from . import icon_siglip
+    return icon_siglip.IconSiglip()
 
 
 def name_crops(crops: list) -> list[tuple[str, str]]:
@@ -57,7 +66,7 @@ def name_crops_detailed(crops: list) -> list[tuple[str, str, float]]:
     dekho, siglip = _load()
     out: list[tuple[str, str, float]] = [("", "", 0.0)] * len(crops)
     try:
-        from icon_trainer import library as _lib
+        from .icon_trainer import library as _lib
     except Exception:
         _lib = None
 
@@ -103,14 +112,14 @@ def name_icons(img_bgr: np.ndarray, els: list) -> int:
         dx, dy = 0.1 * e.w, 0.1 * e.h
         crops.append(rgb.crop((max(0, int(x1 + dx)), max(0, int(y1 + dy)), min(W, int(x2 - dx)), min(H, int(y2 - dy)))))
     todo = todo + buttons
-    from icon_clean import clean_crop  # icon floating over a photo: name the glyph alone, not the clutter around it
+    from .icon_clean import clean_crop  # icon floating over a photo: name the glyph alone, not the clutter around it
     for j, e in enumerate(todo):
         c = clean_crop(img_bgr, e.box)
         if c is not None:
             crops[j] = c
 
     try:
-        from icon_trainer import library as _lib
+        from .icon_trainer import library as _lib
         cap_cfg = _lib.load_config()
     except Exception:
         _lib, cap_cfg = None, {}

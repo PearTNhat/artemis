@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 import threading
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -13,13 +12,10 @@ import cv2
 import numpy as np
 from PIL import Image
 
-IMG_TO_SVG_DIR = Path(__file__).resolve().parent.parent
-if str(IMG_TO_SVG_DIR) not in sys.path:
-    sys.path.insert(0, str(IMG_TO_SVG_DIR))
 
-from icon_trainer import cli_labeler
-from icon_trainer import library as lib
-from icon_trainer import studio
+from artemis.vision.svg_convert.icon_trainer import cli_labeler
+from artemis.vision.svg_convert.icon_trainer import library as lib
+import studio  # noqa: E402  (same folder)
 
 
 def _make_plus_icon(bg=255, fg=20, size=48) -> Image.Image:

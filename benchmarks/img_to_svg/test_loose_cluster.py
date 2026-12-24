@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from img_to_svg import El, _loose_cluster  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import El, _loose_cluster  # noqa: E402
 
 BG = (239, 231, 232)  # BGR page background
 UNIT = 2.0
@@ -74,10 +74,10 @@ def _fab(shadow=True, photo=False):
 
 
 def test_flat_round_button_with_shadow_is_not_an_image():
-    from img_to_svg import _flat_button
+    from artemis.vision.svg_convert.img_to_svg import _flat_button
     assert _flat_button(_fab(), (80, 80, 224, 228), 2.0)
 
 
 def test_round_photo_is_still_an_image():
-    from img_to_svg import _flat_button
+    from artemis.vision.svg_convert.img_to_svg import _flat_button
     assert not _flat_button(_fab(photo=True), (80, 80, 224, 228), 2.0)

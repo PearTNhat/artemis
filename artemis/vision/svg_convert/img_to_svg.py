@@ -18,8 +18,8 @@ Mỗi phần tử có thể bấm mang số thứ tự (data-i) và nhãn. Chữ
 Mọi ngưỡng tính theo tỉ lệ màn hình, không có luật riêng cho app nào.
 
 Chạy trong .venv của ARTEMIS (cần opencv + OCR cục bộ):
-  python benchmarks/img_to_svg/img_to_svg.py --image screen.jpg --out out/screen
-  python benchmarks/img_to_svg/img_to_svg.py --serial emulator-5554 --out out/live
+  python -m artemis.vision.svg_convert.img_to_svg --image screen.jpg --out out/screen
+  python -m artemis.vision.svg_convert.img_to_svg --serial emulator-5554 --out out/live
 """
 
 from __future__ import annotations
@@ -29,11 +29,9 @@ import dataclasses
 import os
 import re
 import base64
-import difflib
 import html
 import json
 import subprocess
-import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -41,34 +39,30 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from captioned_icons import detect_pictorial, find_captioned_icons  # noqa: E402
-from icon_vector import paths_svg, vectorize  # noqa: E402
-from icon_vector import compact_path  # noqa: E402
-from ocr_symbols import clean_repeated_ocr_words, reattach as reattach_symbols, split_symbols  # noqa: E402
-from wireframe import _absolute, _text_fit, _text_x, to_wireframe  # noqa: E402
-from svg_compact import compact_svg, prune_dividers  # noqa: E402
-from glyph_icons import clean_block_labels, strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon  # noqa: E402
-from thick_slider import thick_sliders  # noqa: E402
-from block_extend import drop_split_fills, extend_cut_blocks  # noqa: E402
-from photo_grow import grow_photos, photo_bands, snap_to_backdrop, snap_to_screen_edges  # noqa: E402
-from photo_frame import textured_frame  # noqa: E402
-from tinted_icons import tinted_icons  # noqa: E402
-from toolbar_icons import toolbar_icons  # noqa: E402
-from key_labels import normalize_key_rows, read_blank_keys  # noqa: E402
-from app_grid import complete_app_grid  # noqa: E402
-from dot_menus import free_dot_menus  # noqa: E402
-from sheet_handle import sheet_handles  # noqa: E402
-from lead_color import colored_lead_icon  # noqa: E402
-from bottom_bar import clip_under_bottom_bar  # noqa: E402
-from tab_bar import bottom_tab_bar  # noqa: E402
-from line_glyphs import fix_range_dash, merge_line_glyphs  # noqa: E402
-from line_match import ink_of, same_line  # noqa: E402
+from .captioned_icons import detect_pictorial, find_captioned_icons
+from .icon_vector import paths_svg, vectorize
+from .icon_vector import compact_path
+from .ocr_symbols import clean_repeated_ocr_words, reattach as reattach_symbols, split_symbols
+from .wireframe import _absolute, _text_fit, _text_x, to_wireframe
+from .svg_compact import compact_svg, prune_dividers
+from .glyph_icons import clean_block_labels, strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon
+from .thick_slider import thick_sliders
+from .block_extend import drop_split_fills, extend_cut_blocks
+from .photo_grow import grow_photos, photo_bands, snap_to_backdrop, snap_to_screen_edges
+from .photo_frame import textured_frame
+from .tinted_icons import tinted_icons
+from .toolbar_icons import toolbar_icons
+from .key_labels import normalize_key_rows, read_blank_keys
+from .app_grid import complete_app_grid
+from .dot_menus import free_dot_menus
+from .sheet_handle import sheet_handles
+from .lead_color import colored_lead_icon
+from .bottom_bar import clip_under_bottom_bar
+from .tab_bar import bottom_tab_bar
+from .line_glyphs import fix_range_dash, merge_line_glyphs
+from .line_match import ink_of, same_line
 
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
 
 
 # --------------------------------------------------------------------------- #
@@ -344,7 +338,6 @@ def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recogn
                 skip_on_images: bool = True) -> list[El]:
     """OCR: tìm dòng (có thể trên ảnh thu nhỏ `det_width`), đọc chữ trên ảnh gốc; dòng đã gặp lấy từ cache."""
     import copy
-    import hashlib
 
     from artemis.utils.local_ocr import local_ocr_settings, read_unread, recognize_screenshot
 
@@ -2239,7 +2232,7 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
         if all(t.state == "low-contrast" for t in inner):
             c.state = "low-contrast"
     # radio/checkbox: nhãn = các dòng chữ bên cạnh chồng lên hàng của ô (nhãn 2 dòng); ô có nhãn mờ = disabled
-    from choice_controls import label_controls, mark_disabled
+    from .choice_controls import label_controls, mark_disabled
     label_map = label_controls(outlines, texts)
     mark_disabled(outlines, label_map)
     error_containers: set[int] = set()
@@ -2260,7 +2253,7 @@ def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg
             above = [t for t in texts if 0 <= o.box[1] - t.box[3] <= 40 * unit and t.box[0] < o.box[2] and t.box[2] > o.box[0]]
             if above:
                 o.label = max(above, key=lambda t: t.box[3]).label
-    from choice_controls import switch_label_lines
+    from .choice_controls import switch_label_lines
     sws = [o for o in outlines if o.kind == "switch"]
     for o in sws:  # công tắc: nhãn = tiêu đề (dòng chữ to nhất) của cụm dòng bên trái, không phải dòng mô tả
         lines = switch_label_lines(o, texts, sws)
@@ -2600,7 +2593,7 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
     timing["shapes"] = time.perf_counter() - t
     if icon_names:  # icon nhận trên ảnh thật, trước khi bị đơn giản hoá thành path
         t = time.perf_counter()
-        from icon_names import name_icons
+        from .icon_names import name_icons
         name_icons(img, els)
         timing["icons"] = time.perf_counter() - t
     svg = wire = ""
@@ -2734,7 +2727,7 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
                 o.color = _hex(img[int(o.box[1] + 0.2 * o.h), int(o.cx)])
                 texts = [t for t in texts if t not in inner]
     # options come in columns of equal boxes: a box like its neighbours is an option, a lone one must look exact
-    from choice_controls import check_lone, drop_enclosed, measure_label_ink, rescue_in_columns
+    from .choice_controls import check_lone, drop_enclosed, measure_label_ink, rescue_in_columns
     enclosed = drop_enclosed(img, outlines)  # app-icon glyphs (a folder in its disc) are icons, not options
     outlines = [o for o in outlines if o not in enclosed]
     icons = icons + enclosed
@@ -2742,17 +2735,17 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     icons = [ic for ic in icons if ic not in moved]
     outlines = outlines + [m for m in moved if m not in outlines]
     check_lone(img, outlines)
-    from choice_controls import classify_controls
+    from .choice_controls import classify_controls
     if os.environ.get("ARTEMIS_CHOICE_CNN") != "0":
         # faint option boxes beside a column of labels (hairline grey frames the global rules take for background)
-        from choice_candidates import label_anchored_candidates
+        from .choice_candidates import label_anchored_candidates
         icons = icons + [El("icon", b, state="label-anchored") for b in label_anchored_candidates(img, texts, [e.box for e in outlines + icons], unit,
                                                                               [o.box for o in outlines if o.kind in ("radio", "checkbox", "switch")])]
     moved, demoted = classify_controls(img, outlines, icons, texts)  # small classifier after the rules (L-166)
     # faint spots the model did not take for an option were only candidates: they never reach the SVG
     icons = [ic for ic in icons if ic not in moved and ic.state != "label-anchored"] + demoted
     outlines = [o for o in outlines if o not in demoted] + [m for m in moved if m not in outlines]
-    from choice_controls import unify_column_kinds
+    from .choice_controls import unify_column_kinds
     unify_column_kinds(outlines)  # an empty circle in a column of ticked circles is a checkbox (L-166)
     measure_label_ink(img, outlines, texts)
     overlay = [o for o in detect_overlay_buttons(img, imgs)  # đĩa nằm gọn trong một khối (ô tìm kiếm) không phải nút nổi

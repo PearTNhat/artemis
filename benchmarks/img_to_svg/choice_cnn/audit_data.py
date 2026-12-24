@@ -11,9 +11,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from choice_cnn import prep  # noqa: E402
+from artemis.vision.svg_convert.choice_cnn import MODEL, prep  # noqa: E402
 
-C = json.load(open(os.path.join(HERE, "model", "classes.json")))
+C = json.load(open(os.path.join(MODEL, "choice_cnn_classes.json")))
 
 
 def centre_ink(x):

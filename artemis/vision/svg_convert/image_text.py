@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 
-from overlays import element_box
+from .overlays import element_box
 
 _I = re.compile(r' data-i="(\d+)"')
 

@@ -6,7 +6,7 @@ import cv2
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.dirname(HERE)
 sys.path.insert(0, IMG)
-from img_to_svg import convert  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import convert  # noqa: E402
 CB = os.path.join(IMG, "controls_bench")
 
 

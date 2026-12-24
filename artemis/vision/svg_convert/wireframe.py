@@ -16,7 +16,7 @@ import numpy as np
 import html
 import re
 
-from icon_vector import compact_path
+from .icon_vector import compact_path
 
 INK = "#000"
 SOFT = "#9e9e9e"

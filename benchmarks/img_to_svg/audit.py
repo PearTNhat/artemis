@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from img_to_svg import _overlap_frac, convert  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import _overlap_frac, convert  # noqa: E402
 
 DATA = [HERE / "data", HERE.parent / "payload_grounding" / "data"]
 METRICS = ["txt_txt", "shp_txt", "img_img", "img_frag", "ico_img", "big_ico", "out", "sel_many"]

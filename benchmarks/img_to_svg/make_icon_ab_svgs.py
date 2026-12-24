@@ -18,13 +18,13 @@ import cv2
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from img_to_svg import convert  # noqa: E402
-from bar_pos import add_bar_positions  # noqa: E402
-from card_group import group_cards  # noqa: E402
-from image_text import unnumber_image_text  # noqa: E402
-from number_box import mark_number_boxes  # noqa: E402
-from overlays import apply_overlays  # noqa: E402
-from wireframe import attach_icons_to_text, compact_named_icons  # noqa: E402
+from artemis.vision.svg_convert.img_to_svg import convert  # noqa: E402
+from artemis.vision.svg_convert.bar_pos import add_bar_positions  # noqa: E402
+from artemis.vision.svg_convert.card_group import group_cards  # noqa: E402
+from artemis.vision.svg_convert.image_text import unnumber_image_text  # noqa: E402
+from artemis.vision.svg_convert.number_box import mark_number_boxes  # noqa: E402
+from artemis.vision.svg_convert.overlays import apply_overlays  # noqa: E402
+from artemis.vision.svg_convert.wireframe import attach_icons_to_text, compact_named_icons  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--variants", default="noicon,icon,compact,attach")

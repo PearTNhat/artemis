@@ -4,12 +4,8 @@ import cv2
 import numpy as np
 import pytest
 
-from artemis.vision import svg_observation
-
-svg_observation._converter()  # puts the converter on sys.path
-
-import img_to_svg as m  # noqa: E402
-from line_match import ink_of, same_line  # noqa: E402
+from artemis.vision.svg_convert import img_to_svg as m  # noqa: E402
+from artemis.vision.svg_convert.line_match import ink_of, same_line  # noqa: E402
 
 
 def _line(text, *, pad=6, fg=20, bg=255):

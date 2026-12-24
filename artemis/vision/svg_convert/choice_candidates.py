@@ -75,7 +75,7 @@ def label_anchored_candidates(img: np.ndarray, texts: list, taken: list, unit: f
     """Boxes of faint option boxes beside a column of labels, not overlapping anything already found
     (``taken``: boxes of every outline / icon / control; ``controls``: boxes of the radios / checkboxes / switches
     the rules found, used as column anchors). Returns [(x1, y1, x2, y2)]."""
-    from choice_controls import _line_parts  # late import: loaded from img_to_svg
+    from .choice_controls import _line_parts  # late import: loaded from img_to_svg
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     W = gray.shape[1]

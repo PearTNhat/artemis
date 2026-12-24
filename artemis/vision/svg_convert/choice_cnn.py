@@ -1,4 +1,4 @@
-"""Run the choice-control classifier (train.py) with OpenCV DNN, no torch.
+"""Run the choice-control classifier (trained by benchmarks/img_to_svg/choice_cnn/train.py) with OpenCV DNN, no torch.
 
     clf = ChoiceCNN()
     kinds = clf.predict(img_bgr, boxes)   # [(class, prob), ...]; class in radio_off/on, check_off/on, switch_off/on, other
@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODEL = os.path.join(HERE, "model")
+MODEL = os.path.join(HERE, "models")
 
 
 def _edge_bg(img, b):
@@ -46,7 +46,7 @@ def prep(c: np.ndarray) -> np.ndarray:
 @lru_cache(maxsize=1)
 def _net():
     path = os.environ.get("ARTEMIS_CHOICE_CNN_MODEL") or os.path.join(MODEL, "choice_cnn.onnx")  # A/B of model files
-    return cv2.dnn.readNetFromONNX(path), json.load(open(os.path.join(MODEL, "classes.json")))
+    return cv2.dnn.readNetFromONNX(path), json.load(open(os.path.join(MODEL, "choice_cnn_classes.json")))
 
 
 def predict(img: np.ndarray, boxes) -> list[tuple[str, float]]:

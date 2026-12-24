@@ -26,8 +26,8 @@ IMG_TO_SVG_DIR = TRAINER_DIR.parent
 if str(IMG_TO_SVG_DIR) not in sys.path:
     sys.path.insert(0, str(IMG_TO_SVG_DIR))
 
-from icon_trainer import cli_labeler
-from icon_trainer import library as lib
+from artemis.vision.svg_convert.icon_trainer import cli_labeler
+from artemis.vision.svg_convert.icon_trainer import library as lib
 
 _job_lock = threading.Lock()
 _job: dict[str, Any] = {"running": False, "kind": "", "done": 0, "total": 0, "message": "", "error": ""}

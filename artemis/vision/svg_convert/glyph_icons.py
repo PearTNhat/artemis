@@ -54,7 +54,7 @@ def _frac_inside(a, b) -> float:
 def fill_empty_buttons(img, els: list, unit: float, k: int, make_icon) -> list:
     """Khối cỡ nút (24-96 dp, gần vuông) không chữ, không icon bên trong (nút nổi FAB đè lên ảnh: bộ dò icon bỏ
     qua vùng ảnh) mà lõi có nét tương phản rõ với màu nút -> dò icon trong lõi. make_icon(box, paths) tạo El icon."""
-    from icon_vector import vectorize
+    from .icon_vector import vectorize
     added = []
     for b in els:
         if b.kind != "block" or b.label or not (24 * unit <= b.w <= 96 * unit and 24 * unit <= b.h <= 96 * unit):
