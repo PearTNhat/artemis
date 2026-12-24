@@ -398,9 +398,13 @@ def test_a_wide_icon_is_no_tag():
     assert "KOI THé - TTTM Estella" not in svg_comparable_items(els, 1280, 2772)
 
 
-def test_real_search_screen_lists_the_three_shops():
+def test_real_search_screen_lists_the_three_shops(monkeypatch):
     pytest.importorskip("cv2")
+    from artemis.vision.svg_convert import img_to_svg
     from artemis.vision.svg_observation import build_svg_observation
+
+    # another test may have read the same line on a scrolled screen, with one dot less at its cut-off end
+    monkeypatch.setattr(img_to_svg, "_LINE_CACHE", [])
 
     img = (Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
            / "grab_search_shops_icon_tag_f8fa4fee.jpg").read_bytes()

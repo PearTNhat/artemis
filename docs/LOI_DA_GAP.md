@@ -2886,3 +2886,47 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 
 - **Cách sửa.** `card_fields._card_fields_note` kèm cảnh báo số khác như hai đường gõ kia. Lời nhắn dừng chờ sớm (`adb.py`, `STILL_PAGE_S`) chỉ nói không thấy thay đổi, app vẫn có thể đang xử lý.
 - **Hồi quy.** `test_flash_card_fields.py`, `test_wait_still_page.py`. Thêm ca đối chứng cho L-281: lựa chọn "O" và "0" trên cùng màn vẫn là hai.
+
+### [L-287] Gemini treo, tác vụ chết sau 180 giây vì gọi lại đúng key đang treo (24/12/2026)
+
+- **Triệu chứng.** Run `532fc83d`: "LLM call timed out after 180 seconds", dù key khác vẫn trả lời dưới 3 giây.
+- **Nguyên nhân gốc.** Timeout không đổi key (`services/llm.py`). Mỗi lần chờ 60 giây, thử lại cùng key tới khi chạm trần 180 giây của lượt. Log không ghi key nào treo.
+- **Cách sửa.** `_skip_hanging_google_key` + `GeminiKeyPool.skip_key`: timeout (kể cả 504 từ máy chủ) thì chuyển ngay sang key kế tiếp, không khoá key chậm. Lượt chính của Flash chờ Gemini tối đa 30 giây (`runner._GEMINI_TURN_TIMEOUT_S`); model chạy trên máy giữ giới hạn cũ. Mỗi key còn dùng được đều được thử một lần rồi mới tạm dừng; trần thời gian của lượt tính theo số key (`runner._turn_time_limit`). 503 và khi chỉ có 1 key thì giữ key, chờ rồi thử lại như cũ.
+- **Sửa lại lần hai.** Bản đầu giữ giới hạn 3 lần gọi nên run `74b34e17` dừng khi mới thử 3 trong 12 key (4 ca mới đỏ → xanh). Gửi lại yêu cầu của run đó 24 lượt trên 12 key: đều có trả lời trong 0,9–1,9 giây, nên lỗi là Google nghẽn từng lúc, không phải do key.
+- **Hồi quy.** `tests/unit/llm/test_gemini_key_timeout.py`: 5 ca đỏ → xanh, 3 ca đối chứng. Máy chủ giả bị treo, giới hạn 3 giây: đổi key và có kết quả sau 3,1 giây.
+- **Đo với key thật.** 24 lượt gọi trên 12 key, `gemini-3.1-flash-lite`: 1 lượt treo thật (về dưới dạng 504), tự đổi key, xong sau 30,8 giây; 24/24 có trả lời, không key nào bị khoá. Lượt treo rơi vào key vừa chạy tốt trước đó.
+- **Sửa kèm.** `reliability._RATE_LIMIT_MARKERS` nhận cả "resource exhausted" viết cách; trước đây lỗi hạn mức viết kiểu này bị coi là không rõ, làm `test_run_with_recovery_auto_key_switch` kẹt vô hạn.
+- **Còn lại.** Chưa chạy cả tác vụ trên điện thoại thật.
+
+### [L-288] Thẻ hiện lựa chọn và món bị lặp, tên lạ ("Z7", "1914"), nhiều topping dính thành một; mục đã chọn không được tick (24/12/2026)
+
+- **Triệu chứng.** Run `36ef56da`: thẻ topping có 16 mục thay vì 11, mục số 8 là tên của 4 hàng ghép lại; "Không đá" người dùng chọn không tìm thấy; thẻ món lặp món và thiếu hai món.
+- **Nguyên nhân gốc.** (1) VietOCR chỉ có chữ Latin nên đọc chữ Hán thành chữ bịa, mỗi màn một kiểu: cùng một hàng thành hai. (2) `merge_paragraphs` chạy trước khi biết ô tick, hàng sát nhau như các dòng của một đoạn nên bị gộp.
+- **Cách sửa.** Dòng VietOCR không chắc được đọc lại bằng model tiếng Trung có sẵn của RapidOCR (`utils/foreign_script.py`), chỉ để biết chỗ nào là chữ Hán; phần tiếng Việt vẫn do VietOCR đọc. Chữ Hán bỏ khỏi tên (`_without_han`), trừ trang tiếng Trung và khi hai tên chỉ khác nhau ở chữ Hán. `choice_controls.split_by_controls` cắt đoạn theo ô tick.
+- **Hai món bị thiếu.** Bộ nhớ danh sách có đủ (dựng lại bằng code cũ), nên nhiều khả năng AI loại vì tên lẫn chữ bịa (`_settle_doubtful_rows`); chưa có log xác nhận.
+- **Hồi quy.** `test_flash_run_36ef56da.py` trên 6 ảnh thật của run.
+
+### [L-289] Giá thêm bị đọc sai dấu: "+8.000" thành "48.000", "+5.000" thành "-5.000" (24/12/2026)
+
+- **Nguyên nhân gốc.** VietOCR yếu ở dấu và số. Gặp trên nhiều màn cũ, không liên quan chữ Hán.
+- **Cách sửa.** `foreign_script.read_again`: số tiền đủ dạng hàng nghìn, cùng các chữ số và model kia chắc >= 0,95 thì lấy theo model kia.
+- **Hồi quy.** `test_an_extra_price_keeps_its_plus`.
+
+### [L-290] Cuộn trang thì phần lớn dòng chữ bị đọc lại dù đã đọc ở màn trước (24/12/2026)
+
+- **Nguyên nhân gốc.** Bộ đệm dòng chữ so cả hộp OCR, hộp này lệch vài px sau khi cuộn.
+- **Cách sửa.** `_line_vec` / `_cache_lookup` so nét mực cắt sát chữ; `same_line` (L-183) vẫn quyết định theo từng ký tự. Đo trên 16 màn của run: trúng 37% → 63%. Trên 138 ảnh, 1.708 lần dùng lại: không thấy lần nào lấy nhầm chữ.
+- **Hồi quy.** `test_rows_that_only_scrolled_are_not_read_again`, `test_svg_line_cache.py`.
+
+### [L-291] Tự tick không thấy mục thì cuộn lên xuống giữa hai màn tới khi hết 30 giây (24/12/2026)
+
+- **Cách sửa.** `FormProgress.returns`: quay lại cùng một màn lần thứ ba mà không có gì mới thì dừng và báo mục còn thiếu.
+- **Hồi quy.** `test_going_back_and_forth_between_two_screens_ends_before_the_idle_window`.
+
+### [L-292] OCR đọc ký hiệu và chữ lạ thành chữ bịa: "★ Quán" thành "4 Quán", "$$" thành "SS", icon thành số cạnh chữ (24/12/2026)
+
+- **Triệu chứng.** "4 Dưới 18.000đ", "17:46 4 1", "4.7 (467) - SS", "test Wexample com"; chữ Hàn, Nhật ra "HISTIES", "1011001".
+- **Nguyên nhân gốc.** VietOCR không có các ký hiệu và chữ này trong bảng chữ, nên luôn chọn chữ gần giống nhất.
+- **Cách sửa.** `foreign_script._settle` so dòng không chắc với model thứ hai theo chữ bỏ dấu: ký hiệu `$` `@` `★` lấy theo model kia khi nó chắc và đúng vị trí; từ đứng ở đầu/cuối mà model kia không thấy thì bỏ; hai bên gần như không có chữ chung (< 0,35, từ 4 ký tự) thì là `UNREAD`. `★` đầu dòng phải được model icon xác nhận (`ocr_symbols.starts_with_star`). `img_to_svg.settle_labels` thay tên ở **bước cuối**: các bước dò hình cần chữ gốc, vì chính chữ sai ("4", "Đ") cho biết ở đó có icon; bỏ sớm thì mất cả nút quay lại. Hàng không đọc được giữ ô, tên thành "(unread text)".
+- **Giới hạn.** Chữ Thái, Nga và dòng chữ lạ dưới 4 ký tự vẫn lọt: siết thêm thì mất chữ tiếng Việt.
+- **Hồi quy.** `test_ocr_second_look.py`.

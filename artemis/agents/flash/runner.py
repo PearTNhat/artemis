@@ -169,6 +169,7 @@ from artemis.controllers.unified_controller import UnifiedMobileController
 from artemis.data_engine.trace import trace
 from artemis.graph.perception import _check_injected_instruction_file
 from artemis.graph.state import State
+from artemis.llm.google import get_key_pool, is_google_provider
 from artemis.llm.structured import ParseFailure, parse_structured
 from artemis.mcp.action_executor import McpActionExecutor
 from artemis.mcp.action_types import is_device_offline_result
@@ -264,6 +265,8 @@ _NO_TOOL_CALL_NOTICE = (
 )
 
 _MAX_MALFORMED_REPLIES = 3
+_GEMINI_TURN_TIMEOUT_S = 30.0  # L-287
+_TURN_TIME_LIMIT_S = 180.0
 _MALFORMED_REPLY_NOTICE = (
     "[System] Your previous reply could not be parsed as a tool call (malformed JSON in"
     " the tool arguments). Reply again with exactly ONE valid tool call whose arguments"
@@ -383,6 +386,13 @@ def _folded_in(text: str, folded_blob: str) -> bool:
 
     want = _compact_alnum(_fold_text(text))
     return len(want) >= 4 and want in folded_blob
+
+
+def _turn_time_limit(llm: Any) -> float:
+    """Long enough for every Gemini key to get its try before the turn is given up (L-287)."""
+    if not is_google_provider(getattr(getattr(llm, "endpoint", None), "provider", None)):
+        return _TURN_TIME_LIMIT_S
+    return max(_TURN_TIME_LIMIT_S, _GEMINI_TURN_TIMEOUT_S * (get_key_pool().usable_key_count() + 2))
 
 
 class FlashRunner(
@@ -787,7 +797,7 @@ class FlashRunner(
     def _init_llm(self):
         """Initializes the Universal LLM via the Service Layer."""
         try:
-            return get_llm(self.ctx, name="operator")
+            return get_llm(self.ctx, name="operator", gemini_timeout=_GEMINI_TURN_TIMEOUT_S)
         except Exception as e:
             logger.warning(f"Failed to get operator LLM from config, using default: {e}")
 
@@ -2039,7 +2049,7 @@ class FlashRunner(
         # request: the run loop re-observes the device and asks again.
         with reobserve_on_resume():
             return await invoke_llm_with_timeout_message(
-                acomplete(bound_llm, messages), timeout_seconds=10, hard_timeout=180
+                acomplete(bound_llm, messages), timeout_seconds=10, hard_timeout=_turn_time_limit(llm)
             )
 
     async def _process_tool_calls(

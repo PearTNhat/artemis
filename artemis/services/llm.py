@@ -51,6 +51,7 @@ from artemis.llm.reliability import (
     LLMExhaustedError,
     LLMPermanentError,
     classify_failure,
+    extract_status_code,
     is_daily_quota_message,
     retry_policy_for,
 )
@@ -484,7 +485,8 @@ def _try_rotate_google_key(
     session and hot-swap immediately. Retryable rate limits (RPM/TPM 429) put
     the key on temporary cooldown and hot-swap if another key is available.
     Provider/network transient failures (5xx/503, timeout, connection, unknown)
-    are NOT rotated or locked so the retry / backoff / pause policy runs.
+    are NOT rotated or locked so the retry / backoff / pause policy runs
+    (a timeout then goes through ``_skip_hanging_google_key``).
     Calls running in parallel share the model: only ``sent_key``, the key this
     call was sent with, is blamed, not the one the model holds by now (L-252).
     Returns True when ``model_wrapper`` holds another active key and the caller
@@ -523,6 +525,33 @@ def _try_rotate_google_key(
     return False
 
 
+def _call_hung(error: Exception, failure: Failure) -> bool:
+    # The server gets the same limit as the client, so a hang can also come back as a 504.
+    return failure.category is FailureCategory.TIMEOUT or (
+        extract_status_code(error) == 504 or "deadline_exceeded" in str(error).lower()
+    )
+
+
+def _skip_hanging_google_key(
+    provider: str | None, model_wrapper: Any, sent_key: str, hung: set[str]
+) -> bool:
+    """Move the model to a key this call has not tried yet, without blocking the slow one (L-287)."""
+    from artemis.llm.google.key_pool import get_key_pool
+
+    pool = get_key_pool()
+    held = _held_google_key(provider, model_wrapper)
+    next_k = pool.skip_key(sent_key, hung, in_use=held)
+    if next_k is None:
+        return False
+    if next_k != held:
+        pool.update_model_key(getattr(model_wrapper, "base_model", model_wrapper), next_k)
+    llm_logger.warning(
+        f"Gemini key {pool.mask_key(sent_key)} timed out ({len(hung)}/{pool.usable_key_count()});"
+        f" trying {pool.mask_key(next_k)}."
+    )
+    return True
+
+
 def _all_google_keys_session_locked(provider: str | None, model_wrapper: Any) -> bool:
     """True when a Google key pool is active and every key has been locked in this session."""
     if not is_google_provider(provider) or model_wrapper is None:
@@ -559,6 +588,7 @@ async def _run_with_recovery[T](
         last_error: Exception | None = None
         last_failure = None
         attempts: dict[FailureCategory, int] = {}
+        hung_keys: set[str] = set()
         pause_file: Path | None = None
         try:
             while True:
@@ -581,6 +611,12 @@ async def _run_with_recovery[T](
 
                     if _try_rotate_google_key(provider, model_wrapper, e, failure, sent_key):
                         continue
+
+                    if sent_key and _call_hung(e, failure):
+                        hung_keys.add(sent_key)
+                        if _skip_hanging_google_key(provider, model_wrapper, sent_key, hung_keys):
+                            _record_llm_retry(str(e), 0.0, attempt=len(hung_keys), provider=provider)
+                            continue
 
                     if _all_google_keys_session_locked(provider, model_wrapper):
                         msg = (
@@ -624,6 +660,9 @@ async def _run_with_recovery[T](
                         )
                         raise LLMPermanentError(str(e), failure=failure, cause=e) from e
                     last_error, last_failure = e, failure
+                    if len(hung_keys) > 1 and sent_key in hung_keys:
+                        llm_logger.warning(f"All {len(hung_keys)} available Gemini keys timed out.")
+                        break
                     attempt = attempts.get(failure.category, 0) + 1
                     attempts[failure.category] = attempt
                     policy = retry_policy_for(failure.category)
@@ -1161,9 +1200,12 @@ def _get_llm(
     is_utils: bool = False,
     use_fallback: bool = False,
     temperature: float | None = None,
+    gemini_timeout: float | None = None,
 ) -> BaseChatModel:
     """Resolves and instantiates the appropriate LLM wrapper for the given agent role."""
     endpoint = _resolve_endpoint(ctx, name, is_utils=is_utils, use_fallback=use_fallback)
+    if gemini_timeout is not None and is_google_provider(endpoint.provider):
+        endpoint = endpoint.model_copy(update={"timeout_seconds": gemini_timeout})
     if temperature is not None:
         endpoint = endpoint.model_copy(update={"temperature": temperature})
     raw_model = ModelFactory.get_model(endpoint)

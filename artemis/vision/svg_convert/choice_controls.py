@@ -112,6 +112,42 @@ def label_lines(o, texts: list, ctrls: list | None = None) -> list:
     return out
 
 
+def split_by_controls(texts: list, outlines: list) -> list:
+    """Rows as tight as the lines of one text were merged into one paragraph: cut it where a line belongs to another
+    control, or to none. Uncut it became an option of its own, named after four rows (run 36ef56da, L-288)."""
+    from .img_to_svg import El
+    ctrls = [o for o in outlines if o.kind in _CONTROLS]
+    owner = {id(t): o for o in ctrls for t in label_lines(o, texts, ctrls)}
+    out = []
+    for t in texts:
+        groups: list[list] = []
+        last = None
+        parts = _line_parts([t])
+        owners = {id(o): o for p in parts if (o := owner.get(id(p)))}
+        if len(owners) == 1 and abs(next(iter(owners.values())).cy - t.cy) <= 0.5 * parts[0].h:
+            out.append(t)  # the control is centred on the whole text: all of it is its label
+            continue
+        for part in parts:
+            own = owner.get(id(part))
+            if not groups or own is not last:
+                groups.append([])
+            groups[-1].append(part)
+            last = own
+        if len(groups) < 2:
+            out.append(t)
+            continue
+        for g in groups:
+            if len(g) == 1:
+                out.append(g[0])
+                continue
+            box = (min(p.box[0] for p in g), g[0].box[1], max(p.box[2] for p in g), g[-1].box[3])
+            el = El("text", box, color=t.color, label=" ".join(p.label for p in g if p.label), state=t.state, bg=t.bg,
+                    bold=t.bold, lines=[(p.box, p.label, p.color, p.state) for p in g])
+            el._line_parts = g
+            out.append(el)
+    return out
+
+
 def label_controls(outlines: list, texts: list) -> dict[int, list]:
     """Sets ``o.label`` of every radio/checkbox; returns {id(control): its label lines}."""
     used: dict[int, list] = {}
@@ -119,7 +155,7 @@ def label_controls(outlines: list, texts: list) -> dict[int, list]:
     for o in ctrls:
         lines = label_lines(o, texts, ctrls)
         if lines:
-            o.label = " ".join(t.label for t in lines)
+            o.label = " ".join(t.label for t in lines if t.label)
             used[id(o)] = lines
     return used
 

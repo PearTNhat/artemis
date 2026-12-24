@@ -42,6 +42,7 @@ import threading
 import time
 from typing import Any
 
+from artemis.utils.foreign_script import read_again
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -53,6 +54,7 @@ _MIN_WIDTH = 32
 _MAX_WIDTH = 512
 _MAX_CHARS = 64
 _SOS, _EOS, _FIRST_CHAR = 1, 2, 4
+_DOUBT = 0.75  # one letter below this: the line may hold what the model cannot read
 
 _lock = threading.Lock()
 _sessions: dict[str, Any] = {}
@@ -118,22 +120,26 @@ def _prepare(img: Any) -> Any:
     return (arr.transpose(2, 0, 1) / 255.0)[None]
 
 
-def _decode(model: Any, img: Any) -> str:
+def _decode(model: Any, img: Any) -> tuple[str, float]:
+    """The text and the probability of its least certain letter."""
     import numpy as np
 
     enc, dec, chars = model[:3]
     hidden, memory = enc.run(None, {"img": _prepare(img)})
     token = np.array([_SOS], dtype=np.int64)
     out: list[str] = []
+    lowest = 1.0
     for _ in range(_MAX_CHARS):
         logp, hidden = dec.run(None, {"tgt": token, "hidden": hidden, "enc": memory})
         i = int(logp[0].argmax())
+        odds = np.exp(logp[0] - logp[0][i])
+        lowest = min(lowest, float(1.0 / odds.sum()))
         if i == _EOS:
             break
         if i >= _FIRST_CHAR and i - _FIRST_CHAR < len(chars):
             out.append(chars[i - _FIRST_CHAR])
         token = np.array([i], dtype=np.int64)
-    return "".join(out).strip()
+    return "".join(out).strip(), lowest
 
 
 def read_lines(image_bytes: bytes, boxes: list[tuple[int, int, int, int]], cfg: Any) -> list[str] | None:
@@ -153,7 +159,10 @@ def read_lines(image_bytes: bytes, boxes: list[tuple[int, int, int, int]], cfg: 
         pad = max(2, int((bottom - top) * 0.15))
         crop = img.crop((max(0, left - pad), max(0, top - pad), min(img.width, right + pad), min(img.height, bottom + pad)))
         try:
-            return _decode(model, crop) if crop.width > 1 and crop.height > 1 else ""
+            if crop.width <= 1 or crop.height <= 1:
+                return ""
+            text, lowest = _decode(model, crop)
+            return text if lowest >= _DOUBT else read_again(crop, text, lambda part: _decode(model, part)[0])
         except Exception as e:  # pylint: disable=broad-exception-caught
             logger.debug(f"VietOCR failed on one line: {e}")
             return ""

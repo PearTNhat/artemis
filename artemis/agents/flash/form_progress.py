@@ -5,6 +5,7 @@ from typing import Any
 
 IDLE_SECONDS = 30.0
 MAX_SECONDS = 600.0
+MAX_RETURNS = 3  # times back at one place with nothing new: the pick is not there (run 36ef56da, L-291)
 
 
 @dataclass
@@ -14,11 +15,14 @@ class FormProgress:
     visited: set[int] = field(default_factory=set)
     best_distance: dict[int, float] = field(default_factory=dict)
     found: set[tuple[int | None, str]] = field(default_factory=set)
+    place: int | None = None
+    returns: dict[int, int] = field(default_factory=dict)
+    counted_since: float = 0.0
 
     def stop_reason(self, now: float) -> str | None:
         if now >= self.deadline:
             return "timeout"
-        if now - self.last_progress >= IDLE_SECONDS:
+        if now - self.last_progress >= IDLE_SECONDS or max(self.returns.values(), default=0) >= MAX_RETURNS:
             return "no_progress"
         return None
 
@@ -49,3 +53,9 @@ class FormProgress:
                     useful = True
         if useful:
             self.last_progress = now
+        if self.counted_since != self.last_progress:
+            self.counted_since = self.last_progress
+            self.returns.clear()
+        if index != self.place:
+            self.returns[index] = self.returns.get(index, 0) + 1
+            self.place = index

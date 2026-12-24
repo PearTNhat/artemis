@@ -104,7 +104,7 @@ def test_lines_read_side_by_side_keep_their_order_and_one_failure_stays_alone(mo
         time.sleep(0.05 if crop.width > 60 else 0)
         if crop.width < 20:
             raise RuntimeError("bad line")
-        return str(crop.width)
+        return str(crop.width), 1.0
 
     pool = ThreadPoolExecutor(4)
     monkeypatch.setattr(viet_ocr, "_load", lambda model_dir, threads: (None, None, None, pool))
