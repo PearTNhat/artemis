@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 
+import cv2
 import numpy as np
 
 
@@ -49,32 +50,36 @@ def nav_bar_top(img: np.ndarray) -> int | None:
     return top if 0.015 * H <= H - top <= 0.06 * H else None
 
 
-def _row_colour(img: np.ndarray, y: int) -> tuple[np.ndarray, float]:
-    """Dominant colour of row y (16-level bins) and the share of the row it covers."""
-    q = (img[y] // 16).astype(np.int32)
-    k = q[:, 0] * 256 + q[:, 1] * 16 + q[:, 2]
-    v, c = np.unique(k, return_counts=True)
-    j = int(c.argmax())
-    return img[y][k == v[j]].mean(axis=0), c[j] / img.shape[1]
+def _row_colours(rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Per pixel row: its dominant colour (16-level bins) and the share of the row it covers."""
+    n, w = rows.shape[:2]
+    colours, shares = np.empty((n, 3)), np.empty(n)
+    for a in range(0, n, 128):  # blocks keep the histogram in the CPU cache
+        part = rows[a:a + 128]
+        q = (part >> 4).astype(np.uint16)
+        k = (q[..., 0] << 8) | (q[..., 1] << 4) | q[..., 2]
+        line = np.arange(len(part))[:, None]
+        counts = np.bincount((k + (line << 12).astype(np.int64)).ravel(), minlength=len(part) << 12).reshape(len(part), -1)
+        best = counts.argmax(axis=1)
+        size = counts[line[:, 0], best]
+        same = cv2.bitwise_and(part, part, mask=(k == best[:, None]).astype(np.uint8))
+        colours[a:a + 128] = cv2.reduce(same, 1, cv2.REDUCE_SUM, dtype=cv2.CV_32S)[:, 0] / size[:, None]
+        shares[a:a + 128] = size / w
+    return colours, shares
 
 
 def scrim_bands(img: np.ndarray, bottom: int | None = None) -> list[tuple[int, int]]:
     """[(y1, y2)] of dimmed backdrop bands (full width)."""
     H = img.shape[0]
     bottom = bottom or H
-    status, _ = _row_colour(img, int(0.015 * H))
-    ls = float(status.mean())
+    y = int(0.015 * H)
+    ls = float(_row_colours(img[y:y + 1])[0].mean())
     y0 = int(0.045 * H)
-    state = []  # per row: "dim", "bright" or "other"
-    rows = [_row_colour(img, y) for y in range(y0, bottom)]
-    for px, f in rows:
-        L, spread = float(px.mean()), float(px.max() - px.min())
-        if f >= 0.25 and 40 <= L <= 170 and spread <= 25 and ls - L >= 60:
-            state.append("dim")
-        elif f >= 0.25 and L >= 200:
-            state.append("bright")
-        else:
-            state.append("other")
+    colours, share = _row_colours(img[y0:bottom])
+    level, spread = colours.mean(axis=1), colours.max(axis=1) - colours.min(axis=1)
+    dim = (share >= 0.25) & (level >= 40) & (level <= 170) & (spread <= 25) & (ls - level >= 60)
+    bright = (share >= 0.25) & (level >= 200)
+    state = np.where(dim, "dim", np.where(bright, "bright", "other")).tolist()
     runs, start = [], None
     for k, s in enumerate(state + ["bright"]):
         if s == "dim" and start is None:
@@ -95,7 +100,7 @@ def scrim_bands(img: np.ndarray, bottom: int | None = None) -> list[tuple[int, i
         if end >= len(state) - 0.01 * H:
             out.append((y0 + a, bottom))
             break  # later runs lie inside this band
-    return out or _dimmed_page(img, y0, bottom, rows)
+    return out or _dimmed_page(img, y0, bottom, level, share, spread)
 
 
 def _runs(mask: np.ndarray, least: float) -> list[tuple[int, int]]:
@@ -103,14 +108,12 @@ def _runs(mask: np.ndarray, least: float) -> list[tuple[int, int]]:
     return [(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2]) if b - a >= least]
 
 
-def _dimmed_page(img: np.ndarray, y0: int, bottom: int, rows: list) -> list[tuple[int, int]]:
+def _dimmed_page(img: np.ndarray, y0: int, bottom: int, level: np.ndarray, share: np.ndarray,
+                 spread: np.ndarray) -> list[tuple[int, int]]:
     """Bands behind a popup in the middle of a page whose status bar is dimmed too (L-261). Dimming makes the page's
     white the brightest thing left: a lot is drawn there and nothing is brighter than its background, while a dark
     app writes bright text on its background."""
     H, W = img.shape[:2]
-    level = np.array([float(px.mean()) for px, _ in rows])
-    share = np.array([f for _, f in rows])
-    spread = np.array([float(px.max() - px.min()) for px, _ in rows])
     if ((share >= 0.25) & (level >= 200)).sum() < 0.08 * H:
         return []  # no popup
     grey = (share >= 0.25) & (level >= 25) & (level <= 170) & (spread <= 25)
