@@ -40,7 +40,8 @@ def text(i, words, y, x=60, kind="text", **more):
 
 
 def picture_of(elements):
-    """Each text is a bar pattern of its own; a tick box is a frame, filled when checked."""
+    """Each text is a bar pattern of its own; a tick box is a frame, filled when checked. ``drawn``: what the screen
+    really shows when ``text`` is a misreading of it."""
     im = Image.new("L", (W, H), 255)
     draw = ImageDraw.Draw(im)
     for e in elements:
@@ -50,7 +51,7 @@ def picture_of(elements):
             if "checked" in str(e.get("data_state") or "").split():
                 draw.rectangle((l + 10, t + 10, r - 10, b - 10), fill=30)
         else:
-            bits = zlib.crc32((e.get("text") or "").encode())
+            bits = zlib.crc32((e.get("drawn") or e.get("text") or "").encode())
             for n in range(32):
                 if bits >> n & 1:
                     draw.rectangle((l + n * 14, t + 8, l + n * 14 + 9, b - 8), fill=40)
@@ -91,6 +92,7 @@ class Phone:
         state.indexed_points = [[500, 500] for _ in els]
         self.r.ctx.last_svg_observation = {"text": svg_of(els), "svg": svg_of(els), "elements": els, "w": W, "h": H}
         self.r.ctx.last_svg_banner = self.r.ctx.last_raw_observation = None
+        self.r.ctx.last_look = (state.latest_screenshot, b"IMG", svg_of(els))
         return svg_of(els)
 
     def _under_finger(self, aimed):

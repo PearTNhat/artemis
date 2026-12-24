@@ -45,6 +45,7 @@ from artemis.agents.flash.scroll_anchor import (
     swipe_stood_still,
 )
 from artemis.agents.flash.form_progress import MAX_SECONDS, FormProgress
+from artemis.agents.flash.row_hold import RowNames
 from artemis.agents.flash.svg_choice import (
     _box,
     _controls as _svg_controls,
@@ -641,6 +642,50 @@ def tick_after_layout_shift(
     return t_change, False
 
 
+def _rows_of(target: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows on the screen that are this pick, by name and group."""
+    return [
+        r for r in rows
+        if r["label_fold"] == target["label_fold"] and target["group_idx"] in (None, r["group_idx"])
+    ]
+
+
+def _confirm_from_rows(target: dict[str, Any], rows: list[dict[str, Any]]) -> bool:
+    """A tapped pick is verified when its own row is drawn as selected."""
+    sel = target["sel"]
+    if not target["done"] or not sel.get("tapped") or sel.get("verified"):
+        return False
+    if not any(r["selected"] for r in _rows_of(target, rows)):
+        return False
+    sel["verified"] = True
+    return True
+
+
+class ExtraTicks:
+    """Options that were empty and turned on while the system ticked, though the user did not pick them: a page that
+    moves between the last look and the tap puts another row under it (L-276)."""
+
+    def __init__(self, targets: list[dict[str, Any]], titles: list[str]) -> None:
+        self._targets, self._titles = targets, titles
+        self._empty: set[tuple[int, str]] = set()
+        self._on: dict[tuple[int, str], str] = {}
+
+    def look(self, rows: list[dict[str, Any]]) -> None:
+        for r in rows:
+            key = (r["group_idx"], r["label_fold"])
+            if any(_rows_of(t, [r]) for t in self._targets):
+                continue
+            if r["empty"]:
+                self._empty.add(key)
+                self._on.pop(key, None)
+            elif r["selected"] and key in self._empty:
+                title = self._titles[key[0]] if 0 <= key[0] < len(self._titles) else ""
+                self._on[key] = f"{title}: '{r['label']}'" if title else f"'{r['label']}'"
+
+    def names(self) -> list[str]:
+        return list(self._on.values())
+
+
 # --------------------------------------------------------------------------- mixin
 
 
@@ -689,11 +734,22 @@ class FormApplierMixin:
         if getattr(obs, "elements", None) is None:
             return False
         state.indexed_elements = obs.elements
+        state.indexed_points = [el.get("center") for el in obs.elements]
         if getattr(obs, "screenshot_path", None):
             state.latest_screenshot = obs.screenshot_path
         if getattr(obs, "scrollable", None) is not None:
             state.screen_scrollable = obs.scrollable
         return True
+
+    async def _close_keyboard(self, state: Any, tc_id: str) -> bool:
+        """``True`` when a keyboard was open and the page was read again without it."""
+        from artemis.mcp.actuators.adb import _keyboard_shown
+
+        if await _keyboard_shown(self.controller) is not True:  # Back would leave the page
+            return False
+        res = await self.executor.execute("press_key", {"key": "back"}, tc_id, state)
+        self._raise_if_device_offline(exec_result=res)
+        return await self._refresh_live_state(state) is not False
 
     async def _restore_probe_top_if_at_bottom(self, state: Any, tc_id: str) -> None:
         """If the probe stayed at the bottom and we are not auto-applying, scroll back up."""
@@ -902,6 +958,18 @@ class FormApplierMixin:
         # 06fb4b07: 1 of 10 picks). Read the screen again and go on; stop only when shifts keep coming.
         max_layout_shifts = 2 * len(targets) + 2
         layout_shifts = 0
+        look_again: list[dict[str, Any]] = []  # tapped picks whose tick the next look at the page decides
+        page_jumped = False
+        extra_ticks = ExtraTicks(targets, [str(t or "") for t in pmap.get("group_titles") or []])
+
+        def page_elements() -> list[dict[str, Any]]:
+            els = drop_pinned(getattr(state, "indexed_elements", None) or [], pinned, dev_h)
+            if pinned_boxes:
+                from artemis.agents.flash.form_stitcher import drop_geometric_pinned
+
+                els = drop_geometric_pinned(els, pinned_boxes, dev_h)
+            return els
+
         try:
             while True:
                 if time.monotonic() >= progress.deadline:
@@ -909,14 +977,18 @@ class FormApplierMixin:
                     break
 
                 raw_els = getattr(state, "indexed_elements", None) or []
-                curr_els = drop_pinned(raw_els, pinned, dev_h)
-                if pinned_boxes:
-                    from artemis.agents.flash.form_stitcher import drop_geometric_pinned
-
-                    curr_els = drop_geometric_pinned(curr_els, pinned_boxes, dev_h)
+                curr_els = page_elements()
                 loc = locate_on_probe_map(curr_els, probe_screens, curr_idx, dev_h, motion=last_motion)
                 if loc is None and last_motion is not None:
                     loc = locate_on_probe_map(curr_els, probe_screens, curr_idx, dev_h)
+                if page_jumped:
+                    page_jumped = False
+                    seen_rows = [] if loc is None else match_screen_rows(
+                        curr_els, probe_screens, loc[0], loc[1], dev_w, dev_h, group_title_folds)
+                    if any(not t["done"] and not _rows_of(t, seen_rows) for t in targets) \
+                            and await self._close_keyboard(state, f"{tc_id}_apply_kb_{layout_shifts}"):
+                        trace_events.append({"event": "keyboard_closed"})
+                        continue
                 if loc is None:
                     stop_reason = "relocalize_failed"
                     break
@@ -933,25 +1005,26 @@ class FormApplierMixin:
                     curr_els, probe_screens, matched_idx, shift_px, dev_w, dev_h, group_title_folds
                 )
 
+                for t_item in targets:
+                    if _confirm_from_rows(t_item, rows):
+                        progress.last_progress = time.monotonic()
+                    elif t_item in look_again and any(r["empty"] for r in _rows_of(t_item, rows)) \
+                            and int(t_item["sel"].get("sent") or 0) < 2:
+                        t_item["done"] = False
+                look_again = []
+                extra_ticks.look(rows)
+
                 progress.observe(time.monotonic(), matched_idx, page_pos[0], screen_offsets,
                                  screen_segments, dev_h, targets, rows)
                 # Order visible rows along the traversal direction.
                 ordered_rows = sorted(rows, key=lambda r: r["y"], reverse=bottom_up)
                 pre_shot: Any = getattr(state, "latest_screenshot", None)
+                names_read: RowNames | None = None
                 dynamic_stop = False
                 relocate = False
 
                 for row in ordered_rows:
-                    t_item = next(
-                        (
-                            t
-                            for t in targets
-                            if not t["done"]
-                            and t["label_fold"] == row["label_fold"]
-                            and (t["group_idx"] is None or t["group_idx"] == row["group_idx"])
-                        ),
-                        None,
-                    )
+                    t_item = next((t for t in targets if not t["done"] and _rows_of(t, [row])), None)
                     if t_item is None:
                         continue
                     limit = progress.stop_reason(time.monotonic())
@@ -1006,6 +1079,9 @@ class FormApplierMixin:
                         "target_description": t_item["label"],
                     }
 
+                    if names_read is None and (picture := load_screenshot(pre_shot)) is not None:
+                        names_read = RowNames(
+                            picture, [r["box"] for r in rows], _all_controls(curr_els, dev_w, dev_h), curr_els, dev_w)
                     if pre_shot is None:
                         pre_shot = await self._capture_live_shot_bytes(state)
                     # The gate compares the target box with the executor's "observed" frame. That frame is
@@ -1053,8 +1129,6 @@ class FormApplierMixin:
                         continue
 
                     post_shot = await self._capture_live_shot_bytes(state)
-                    if post_shot is None:
-                        post_shot = getattr(state, "latest_screenshot", None)
 
                     # 1. Detect vertical layout shift (dynamic form expansion/collapse).
                     shift_dy = (
@@ -1074,43 +1148,23 @@ class FormApplierMixin:
                     t_change, read_moved = tick_after_layout_shift(
                         pre_shot, post_shot, box, shift_dy, dev_w, dev_h, t_change
                     )
-                    recovered_toggle = False
-                    if t_change == "cleared" and row["kind"] in ("checkbox", "switch") and shift_dy == 0.0:
-                        if not mid_apply_note_arrived:
-                            mid_apply_note_arrived = await self._check_mid_apply_user_note(initial_note_count)
-                        restore_frame = await self._frame_bytes(post_shot, state)
-                        if restore_frame and hasattr(executor, "pre_screenshot_bytes"):
-                            executor.pre_screenshot_bytes = restore_frame
-                        restore_trusted = (row["kind"] in _TRUSTED_KINDS) and not mid_apply_note_arrived
-                        if self.ctx is not None and restore_trusted:
-                            self.ctx._form_applier_trusted_tap = True
-                        executor.applier_tap = True
-                        try:
-                            await executor.execute(
-                                "click",
-                                click_args,
-                                f"{tc_id}_apply_restore_{taps_done + 1}",
-                                state,
-                                skip_observe=True,
-                            )
-                        finally:
-                            executor.applier_tap = False
-                            if self.ctx is not None:
-                                self.ctx._form_applier_trusted_tap = False
-                        taps_done += 1
-                        post_retry = await self._capture_live_shot_bytes(state)
-                        if post_retry is not None:
-                            post_shot = post_retry
-                        recovered_toggle = True
-                        t_change = "filled"
+                    # 3. A tick counts only beside its own name: rows are evenly spaced, so another row can sit
+                    # where this one was (L-276).
+                    after = load_screenshot(post_shot) if names_read is not None else None
+                    # no picture that shows anything: where the rows are now is not known
+                    name_here = others_here = after is None and t_change is not None
+                    if names_read is not None and after is not None:
+                        name_here, others_here = names_read.compare(after, box, shift_dy if read_moved else 0)
+                    page_moved = shift_dy != 0.0 or not (name_here and others_here)
 
                     t_item["sel"]["seen"] = True
                     t_item["sel"]["tapped"] = True
                     t_item["sel"]["sent"] = int(t_item["sel"].get("sent") or 0) + 1
-                    if t_change == "filled":
+                    if t_change == "filled" and name_here and (others_here or read_moved):
                         progress.last_progress = time.monotonic()
-                    if t_change == "filled" or row["kind"] in ("radio", "chip") or post_shot is None:
                         t_item["sel"]["verified"] = True
+                    elif page_moved or t_change == "cleared":
+                        look_again.append(t_item)
                     t_item["done"] = True
                     group_prefix = f"[{t_item['group']}] " if t_item["group"] else ""
                     record_internal_step(
@@ -1126,14 +1180,14 @@ class FormApplierMixin:
                         post_shot=post_shot,
                         result_text=(
                             f"Auto-ticked {group_prefix}'{t_item['label']}' "
-                            f"(kind={row['kind']}, tick={t_change}, restored={recovered_toggle}, layout_dy={shift_dy:.1f})"
+                            f"(kind={row['kind']}, tick={t_change}, page_moved={page_moved}, layout_dy={shift_dy:.1f})"
                         ),
                         phase="form_apply",
                         extra={
                             "group": t_item["group"],
                             "label": t_item["label"],
                             "tick": t_change,
-                            "recovered_toggle": recovered_toggle,
+                            "page_moved": page_moved,
                             "layout_dy": round(shift_dy, 1),
                         },
                     )
@@ -1145,7 +1199,7 @@ class FormApplierMixin:
                             "label": t_item["label"],
                             "kind": row["kind"],
                             "tick": t_change,
-                            "recovered_toggle": recovered_toggle,
+                            "page_moved": page_moved,
                             "layout_dy": round(shift_dy, 1),
                             "tick_read_moved": read_moved,
                         }
@@ -1153,7 +1207,8 @@ class FormApplierMixin:
                     if post_shot is not None:
                         pre_shot = post_shot
 
-                    if shift_dy != 0.0:
+                    if page_moved or look_again:
+                        page_jumped = page_moved
                         layout_shifts += 1
                         if layout_shifts > max_layout_shifts:
                             stop_reason = "dynamic_layout"
@@ -1170,6 +1225,7 @@ class FormApplierMixin:
                         stop_reason = "screen_unread"
                         break
                     last_motion = None
+                    needs_final_observe = False
                     trace_events.append({"event": "relocate_after_layout_shift", "count": layout_shifts})
                     continue
 
@@ -1309,15 +1365,16 @@ class FormApplierMixin:
             except Exception as obs_err:  # pylint: disable=broad-exception-caught
                 logger.debug(f"Form applier final observe failed: {obs_err}")
 
-        # Upgrade tapped-but-unverified picks if final screen shows them checked/selected.
-        final_els = getattr(state, "indexed_elements", None) or []
-        if final_els:
-            for c in _all_controls(final_els, dev_w, dev_h):
-                if _flag(c["el"], "checked") or _flag(c["el"], "selected"):
-                    cf = fold_choice_label(c["label"])
-                    for t in targets:
-                        if t["sel"].get("tapped") and t["label_fold"] == cf:
-                            t["sel"]["verified"] = True
+        # Tapped picks whose tick was not read yet: the last look at the page decides, by name and group.
+        if taps_done:
+            final_els = page_elements()
+            loc = locate_on_probe_map(final_els, probe_screens, curr_idx, dev_h)
+            if loc is not None:
+                rows = match_screen_rows(
+                    final_els, probe_screens, loc[0], loc[1], dev_w, dev_h, group_title_folds)
+                for t_item in targets:
+                    _confirm_from_rows(t_item, rows)
+                extra_ticks.look(rows)
 
         # The picks the applier ticked are evidence for the completion check, like picks the model taps itself
         # (runner records those after each tool; the applier runs inside ask_user_choice and skipped it, so
@@ -1352,6 +1409,7 @@ class FormApplierMixin:
             "total_count": len(targets),
             "applied": applied,
             "unconfirmed": unconfirmed,
+            "extra": extra_ticks.names(),
             "remaining": remaining,
             "taps": taps_done,
             "swipes": swipes_done,
@@ -1380,6 +1438,7 @@ class FormApplierMixin:
                 f"applied={summary['applied_count']}/{summary['total_count']} stop={summary['stop_reason']} "
                 f"taps={summary['taps']} swipes={summary['swipes']} elapsed={summary['elapsed_s']}s",
                 *(["unconfirmed=" + "; ".join(summary["unconfirmed"])] if summary["unconfirmed"] else []),
+                *(["extra=" + "; ".join(summary["extra"])] if summary["extra"] else []),
                 *(["remaining=" + "; ".join(summary["remaining"])] if summary["remaining"] else []),
             ],
             session_dir=sdir,

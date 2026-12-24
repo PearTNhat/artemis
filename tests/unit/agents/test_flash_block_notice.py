@@ -30,6 +30,7 @@ async def test_a_tap_on_a_nameless_control_goes_to_the_element_the_model_named(p
     assert phone.sent == ["Food"] and phone.at == "food" and "[3]" in reply
     notice = phone.steps[-1]["extra_metadata"]["system_notice"]
     assert notice["kind"] == "corrected" and notice["guard"] == "mis_aimed_tap"
+    assert notice["asked"]["target"] == "" and notice["done"] == {"action": "click", "target": "Food", "by": "system"}
 
 
 @pytest.mark.asyncio
@@ -38,7 +39,7 @@ async def test_an_unclear_mis_aim_is_still_held_back_and_shown(phone, target, wo
     await phone.turn("click", target=target, target_description=words)
     assert phone.sent == []
     notice = phone.steps[-1]["extra_metadata"]["system_notice"]
-    assert notice == {"kind": "blocked", "guard": "mis_aimed_tap"}
+    assert notice == {"kind": "blocked", "guard": "mis_aimed_tap", "asked": {"action": "click", "target": words}}
 
 
 @pytest.mark.asyncio
@@ -58,6 +59,17 @@ def test_a_device_error_is_no_block_and_a_card_opened_by_the_system_is_a_takeove
 
     assert step_notice(result("error")) is None and step_notice(result("success")) is None
     assert step_notice(result("success", guard={"guard": "unasked_add_tap"}))["kind"] == "taken_over"
+
+
+@pytest.mark.parametrize("by_user, by", [(False, "system"), (True, "user")])
+def test_a_takeover_names_the_item_the_model_wanted_and_the_one_opened(by_user, by):
+    """Run 758919ec steps 16 and 21: the interface could only say "handled as you chose" (L-282)."""
+    res = SimpleNamespace(status="success", metadata={
+        "guard": {"guard": "unasked_comparable_item", "matched_item": "Shop A"},
+        "pick_applied": {"applied": True, "label": "Shop B", "by_user": by_user}})
+    assert step_notice(res, "click", {"target": 3, "target_description": "first shop"}) == {
+        "kind": "taken_over", "guard": "unasked_comparable_item",
+        "asked": {"action": "click", "target": "Shop A"}, "done": {"action": "click", "target": "Shop B", "by": by}}
 
 
 def test_a_refused_report_is_recorded_for_the_next_step():

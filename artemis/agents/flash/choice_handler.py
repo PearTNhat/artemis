@@ -10,6 +10,7 @@
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
+from artemis.agents.flash.dialog_consent import PICKED
 from artemis.agents.flash.item_choice_guard import NOTHING_LABEL, answered_nothing
 # limitations under the License.
 
@@ -598,6 +599,8 @@ class ChoiceHandlerMixin:
             self._offered_pick_options = [dict(o) for o in (norm_args.get("options") or []) if isinstance(o, dict)]
             self._note_seen_items([o.get("label") for o in self._offered_pick_options])
 
+        dialog = await self._open_dialog(state)
+
         async def show_card(options: list[dict[str, Any]], question: str, screenshot: Any) -> tuple[dict[str, Any], float]:
             return await _runner_dep("wait_for_user_choice", wait_for_user_choice)(
                 trace_dir=trace_dir,
@@ -613,6 +616,7 @@ class ChoiceHandlerMixin:
                 max_select=norm_args.get("max_select"),
                 groups=norm_args.get("groups"),
                 **({"extras": norm_args["extras"]} if norm_args.get("extras") else {}),
+                **({"allow_auto": False} if dialog else {}),
             )
 
         if norm_args["kind"] == "pick_item":
@@ -627,7 +631,8 @@ class ChoiceHandlerMixin:
         )
         if norm_args["kind"] == "form_options":
             answer = answered_nothing(answer)
-        self._note_card_answer(norm_args.get("options"), answer)
+        if dialog and dialog.asked_by(norm_args.get("options")):  # a card about something else allows nothing (L-248)
+            dialog.answer(answer, self._user_notes())
 
         timing = getattr(self, "_turn_timing", None)
         if isinstance(timing, dict):
@@ -647,7 +652,10 @@ class ChoiceHandlerMixin:
         pick_apply_label: str | None = None
         extras_note = ""
         typed_fields: dict[str, Any] = {}
-        if norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
+        if dialog and norm_args["kind"] == "form_options":
+            if dialog.kind == PICKED:
+                extras_note = " " + await self._carry_out(dialog, answer, state, str(tc_id))
+        elif norm_args["kind"] == "form_options" and answer.get("type") in ("option", "options"):
             tracked: list[dict[str, Any]] = []
             group_sels = answer.get("group_selections")
             if isinstance(group_sels, list) and group_sels:
@@ -808,6 +816,11 @@ class ChoiceHandlerMixin:
                 empty_part += (
                     f" Tapped but no tick seen, so NOT confirmed: {', '.join(unconfirmed)}. Find each row and tap it "
                     "only if it shows as not selected."
+                )
+            if apply_summary.get("extra"):
+                empty_part += (
+                    f" Turned on meanwhile, though the user did not pick it: {', '.join(apply_summary['extra'])}. "
+                    "Clear it before going on, unless the app selects it by itself."
                 )
             if not rem_list:
                 applied_part = f" ({a_list})" if a_list else ""

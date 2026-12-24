@@ -76,6 +76,8 @@ class CardFieldsMixin:
         done = {i for i, t in typed.items() if t.ok}
         note = fields_instruction([f for f in fields if f.get("id") not in unsure],
                                   [f for f in offered if f.get("id") not in unsure], done)
+        note += "".join(f" '{f['label']}':{typed[f['id']].unlike}" for f in fields
+                        if f.get("id") in done and typed[f["id"]].unlike)
         return note + "".join(self._typing_result_note(str(f["label"]), str(f["text"]), unsure[f["id"]])
                               for f in fields if f.get("id") in unsure)
 
@@ -94,12 +96,12 @@ class CardFieldsMixin:
             if abs(way) <= _THERE * height:
                 return False
             span = int(min(_SPAN, max(_MIN_SPAN, round(abs(way) * 1000 / height))))
-            if await self._plain_swipe("down" if way > 0 else "up", state, f"{tc_id}_map_{n}", span) != MOVED:
+            if await self._plain_swipe("down" if way > 0 else "up", state, f"{tc_id}_map_{n}", span, why="find_box") != MOVED:
                 break
         for direction in ("up", "down"):
             for n in range(_MAX_SWIPES // 2):
                 if find_text_box(getattr(state, "indexed_elements", None), label) is not None:
                     return True
-                if await self._plain_swipe(direction, state, f"{tc_id}_{direction}_{n}") != MOVED:
+                if await self._plain_swipe(direction, state, f"{tc_id}_{direction}_{n}", why="find_box") != MOVED:
                     break
         return find_text_box(getattr(state, "indexed_elements", None), label) is not None

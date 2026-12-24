@@ -12,6 +12,8 @@
 
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-284 … L-286** (24/12, sửa theo review L-276…L-283): câu trả lời về quyền gắn với đúng một hộp thoại, nhận ra bằng ảnh phần câu hỏi; "Tôi tự thao tác" thì AI không bấm được; mất ảnh khi tick thì đọc lại màn, tick thừa thì báo AI; cảnh báo số đọc khác đến AI ở mọi đường gõ. Test nhanh: 2187 đạt, 0 đỏ. Chưa chạy trên máy thật.
+- **L-276 … L-283** (24/12, run 758919ec): không tick nhầm khi trang nhảy; đọc lại đúng ô đã gõ và đưa AI màn mới nhất; hỏi quyền một lần rồi tự bấm; không chờ trang đã đứng yên; tên món, nhóm form, lời giải thích trên giao diện, bớt một lần dò cuối trang. Chưa chạy trên máy thật.
 - **Đọc màn nhanh hơn** (24/12): đọc các dòng chữ song song, dò lớp nền mờ bằng phép tính mảng, loại sớm ứng viên nút nổi. 12 cặp màn thật, máy rảnh, trung bình: màn mới 2,64 → 2,16 s, màn kế tiếp 1,98 → 1,66 s. 125 màn, 146 lần đọc: SVG, phần tử và điểm bấm không đổi. Chưa đo trên điện thoại thật.
 - **L-275** Bộ đọc ảnh → SVG chuyển từ `benchmarks/` vào gói `artemis/vision/svg_convert`; thiếu model đặt tên icon không còn làm hỏng việc đọc màn.
 - **L-271** Bàn phím che form: đóng bàn phím, xem cả form rồi mới cho bấm nút xác nhận; còn lựa chọn chưa hỏi thì hiện thẻ.
@@ -863,6 +865,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | Hạng mục | Trạng thái | Ghi chú |
 |:--|:-:|:--|
 | **Chống lặp vô hạn Flash** (chốt vòng lặp theo nội dung màn + thao tác) | ✅ Xong | Bản 3.11; bắt 2/2 vòng lặp thật, chặn nhầm 1/57 phiên offline; chưa chạy lại trên máy (Colab hết giờ) |
+| **8 lỗi của run 758919ec** (L-276 … L-283) | ✅ Code + test, chờ chạy lại trên máy | Toàn bộ test nhanh: 2168 đạt, 0 đỏ. So hàng trên 293 cặp ảnh cũ: bắt 22/22 lần hàng dời, 0 báo nhầm trong 258 lần đứng yên |
 | **Đưa bộ đọc ảnh → SVG vào gói** (L-275) | ✅ Xong | Cài từ wheel ngoài repo đọc được màn; so SVG, danh sách phần tử và điểm bấm trước/sau bằng `benchmarks/svg_snapshot.py`: 126 màn, 147 lần đọc, 0 khác |
 | **Chờ UI đứng yên** (thay settle cố định, Flash) | ✅ Xong | Bản 3.11; 0.7–1.8 s/thao tác trên emulator |
 | **Tối ưu Context & KV Prefix Cache cho Flash (`agent.flash.history`, P0–P5)** | ✅ Code + unit test offline xong (mặc định `"frozen"`), chờ probe Ollama/Colab | Bản 3.14 (`docs/KE_HOACH_CONTEXT_FLASH.md` v3): `history_context.py`, `probe_prefix_cache.py`, `frozen_history` trên `TranscriptLedger`, `ScreenMemoryTracker` + tín hiệu thị giác P2 v4, nén tất định 0-LLM & tách `[S]`; 13/13 unit test mới pass; hồi quy 997 pass / 2 fail có sẵn. |

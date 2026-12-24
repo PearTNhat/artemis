@@ -165,6 +165,7 @@ def _applier_runner(rows, offs, pick, step_px, checked=()):
 
     r = _runner()
     r.executor, r.controller = _Exec(), MagicMock()
+    r._capture_live_shot_bytes = AsyncMock(return_value=b"img")
     r._form_probe_map = {"screens": screens, "group_titles": ["Nhóm A", "Nhóm Z"], "at_bottom": True,
                          "scrolled": len(offs) - 1, "span": 400, "start_els": screens[0]["els"]}
     r._pending_form_selections = [{"group": "Nhóm A", "label": pick, "verified": False, "seen": False}]
@@ -497,7 +498,7 @@ async def test_extras_out_of_sight_are_scrolled_to(extra, swipes):
     top = [{"index": 1, "text": "Size", "data_kind": "text", "bounds": [40, 900, 300, 960]}]
     st, way = SimpleNamespace(indexed_elements=top, latest_screenshot=None), []
 
-    async def swipe(direction, state, *_):
+    async def swipe(direction, state, *_, **_k):
         way.append(direction)
         if len(way) == 2:
             state.indexed_elements, state.latest_screenshot = ELS, SHOT

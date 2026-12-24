@@ -3,8 +3,8 @@
 Android shows runtime-permission prompts ("Allow location?") and Play-services settings prompts
 ("Turn on location accuracy?") from OS packages, over any app. The agent tapped "No thanks" on its
 own, and the user had to step in to turn location back on. A tap while such a dialog has focus is
-refused until the user has answered a choice card (or typed an instruction) since the dialog
-appeared; the refusal tells the model to ask with the dialog's buttons as options.
+refused until the user has answered for that dialog, on a card or with an instruction typed while it
+is open; the answer is kept in one ``DialogConsent`` and ends with the dialog (L-278).
 
 The dialog is recognised by the package of the focused window, read once per screen with a
 read-only ``dumpsys window`` query: no app names, no button texts.
@@ -13,13 +13,13 @@ read-only ``dumpsys window`` query: no app names, no button texts.
 from __future__ import annotations
 
 import re
-from difflib import SequenceMatcher
 from typing import Any
-from uuid import UUID
 
+from artemis.agents.flash.dialog_consent import MANUAL, NOTHING, PICKED, DialogConsent, plain
+from artemis.agents.flash.form_applier import record_internal_step
+from artemis.agents.flash.svg_choice import _box
+from artemis.agents.flash.system_ask import dialog_buttons, is_text_box, permission_ask_args, system_card
 from artemis.agents.flash.tap_targets import element_at, tap_targets
-from artemis.agents.flash.user_choice import user_answer_count
-from artemis.agents.flash.user_rules import unpack_note
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -38,6 +38,7 @@ SYSTEM_PERMISSION_PACKAGES = frozenset(
 _FOCUS_CMD = "dumpsys window | grep -m1 -E 'mCurrentFocus|mFocusedWindow'"
 _FOCUS_RE = re.compile(r"\{[^}]*\s([a-zA-Z][\w.]*)/[^\s}]*\}")
 _TAP_ACTIONS = frozenset({"click", "long_press", "click_sequence"})
+_CARDS_IN_A_ROW = 3  # dialogs one after another, or one still open after "I do it myself", before the model's turn
 
 
 def focused_package(dumpsys_line: str) -> str:
@@ -49,33 +50,24 @@ def focused_package(dumpsys_line: str) -> str:
     return m.group(1) if m else ""
 
 
-def _plain(text: Any) -> str:
-    return " ".join(str(text or "").lower().split())
-
-
-def dialog_question(elements: list[dict]) -> str:
-    """The longest text of the dialog: two dialogs of one package differ in it, their buttons are the same."""
-    return max((_plain(e.get("text")) for e in elements), key=len, default="")
-
-
-def same_question(a: str, b: str) -> bool:
-    """One dialog read twice (OCR differs in a few letters)."""
-    return not a or not b or SequenceMatcher(None, a, b).ratio() >= 0.85
-
-
-def user_interactions(session_id: str | None, rules: Any) -> int:
-    """Answered cards plus instructions typed during the run: grows whenever the user has spoken."""
-    notes = getattr(rules, "notes", None) or []
-    return user_answer_count(session_id) + len(notes)
+def looks_like_dialog(elements: Any, height: int) -> bool:
+    """Two to five buttons that end the drawing, no text box and no app bar above: worth asking the phone whose
+    window it is. Other pages are not asked about, that costs a call each time."""
+    els = [e for e in elements or [] if isinstance(e, dict) and _box(e)]
+    buttons = dialog_buttons(els)
+    if not 2 <= len(buttons) <= 5 or any(is_text_box(e) for e in els):
+        return False
+    end = max(_box(b)[3] for b in buttons)
+    return min(_box(e)[1] for e in els) >= 0.1 * height and not any(_box(e)[1] >= end for e in els)
 
 
 class PermissionGuardMixin:
     """Refuses taps on a system permission dialog until the user has been asked."""
 
     async def _focused_package_for_screen(self, state: Any) -> str:
-        key = id(getattr(state, "indexed_elements", None))
+        key = getattr(state, "indexed_elements", None)
         cache = getattr(self, "_focus_pkg_cache", None)
-        if isinstance(cache, tuple) and cache[0] == key:
+        if isinstance(cache, tuple) and cache[0] is key:
             return cache[1]
         pkg = ""
         try:
@@ -87,48 +79,90 @@ class PermissionGuardMixin:
         self._focus_pkg_cache = (key, pkg)
         return pkg
 
-    def _answer_session_key(self) -> str | None:
-        """The session key ``wait_for_user_choice`` counts answers under: ``str`` of the data engine's
-        ``current_session_id``, which is a ``UUID`` at runtime. ``_diagnostic_log_target`` drops non-str ids, so
-        reading the session through it counted the answers under '' and the dialog stayed locked after the user
-        answered (L-216, run eb0133a2)."""
-        engine = getattr(getattr(self, "ctx", None), "data_engine", None)
-        sid = getattr(engine, "current_session_id", None) if engine is not None else None
-        if sid is not None and not isinstance(sid, (str, UUID)):
-            sid = None  # a test double, not a session id
-        if sid:
-            return str(sid)
-        target = getattr(self, "_diagnostic_log_target", None)
-        return target()[1] if callable(target) else None
+    async def _open_dialog(self, state: Any) -> DialogConsent | None:
+        """The system dialog on the screen with the user's answer to it, kept for as long as that dialog is open."""
+        els, shot = getattr(state, "indexed_elements", None), getattr(state, "latest_screenshot", None)
+        package = await self._focused_package_for_screen(state)
+        known = getattr(self, "_dialog_consent", None)
+        if package not in SYSTEM_PERMISSION_PACKAGES:
+            self._dialog_consent = None
+        elif known is None or not known.is_on(package, els, shot):
+            self._dialog_consent = DialogConsent(package, els, shot, self._user_notes())
+        return self._dialog_consent
 
-    def _note_card_answer(self, options: Any, answer: dict[str, Any]) -> None:
-        """What the last card offered and what was picked: a card about something else opens no dialog (L-248)."""
-        picked = answer.get("labels") or ([answer["label"]] if answer.get("label") else [])
-        self._last_card_answer = {
-            "options": {_plain(o.get("label")) for o in options or [] if isinstance(o, dict)} - {""},
-            "picked": {_plain(p) for p in picked} - {""} if answer.get("type") in ("option", "options") else None,
-            "text": _plain(answer.get("text")),
-            "notes": len(self._user_notes()),
-        }
+    async def _settle_permission_dialogs(self, state: Any, notices: list[str]) -> bool:
+        """Asks about the permission dialog on the screen before the model is called, and taps what the user picked
+        (L-278). ``True`` when a card was shown: the screen may be another one now."""
+        asked = False
+        for _ in range(_CARDS_IN_A_ROW):
+            els = getattr(state, "indexed_elements", None)
+            sight = looks_like_dialog(els, self._screen_size(els)[1])
+            if not sight and getattr(self, "_dialog_consent", None) is None:
+                break  # only a screen like a dialog is worth asking the phone whose window it is
+            dialog = await self._open_dialog(state)
+            if dialog is None or not sight or not getattr(self, "user_choice_enabled", False):
+                break
+            if dialog.allowed(els, self._user_notes()) != []:
+                break  # answered
+            ask = permission_ask_args([dialog_buttons(els)[0]["index"]], els)
+            if ask is None:
+                break  # not read clearly: the model writes the card
+            asked = True
+            labels = [o["label"] for o in ask["options"]]
+            still = "Hộp thoại vẫn đang mở. " if dialog.kind == MANUAL else ""
+            answer = await system_card(self, still + ask["question"], labels, ask["reason"], state, kind="form_options")
+            dialog.answer(answer, self._user_notes())
+            if dialog.kind == NOTHING:
+                break
+            notices.append(await self._carry_out(dialog, answer, state, "permission"))
+        return asked
+
+    async def _carry_out(self, dialog: DialogConsent, answer: dict[str, Any], state: Any, tc_id: str) -> str:
+        if dialog.kind == PICKED:
+            label = str((answer.get("labels") or [answer.get("label")])[0])
+            return await self._press_dialog_button(label, dialog, state, tc_id)
+        if dialog.kind == MANUAL:
+            return "The user operated the phone for the system dialog: look at the new screen before acting."
+        text = str(answer.get("text") or "").strip()
+        ledger = getattr(getattr(self, "ctx", None), "transcript_ledger", None)
+        await self._classify_and_note_user_instruction(text, ledger.elapsed_label() if ledger else "")
+        return f"The user was asked about the system dialog and said: \"{text}\". Do that."
+
+    async def _press_dialog_button(self, label: str, dialog: DialogConsent, state: Any, tc_id: str) -> str:
+        """Taps the button the user picked, and once more when a picture taken just before shows the same dialog
+        still open. Nothing on any other screen: the answer was for this dialog."""
+        chosen = f"The user chose '{label}' on the system dialog"
+        taps = 0
+        while await self._open_dialog(state) is dialog:
+            if taps and not (taps < 2 and dialog.shown_by(await self._capture_live_shot_bytes(state))):
+                return f"{chosen}; the system tapped it and the dialog is still open."
+            els = state.indexed_elements
+            found = [b for b in dialog_buttons(els) if plain(b.get("text")) == plain(label)]
+            if len(found) != 1:
+                return f"{chosen}, which is not the text of one button there: nothing was tapped."
+            before, shot = self._screen_now(), getattr(state, "latest_screenshot", None)
+            if not await self._system_click(found[0]["index"], label, shot, f"{tc_id}_dialog_{taps + 1}", state):
+                return f"{chosen}, but the tap could not be sent."
+            taps += 1
+            read = await self._refresh_live_state(state)
+            self._note_system_tap("permission_dialog", found[0], els, before)
+            w, h = self._screen_size(els)
+            box = _box(found[0])
+            record_internal_step(
+                self.ctx, action="click", args={"target": found[0]["index"], "target_description": label},
+                coordinates=[round((box[0] + box[2]) * 500 / w), round((box[1] + box[3]) * 500 / h)],
+                pre_shot=shot, post_shot=getattr(state, "latest_screenshot", None),
+                result_text=f"Tapped '{label}', the user's answer to the system dialog", phase="system_dialog",
+            )
+            if not read:
+                state.indexed_elements = []
+                return f"{chosen} and the system tapped it, but the new screen could not be read."
+        if not taps:
+            return f"{chosen}, but that dialog is no longer on the screen: nothing was tapped. Look at the new screen."
+        return f"{chosen} and the system tapped it: go on from the new screen."
 
     def _user_notes(self) -> list[Any]:
         return list(getattr(getattr(self, "user_rules", None), "notes", None) or [])
-
-    def _picked_dialog_buttons(self, elements: list[dict]) -> list[dict] | None:
-        """The buttons the user picked for this dialog, or ``None`` when any button is open: the user answered in
-        free words (the model reads them). ``[]``: the last card was about something else (L-250)."""
-        last = getattr(self, "_last_card_answer", None)
-        if not isinstance(last, dict):
-            return None
-        # the words of a card answer are pinned as a note after it: they are that answer, not a new one
-        since = [n for n in self._user_notes()[last["notes"]:] if _plain(unpack_note(n)[1]) != last["text"]]
-        if since:
-            return None
-        if not last["options"] & {_plain(e.get("text")) for e in elements}:
-            return []
-        if last["picked"] is None:
-            return None
-        return [e for e in elements if _plain(e.get("text")) in last["picked"]]
 
     def _taps_only(self, name: str, args: dict, elements: list[dict], buttons: list[dict]) -> bool:
         dev = getattr(getattr(self, "ctx", None), "device", None)
@@ -136,35 +170,27 @@ class PermissionGuardMixin:
         indexes = {b.get("index") for b in buttons}
         targets = tap_targets(name, args, elements, w, h)
         if not targets:
-            return _plain(args.get("target_text")) in {_plain(b.get("text")) for b in buttons}
+            return plain(args.get("target_text")) in {plain(b.get("text")) for b in buttons}
         # an icon or text drawn on the button is smaller than the button: the point decides, not the element
         return all(t.index in indexes or (t.point and element_at(t.point, buttons, w, h)) for t in targets)
 
     async def _system_permission_tap(self, name: str, args: dict, state: Any) -> str | None:
         if name not in _TAP_ACTIONS:
             return None
-        pkg = await self._focused_package_for_screen(state)
-        if pkg not in SYSTEM_PERMISSION_PACKAGES:
-            self._permission_dialog_seen = None
+        dialog = await self._open_dialog(state)
+        if dialog is None:
             return None
-        spoken = user_interactions(self._answer_session_key(), getattr(self, "user_rules", None))
         els = [e for e in getattr(state, "indexed_elements", None) or [] if isinstance(e, dict)]
-        question = dialog_question(els)
-        seen = getattr(self, "_permission_dialog_seen", None)
-        if not (isinstance(seen, tuple) and seen[0] == pkg and same_question(seen[2], question)):
-            seen = self._permission_dialog_seen = (pkg, spoken, question)
-        self._last_guard_event = {"guard": "system_permission_tap", "package": pkg}
-        if spoken > seen[1]:  # the user answered (card or typed instruction) since the dialog appeared
-            buttons = self._picked_dialog_buttons(els)
-            if buttons is None or (buttons and self._taps_only(name, args, els, buttons)):
-                self._last_guard_event = None
-                return None
-            if buttons:
-                self._last_guard_event["picked"] = buttons[0].get("index")
-                return (
-                    f"Tap not sent: the user picked [{buttons[0].get('index')}] '{buttons[0].get('text')}' on this "
-                    "system dialog, and this tap aims elsewhere. Tap that index."
-                )
+        buttons = dialog.allowed(els, self._user_notes())
+        if buttons is None or (buttons and self._taps_only(name, args, els, buttons)):
+            return None
+        self._last_guard_event = {"guard": "system_permission_tap", "package": dialog.package}
+        if buttons:
+            self._last_guard_event["picked"] = buttons[0].get("index")
+            return (
+                f"Tap not sent: the user picked [{buttons[0].get('index')}] '{buttons[0].get('text')}' on this "
+                "system dialog, and this tap aims elsewhere. Tap that index."
+            )
         return (
             "Tap not sent: this is an Android system permission / settings dialog. Allowing or refusing "
             "it is the user's decision, not yours, even when the goal does not need it. Call "

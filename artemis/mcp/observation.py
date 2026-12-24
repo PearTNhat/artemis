@@ -373,6 +373,11 @@ async def observe(
             logger.debug(f"Could not save the SVG next to the screenshot: {e}")
 
     timings["persist"] = round(time.monotonic() - phase_start, 3)
+    if persist and hierarchy_ok and screenshot_path:
+        try:
+            ctx.last_look = (screenshot_path, screenshot_bytes, minimal_list_str)
+        except (AttributeError, TypeError, ValueError):
+            pass
     return (
         ObserveResult(
             ok=True,

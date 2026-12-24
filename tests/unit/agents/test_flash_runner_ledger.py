@@ -742,6 +742,33 @@ async def test_resumed_pause_reobserves_and_keeps_history(mock_context):
     assert _RESUMED_NOTICE in texts
 
 
+@pytest.mark.asyncio
+async def test_the_next_turn_starts_from_the_screen_the_system_left(mock_context):
+    """Run 758919ec step 48: the system typed a note after the tap was refused, and the model got the screen from
+    before the typing (L-277)."""
+    capture = AsyncMock(side_effect=[_INITIAL_OBSERVATION])
+    tap = AIMessage(content="Tap.", tool_calls=[
+        {"name": "click", "args": {"target": [500, 500], "target_description": "Add"}, "id": "tc1"}])
+    with (
+        patch("artemis.controllers.unified_controller.get_driver"),
+        patch("artemis.agents.flash.runner.capture_screenshot_and_parse_ui", capture),
+    ):
+        runner = _make_runner(mock_context, [tap, _report(explanation="ok")], max_turns=0)
+
+        async def execute(name, _args, tc_id, state, **_):
+            state.latest_screenshot = "typed.png"
+            state.indexed_elements = [{"index": 1, "text": "less ice", "bounds": [0, 0, 9, 9]}]
+            runner.ctx.last_look = ("typed.png", b"IMG-TYPED", "[1] less ice")
+            return _exec_result(tc_id, name, b"IMG-BEFORE")
+
+        runner.executor.execute = AsyncMock(side_effect=execute)
+        await runner.run(State(initial_goal="Open the basket"))
+
+    texts = [b["text"] for b in runner.calls[1]["messages"][-1].content if b["type"] == "text"]
+    assert f"{PRO_UI_LIST_MARKER}\n[1] less ice" in texts
+    assert capture.await_count == 1  # no further reading of the screen
+
+
 def _png(seed: int) -> bytes:
     import io
     import random

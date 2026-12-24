@@ -610,6 +610,7 @@ class FormProbeMixin:
         end_steps: list[dict[str, Any]] = []
         side_steps: list[dict[str, Any]] = []  # revisits: logged, not merged
         recorded_sigs = {prev_sig}
+        page_end_sig = None  # the screen on which the end of the page was proven
         effective_max_swipes = 0 if is_permission_dialog else max_swipes
         for step_idx in range(1, effective_max_swipes + 1):
             try:
@@ -659,6 +660,8 @@ class FormProbeMixin:
             prev_els = device_els
             prev_sig = curr_sig
             scrolled += 1
+            if "End of the page reached" in summary:  # a letter read otherwise made it look changed
+                page_end_sig = curr_sig
             if curr_sig in recorded_sigs:
                 # Back on a screen already read (after a gap check): nothing new to merge.
                 device_els = curr_els
@@ -673,6 +676,9 @@ class FormProbeMixin:
                         "els": curr_els,
                     }
                 )
+                if curr_sig == page_end_sig:  # proving it again costs two more swipes (L-283)
+                    stop_reason = "page_end_revisited"
+                    break
                 stale_swipes += 1
                 if stale_swipes >= 2:
                     stop_reason = "stale_swipes"
@@ -905,7 +911,7 @@ class FormProbeMixin:
                 " Note: the form could not be scrolled; groups below may be missing from this card."
             )
 
-        if accum:
+        if accum and not is_permission_dialog:  # its buttons act at once: nothing there is ticked (L-278)
             self._form_probe_map = {
                 "start_els": init_els,
                 "pinned_keys": set(final_pinned),
@@ -1020,7 +1026,7 @@ class FormProbeMixin:
                     merged.pop("fields", None)
                 norm_args["extras"] = merged
 
-        if not accum:
+        if not accum or is_permission_dialog:
             return
         max_form = getattr(self, "_user_choice_max_form_options", 100)
         ai_base_snapshot = [

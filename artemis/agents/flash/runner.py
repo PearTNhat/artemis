@@ -44,6 +44,7 @@ import json
 from pathlib import Path
 import re
 from typing import Any
+from types import SimpleNamespace
 import uuid
 
 from jinja2 import Template
@@ -1415,7 +1416,7 @@ class FlashRunner(
             timing = self._step_timing(exec_result)
             if timing:
                 extra_metadata["timing"] = timing
-            if notice := step_notice(exec_result):
+            if notice := step_notice(exec_result, name, args):
                 extra_metadata["system_notice"] = notice
             if injected:
                 # Stamped verbatim on the step it reached: the chunk ledger
@@ -1693,7 +1694,7 @@ class FlashRunner(
                     exec_result.text_summary = f"{exec_result.text_summary or ''}\n{overshoot}".strip()
                 if drift_redirect and getattr(exec_result, "status", "") == "success":
                     exec_result.text_summary = f"{drift_redirect}\n{exec_result.text_summary or ''}".strip()
-                    exec_result.metadata["corrected"] = {"guard": self._redirect_guard}
+                    exec_result.metadata["corrected"] = self._redirect
                 if getattr(exec_result, "status", "") == "success":
                     route_note = self._dead_end_after(
                         name, args, index_elements, xml_list, getattr(exec_result, "ui_elements_text", None),
@@ -3798,6 +3799,17 @@ class FlashRunner(
         state.latest_screenshot = shot_path
         return img_bytes, xml_list
 
+    def _screen_as_left(self, state: State, shot: bytes | None, xml_list: str | None):
+        """The screen the next turn starts from. The system may have typed, scrolled or ticked after the reading the
+        tools returned: its own last reading is the one ``state`` holds, so no new one is made (L-277)."""
+        look = getattr(self.ctx, "last_look", None)
+        path, last_shot, last_text = look if isinstance(look, tuple) else (None, None, None)
+        if not path or path != getattr(state, "latest_screenshot", None) or last_shot == shot:
+            return shot, xml_list
+        self._rebase_screen_baseline(
+            SimpleNamespace(elements=state.indexed_elements, hierarchy_ok=True), last_shot)
+        return last_shot, last_text
+
     async def _prepare_conversation(self, state: State, tools_declaration: list):
         """Installs the static prefix and captures the initial device state."""
         ledger = self._build_ledger()
@@ -4224,6 +4236,9 @@ class FlashRunner(
                 turn,
                 injected=injected,
                 native_text=native_text,
+            )
+            current_pre_screenshot_bytes, current_xml_list = self._screen_as_left(
+                state, current_pre_screenshot_bytes, current_xml_list
             )
             publish_report_refusals(self.ctx.data_engine, messages[turn_base:])
             if not self._turn_ended_by_user_choice:

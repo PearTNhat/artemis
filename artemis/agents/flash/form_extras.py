@@ -424,6 +424,12 @@ def note_seen(note: str, texts: Any) -> bool:
     return False
 
 
+def reads_note(box: Any) -> str:
+    """For the model: the text is in, but a digit of it looks different on the screen."""
+    reads = getattr(box, "reads", "")
+    return f" (the screen reads '{reads}': compare the digits; type again only if they are wrong there)" if reads else ""
+
+
 def note_in_box(note: str, elements: Any, box: tuple[int, int, int, int] | None) -> bool:
     """Read the saved note rectangle after dismissing the keyboard."""
     if not box:
@@ -449,7 +455,7 @@ class FormExtrasMixin:
         """Apply ``note`` / ``quantity`` on the current screen (the probe leaves it at the end of the form) and
         return the text for the model. What could not be confirmed stays in ``_pending_form_extras``."""
         todo = {k: answer[k] for k in ("quantity", "note") if answer.get(k)}
-        self._note_box_bounds = None
+        self._note_box_bounds = self._note_box = None
         self._pending_form_extras = dict(todo)
         self._form_extras_refusals = 0
         if not todo:
@@ -467,7 +473,8 @@ class FormExtrasMixin:
                 ok = False
             if ok:
                 self._pending_form_extras.pop(key, None)
-                done.append(f"quantity {todo[key]}" if key == "quantity" else f"note '{todo[key]}'")
+                done.append(f"quantity {todo[key]}" if key == "quantity" else
+                            f"note '{todo[key]}'" + reads_note(self._note_box))
         text = f" System also set: {', '.join(done)}." if done else ""
         left = self._extras_left_text()
         return text + (f" Still to do before the form's main button: {left}" if left else "")
@@ -478,7 +485,7 @@ class FormExtrasMixin:
         for n in range(_MAX_SWIPES_TO_EXTRAS):
             if not getattr(state, "indexed_elements", None):
                 return None  # the screen could not be read, or is no longer the form
-            moved = await self._plain_swipe("down", state, f"{tc_id}_way_{n}") == MOVED
+            moved = await self._plain_swipe("down", state, f"{tc_id}_way_{n}", why="find_box") == MOVED
             found = find(getattr(state, "indexed_elements", None), decode_shot(getattr(state, "latest_screenshot", None)))
             if found is not None or not moved:
                 return found
@@ -566,9 +573,10 @@ class FormExtrasMixin:
                 shot = getattr(state, "latest_screenshot", None)
         if box is None:
             return False
-        from artemis.agents.flash.form_box_text import box_holding, boxes_holding
+        from artemis.agents.flash.form_box_text import TypedBox, box_holding, boxes_holding
 
         self._note_box_bounds = box["box"]
+        self._note_box = TypedBox(box["el"], getattr(state, "indexed_elements", None), box["title"], box["hint"])
         self._note_text_elsewhere = bool(boxes_holding(note, getattr(state, "indexed_elements", None)))
         data = await self._frame_bytes(shot, state)
         if data and hasattr(self.executor, "pre_screenshot_bytes"):
@@ -592,7 +600,7 @@ class FormExtrasMixin:
             state.indexed_elements = []  # the page may have jumped: nothing may aim at the old rows (L-268)
             return False
         els = getattr(state, "indexed_elements", None)
-        if note_in_box(note, els, box["box"]):
+        if note_in_box(note, els, box["box"]) or self._note_box.holds(note, els):
             return True
         moved = None if self._note_text_elsewhere else box_holding(note, els)
         if moved is None:
@@ -621,7 +629,9 @@ class FormExtrasMixin:
         if "note" in left:
             from artemis.agents.flash.form_box_text import box_holding
 
+            typed = getattr(self, "_note_box", None)
             if note_in_box(str(left["note"]), els, getattr(self, "_note_box_bounds", None)) or (
+                    typed is not None and typed.holds(str(left["note"]), els)) or (
                     not getattr(self, "_note_text_elsewhere", False) and box_holding(str(left["note"]), els)):
                 left.pop("note")
         self._form_extras_refusals = int(getattr(self, "_form_extras_refusals", 0) or 0) + 1

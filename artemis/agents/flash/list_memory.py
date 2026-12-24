@@ -359,24 +359,25 @@ class ListMemoryMixin:
             return self._complete_pick_options(left)
         return [{"id": str(n), "label": lb} for n, lb in enumerate(labels, 1)] or options
 
-    async def _list_swipe(self, direction: str, state: Any, tc_id: str) -> str:
+    async def _list_swipe(self, direction: str, state: Any, tc_id: str, why: str) -> str:
         """One scroll of the list. Only ``MOVED`` adds items. A scroll that kept no item jumped over some: half a
         scroll back, once, reads those; when that shows no item of the old screen either, a page that shares nothing
         with the old one is another page (L-265)."""
         before = list(getattr(state, "indexed_elements", None) or [])
-        outcome = await self._plain_swipe(direction, state, tc_id)
+        outcome = await self._plain_swipe(direction, state, tc_id, why=why)
         memory = getattr(self, "_list_memory", None)
         if outcome in (MOVED, LEFT) and not getattr(memory, "paged", False) \
                 and self._items_lost(before, getattr(state, "indexed_elements", None)):
             jumped = list(getattr(state, "indexed_elements", None) or [])
-            back = await self._plain_swipe("up" if direction == "down" else "down", state, f"{tc_id}_between", _BACK_SPAN)
+            back = await self._plain_swipe("up" if direction == "down" else "down", state, f"{tc_id}_between", _BACK_SPAN,
+                                           why="read_skipped")
             now = getattr(state, "indexed_elements", None)
             if back == FAILED:
                 return outcome
             if same_scroll_position(before, now, self._screen_size(now or before)[1]):
                 if isinstance(memory, ListMemory):
                     memory.paged = True
-                outcome = await self._plain_swipe(direction, state, f"{tc_id}_again")
+                outcome = await self._plain_swipe(direction, state, f"{tc_id}_again", why=why)
             elif not self._items_lost(before, now):
                 outcome = MOVED
             elif outcome == MOVED:
@@ -386,9 +387,9 @@ class ListMemoryMixin:
             self._see_list(getattr(state, "indexed_elements", None), 1 if direction == "down" else -1)
         return outcome
 
-    async def _plain_swipe(self, direction: str, state: Any, tc_id: str, span: int | None = None) -> str:
+    async def _plain_swipe(self, direction: str, state: Any, tc_id: str, span: int | None = None, *, why: str) -> str:
         """One scroll without fling, of ``span`` thousandths of the screen at most: ``MOVED``, ``END``, ``FAILED`` or
-        ``LEFT``."""
+        ``LEFT``. ``why`` is shown to the user (``REASONS_TO_SCROLL`` in ``system-notice.util.ts``)."""
         from artemis.vision.svg_swipe import HELD_DRAG
 
         shot = getattr(state, "latest_screenshot", None)
@@ -406,7 +407,8 @@ class ListMemoryMixin:
             coordinates=extract_swipe_coords(res), pre_shot=shot,
             post_shot=getattr(res, "screenshot_bytes", None) or getattr(state, "latest_screenshot", None),
             result_text=str(getattr(res, "text_summary", "") or ""), status="dispatched" if sent else "failed",
-            phase="system_scroll", post_ui_tree=getattr(res, "ui_elements_text", None))
+            phase="system_scroll", post_ui_tree=getattr(res, "ui_elements_text", None),
+            extra={"system_notice": {"kind": "scrolled", "why": why}})
         if not sent:
             return FAILED
         after = getattr(state, "indexed_elements", None)
@@ -421,7 +423,7 @@ class ListMemoryMixin:
         outcome, still = MOVED, 0
         try:
             for k in range(_MORE_SWIPES + max(0, below)):
-                outcome = await self._list_swipe("down", state, f"{tc_id}_more_{k + 1}")
+                outcome = await self._list_swipe("down", state, f"{tc_id}_more_{k + 1}", "more_items")
                 # a list that loads its next part stands still once: only the second time is the end
                 still = still + 1 if outcome == END else 0
                 if outcome in (FAILED, LEFT) or still == 2 or memory.full or len(memory.items) - known >= _ENOUGH_NEW:
@@ -479,7 +481,7 @@ class ListMemoryMixin:
         self._see_list(getattr(state, "indexed_elements", None))
         try:
             for k in range(swipes):
-                if await self._list_swipe("down", state, f"{tc_id}_list_{k + 1}") != MOVED:
+                if await self._list_swipe("down", state, f"{tc_id}_list_{k + 1}", "read_list") != MOVED:
                     break
         except DeviceOfflineError:
             raise
@@ -530,7 +532,7 @@ class ListMemoryMixin:
                     return index
                 if self._has_twins(item) and self._twin_on_screen(item, state.indexed_elements)[1] == UNCLEAR:
                     return None  # the user is asked about the cards in view
-                outcome = await self._list_swipe(direction, state, f"{tc_id}_back_{k + 1}")
+                outcome = await self._list_swipe(direction, state, f"{tc_id}_back_{k + 1}", "find_pick")
                 if outcome != MOVED:
                     if turned or outcome != END:
                         return None

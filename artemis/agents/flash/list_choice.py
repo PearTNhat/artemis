@@ -186,6 +186,11 @@ class ListChoiceMixin:
         """What the new screen holds, before the model sees it. The newer reading when the screen was read again."""
         self._see_screen(state)
         fresh = None
+        if await self._settle_permission_dialogs(state, notices):
+            fresh = self._screen_as_left(state, None, None)
+            if not all(fresh):
+                fresh = await self._reobserve_after_resume(state)
+            self._see_screen(state)
         if note := await self._ask_list_on_sight(state):
             notices.append(note)
             opened, self._pick_escape_applied = getattr(self, "_pick_escape_applied", None), None

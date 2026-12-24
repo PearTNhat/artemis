@@ -1358,7 +1358,7 @@ limitations under the License.
                                     }
                                     @if (getSystemNotice(block.data); as notice) {
                                       <span class="action-status-badge is-system-notice">
-                                        <span class="material-symbols-outlined status-icon">{{ notice.kind === 'blocked' ? 'block' : 'alt_route' }}</span>
+                                        <span class="material-symbols-outlined status-icon">{{ notice.kind === 'blocked' ? 'block' : notice.kind === 'scrolled' ? 'swipe_vertical' : 'alt_route' }}</span>
                                         {{ notice.label }}
                                       </span>
                                     } @else if (isActionFailed(item.data, block.data)) {

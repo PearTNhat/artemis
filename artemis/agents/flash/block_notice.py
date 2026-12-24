@@ -25,16 +25,32 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-def step_notice(exec_result: Any) -> dict[str, str] | None:
+def step_notice(exec_result: Any, name: str = "", args: Any = None) -> dict[str, Any] | None:
     """``kind``: ``blocked`` (nothing was sent), ``corrected`` (sent to another target) or ``taken_over`` (the system
-    did something else, such as opening a card). ``None`` for an ordinary action or an error of the device."""
+    did something else, such as opening a card). ``None`` for an ordinary action or an error of the device.
+    ``asked``: what the model wanted to act on; ``done``: what was acted on instead, by the system or by the user."""
     meta = getattr(exec_result, "metadata", None) or {}
     sent = getattr(exec_result, "status", "") == "success"
     for key, kind in (("guard", "taken_over" if sent else "blocked"), ("corrected", "corrected")):
         event = meta.get(key)
         if isinstance(event, dict) and event.get("guard"):
-            return {"kind": kind, "guard": str(event["guard"])}
-    return None
+            break
+    else:
+        return None
+    notice: dict[str, Any] = {"kind": kind, "guard": str(event["guard"])}
+    args = args if isinstance(args, dict) else {}
+    if kind == "corrected":
+        notice["asked"] = {"action": name, "target": str(event.get("asked") or "")}
+        notice["done"] = {"action": name, "target": str(event.get("tapped") or ""), "by": "system"}
+        return notice
+    said = event.get("matched_item") or event.get("target_desc") or args.get("target_description")
+    if isinstance(said, str) and said.strip():
+        notice["asked"] = {"action": name, "target": said.strip()}
+    opened = meta.get("pick_applied")
+    if isinstance(opened, dict) and opened.get("label"):
+        notice["done"] = {"action": "click", "target": str(opened["label"]),
+                          "by": "user" if opened.get("by_user") else "system"}
+    return notice
 
 
 def publish_report_refusals(engine: Any, messages: list) -> None:

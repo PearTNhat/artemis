@@ -121,7 +121,7 @@ def test_a_scroll_of_the_system_is_a_step_of_the_run(monkeypatch):
     monkeypatch.setattr(list_memory, "record_internal_step", lambda ctx, **kw: steps.append(kw))
     r.executor = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(status="success", text_summary="")))
     r._raise_if_device_offline = lambda **_: None
-    asyncio.run(r._list_swipe("down", SimpleNamespace(indexed_elements=els, latest_screenshot=b"x"), "t"))
+    asyncio.run(r._list_swipe("down", SimpleNamespace(indexed_elements=els, latest_screenshot=b"x"), "t", "read_list"))
     assert len(steps) == 1 and steps[0]["action"] == "swipe" and steps[0]["args"]["direction"] == "down"
 
 
@@ -210,7 +210,7 @@ def _field_runner(pages, at):
     r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=W, device_height=H), data_engine=None)
     r.pos, r.swipes, r.typed = at, [], []
 
-    async def _swipe(direction, state, tc_id, span=None):
+    async def _swipe(direction, state, tc_id, span=None, why=""):
         r.swipes.append(direction)
         new = min(len(pages) - 1, max(0, r.pos + (1 if direction == "down" else -1)))
         moved, r.pos = new != r.pos, new

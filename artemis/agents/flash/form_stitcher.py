@@ -132,6 +132,7 @@ def drop_geometric_pinned(
 def _same_line_reading(a: str, b: str) -> bool:
     """Two folded readings that may be the same text line: same digits, and either close spelling or
     one is the head / tail of the other (a label cut at the screen edge, or one OCR line split in two)."""
+    a, b = (re.sub(r"\bo\b", "0", t) for t in (a, b))  # OCR reads a lone "0" as "O" and back (L-281)
     if a == b:
         return True
     if re.findall(r"\d", a) != re.findall(r"\d", b):
@@ -777,6 +778,8 @@ def stitch_and_group(
         if it.get("rule"):
             score += 1.5
         if it.get("names_box"):
+            if next_opt["ctrl_type"] in ("radio", "chip"):
+                continue  # the box is its content; only a switch or tick box can stand in for the box (L-281)
             score += 1.5
         if idx > 0 and (it["y_page"] - stitched[idx - 1]["y_page"]) >= 1.35 * med_row_gap:
             score += 0.75

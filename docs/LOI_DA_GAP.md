@@ -2810,3 +2810,79 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Hồi quy.** `test_svg_icon_models.py` (thiếu model vẫn đọc được màn; code cũ ném `NO_SUCHFILE`). So trước/sau bằng `benchmarks/svg_snapshot.py`: 126 màn, 147 lần đọc, 0 khác.
 - **Bài học.** Bước "tuỳ chọn" phải được thử ở trạng thái thiếu thật; `try` quanh hàm tạo không bảo vệ việc nạp trễ.
 - **Còn lại.** Wheel cài từ PyPI kéo nhầm gói `artemis-client` của người khác (trùng tên); phải cài kèm wheel của `packages/artemis-client`.
+
+### [L-276] Tự tick sai món khi trang tự nhảy giữa lúc tick, vẫn báo đã chọn đúng (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 31–33, 57–58: "Trân châu khoai môn" được báo đã chọn, thực tế tick "Pudding phô mai"; trượt công tắc trong form địa chỉ.
+- **Nguyên nhân gốc.** `form_applier._apply_form_selections` bấm theo toạ độ đọc trước khi trang nhảy (bàn phím đóng, dòng mới hiện) và ghi `verified` cho radio/chip hoặc khi không có ảnh mà không cần thấy tick. Cú bấm "khôi phục" cũng dùng toạ độ cũ.
+- **Cách sửa.** `row_hold.RowNames` so phần tên của hàng sắp bấm và các hàng quanh nó với ảnh lúc đọc màn; lệch thì đọc lại màn, tìm theo tên + nhóm. Chỉ `verified` khi thấy tick và tên vẫn đúng chỗ. Lần xét cuối so tên + nhóm. Bỏ cú bấm khôi phục.
+- **Số liệu.** 293 cặp ảnh cũ: bắt 22/22 lần hàng đã dời, 0 báo nhầm trong 258 lần trang đứng yên. 4 lần còn lại trong 26 lần "đổi nhiều" xem ảnh thì hàng không dời.
+- **Hồi quy.** `test_flash_page_jump.py` (ảnh thật, `tests/fixtures/page_jump/`): 3 ca đỏ trên code cũ vì bấm nhầm món / nhầm nhóm, xanh sau khi sửa. `test_flash_form_applier.py` và `test_flash_user_choice.py` đổi mỗi file một ca: không có ảnh thì là "chưa xác nhận".
+- **Còn lại.** Chưa chạy trên máy thật.
+
+### [L-277] Đã gõ ghi chú mà báo chưa nhập; AI nhận màn trước khi hệ thống gõ (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 48, 50, 62: chữ đã nằm trong ô nhưng hệ thống nói chưa điền, AI gõ lại.
+- **Nguyên nhân gốc.** Đọc lại ô theo tên, trong khi ô có chữ thì tên biến thành chữ đó kèm bộ đếm "n/255". Sau khi hệ thống tự gõ, lượt sau vẫn dùng ảnh và danh sách mà công cụ trả về trước đó.
+- **Cách sửa.** `form_box_text.TypedBox` nhớ ô (vị trí, tên, chữ gợi ý) lúc gõ rồi đọc lại đúng ô đó. `observe()` ghi `ctx.last_look`; `runner._screen_as_left` đưa lần đọc mới nhất cho lượt sau, không đọc thêm.
+- **Hồi quy.** `test_flash_typed_box.py` (5 ca đỏ trên code cũ), `test_flash_runner_ledger.py::test_the_next_turn_starts_from_the_screen_the_system_left`.
+- **Còn lại.** Chưa chạy trên máy thật.
+
+### [L-278] Hỏi quyền vị trí 2 lần; chọn "Bật" mà không bấm vì nút bị ghi "already selected" (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 4–6: người dùng trả lời hai thẻ cho cùng một hộp thoại quyền.
+- **Nguyên nhân gốc.** Thẻ do AI hỏi trước không được tính là đã trả lời, vì chốt chỉ đếm từ cú bấm đầu tiên. Nút tô màu của hộp thoại đi qua bộ tick form nên bị coi là lựa chọn đã chọn sẵn và không được bấm.
+- **Cách sửa.** `permission_guard._settle_permission_dialogs` hiện thẻ ngay giữa hai lượt AI, `_press_dialog_button` tự bấm nút người dùng chọn (bấm lại tối đa 1 lần khi hộp thoại vẫn còn). Chỉ hỏi máy cửa sổ nào đang mở khi màn giống hộp thoại (`looks_like_dialog`). Hộp thoại quyền không đi qua bộ tick form; thẻ không có dòng "để AI tự chọn".
+- **Bổ sung.** Cách nhớ câu trả lời của mục này đã thay ở L-284.
+- **Hồi quy.** `test_flash_permission_on_sight.py`: 8 ca đỏ trên code cũ. Đối chứng: hộp thoại khác cùng nút vẫn hỏi, "Tôi tự thao tác" thì không bấm, hộp thoại đã đóng trong lúc chờ thì không bấm, màn thường không tốn lệnh hỏi máy.
+- **Còn lại.** Chưa chạy trên máy thật.
+
+### [L-279] Chờ vô ích 27 giây trên form đã điền xong và đang đứng yên (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 60: hệ thống gõ xong, AI tưởng form đang gửi nên gọi `wait_for_screen_change` và chờ hết giờ.
+- **Nguyên nhân gốc.** Lời báo không nói form chưa được gửi. Lệnh chờ không phân biệt trang đứng yên với trang đang tải.
+- **Cách sửa.** Lời báo trong `form_error_ask.py` nói rõ form chưa gửi lại, không có gì đang tải. `AdbActuator.wait_for_screen_change` với `after="my_action"` trả về sau 8 giây (`STILL_PAGE_S`) khi trang có nội dung (`screen_diff.shows_content`) và không có gì chuyển động (`something_moves`). `after="external"`, màn trắng, khung tải và vòng xoay vẫn chờ đủ.
+- **Số liệu.** Trace cũ: thay đổi chậm nhất sau thao tác của mình là 6,6 giây, nên không cắt ở 5–6 giây.
+- **Hồi quy.** `test_wait_still_page.py`: 2 ca đỏ trên code cũ (25,5 giây), 4 ca đối chứng xanh cả hai bên.
+
+### [L-280] Thẻ chọn món lấy dòng mô tả nhỏ làm tên món (24/12/2026)
+
+- **Nguyên nhân gốc.** `svg_choice._named_line` chọn khối chữ cao nhất; mô tả 2 dòng cao hơn tên 1 dòng.
+- **Cách sửa.** So chiều cao một dòng (`_type_size` ước số dòng từ độ dài chữ và khung), bằng nhau thì lấy dòng đậm, rồi dòng trên.
+- **Hồi quy.** `test_flash_run_758919ec.py`: "Trà sữa hạnh nhân" đỏ trên code cũ. So tên đọc được trên các màn đã lưu trước/sau: chỉ đúng một tên này đổi.
+
+### [L-281] Thẻ form hiện một nhóm 2 lần, lần sau mang tên ô ghi chú (24/12/2026)
+
+- **Nguyên nhân gốc.** Cú cuộn cuối chỉ dời 410 px và OCR đọc "0" ở màn này, "O" ở màn kia. `_same_line_reading` coi đó là hai dòng khác nhau, một va chạm trên quãng cuộn ngắn đủ để `pair_scroll_shift` trả `None`. Ngoài ra tên ô nhập được cộng điểm làm tiêu đề nhóm (L-251).
+- **Cách sửa** (`form_stitcher.py`). "O" đứng riêng đọc như "0". Tên ô nhập không làm tiêu đề cho radio/chip; vẫn làm tên cho công tắc thay cho ô đó. Không thêm luật gộp nhóm giống nhau.
+- **Hồi quy.** `test_flash_run_758919ec.py`; đối chứng: "Mức đá" và "Mức đường" cùng lựa chọn vẫn là hai nhóm.
+
+### [L-282] "Hệ thống làm thay" không nói AI định bấm gì và hệ thống đã bấm gì (24/12/2026)
+
+- **Cách sửa.** `block_notice.step_notice` ghi thêm `asked` và `done` (thao tác, mục, ai làm); `system-notice.util.ts` hiện "AI định bấm X → hệ thống đã bấm Y". Bước hệ thống tự cuộn ghi lý do (`why` của `_plain_swipe`). Run cũ thiếu dữ liệu vẫn hiện câu chung.
+- **Hồi quy.** `test_flash_block_notice.py`, `system-notice.util.spec.ts`.
+
+### [L-283] Thăm dò form chứng minh hết trang 2 lần, thừa 4,5 giây (24/12/2026)
+
+- **Nguyên nhân gốc.** Lần chứng minh đầu, OCR đọc lệch 3 px nên màn bị coi là đã đổi; lùi đọc bù rồi về đúng màn đó thì lại vuốt chứng minh lần nữa.
+- **Cách sửa.** `form_probe._collect_form_groups_across_scrolls` nhớ màn đã chứng minh là cuối trang, về đúng màn đó thì dừng (`page_end_revisited`).
+- **Hồi quy.** `test_flash_run_758919ec.py`; đối chứng: về màn khác thì vẫn cuộn tiếp.
+
+### [L-284] Chọn "Tôi tự thao tác" mà AI vẫn bấm nút quyền; câu trả lời của một hộp thoại quyền dùng luôn cho hộp thoại sau (24/12/2026)
+
+- **Triệu chứng.** Review L-278, tái hiện trên điện thoại giả: sau "Tôi tự thao tác" lượt AI kế tiếp bấm "Bật" vẫn được gửi. Hai hộp thoại chỉ khác một chữ thì hỏi 1 lần mà bấm 2 lần.
+- **Nguyên nhân gốc.** Câu trả lời nằm rải ở ba biến. "Không chọn nút nào" bị hiểu là "nút nào cũng được". Hộp thoại được nhận ra bằng chữ OCR giống 85%, trong khi hai quyền khác nhau có khi chỉ khác một chữ.
+- **Cách sửa.** Một bản ghi duy nhất `dialog_consent.DialogConsent`: hộp thoại nào, trả lời gì, được bấm nút nào; hết hiệu lực khi hộp thoại đổi hoặc đóng. Nhận ra hộp thoại bằng `same_writing`: so nét chữ của phần câu hỏi trên ảnh, bỏ đồng hồ, nút và hình lựa chọn bên trong. Bấm lần hai chỉ khi ảnh chụp ngay trước đó còn đúng hộp thoại; không có ảnh thì không bấm. "Tôi tự thao tác" xong mà hộp thoại còn mở thì hỏi lại, tối đa 3 thẻ rồi mới tới lượt AI. Bỏ `same_question`, bộ đếm câu trả lời theo phiên (L-216).
+- **Hồi quy.** `test_flash_permission_on_sight.py`, `test_flash_permission_guard.py`, `test_flash_real_pictures_758919ec.py` (ảnh thật). Đối chứng: OCR đọc sai chữ, đồng hồ đổi, nút đổi màu, đổi lựa chọn bên trong thì không hỏi lại.
+- **Còn lại.** Ngưỡng `_OTHER_WORDS` mới đo trên một loại hộp thoại thật. Hộp thoại đổi trong khoảng giữa lần chụp và cú bấm thì không thấy được.
+
+### [L-285] Tự tick: mất ảnh sau cú bấm thì mục kế tiếp dùng vị trí cũ; trang trượt muộn tick thừa món mà không báo (24/12/2026)
+
+- **Nguyên nhân gốc.** Không chụp được ảnh thì `form_applier` lấy lại ảnh trước cú bấm, nên trang trông như đứng yên. Trang trượt sau lần kiểm cuối thì cú bấm rơi vào hàng khác, không ai so hàng nào được bật thừa.
+- **Cách sửa.** Không có ảnh để đo thì đọc lại màn trước cú bấm kế. `ExtraTicks` so các lần đọc màn vốn có: hàng đang trống mà bật lên, người dùng không chọn, thì ghi vào `extra` và báo AI bỏ. Không chụp thêm ảnh nào trên đường chạy bình thường.
+- **Hồi quy.** `test_flash_page_jump.py`. Máy giả trong ba file test tick giờ trả ảnh sau cú bấm: trước đây chúng xanh nhờ chính chỗ lấy lại ảnh cũ.
+
+### [L-286] Ô nhập trên thẻ: màn đọc ra số khác mà không báo AI; lời nhắn chờ nói quá điều hệ thống thấy (24/12/2026)
+
+- **Cách sửa.** `card_fields._card_fields_note` kèm cảnh báo số khác như hai đường gõ kia. Lời nhắn dừng chờ sớm (`adb.py`, `STILL_PAGE_S`) chỉ nói không thấy thay đổi, app vẫn có thể đang xử lý.
+- **Hồi quy.** `test_flash_card_fields.py`, `test_wait_still_page.py`. Thêm ca đối chứng cho L-281: lựa chọn "O" và "0" trên cùng màn vẫn là hai.

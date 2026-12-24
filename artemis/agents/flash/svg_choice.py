@@ -736,29 +736,38 @@ def _holds(outer: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bo
 
 def _beside(
     t: tuple[int, int, int, int], texts, w: int, h: int, tags: tuple[tuple[int, int, int, int], ...] = ()
-) -> list[tuple[tuple[int, int, int, int], str]]:
-    """Lines in the top half of the row right of the thumbnail. A short tag may stand before the name on its
+) -> list[tuple[tuple[int, int, int, int], str, bool]]:
+    """Lines (box, text, bold) in the top half of the row right of the thumbnail. A short tag may stand before the name on its
     line ("Ad  Name of the shop"): the name then starts further right, just after the tag. The tag may be read
     as a small icon rather than as text (``tags``; run f8fa4fee turn 6: an ad tag read as a letter icon left
     the shop with no name, and the "see all" line under its picture took its place, L-240)."""
     near, far = t[2] - w * 0.01, t[2] + w * 0.08
     top, mid = t[1] - h * 0.01, t[1] + (t[3] - t[1]) * 0.5
-    rows = [(b, _text(e)) for e, b in texts if b[0] >= near and top <= b[1] <= mid]
-    heads = [b for b, _ in rows if b[0] <= far] + [b for b in tags if near <= b[0] <= far and top <= b[1] <= mid]
-    return [(b, s) for b, s in rows
+    rows = [(b, _text(e), _flag(e, "bold")) for e, b in texts if b[0] >= near and top <= b[1] <= mid]
+    heads = [b for b, *_ in rows if b[0] <= far] + [b for b in tags if near <= b[0] <= far and top <= b[1] <= mid]
+    return [(b, s, bold) for b, s, bold in rows
             if b[0] <= far or any(_same_row(b, a) and -w * 0.02 <= b[0] - a[2] <= w * 0.04 and a[2] - a[0] <= w * 0.15
                                   for a in heads)]
 
 
-def _named_line(cands: list[tuple[tuple[int, int, int, int], str]]) -> str:
-    named = [(b, s) for b, s in cands if _letters(s) >= max(3, len(s) * 0.4)]
+def _type_size(b: tuple[int, int, int, int], s: str) -> float:
+    """Height of one line of a text block: a letter is about half as wide as its line is high, so the length and
+    the box tell how many lines were joined; the space between two lines is about a quarter of a line."""
+    w, h = max(1, b[2] - b[0]), b[3] - b[1]
+    lines = max(1, round((0.5 * len(s) * h / w) ** 0.5))
+    return h / (1.25 * lines - 0.25)
+
+
+def _named_line(cands: list[tuple[tuple[int, int, int, int], str, bool]]) -> str:
+    named = [c for c in cands if _letters(c[1]) >= max(3, len(c[1]) * 0.4)]
     if not named:
         return ""
-    # the name is the tallest (largest type) of the first lines; a tag or a rating line above
-    # or below it is set smaller. Ties: the top one.
-    first = sorted(named, key=lambda bs: bs[0][1])[:3]
-    tallest = max(b[3] - b[1] for b, _ in first)
-    return next(s for b, s in first if (b[3] - b[1]) >= tallest * 0.85)
+    # the name is the largest type of the first lines; a tag or a rating line above or below it is set smaller.
+    # A description of two lines is a taller block, not larger type (L-280). Ties: the bold one, then the top one.
+    first = sorted(named, key=lambda c: c[0][1])[:3]
+    largest = max(_type_size(b, s) for b, s, _ in first)
+    big = [c for c in first if _type_size(c[0], c[1]) >= largest * 0.85]
+    return next((s for _, s, bold in big if bold), big[0][1])
 
 
 def _right_title(t: tuple[int, int, int, int], texts, w: int, h: int,

@@ -1059,15 +1059,6 @@ def _validate_multi_answer(answer: dict[str, Any], pending: dict[str, Any]) -> d
     return out
 
 
-#: Answered choice cards per session: lets guards see "the user has been asked since".
-_ANSWERS_BY_SESSION: dict[str, int] = {}
-
-
-def user_answer_count(session_id: str | None) -> int:
-    """How many choice cards the user has answered in this session."""
-    return _ANSWERS_BY_SESSION.get(str(session_id or ""), 0)
-
-
 @timed("user")
 async def wait_for_user_choice(
     *,
@@ -1185,7 +1176,6 @@ async def wait_for_user_choice(
             await asyncio.sleep(poll_interval_s)
 
         waited_s = round(max(0.0, time.monotonic() - started), 3)
-        _ANSWERS_BY_SESSION[str(session_id or '')] = _ANSWERS_BY_SESSION.get(str(session_id or ''), 0) + 1
         return resolved, waited_s
     finally:
         cli_stop_event.set()
