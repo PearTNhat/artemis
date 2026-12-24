@@ -33,6 +33,7 @@ OCR falls back to the PaddleOCR recognizer.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import json
 import math
@@ -80,12 +81,14 @@ def _load(model_dir: Path, threads: int) -> Any:
             import onnxruntime as ort
 
             opts = ort.SessionOptions()
-            opts.intra_op_num_threads = threads
+            # Lines are read side by side (read_lines), one core each: the graphs are too small to split
+            opts.intra_op_num_threads = 1
+            opts.inter_op_num_threads = 1
             providers = ["CPUExecutionProvider"]
             enc = ort.InferenceSession(str(model_dir / "encoder.onnx"), opts, providers=providers)
             dec = ort.InferenceSession(str(model_dir / "decoder.onnx"), opts, providers=providers)
             chars = json.loads((model_dir / "vocab.json").read_text(encoding="utf-8"))["chars"]
-            _sessions[key] = (enc, dec, chars)
+            _sessions[key] = (enc, dec, chars, ThreadPoolExecutor(threads, thread_name_prefix="vietocr"))
             logger.info(f"VietOCR recognizer ready ({model_dir.name}).")
             return _sessions[key]
         except Exception as e:  # pylint: disable=broad-exception-caught
@@ -118,7 +121,7 @@ def _prepare(img: Any) -> Any:
 def _decode(model: Any, img: Any) -> str:
     import numpy as np
 
-    enc, dec, chars = model
+    enc, dec, chars = model[:3]
     hidden, memory = enc.run(None, {"img": _prepare(img)})
     token = np.array([_SOS], dtype=np.int64)
     out: list[str] = []
@@ -144,15 +147,18 @@ def read_lines(image_bytes: bytes, boxes: list[tuple[int, int, int, int]], cfg: 
 
     started = time.perf_counter()
     img = Image.open(BytesIO(image_bytes)).convert("RGB")
-    out: list[str] = []
-    for left, top, right, bottom in boxes:
+
+    def read(box: tuple[int, int, int, int]) -> str:
+        left, top, right, bottom = box
         pad = max(2, int((bottom - top) * 0.15))
         crop = img.crop((max(0, left - pad), max(0, top - pad), min(img.width, right + pad), min(img.height, bottom + pad)))
         try:
-            out.append(_decode(model, crop) if crop.width > 1 and crop.height > 1 else "")
+            return _decode(model, crop) if crop.width > 1 and crop.height > 1 else ""
         except Exception as e:  # pylint: disable=broad-exception-caught
             logger.debug(f"VietOCR failed on one line: {e}")
-            out.append("")
+            return ""
+
+    out = list(model[3].map(read, boxes))
     logger.info(f"VietOCR: read {len(boxes)} lines in {(time.perf_counter() - started) * 1000:.0f} ms.")
     return out
 

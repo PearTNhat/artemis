@@ -1,6 +1,8 @@
 """VietOCR recognizer mode: locate every line, read only the lines a consumer needs."""
 
+from concurrent.futures import ThreadPoolExecutor
 import io
+import time
 
 from PIL import Image
 
@@ -95,3 +97,17 @@ def test_reader_failure_drops_unread_lines():
 
     text, stats = merge_ocr_into_list("", [], [_line("", 100, 1800, 900, 1900, unread=True)], 1000, 2000, reader)
     assert text == "" and stats["read"] == 0
+
+
+def test_lines_read_side_by_side_keep_their_order_and_one_failure_stays_alone(monkeypatch):
+    def slow_first(model, crop):
+        time.sleep(0.05 if crop.width > 60 else 0)
+        if crop.width < 20:
+            raise RuntimeError("bad line")
+        return str(crop.width)
+
+    pool = ThreadPoolExecutor(4)
+    monkeypatch.setattr(viet_ocr, "_load", lambda model_dir, threads: (None, None, None, pool))
+    monkeypatch.setattr(viet_ocr, "_decode", slow_first)
+    boxes = [(10, 10, 80, 20), (10, 30, 20, 40), (10, 50, 50, 60)]
+    assert read_lines(_png(), boxes, FlashOcrConfig(recognizer="vietocr")) == ["74", "", "44"]
