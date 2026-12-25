@@ -62,6 +62,41 @@ def test_a_recorded_turn_is_read_and_only_its_rules_are_replaced():
         "[Message 2 | human]:", '<text data-i="7" x="1">Food</text>', "-" * 40, line, ""])
     tools, messages = replay.recorded_input(log, 2)
     assert tools == ["click", "swipe"] and [r for r, _ in messages] == ["system", "human"]
-    system = replay.with_current_rules(tools, messages)[0][1]
+    turn = {"messages": replay.rebuilt_messages(messages), "options": replay.options_of(messages[0][1]),
+            "tools": replay.current_tools(tools, {})}
+    system = replay.as_of_today(turn)["messages"][0].content
     assert "old rules" not in system and "# 5. RULES" in system and system.endswith("# 8. OBJECTIVE\nbuy tea")
     assert replay.named(7, messages[1][1]) == "Food"
+
+
+NOTED = 'Fill the "note" argument of every action. carries rule_check: say what the tap does'
+
+
+def test_a_rebuilt_turn_keeps_roles_call_ids_and_the_note():
+    call = '[{"name": "click", "args": {"target": 7, "note": "open it"}, "id": "c1", "type": "tool_call"}]'
+    system, reply, result, screen = replay.rebuilt_messages(
+        [("system", NOTED), ("AIMessageChunk", f"\n\n  Tool Calls: {call}"), ("tool", "Tapped"), ("human", "screen")])
+    assert [m.type for m in (system, reply, result, screen)] == ["system", "ai", "tool", "human"]
+    assert result.tool_call_id == reply.tool_calls[0]["id"] == "c1" and reply.tool_calls[0]["args"]["note"] == "open it"
+
+    options = replay.options_of(NOTED)
+    click, sequence = replay.current_tools(["click", "click_sequence"], options)
+    assert {"note", "rule_check"} <= set(click["function"]["parameters"]["required"])
+    assert "note" in sequence["function"]["parameters"]["required"]
+    assert 'Fill the "note" argument' in replay.current_rules(["click"], options)
+    assert "note" not in replay.current_tools(["click"], replay.options_of("old prompt"))[0]["function"]["parameters"]["required"]
+
+
+def test_a_missing_note_shows_in_the_answer():
+    turn = {"messages": replay.rebuilt_messages([("human", '<text data-i="7" x="1">Food</text>')]),
+            "tools": replay.current_tools(["click"], {"has_step_note": True})}
+    call = {"name": "click", "id": "c"}
+    answer = lambda args: replay.decision(type("R", (), {"tool_calls": [{**call, "args": args}]}), turn)
+    assert answer({"target": 7, "note": "why"}) == "click [7] Food"
+    assert answer({"target": 7}) == "click [7] Food (no note)"
+
+
+def test_a_turn_that_never_finished_is_named():
+    events = [{"turn": 1, "event": "model_requested"}, {"turn": 1, "event": "turn_finished"},
+              {"turn": 2, "event": "model_requested"}]
+    assert score.cut_short(events) == ["turn 2 stopped after model_requested"] and score.cut_short(events[:2]) == []

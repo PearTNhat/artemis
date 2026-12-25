@@ -19,7 +19,7 @@
  * else in its place. Written by `artemis/agents/flash/block_notice.py`.
  */
 export interface SystemNotice {
-  kind: 'blocked' | 'corrected' | 'taken_over' | 'scrolled';
+  kind: 'blocked' | 'corrected' | 'taken_over' | 'scrolled' | 'no_change';
   label: string;
   reason: string;
 }
@@ -28,7 +28,8 @@ const LABELS: Record<SystemNotice['kind'], string> = {
   blocked: 'Hệ thống chặn',
   corrected: 'Hệ thống sửa đích',
   taken_over: 'Hệ thống làm thay',
-  scrolled: 'Hệ thống tự cuộn'
+  scrolled: 'Hệ thống tự cuộn',
+  no_change: 'Màn không đổi'
 };
 
 const REASONS_TO_SCROLL: Record<string, string> = {
@@ -50,6 +51,7 @@ const REASONS: Record<string, string> = {
   unasked_add_tap: 'AI định thêm một món mà bạn chưa chọn.',
   unasked_form_tap: 'Form còn lựa chọn mà bạn chưa được hỏi.',
   goal_pick: 'AI bấm khác mục mà yêu cầu của bạn chỉ ra.',
+  offer_panel: 'Danh sách này nằm trong bảng quảng cáo app tự hiện ra, không phải thứ bạn yêu cầu. AI cần đóng bảng rồi làm tiếp.',
   required_field_tap: 'Form còn mục bắt buộc chưa điền.',
   old_cart_tap: 'Giỏ hàng có món từ trước lần chạy này.',
   unsourced_text: 'AI định gõ nội dung mà bạn không cung cấp.',
@@ -95,6 +97,9 @@ function whatHappened(noted: any): string {
   const asked = deed(noted?.asked);
   const done = deed(noted?.done);
   const who = noted?.done?.by === 'user' ? 'bạn' : 'hệ thống';
+  if (noted?.kind === 'taken_over' && who === 'hệ thống' && done && noted.done.picked_by === 'user') {
+    return `Bạn đã chọn "${String(noted.done.target).trim()}", hệ thống mở giúp.` + (asked ? ` Trước đó AI định ${asked}.` : '');
+  }
   if (asked && done) return `AI định ${asked} → ${who} đã ${done}.`;
   if (done) return `${who === 'bạn' ? 'Bạn' : 'Hệ thống'} đã ${done}.`;
   return asked ? `AI định ${asked}.` : '';
@@ -107,6 +112,9 @@ export function getSystemNotice(step: any): SystemNotice | null {
   if (noted?.kind === 'scrolled') {
     const why = REASONS_TO_SCROLL[noted.why];
     return why ? { kind: 'scrolled', label: LABELS.scrolled, reason: why } : null;
+  }
+  if (noted?.kind === 'no_change') {
+    return { kind: 'no_change', label: LABELS.no_change, reason: 'Đã gửi thao tác, nhưng màn hình không có thay đổi nào nhìn thấy được.' };
   }
   const guard: string = noted?.guard || old?.guard || '';
   if (!guard) return null;
@@ -124,4 +132,23 @@ export function isSystemBlockNote(tool: any): boolean {
 
 export function getSystemBlockDetail(tool: any): string {
   return String(tool?.payload?.message || '');
+}
+
+/** The refused report in the user's words; the message itself is written for the model. */
+export function getSystemBlockNotice(tool: any): SystemNotice {
+  const message = getSystemBlockDetail(tool);
+  const tapped = message.match(/the user chose to go on, so the system tapped (?:\[\d+\] )?'(.+?)' for you/);
+  if (tapped) {
+    return {
+      kind: 'taken_over',
+      label: LABELS.taken_over,
+      reason: `Chưa tới điểm dừng. Bạn đã chọn "Đi tiếp", nên hệ thống bấm "${tapped[1]}" giúp và AI làm tiếp.`
+    };
+  }
+  const reason = message.startsWith('Report not accepted yet: this page had more content below')
+    ? 'Trang còn phần bên dưới mà AI chưa xem. Hệ thống đã cuộn xuống để AI xem nốt rồi mới báo xong.'
+    : message.includes("the user's form choices are not all applied yet")
+      ? 'Còn lựa chọn của bạn chưa được chọn trên máy.'
+      : 'Hệ thống chưa chấp nhận lời báo xong, AI phải kiểm tra hoặc làm tiếp.';
+  return { kind: 'blocked', label: LABELS.blocked, reason };
 }

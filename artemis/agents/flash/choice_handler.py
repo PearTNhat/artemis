@@ -485,6 +485,10 @@ class ChoiceHandlerMixin:
                 )
             return True, pre_screenshot_bytes, xml_list
 
+        if kind_raw == "pick_item" and (offer := await self._offer_panel_note(getattr(state, "indexed_elements", None))):
+            messages.append(ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=offer, status="error"))
+            turn.actions.append(("ask_user_choice", "error", offer))
+            return False, pre_screenshot_bytes, xml_list
         args = await self._fill_pick_args(args, getattr(state, "indexed_elements", None))
         ok, val_err, norm_args = validate_ask_user_choice_args(
             args,

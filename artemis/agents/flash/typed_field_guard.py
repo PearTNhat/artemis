@@ -133,6 +133,99 @@ def query_drift_verdict(
     return None
 
 
+def _suggestion_lines(elements: Any, query: list[str]) -> list[list[dict]]:
+    """The rows of the suggestions under a search box, each as its texts from left to right. The search under way tells
+    them, not an icon: rows of one line of text at one left edge, evenly spaced, each with a word of the query. The rows
+    of results have a picture or more lines."""
+    seen = [e for e in elements or [] if isinstance(e, dict) and not e.get("is_keyboard") and not e.get("editable")
+            and str(e.get("data_kind") or "") != "input"
+            and isinstance(e.get("bounds"), (list, tuple)) and len(e["bounds"]) == 4]
+    photos = [e["bounds"] for e in seen if e.get("data_kind") == "image"]
+    lines: list[list[dict]] = []
+    for e in sorted((e for e in seen if str(e.get("text") or "").strip()), key=lambda e: e["bounds"][1] + e["bounds"][3]):
+        mid = (e["bounds"][1] + e["bounds"][3]) / 2
+        if lines and any(o["bounds"][1] <= mid <= o["bounds"][3] for o in lines[-1]):
+            lines[-1].append(e)
+        else:
+            lines.append([e])
+
+    runs: list[list[tuple[list[dict], str]]] = [[]]
+    for line in lines:
+        line = sorted(line, key=lambda e: e["bounds"][0])
+        icon = str(line[0].get("text")) if line[0].get("data_kind") == "icon" else ""
+        texts = line[1:] if icon else line
+        while texts and texts[-1].get("data_kind") == "icon":
+            texts = texts[:-1]  # the arrow that puts the suggestion in the box
+        tall = max((t["bounds"][3] - t["bounds"][1] for t in texts), default=0)
+        mid = _middle(texts) if texts else 0
+        row = (texts, icon)
+        whole = (
+            bool(texts) and all(t.get("data_kind") == "text" for t in texts)
+            and all(b["bounds"][0] - a["bounds"][2] <= tall for a, b in zip(texts, texts[1:]))
+            and (not icon or texts[0]["bounds"][0] - line[0]["bounds"][2] <= 3 * tall)
+            and not any(p[1] <= mid <= p[3] for p in photos)
+        )
+        last = runs[-1][-1] if runs[-1] else None
+        same_icon = bool(icon) and (last is None or last[1] == icon)
+        about = any(_covers([w], _fold(" ".join(str(t.get("text")) for t in texts))) for w in query)
+        if not whole or not (same_icon or about):
+            runs.append([])
+            continue
+        if last and abs(last[0][0]["bounds"][0] - texts[0]["bounds"][0]) > tall / 2:
+            runs.append([])
+        runs[-1].append(row)
+    return [texts for run in runs if _is_suggestion_run(run) for texts, _ in run]
+
+
+def _middle(texts: list[dict]) -> float:
+    return (min(t["bounds"][1] for t in texts) + max(t["bounds"][3] for t in texts)) / 2
+
+
+def _is_suggestion_run(run: list[tuple[list[dict], str]]) -> bool:
+    if len(run) >= 2 and all(icon for _, icon in run):
+        return True
+    steps = [_middle(b[0]) - _middle(a[0]) for a, b in zip(run, run[1:])]
+    return len(run) >= 3 and max(steps) <= 1.4 * min(steps)  # a name and its details are closer than two names
+
+
+def added_words_verdict(target_el: dict, elements: Any, typed_values: list[str] | None, screen_text: str,
+                        user_texts: list[str], refused: set) -> dict | None:
+    """A tap on a search suggestion that narrows the search to something the user never named (run b221a7f3: "trà sữa"
+    typed, "Trà Sữa Maycha" tapped, only that brand was left). Same answers as :func:`query_drift_verdict`."""
+    def words(line: list[dict]) -> str:
+        return " ".join(" ".join(str(t.get("text") or "").split()) for t in line)
+
+    screen = _fold(screen_text)
+    value = next((v for v in reversed(typed_values or []) if _fold(v) and _fold(v) in screen), None)
+    if value is None:
+        return None
+    query = _fold(value)
+    lines = _suggestion_lines(elements, query.split())
+    own = next((line for line in lines if target_el in line), None)
+    if own is None:
+        return None
+    row = _fold(words(own))
+    if len(_covers(query.split(), row)) < len(query.split()):
+        return None
+    asked = " ".join(_fold(t) for t in user_texts)
+    added = [w for t in own for w in str(t.get("text") or "").split()
+             if len(_fold(w)) >= 2 and _fold(w) not in query.split() and not _covers([_fold(w)], asked)]
+    key = ("added", row)
+    if not added or key in refused:
+        return None
+    named = " ".join(added)
+    plain = [line for line in lines if _fold(words(line)).replace(" ", "") == query.replace(" ", "")]
+    if len(plain) == 1:
+        index = plain[0][0]["index"]
+        return {"action": "redirect", "index": index, "row": words(plain[0]), "note": (
+            f"System moved your tap from '{words(own)}' to [{index}] '{words(plain[0])}': the user never asked for "
+            f"'{named}', and that row searches only for it.")}
+    refused.add(key)
+    return {"action": "refuse", "note": (
+        f"Tap not sent: '{words(own)}' searches only for '{named}', which the user never asked for. Search what you typed "
+        f"('{value}') as it is: press_key ENTER. If the user does want '{named}', send the same action again.")}
+
+
 #: kinds that are never a text box: a tap on them presses or ticks something
 _NOT_A_BOX = frozenset({"checkbox", "radio", "switch", "icon", "slider", "drag-handle", "nav-bar", "keyboard"})
 

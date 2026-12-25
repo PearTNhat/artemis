@@ -228,7 +228,8 @@ import {
   cleanErrorMessage
 } from '../../utils/tool-formatter.util';
 
-import { SystemNotice, getSystemBlockDetail, getSystemNotice, isSystemBlockNote } from '../../utils/system-notice.util';
+import { StepNote, collectStepNotes } from '../../utils/step-notes.util';
+import { SystemNotice, getSystemBlockDetail, getSystemBlockNotice, getSystemNotice, isSystemBlockNote } from '../../utils/system-notice.util';
 
 import { PHASE_COLUMNS, PhaseShare, StepPhases, phaseShares, slowestPhase, sumPhases } from '../../utils/step-phases.util';
 
@@ -245,13 +246,14 @@ import {
   computeSessionDuration,
   checkPlanningLoader
 } from '../../utils/stream-aggregator.util';
+import { OptionDetailComponent } from '../option-detail/option-detail.component';
 
 export type { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote, StreamResetNotice };
 
 @Component({
   selector: 'app-agent-stream',
   standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule, UserChoiceCardComponent, AiLogModalComponent],
+  imports: [CommonModule, FormsModule, OverlayModule, OptionDetailComponent, UserChoiceCardComponent, AiLogModalComponent],
   templateUrl: './agent-stream.component.html',
   styleUrl: './agent-stream.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -281,6 +283,11 @@ export class AgentStreamComponent implements AfterViewInit {
     }
     return nums;
   });
+  public isNoteListOpen = signal<boolean>(false);
+  public stepNotes = computed<StepNote[]>(() => collectStepNotes(
+    this.phases().filter((phase) => this.hasVisibleBlocks(phase))
+      .map((phase) => ({ step: this.getPhaseStepNumber(phase), blocks: phase.blocks }))
+  ));
   private jumpHighlightTimer: ReturnType<typeof setTimeout> | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private streamLogsContainer: HTMLElement | null = null;
@@ -1633,6 +1640,7 @@ export class AgentStreamComponent implements AfterViewInit {
   public jumpToStep(stepNo: number, event?: Event): void {
     if (event) event.stopPropagation();
     this.isStepJumpOpen.set(false);
+    this.isNoteListOpen.set(false);
     this.isTimingOpen.set(false);
     const container = this.streamLogsContainer || (document.querySelector('.stream-logs-content') as HTMLElement | null);
     if (!container) return;
@@ -2449,6 +2457,10 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public isSystemBlockNote(tool: any): boolean {
     return isSystemBlockNote(tool);
+  }
+
+  public getSystemBlockNotice(tool: any): SystemNotice {
+    return getSystemBlockNotice(tool);
   }
 
   public getSystemBlockDetail(tool: any): string {

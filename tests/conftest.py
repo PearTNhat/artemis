@@ -26,6 +26,8 @@ import pytest
 
 from artemis.drivers.mock.mock_driver import MockDeviceDriver
 
+os.environ["ARTEMIS_DEBUG_AI_IO"] = "false"  # on by default: tests would write into the traces of real runs
+
 
 def _limit_native_threads(n: int) -> None:
     """For ``scripts/test_fast.py``: idle OCR threads spin and took 4x the CPU, so parallel processes starved."""

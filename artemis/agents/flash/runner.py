@@ -67,7 +67,9 @@ from artemis.agents.flash.form_probe import FormProbeMixin
 from artemis.agents.flash.banner_guard import BannerGuardMixin
 from artemis.agents.flash.nameless_card_guard import NamelessCardGuardMixin
 from artemis.agents.flash.form_extras import FormExtrasMixin
-from artemis.agents.flash.step_note import NOTE_ACTIONS, step_note_of, text_with_note, with_step_note, without_step_note
+from artemis.agents.flash.tap_targets import from_pixels
+from artemis.agents.flash.step_note import (
+    NOTE_ACTIONS, has_no_missing_note, text_with_note, with_step_note, without_step_note)
 from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
@@ -77,6 +79,7 @@ from artemis.agents.flash.form_error_ask import FormErrorAskMixin
 from artemis.agents.flash.item_choice_guard import ItemChoiceGuardMixin
 from artemis.agents.flash.form_either_or import FormEitherOrMixin
 from artemis.agents.flash.list_choice import ListChoiceMixin
+from artemis.agents.flash.offer_panel import OfferPanelMixin
 from artemis.agents.flash.goal_pick import GoalPickMixin
 from artemis.agents.flash.list_memory import ListMemoryMixin
 from artemis.agents.flash.twin_items import TwinItemsMixin
@@ -164,7 +167,7 @@ from artemis.config.agent import (
     FlashUserChoiceConfig,
 )
 from artemis.config.llm import get_default_llm_config
-from artemis.utils import turn_log
+from artemis.utils import turn_capture, turn_log
 from artemis.context import ArtemisContext
 from artemis.controllers.unified_controller import UnifiedMobileController
 from artemis.data_engine.trace import trace
@@ -422,6 +425,7 @@ class FlashRunner(
     PickChangeMixin,
     ItemChoiceGuardMixin,
     ListChoiceMixin,
+    OfferPanelMixin,
     ListMemoryMixin,
     TwinItemsMixin,
     GoalPickMixin,
@@ -830,11 +834,29 @@ class FlashRunner(
             has_rule_check=self._rule_check_armed(),
             has_step_note=self._step_note_armed(),
             has_completion_checks=self._completion_checks_armed(),
-            history_mode=getattr(self, "history_mode", "scrub"),
-            situational_hints_in_tail=bool(
+            **self._prompt_modes(),
+        )
+
+    def _prompt_modes(self) -> dict:
+        return {
+            "history_mode": getattr(self, "history_mode", "scrub"),
+            "situational_hints_in_tail": bool(
                 getattr(getattr(self, "history_cfg", None), "situational_hints_in_tail", False)
             ),
-        )
+        }
+
+    def _capture_request(self, turn: int, messages: list[BaseMessage], tools: list) -> None:
+        """Keeps this turn's request and how it was built, so a replay can build today's version the same way."""
+        if not turn_log.turn_log_enabled():
+            return
+        turn_capture.save_request(self._turn_log_dir(), turn, messages, tools, {
+            "has_step_note": self._step_note_armed(),
+            "has_rule_check": self._rule_check_armed(),
+            "has_completion_checks": self._completion_checks_armed(),
+            **self._prompt_modes(),
+            "model": getattr(self._llm, "model", None) or getattr(self._llm, "model_name", None),
+        })
+        self._note_event("model_requested", turn=turn)
 
     # ------------------------------------------------------------------
     # Per-turn helpers (observe / think)
@@ -1799,7 +1821,10 @@ class FlashRunner(
 
             rec = getattr(self, "_turn_rec", None)
             if rec is not None:
-                rec["actions"].append(turn_log.action_entry(name, args, exec_result))
+                rec["actions"].append({
+                    **turn_log.action_entry(name, args, exec_result), "call": tc_id, "step": recorded_step_id,
+                })
+            self._note_event("action_done", call=tc_id, step=recorded_step_id, tool=name, status=exec_result.status)
 
             if name in action_names:
                 turn.step_keys.append(str(recorded_step_id) if recorded_step_id else str(tc_id))
@@ -2106,7 +2131,7 @@ class FlashRunner(
         for idx, tc in enumerate(tool_calls):
             name = tc["name"].split(":")[-1] if ":" in tc["name"] else tc["name"]
             raw_text = text_with_note(turn_text, tc)  # each step shows its own note
-            args = without_step_note(name, tc.get("args") or {})
+            args = from_pixels(name, without_step_note(name, tc.get("args") or {}), index_elements, *self._screen_size(index_elements))
             tc_id = tc.get("id") or str(uuid.uuid4())
             if idx == 0:  # later calls in this burst were chosen before the model saw any new note
                 self._dead_end_follow(name, args, index_elements)
@@ -3230,6 +3255,22 @@ class FlashRunner(
             if pcheck.first_diff_idx is not None:
                 self._turn_rec["prefix_first_diff_idx"] = pcheck.first_diff_idx
 
+    def _turn_log_dir(self):
+        directory = getattr(getattr(self.ctx, "data_engine", None), "base_dir", None)
+        if directory is None:
+            from artemis.config.paths import get_traces_dir
+
+            directory = get_traces_dir() / "flash_turns"
+        return directory
+
+    def _note_event(self, event: str, *, turn: int | None = None, **fields) -> None:
+        """Written as it happens: a run that is cancelled mid-turn still shows how far it got."""
+        if not turn_log.turn_log_enabled():
+            return
+        if turn is None:
+            turn = (getattr(self, "_turn_rec", None) or {}).get("turn")
+        turn_log.append_event(self._turn_log_dir(), {"turn": turn, "event": event, **fields})
+
     def _write_turn_record(self, timing: dict, total_s: float, action_s: float, observe_s: float) -> None:
         """Closes and appends this turn's record."""
         rec = getattr(self, "_turn_rec", None)
@@ -3255,13 +3296,8 @@ class FlashRunner(
         )
         if timing.get("user_wait_s") is not None:
             rec["user_wait_s"] = round(float(timing["user_wait_s"]), 3)
-        engine = getattr(self.ctx, "data_engine", None)
-        directory = getattr(engine, "base_dir", None) if engine is not None else None
-        if directory is None:
-            from artemis.config.paths import get_traces_dir
-
-            directory = get_traces_dir() / "flash_turns"
-        path = turn_log.append_turn(directory, rec)
+        path = turn_log.append_turn(self._turn_log_dir(), rec)
+        self._note_event("turn_finished", turn=rec.get("turn"))
         if path and rec.get("turn") == 1:
             logger.info(f"Turn log: {path}")
 
@@ -4075,6 +4111,7 @@ class FlashRunner(
                     session_dir=session_dir,
                     prefix_note=prefix_note,
                 )
+                self._capture_request(turns, messages, current_tools)
 
                 llm_started = time.monotonic()
                 prep_s += llm_started - prep_started
@@ -4142,6 +4179,7 @@ class FlashRunner(
             self._turn_timing_pending = True
 
             messages.append(response)
+            self._note_event("model_replied", turn=turns, calls=turn_log.call_heads(response))
 
             # Extract thought and tool calls
             raw_text = self._extract_response_text(response)
@@ -4176,7 +4214,7 @@ class FlashRunner(
             self._start_turn_record(turns, response, current_xml_list)
 
             tool_calls = self._resolve_tool_calls(response, raw_text)
-            self._last_turn_noted = self._step_note_armed() and bool(step_note_of(tool_calls))
+            self._last_turn_noted = self._step_note_armed() and has_no_missing_note(tool_calls)
 
             if not tool_calls:
                 logger.info(

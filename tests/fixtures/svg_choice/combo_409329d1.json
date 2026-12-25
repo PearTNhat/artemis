@@ -1,0 +1,1359 @@
+{
+"menu": [
+{
+"index": 1,
+"center": [
+938,
+157
+],
+"text": "Cào La Trúng",
+"bounds": [
+628,
+102,
+1249,
+212
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#756f6d",
+"paper": "#442023",
+"line_h": 111
+},
+{
+"index": 2,
+"center": [
+1006,
+252
+],
+"text": "Giao hàng",
+"bounds": [
+892,
+224,
+1121,
+280
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true,
+"ink": "#fefdfc",
+"paper": "#362b2a",
+"line_h": 57
+},
+{
+"index": 3,
+"center": [
+1162,
+249
+],
+"text": "(down icon)",
+"bounds": [
+1143,
+238,
+1181,
+260
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "down",
+"is_hint": true
+},
+{
+"index": 4,
+"center": [
+654,
+509
+],
+"text": "Tạp Dề Vàng",
+"bounds": [
+459,
+473,
+850,
+546
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block",
+"data_state": "focused",
+"focused": true
+},
+{
+"index": 5,
+"center": [
+501,
+508
+],
+"text": "(verified icon)",
+"bounds": [
+485,
+492,
+517,
+525
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "verified",
+"is_hint": true
+},
+{
+"index": 6,
+"center": [
+259,
+636
+],
+"text": "",
+"bounds": [
+89,
+466,
+430,
+807
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 7,
+"center": [
+816,
+662
+],
+"text": "Trà sữa Sunday Basic Nguyễn Duy Trinh",
+"bounds": [
+456,
+582,
+1176,
+742
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true,
+"ink": "#161616",
+"paper": "#ffffff",
+"line_h": 73
+},
+{
+"index": 8,
+"center": [
+480,
+797
+],
+"text": "(star icon)",
+"bounds": [
+459,
+776,
+502,
+818
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "star",
+"is_hint": true
+},
+{
+"index": 9,
+"center": [
+567,
+798
+],
+"text": "4.7 (",
+"bounds": [
+522,
+772,
+613,
+825
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#5e5e5e",
+"paper": "#ffffff",
+"line_h": 53
+},
+{
+"index": 10,
+"center": [
+662,
+798
+],
+"text": "14K+)",
+"bounds": [
+616,
+772,
+709,
+825
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#707070",
+"paper": "#ffffff",
+"line_h": 53
+},
+{
+"index": 11,
+"center": [
+575,
+878
+],
+"text": "Co Miễn phí",
+"bounds": [
+454,
+852,
+697,
+905
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#d88758",
+"paper": "#ffffff",
+"line_h": 53
+},
+{
+"index": 12,
+"center": [
+794,
+878
+],
+"text": "10.000đ",
+"bounds": [
+708,
+852,
+880,
+905
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#6e6e6e",
+"paper": "#ffffff",
+"line_h": 53,
+"data_state": "strikethrough"
+},
+{
+"index": 13,
+"center": [
+623,
+943
+],
+"text": "27 phút trở lên",
+"bounds": [
+453,
+918,
+794,
+968
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#4a4a4a",
+"paper": "#ffffff",
+"line_h": 51
+},
+{
+"index": 14,
+"center": [
+278,
+1112
+],
+"text": "Đặt đơn nhóm",
+"bounds": [
+51,
+1058,
+506,
+1166
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "outline"
+},
+{
+"index": 15,
+"center": [
+116,
+1110
+],
+"text": "",
+"bounds": [
+87,
+1084,
+146,
+1137
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 16,
+"center": [
+723,
+1111
+],
+"text": "Đặt trước",
+"bounds": [
+544,
+1058,
+902,
+1165
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "outline"
+},
+{
+"index": 17,
+"center": [
+609,
+1109
+],
+"text": "(calendars icon)",
+"bounds": [
+585,
+1084,
+633,
+1135
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "calendars",
+"is_hint": true
+},
+{
+"index": 18,
+"center": [
+1096,
+1111
+],
+"text": "Chia sẻ",
+"bounds": [
+939,
+1058,
+1254,
+1165
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "outline"
+},
+{
+"index": 19,
+"center": [
+1003,
+1111
+],
+"text": "(share icon)",
+"bounds": [
+978,
+1084,
+1029,
+1138
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "share",
+"is_hint": true
+},
+{
+"index": 20,
+"center": [
+992,
+1271
+],
+"text": "Ưu đãi đến 10%",
+"bounds": [
+846,
+1251,
+1139,
+1292
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#3a3a3a",
+"paper": "#ffffff",
+"line_h": 42
+},
+{
+"index": 21,
+"center": [
+359,
+1298
+],
+"text": "Dùng Grabunlimited Giảm đến 12.000",
+"bounds": [
+52,
+1216,
+667,
+1381
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "outline"
+},
+{
+"index": 22,
+"center": [
+142,
+1299
+],
+"text": "",
+"bounds": [
+90,
+1270,
+194,
+1329
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"is_hint": true
+},
+{
+"index": 23,
+"center": [
+780,
+1297
+],
+"text": "(users plus icon)",
+"bounds": [
+742,
+1260,
+819,
+1334
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "users plus",
+"is_hint": true
+},
+{
+"index": 24,
+"center": [
+976,
+1327
+],
+"text": "Đặt đơn nhóm",
+"bounds": [
+844,
+1307,
+1108,
+1348
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#727272",
+"paper": "#ffffff",
+"line_h": 42
+},
+{
+"index": 25,
+"center": [
+277,
+1480
+],
+"text": "Ưu đãi hôm nay",
+"bounds": [
+51,
+1446,
+503,
+1514
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#171717",
+"paper": "#ffffff",
+"line_h": 68
+},
+{
+"index": 26,
+"center": [
+1177,
+1477
+],
+"text": "(right arrow icon)",
+"bounds": [
+1149,
+1456,
+1205,
+1499
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "right arrow",
+"is_hint": true
+},
+{
+"index": 27,
+"center": [
+735,
+1676
+],
+"text": "COMBO 7 LY - TIỆC TÙNG CUỐI NĂM",
+"bounds": [
+455,
+1625,
+1015,
+1728
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#16181a",
+"paper": "#ffffff",
+"line_h": 52
+},
+{
+"index": 28,
+"center": [
+247,
+1701
+],
+"text": "",
+"bounds": [
+91,
+1609,
+404,
+1794
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "image",
+"is_hint": true
+},
+{
+"index": 29,
+"center": [
+546,
+1791
+],
+"text": "194.000",
+"bounds": [
+457,
+1771,
+636,
+1812
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#161616",
+"paper": "#ffffff",
+"line_h": 42
+},
+{
+"index": 30,
+"center": [
+723,
+1791
+],
+"text": "216.000",
+"bounds": [
+650,
+1771,
+797,
+1812
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#6e6e6e",
+"paper": "#ffffff",
+"line_h": 42,
+"data_state": "strikethrough"
+},
+{
+"index": 31,
+"center": [
+828,
+1793
+],
+"text": "(pricetag icon)",
+"bounds": [
+812,
+1777,
+845,
+1810
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "pricetag",
+"is_hint": true
+},
+{
+"index": 32,
+"center": [
+1031,
+1872
+],
+"text": "(latin cross icon)",
+"bounds": [
+981,
+1822,
+1081,
+1922
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block",
+"data_icon": "latin cross",
+"is_hint": true
+},
+{
+"index": 33,
+"center": [
+1029,
+1870
+],
+"text": "(add icon)",
+"bounds": [
+978,
+1818,
+1081,
+1922
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "add",
+"is_hint": true
+},
+{
+"index": 34,
+"center": [
+1231,
+1963
+],
+"text": "(christmas tree off icon)",
+"bounds": [
+1184,
+1945,
+1279,
+1981
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "christmas tree off",
+"is_hint": true
+},
+{
+"index": 35,
+"center": [
+225,
+2147
+],
+"text": "Nổi bật nhất",
+"bounds": [
+53,
+2120,
+398,
+2175
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#353a3d",
+"paper": "#ffffff",
+"line_h": 56
+},
+{
+"index": 36,
+"center": [
+961,
+2258
+],
+"text": "SUNDAY BASIC",
+"bounds": [
+907,
+2243,
+1015,
+2273
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true,
+"ink": "#3c684a",
+"paper": "#faf1e3",
+"line_h": 30
+},
+{
+"index": 37,
+"center": [
+283,
+2297
+],
+"text": "Món ngon phải thử",
+"bounds": [
+82,
+2263,
+484,
+2332
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 38,
+"center": [
+431,
+2297
+],
+"text": "(wheelchair accessibility icon)",
+"bounds": [
+417,
+2279,
+445,
+2316
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "wheelchair accessibility",
+"is_hint": true
+},
+{
+"index": 39,
+"center": [
+959,
+2344
+],
+"text": "RA MẮT MÓN MỚI LỤC TRÀ QUẤN QUÝT",
+"bounds": [
+757,
+2287,
+1161,
+2401
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true,
+"ink": "#d57b54",
+"paper": "#faf2e5",
+"line_h": 61
+},
+{
+"index": 40,
+"center": [
+953,
+2568
+],
+"text": "",
+"bounds": [
+683,
+2418,
+1223,
+2719
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "image",
+"data_state": "under-nav-bar",
+"is_hint": true
+},
+{
+"index": 41,
+"center": [
+641,
+2604
+],
+"text": "GrabMore",
+"bounds": [
+430,
+2540,
+853,
+2668
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+}
+],
+"combo_form": [
+{
+"index": 1,
+"center": [
+116,
+255
+],
+"text": "(close icon)",
+"bounds": [
+91,
+230,
+142,
+281
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "close",
+"is_hint": true
+},
+{
+"index": 2,
+"center": [
+622,
+255
+],
+"text": "COMBO 7 LY TIỆC TÙNG CU.",
+"bounds": [
+202,
+225,
+1042,
+285
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true,
+"ink": "#171717",
+"paper": "#ffffff",
+"line_h": 61
+},
+{
+"index": 3,
+"center": [
+1161,
+255
+],
+"text": "(share icon)",
+"bounds": [
+1130,
+223,
+1192,
+288
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "share",
+"is_hint": true
+},
+{
+"index": 4,
+"center": [
+186,
+391
+],
+"text": "Món mua",
+"bounds": [
+49,
+358,
+324,
+424
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true,
+"ink": "#171717",
+"paper": "#ffffff",
+"line_h": 67
+},
+{
+"index": 5,
+"center": [
+1106,
+386
+],
+"text": "Chọn 6",
+"bounds": [
+985,
+347,
+1228,
+425
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 6,
+"center": [
+1032,
+384
+],
+"text": "(triangle exclamation point icon)",
+"bounds": [
+1010,
+364,
+1055,
+404
+],
+"class": "android.widget.ImageView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "icon",
+"data_icon": "triangle exclamation point",
+"is_hint": true
+},
+{
+"index": 7,
+"center": [
+118,
+529
+],
+"text": "Trà Sữa Trân Châu Hoàng Kim M",
+"bounds": [
+84,
+495,
+152,
+563
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 8,
+"center": [
+118,
+672
+],
+"text": "Shan Tuyết Sữa Nhài L",
+"bounds": [
+84,
+638,
+152,
+706
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 9,
+"center": [
+117,
+815
+],
+"text": "Trà Sữa Trân Châu Đen M",
+"bounds": [
+84,
+781,
+151,
+849
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 10,
+"center": [
+118,
+958
+],
+"text": "Trà sữa trân châu củ năng M",
+"bounds": [
+84,
+924,
+152,
+992
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "checked",
+"checked": true,
+"checkable": "true"
+},
+{
+"index": 11,
+"center": [
+118,
+1100
+],
+"text": "Lục Trà Vải Bưới Hồng L",
+"bounds": [
+84,
+1067,
+152,
+1134
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 12,
+"center": [
+118,
+1244
+],
+"text": "Sữa Tươi Trân Châu Đường Đen M",
+"bounds": [
+84,
+1211,
+152,
+1278
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked",
+"checkable": "true"
+},
+{
+"index": 13,
+"center": [
+118,
+1394
+],
+"text": "Trà tắc thái đỏ L + trân châu trắng Đã hết",
+"bounds": [
+84,
+1361,
+152,
+1428
+],
+"class": "android.widget.CheckBox",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "checkbox",
+"data_state": "unchecked disabled",
+"unavailable": true,
+"checkable": "true"
+},
+{
+"index": 14,
+"center": [
+354,
+1634
+],
+"text": "Thêm lưu ý cho quán",
+"bounds": [
+52,
+1602,
+656,
+1666
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"bold": true,
+"ink": "#171717",
+"paper": "#ffffff",
+"line_h": 65
+},
+{
+"index": 15,
+"center": [
+1050,
+1627
+],
+"text": "Không bắt buộc",
+"bounds": [
+897,
+1600,
+1204,
+1654
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#565656",
+"paper": "#f5f5f5",
+"line_h": 55
+},
+{
+"index": 16,
+"center": [
+640,
+1873
+],
+"text": "ZZZZZ",
+"bounds": [
+44,
+1716,
+1237,
+2031
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "outline"
+},
+{
+"index": 17,
+"center": [
+407,
+2159
+],
+"text": "−",
+"bounds": [
+366,
+2118,
+449,
+2201
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 18,
+"center": [
+637,
+2160
+],
+"text": "1",
+"bounds": [
+631,
+2144,
+644,
+2177
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text"
+},
+{
+"index": 19,
+"center": [
+872,
+2160
+],
+"text": "+",
+"bounds": [
+828,
+2116,
+916,
+2204
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block"
+},
+{
+"index": 20,
+"center": [
+283,
+2444
+],
+"text": "Bạn tiết kiệm được",
+"bounds": [
+82,
+2417,
+485,
+2471
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#222222",
+"paper": "#ffffff",
+"line_h": 54
+},
+{
+"index": 21,
+"center": [
+594,
+2444
+],
+"text": "22.000đ",
+"bounds": [
+503,
+2417,
+686,
+2471
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#989898",
+"paper": "#ffffff",
+"line_h": 54
+},
+{
+"index": 22,
+"center": [
+880,
+2444
+],
+"text": "sau khi giảm giá",
+"bounds": [
+702,
+2417,
+1059,
+2471
+],
+"class": "android.widget.TextView",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "text",
+"ink": "#262626",
+"paper": "#ffffff",
+"line_h": 54
+},
+{
+"index": 23,
+"center": [
+642,
+2577
+],
+"text": "Thêm vào giỏ hàng - 194.000",
+"bounds": [
+80,
+2487,
+1204,
+2668
+],
+"class": "android.view.View",
+"resource_id": null,
+"is_ocr": false,
+"is_svg": true,
+"data_kind": "block",
+"data_state": "low-contrast",
+"unavailable": true
+}
+]
+}

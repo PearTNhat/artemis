@@ -72,6 +72,13 @@ def test_a_takeover_names_the_item_the_model_wanted_and_the_one_opened(by_user, 
         "asked": {"action": "click", "target": "Shop A"}, "done": {"action": "click", "target": "Shop B", "by": by}}
 
 
+def test_an_item_the_user_picked_on_the_card_says_so():
+    """Run b221a7f3 step 17: "the system tapped X" read as if nobody had chosen it (L-324)."""
+    res = SimpleNamespace(status="success", metadata={
+        "guard": {"guard": "unasked_add_tap"}, "pick_applied": {"applied": True, "label": "Shop B", "picked_by_user": True}})
+    assert step_notice(res, "click")["done"] == {"action": "click", "target": "Shop B", "by": "system", "picked_by": "user"}
+
+
 def test_a_refused_report_is_recorded_for_the_next_step():
     seen = []
     engine = SimpleNamespace(current_session_id="s", current_step_id=None, allocate_step_id=lambda: "next",
@@ -84,3 +91,14 @@ def test_a_refused_report_is_recorded_for_the_next_step():
     publish_report_refusals(engine, messages)
     assert [(s["type"], s["name"], s["step_id"]) for s in seen] == [("log", "system_block", "next")]
     assert seen[0]["payload"] == {"tool": "report_task_status", "message": "Completion not accepted yet: x"}
+
+
+def test_a_tap_that_changed_nothing_is_said_on_its_step():
+    done = lambda text, **meta: SimpleNamespace(status="success", text_summary=text, metadata=meta)  # noqa: E731
+    assert step_notice(done("Tapped at [1, 2] (normalized). (no visible change)"), "click", {}) == {"kind": "no_change"}
+    assert step_notice(done("Tapped at [1, 2] (normalized)."), "click", {}) is None
+    # what the system did itself is said first
+    guarded = done("Tapped (no visible change)", corrected={"guard": "mis_aimed_tap", "asked": "A", "tapped": "B"})
+    assert step_notice(guarded, "click", {})["kind"] == "corrected"
+    failed = SimpleNamespace(status="error", text_summary="adb: device offline (no visible change)", metadata={})
+    assert step_notice(failed, "click", {}) is None  # the step already shows the error of the device

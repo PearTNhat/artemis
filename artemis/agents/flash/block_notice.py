@@ -20,6 +20,7 @@ from typing import Any
 
 from langchain_core.messages import ToolMessage
 
+from artemis.mcp.screen_effect import action_had_no_effect
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -27,7 +28,8 @@ logger = get_logger(__name__)
 
 def step_notice(exec_result: Any, name: str = "", args: Any = None) -> dict[str, Any] | None:
     """``kind``: ``blocked`` (nothing was sent), ``corrected`` (sent to another target) or ``taken_over`` (the system
-    did something else, such as opening a card). ``None`` for an ordinary action or an error of the device.
+    did something else, such as opening a card), or ``no_change`` (sent, and the screen stayed as it was, L-319).
+    ``None`` for an ordinary action or an error of the device, which the step shows by itself.
     ``asked``: what the model wanted to act on; ``done``: what was acted on instead, by the system or by the user."""
     meta = getattr(exec_result, "metadata", None) or {}
     sent = getattr(exec_result, "status", "") == "success"
@@ -36,7 +38,8 @@ def step_notice(exec_result: Any, name: str = "", args: Any = None) -> dict[str,
         if isinstance(event, dict) and event.get("guard"):
             break
     else:
-        return None
+        unchanged = sent and action_had_no_effect(getattr(exec_result, "text_summary", ""), meta)
+        return {"kind": "no_change"} if unchanged else None
     notice: dict[str, Any] = {"kind": kind, "guard": str(event["guard"])}
     args = args if isinstance(args, dict) else {}
     if kind == "corrected":
@@ -49,7 +52,8 @@ def step_notice(exec_result: Any, name: str = "", args: Any = None) -> dict[str,
     opened = meta.get("pick_applied")
     if isinstance(opened, dict) and opened.get("label"):
         notice["done"] = {"action": "click", "target": str(opened["label"]),
-                          "by": "user" if opened.get("by_user") else "system"}
+                          "by": "user" if opened.get("by_user") else "system",
+                          **({"picked_by": "user"} if opened.get("picked_by_user") else {})}
     return notice
 
 

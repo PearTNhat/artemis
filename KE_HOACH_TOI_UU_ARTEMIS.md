@@ -10,6 +10,9 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+- **L-326 (25/12/2026).** Nhận đủ giá cũ bị gạch và gạch ngang trên thẻ; log AI bật mặc định.
+- **L-320 đến L-325 (25/12/2026).** Gợi ý tìm kiếm không tự thêm hãng; món trùng tên quán không bị mất; bảng quảng cáo không thành thẻ chọn; mục nào cũng đủ giá, sao, phút; câu báo dễ hiểu; phát lại đúng lượt AI đã chạy và ghi mốc từng bước.
+- **L-312 đến L-319 (25/12/2026).** Điểm viết theo pixel được đổi thang; nhóm chưa đủ số món thì được hỏi tiếp; thẻ và máy chủ dùng chung danh sách mục bắt buộc; note của AI hiện thành khung riêng trên giao diện; số trong tên món phải khớp; "Màn không đổi" do hệ thống báo.
 - **L-309 đến L-311 (25/12/2026).** Bước kiểm an toàn đổi key khi Gemini treo; thẻ món hiện đúng tên và giá, AI chỉ xem một món mẫu; thẻ form giữ dấu * bắt buộc, ô nhập nằm cạnh công tắc của nó.
 - **L-304 đến L-308 (24/12/2026).** Nhóm có tiêu đề 2 chữ cái không còn nhập vào nhóm trên; mở danh sách quán giữa dải món vẫn ra quán. Số tiền có biểu tượng đứng trước đọc đúng; nhận ra trang đang tải có thanh mảnh; ô ghi chú có sẵn chữ hiện trên thẻ.
 - **L-303 (24/12/2026).** Danh sách món, quán, sản phẩm đọc theo kiểu chữ lặp lại thay vì theo ảnh; ghép các màn theo vị trí đo trên ảnh; thẻ có giá, điểm, phút giao. Đo trên máy thật với Grab, Shopee, Lazada, Tiki.
@@ -881,6 +884,8 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Danh sách món, quán, sản phẩm đúng tên, đủ mục, không trùng** (L-303) | ✅ Xong, đã đọc trên máy thật | Shopee 0/8 → 8/8 và 12/12, Grab 20 quán và 20 món qua 6 lượt đọc; 2324 test đạt. Test: `test_flash_list_cards.py`. |
 | **Số tiền, trang đang tải, ghi chú có sẵn** (L-304 đến L-308) | ✅ Xong, ghi chú và số lượng đã chạy máy thật | 23/23 số tiền lệch được sửa đúng; 10/10 trang tải, 0 báo nhầm. |
 | **Kiểm an toàn, tên món, thẻ địa chỉ** (L-309 đến L-311) | ✅ Xong, chưa chạy lại trên máy thật | Test từ ảnh của run `fdfbd945`; dấu *: 29/29 đúng trên 1.047 màn cũ. |
+| **Phát lại lượt AI (P0) và 5 lỗi của run `e4b84fe7`, `b221a7f3`** (L-320 đến L-325) | ✅ Xong, chưa chạy lại trên máy thật | Test từ màn hình thật của hai run; 224 cú bấm cũ, chỉ cú lỗi đổi. |
+| **Toạ độ pixel, combo chưa đủ, mục bắt buộc, note** (L-312 đến L-319) | ✅ Xong, chưa chạy lại trên máy thật | Test từ màn hình của run `409329d1`. |
 | **Bản đồ form theo đoạn** (L-295, L-296) | ✅ Xong | 8 ca mới về OCR, tách đoạn, hàng ghim và quãng tự cuộn. |
 | **Thẻ form khi cuộn đến cuối** (L-293, L-294) | ✅ Xong | Kiểm neo và từng hàng trước khi cuộn bù, bỏ mô tả trùng tên. 4 ca mới, đối chiếu điều kiện dừng trên 109 probe đã lưu. |
 | **Chống lặp vô hạn Flash** (chốt vòng lặp theo nội dung màn + thao tác) | ✅ Xong | Bản 3.11; bắt 2/2 vòng lặp thật, chặn nhầm 1/57 phiên offline; chưa chạy lại trên máy (Colab hết giờ) |

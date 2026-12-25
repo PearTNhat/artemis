@@ -105,6 +105,12 @@ def false_applied(applies: list[dict[str, Any]]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def cut_short(events: list[dict[str, Any]]) -> list[str]:
+    """Turns that began and never finished, with the last thing that happened in them."""
+    last = {e.get("turn"): str(e.get("event")) for e in events}
+    return [f"turn {turn} stopped after {event}" for turn, event in last.items() if event != "turn_finished"]
+
+
 def score(run: Path, status: str, last_texts: list[str] | None,
           screens: dict[tuple[str, str], list[list[str]]]) -> dict[str, Any]:
     turns = read_jsonl(run / "turns.jsonl")
@@ -114,6 +120,7 @@ def score(run: Path, status: str, last_texts: list[str] | None,
     actions = [a for t in turns for a in t.get("actions") or []]
     waited = sum(float(t.get("user_wait_s") or 0) for t in turns)
     checks = [f"guard loop: {x}" for x in loops]
+    checks += cut_short(read_jsonl(run / "events.jsonl"))
     checks += [f"reported applied without a tick: {x}" for x in false_applied(applies)]
     if last_texts:
         checks += [f"user's pick not on the last screen: {x}" for x in missing_picks(choices, last_texts)]

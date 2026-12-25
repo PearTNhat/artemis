@@ -16,6 +16,8 @@
 
 from typing import Any
 
+from artemis.agents.flash.form_errors import open_required_items
+from artemis.agents.flash.required_field_guard import is_bottom_cta
 from artemis.agents.flash.tap_targets import tap_targets
 from artemis.agents.flash.tick_pixels import control_boxes, tick_change
 
@@ -591,13 +593,10 @@ class FormMemoryMixin:
             picked = [str(x) for x in (answer.get("labels") or ([answer.get("label")] if answer.get("label") else []))]
             for g in groups:
                 g["chosen"] = [lb for lb in picked if lb in g["options"]]
-        modes = {
-            str(g.get("title") or "").strip(): g.get("multi_select")
-            for g in norm_args.get("groups") or []
-            if isinstance(g, dict)
-        }
+        rules = {str(g.get("title") or "").strip(): g for g in norm_args.get("groups") or [] if isinstance(g, dict)}
         for g in groups:
-            g["multi_select"] = modes.get(g["title"])
+            rule = rules.get(g["title"]) or {}
+            g["multi_select"], g["max_select"] = rule.get("multi_select"), rule.get("max_select")
         notes = getattr(getattr(self, "user_rules", None), "notes", None) or []
         self._form_memory = {"groups": [*before, *groups], "auto_answered": set(), "notes_at_answer": len(notes)}
         self._form_unseen_refusals = {}
@@ -1037,6 +1036,21 @@ class FormMemoryMixin:
                 matched.append(hit)
         if any(not g.get("chosen") for g in matched):
             return "card", "group_left_empty"
+        if any(isinstance(g.get("max_select"), int) and len(g["chosen"]) < g["max_select"] for g in matched) and any(
+            isinstance(e, dict) and e.get("unavailable") and is_bottom_cta(e, *self._screen_size(elements)) for e in elements or []
+        ):
+            # its main button still waits: for another item left open (L-318), or for more picks here (L-314)
+            mine = {self._label_fold(o) for g in matched for o in g.get("options") or []}
+            rest = [e for e in elements or [] if isinstance(e, dict) and self._label_fold(e.get("text")) not in mine]
+            others = [] if mem.get("others_told") else open_required_items(rest, self._screen_size(elements)[1])
+            if not others:
+                return "card", "group_not_full"
+            mem["others_told"] = True
+            return "auto", (
+                f"Not asked again yet: this form also still lacks {'; '.join(others)}. That may be why its button is "
+                "dimmed: deal with it first (ask the user when the task does not say which). If the button stays "
+                "dimmed after that, ask this question again."
+            )
         from artemis.mcp.action_executor import _is_false
 
         chosen_folds = {self._label_fold(c) for g in matched for c in g.get("chosen") or []}

@@ -94,8 +94,6 @@ For each row give:
 - "facts": the numbers of the lines with its price, rating, delivery fee, time or distance. Not the description, not a badge.
 Return ONLY one JSON object: {{"names": {{"<row number>": <line number>}}, "facts": {{"<row number>": [<line numbers>]}}}}"""
 
-_SAMPLE_ROUNDS = 3
-
 
 def _samples(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """One row for each way the rows are set, the one with the most lines; a row of unknown type stands for itself."""
@@ -116,18 +114,19 @@ class ListChoiceMixin:
 
     async def _settle_doubtful_rows(self) -> None:
         """Asked before a card is shown, for the rows the type on the screen did not settle: what the lines of one
-        sample are. The rows set like it follow. Without an answer they stay: a junk row is better than a lost entry."""
+        sample are. The rows set like it follow; those it does not settle are asked about together. Without an answer they
+        stay: a junk row is better than a lost entry."""
         fold = self._label_fold
         dropped = getattr(self, "_not_list_items", None) or set()
-        for _ in range(_SAMPLE_ROUNDS):
+        for sampled in (True, False):
             listed = [it for it in getattr(getattr(self, "_list_memory", None), "items", None) or []
                       if it["label"] and fold(it["label"]) not in dropped]
             open_rows = [it for it in listed if it.get("open")]
             if not open_rows:
                 return
-            samples = _samples(open_rows)
+            samples = _samples(open_rows) if sampled else open_rows
             names = [it["label"] for it in listed if not it.get("open")]
-            if not await self._ask_row_lines(samples, open_rows, names):
+            if not await self._ask_row_lines(samples, open_rows if sampled else [], names):
                 break
         for it in getattr(getattr(self, "_list_memory", None), "items", None) or []:
             it["open"] = False
@@ -156,7 +155,7 @@ class ListChoiceMixin:
             shown_looks = [it["looks"].get(x) for x in row if x not in hidden]
             hidden_looks = [k for x in hidden if (k := it["looks"].get(x)) and not any(alike_looks(k, s) for s in shown_looks)]
             for other in twins:
-                if same := _set_like(other, look):
+                if len(same := _set_like(other, look)) == 1:
                     self._settle_row(other, same[0], [x for k in hidden_looks for x in _set_like(other, k)])
         return data is not None
 
@@ -177,7 +176,7 @@ class ListChoiceMixin:
         not_items = getattr(self, "_not_list_items", None)
         if not isinstance(not_items, set):
             not_items = self._not_list_items = set()
-        items = [i for i in self._without_page_titles(items) if fold(i) not in not_items]
+        items = [i for i in self._without_page_titles(items, self._rows_on(elements)) if fold(i) not in not_items]
         folds = {fold(i) for i in items}
         if not folds:
             return "passing"
@@ -344,6 +343,8 @@ class ListChoiceMixin:
         if self._item_is_users(matched):
             self._last_guard_event = None
             return None
+        if offer := await self._offer_panel_note(index_elements):
+            return offer
         decision = await self._judge_list(items, index_elements)
         if decision == "decided":
             return await self._hold_to_goal_pick(name, args, index_elements, matched, state)

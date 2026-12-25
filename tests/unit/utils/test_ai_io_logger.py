@@ -23,8 +23,7 @@ from artemis.utils import ai_io_logger
 def test_is_ai_io_debug_enabled_switch(monkeypatch):
     ai_io_logger.set_ai_io_debug_enabled(None)
     monkeypatch.delenv("ARTEMIS_DEBUG_AI_IO", raising=False)
-    monkeypatch.delenv("ARTEMIS_DEBUG", raising=False)
-    assert not ai_io_logger.is_ai_io_debug_enabled()
+    assert ai_io_logger.is_ai_io_debug_enabled()
 
     monkeypatch.setenv("ARTEMIS_DEBUG_AI_IO", "true")
     assert ai_io_logger.is_ai_io_debug_enabled()

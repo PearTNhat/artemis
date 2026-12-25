@@ -256,6 +256,11 @@ def _split_line(img, r) -> list[dict]:
     return out or [r]
 
 
+def _longest_run(row) -> int:
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], row.astype(np.int8), [0]])))
+    return int((edges[1::2] - edges[::2]).max(initial=0))
+
+
 def _strikethrough(img, box) -> bool:
     """Đường gạch ngang chữ: một hàng gần giữa dòng có mực phủ gần hết bề ngang (giá cũ)."""
     x1, y1, x2, y2 = box
@@ -267,12 +272,15 @@ def _strikethrough(img, box) -> bool:
     ink = np.linalg.norm(crop - np.median(border, axis=0), axis=2) > 50
     cov = ink.mean(axis=1)
     lo, hi = int(0.3 * h), int(0.72 * h)
-    full = [i for i in range(lo, hi) if cov[i] >= 0.85]
+    # nét gạch liền qua cả khe giữa các ký tự; nét ngang của chữ Hán thì đứt ở khe
+    full = [i for i in range(lo, hi) if cov[i] >= 0.85 and _longest_run(ink[i]) >= 0.85 * ink.shape[1]]
     if not full or len(full) > max(2, 0.15 * h):
         return False  # không có hàng phủ kín, hoặc dải phủ kín quá dày (chữ đậm trên nền khối, không phải nét gạch)
     a, b = full[0], full[-1]
+    # chỉ xét sát nét gạch: xa hơn là chân số 0, 9, phủ hơn nửa bề ngang (L-326)
     gap = max(2, int(0.12 * h))
-    around = [cov[i] for i in list(range(max(0, a - 2 * gap), a - gap + 1)) + list(range(b + gap, min(h, b + 2 * gap + 1)))]
+    near = max(1, gap // 2)
+    around = [cov[i] for i in [*range(max(0, a - gap - near), a - gap + 1), *range(b + gap, min(h, b + gap + near + 1))]]
     return bool(around) and max(around) < 0.6
 
 

@@ -17,8 +17,8 @@ NOTE_ACTIONS = frozenset({"click", "click_sequence", "long_press", "input_text",
 NOTE_PARAM: dict[str, Any] = {
     "type": "string",
     "description": (
-        "At most 25 words, about facts on the current screen: did the previous step work, why this step now, and "
-        "any value to remember. This step has not run yet: never write it as done."
+        "At most 20 words, in the language of the objective: why this step, and any value to remember. Do not just "
+        "name the action: it is in the other arguments. This step has not run yet: never write it as done."
     ),
 }
 
@@ -48,6 +48,13 @@ def step_note_of(tool_calls: Any) -> str:
             if note:
                 return note
     return ""
+
+
+def has_no_missing_note(tool_calls: Any) -> bool:
+    """The turn has calls, and each one of a kind that carries a note has its own."""
+    calls = [tc for tc in tool_calls or [] if isinstance(tc, dict)]
+    return bool(calls) and all(
+        step_note_of([tc]) for tc in calls if str(tc.get("name") or "").split(":")[-1] in NOTE_ACTIONS)
 
 
 def text_with_note(text: str, tool_call: Any) -> str:

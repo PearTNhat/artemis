@@ -252,7 +252,11 @@ describe('UserChoiceCardComponent', () => {
         extras: { fields: [
           { id: 'f1', label: 'Thông tin khác', required, or_option: '1' },
           { id: 'f2', label: 'Tên', required: false }
-        ] }
+        ] },
+        required_answers: required ? [
+          { label: 'Thông tin khác', option_ids: ['1'], field_ids: ['f1'] },
+          { label: 'Giao', option_ids: ['2', '3'], field_ids: [] }
+        ] : [{ label: 'Tên', option_ids: [], field_ids: ['f2'], may_stay_empty: true }]
       } as PendingChoice);
       fixture.detectChanges();
       const comp = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
@@ -300,10 +304,22 @@ describe('UserChoiceCardComponent', () => {
       expect(sent.calls.mostRecent().args[0].field_values).toEqual([{ id: 'f1', text: 'tầng 3' }]);
     });
 
-    it('may stay empty when the form does not ask for them', () => {
+    it('says once that a required box of its own is empty, then sends', () => {
       const { comp, sent } = open(false);
       comp.submit();
+      expect(comp.errorMsg()).toContain("'Tên'");
+      expect(sent).not.toHaveBeenCalled();
+      comp.submit();
       expect(sent).toHaveBeenCalled();
+    });
+
+    it('counts the picks of a group that takes several', () => {
+      const { comp } = open();
+      const group = { id: 'g1', multi_select: true, max_select: 6 };
+      expect(comp.pickedCount(group)).toBe('Đã chọn 0/6');
+      comp.toggleGroupItem('g1', '1', 6);
+      expect(comp.pickedCount(group)).toBe('Đã chọn 1/6');
+      expect(comp.pickedCount({ ...group, max_select: null })).toBe('');
     });
   });
 

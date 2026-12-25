@@ -1,5 +1,5 @@
 import { consolidateLogsToBlocks } from './stream-aggregator.util';
-import { getSystemNotice, isSystemBlockNote } from './system-notice.util';
+import { getSystemBlockNotice, getSystemNotice, isSystemBlockNote } from './system-notice.util';
 
 describe('system notice', () => {
   it('names a held back tap in plain words', () => {
@@ -36,6 +36,12 @@ describe('system notice', () => {
     expect(notice?.reason).toBe('Hệ thống đã xử lý theo lựa chọn của bạn thay cho cú bấm này.');
   });
 
+  it('says that an action changed nothing', () => {
+    const notice = getSystemNotice({ extra_metadata: { system_notice: { kind: 'no_change' } } });
+    expect(notice?.label).toBe('Màn không đổi');
+    expect(notice?.reason).toContain('không có thay đổi');
+  });
+
   it('says why the system scrolled', () => {
     const scroll = (why?: string) => getSystemNotice({ extra_metadata: { system_notice: { kind: 'scrolled', why } } });
     expect(scroll('read_list')?.reason).toContain('danh sách');
@@ -51,6 +57,24 @@ describe('system notice', () => {
   it('says nothing about an ordinary step or a device error', () => {
     expect(getSystemNotice({ extra_metadata: {}, last_execution_result: { status: 'failed' } })).toBeNull();
     expect(getSystemNotice(undefined)).toBeNull();
+  });
+
+  it('says who chose an item the system opened', () => {
+    const notice = (who: any) => getSystemNotice({ extra_metadata: { system_notice: {
+      kind: 'taken_over', guard: 'unasked_add_tap', asked: { action: 'click', target: 'nút thêm món' },
+      done: { action: 'click', target: 'Món A', ...who } } } });
+    expect(notice({ by: 'system', picked_by: 'user' })?.reason).toContain('Bạn đã chọn "Món A", hệ thống mở giúp.');
+    expect(notice({ by: 'system' })?.reason).not.toContain('Bạn đã chọn');
+    expect(notice({ by: 'user', picked_by: 'user' })?.reason).toContain('bạn đã bấm "Món A"');
+  });
+
+  it('explains a refused report in the words of the user', () => {
+    const notice = (message: string) => getSystemBlockNotice({ payload: { message } });
+    const goOn = notice("Not finished yet: the user chose to go on, so the system tapped [21] 'Xác nhận' for you. Look at the new screen");
+    expect(goOn.kind).toBe('taken_over');
+    expect(goOn.reason).toContain('hệ thống bấm "Xác nhận" giúp');
+    expect(notice('Report not accepted yet: this page had more content below. The system').reason).toContain('cuộn xuống');
+    expect(notice('Something new').kind).toBe('blocked');
   });
 
   it('keeps a refused report in the timeline and still drops ordinary logs', () => {

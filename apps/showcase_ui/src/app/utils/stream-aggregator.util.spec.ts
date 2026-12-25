@@ -31,6 +31,17 @@ describe('stream aggregator timeline ordering', () => {
     ]);
   });
 
+  it('shows a note known only after the action above that action', () => {
+    const events = getSortedStepEvents({
+      timestamp: 40,
+      operator_raw_thinking: 'Opening the first shop',
+      operator_raw_thinking_timestamp: 40,
+      generic_tools: [{ trace_id: 'tap-1', type: 'action', name: 'click', timestamp: 24 }]
+    });
+
+    expect(events.map((event) => event.type)).toEqual(['text', 'action']);
+  });
+
   it('uses a deterministic text-first fallback when only a step timestamp exists', () => {
     const events = getSortedStepEvents({
       timestamp: 20,

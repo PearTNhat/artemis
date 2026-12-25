@@ -26,12 +26,14 @@ the short outcome messages.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
 from artemis.utils.ai_io_logger import is_ai_io_debug_enabled
 
 TURN_LOG_FILENAME = "turns.jsonl"
+EVENT_LOG_FILENAME = "events.jsonl"
 _MAX_TEXT = 160
 
 
@@ -113,12 +115,27 @@ def action_entry(name: str, args: dict[str, Any] | None, exec_result: Any) -> di
     return entry
 
 
+def call_heads(response: Any) -> list[dict[str, Any]]:
+    """Id and tool of every call in a model reply."""
+    return [{"call": c.get("id"), "tool": c.get("name")} for c in getattr(response, "tool_calls", None) or []]
+
+
 def append_turn(directory: Path | str | None, record: dict[str, Any]) -> Path | None:
-    """Appends one record; never raises (logging must not break a run)."""
+    """Appends one turn's record."""
+    return _append(directory, TURN_LOG_FILENAME, record)
+
+
+def append_event(directory: Path | str | None, event: dict[str, Any]) -> Path | None:
+    """Appends one event with the time it happened."""
+    return _append(directory, EVENT_LOG_FILENAME, {"at": round(time.time(), 3), **event})
+
+
+def _append(directory: Path | str | None, filename: str, record: dict[str, Any]) -> Path | None:
+    """Never raises: logging must not break a run."""
     if directory is None:
         return None
     try:
-        path = Path(directory) / TURN_LOG_FILENAME
+        path = Path(directory) / filename
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")

@@ -20,7 +20,7 @@ from typing import Any
 
 from artemis.agents.flash.item_choice_guard import _is_plus, picture_title
 from artemis.agents.flash.required_field_guard import is_bottom_cta
-from artemis.agents.flash.tap_targets import names_exactly, tap_targets
+from artemis.agents.flash.tap_targets import named_beside, names_exactly, other_name, tap_targets
 from artemis.agents.flash.user_choice import wait_for_user_choice
 from artemis.mcp.screen_effect import action_had_no_effect
 from artemis.utils.ai_io_logger import log_diagnostic_event
@@ -522,7 +522,7 @@ class TapGuardsMixin:
 
     def _query_drift_tap(self, name: str, args: dict, index_elements: Any, state: Any) -> str | None:
         """Refuse once a row that drops a word of the agent's typed query (``typed_field_guard``)."""
-        from artemis.agents.flash.typed_field_guard import query_drift_verdict
+        from artemis.agents.flash.typed_field_guard import added_words_verdict, query_drift_verdict
 
         target = args.get("target") if isinstance(args, dict) else None
         if isinstance(target, list) and len(target) == 1:
@@ -587,10 +587,10 @@ class TapGuardsMixin:
             and not el.get("is_keyboard") and not self._is_input_el(el)
             and str(el.get("data_kind") or "") != "input"
         ]
+        typed = getattr(getattr(self, "executor", None), "_typed_values", None)
         verdict = query_drift_verdict(
-            name, target, row_text, getattr(getattr(self, "executor", None), "_typed_values", None), refused,
-            screen_text=screen_text, other_rows=other_rows,
-        )
+            name, target, row_text, typed, refused, screen_text=screen_text, other_rows=other_rows,
+        ) or added_words_verdict(target_el, listed, typed, screen_text, self._user_words(), refused)
         if not verdict:
             return None
         if verdict["action"] == "redirect":
@@ -689,7 +689,8 @@ class TapGuardsMixin:
             if len(nm_nospace) >= 4 and (nm_nospace in aimed_nospace or aimed_nospace in nm_nospace):
                 return None
             name_words |= set(re.findall(r"[^\W_]{3,}", nm))
-        if name_words & set(re.findall(r"[^\W_]{3,}", aimed)):
+        other = "" if name == "input_text" else other_name(aimed, target_el, listed)
+        if not other and name_words & set(re.findall(r"[^\W_]{3,}", aimed)):
             return None
         best: tuple[int, dict] | None = None
         for el in listed:
@@ -706,6 +707,8 @@ class TapGuardsMixin:
                 if re.search(r"(?<!\w)" + re.escape(cand_lab) + r"(?!\w)", aimed):
                     if best is None or len(cand_lab) > best[0]:
                         best = (len(cand_lab), el)
+        if best is None and other:
+            return self._other_name_tap(desc, target, aimed, other)
         if best is None:
             row_note = None if own else self._row_label_mismatch(desc, target, target_el, listed, state, aimed, _label)
             if row_note:
@@ -1049,6 +1052,22 @@ class TapGuardsMixin:
             "If this row really is what you mean, send the same action again."
         )
 
+    def _other_name_tap(self, desc: str, target: int, aimed: str, label: str) -> str | None:
+        """Refused once, as every guess about a name: the OCR may have misread the number."""
+        refused = getattr(self, "_mis_aim_refused", None)
+        if not isinstance(refused, set):
+            refused = self._mis_aim_refused = set()
+        if (target, aimed) in refused:
+            return None
+        refused.add((target, aimed))
+        self._last_guard_event = {
+            "guard": "mis_aimed_tap", "reason": "other_name", "target": target, "target_desc": desc, "label": label}
+        return (
+            f"Tap not sent: you described the target as '{desc}', but the name of [{target}] is '{label}'. They are "
+            "different items. Use the index of the one you mean, or scroll to it. If the screenshot shows that "
+            f"[{target}] is the right one, send the same action again."
+        )
+
     def _unseen_target_tap(
         self,
         desc: str,
@@ -1118,7 +1137,7 @@ class TapGuardsMixin:
         ):
             return None
         unseen = sorted(w for w in words if w not in screen_text)
-        if not unseen:
+        if not unseen or named_beside(aimed, target_el, listed):
             return None
         raw_label = str(label_fn(target_el) or "").strip()
         is_svg_icon_label = bool(re.match(r"^\([^()]+\s+icon\)$", raw_label, re.IGNORECASE))
@@ -1466,7 +1485,7 @@ class TapGuardsMixin:
                     labels_clean[0], state, "pick_escape", skip_observe=False
                 )
             if isinstance(pick_applied, dict) and pick_applied.get("applied"):
-                self._pick_escape_applied = pick_applied
+                self._pick_escape_applied = {**pick_applied, "picked_by_user": True}
                 from artemis.agents.flash.pick_applier import opened_note
 
                 note = opened_note(pick_applied)

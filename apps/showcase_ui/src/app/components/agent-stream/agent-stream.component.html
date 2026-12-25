@@ -732,6 +732,43 @@ limitations under the License.
         <span class="material-symbols-outlined model-icon">{{ autoExpandCards() ? 'unfold_less' : 'unfold_more' }}</span>
         <span class="model-name">{{ autoExpandCards() ? 'Thu gọn thẻ' : 'Mở hết thẻ' }}</span>
       </button>
+      @if (stepNotes().length > 0) {
+        <button
+          type="button"
+          #noteListOrigin="cdkOverlayOrigin"
+          cdkOverlayOrigin
+          class="model-info-chip note-list-chip"
+          [class.active]="isNoteListOpen()"
+          (click)="isNoteListOpen.set(!isNoteListOpen())"
+          title="Danh sách ghi chú của AI — bấm một dòng để tới step đó"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="isNoteListOpen()"
+          >
+          <span class="material-symbols-outlined model-icon">sticky_note_2</span>
+          <span class="model-name">Ghi chú ({{ stepNotes().length }})</span>
+        </button>
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="noteListOrigin"
+          [cdkConnectedOverlayOpen]="isNoteListOpen()"
+          [cdkConnectedOverlayHasBackdrop]="true"
+          cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+          (backdropClick)="isNoteListOpen.set(false)"
+          [cdkConnectedOverlayPositions]="dropdownPositions"
+        >
+          <div class="vscode-dropdown-menu note-list-popover" role="dialog" aria-label="Ghi chú của AI">
+            @for (note of stepNotes(); track $index) {
+              <button type="button" class="note-list-item" (click)="jumpToStep(note.step, $event)">
+                <span class="note-list-step">Step {{ note.step }}</span>
+                <span class="note-list-text">{{ note.text }}</span>
+                @if (note.outcome) {
+                  <span class="note-list-outcome">{{ note.outcome }}</span>
+                }
+              </button>
+            }
+          </div>
+        </ng-template>
+      }
       <!-- Session AI I/O Log Viewer Button -->
       @if (agentService.currentSessionId()) {
         <button
@@ -1065,7 +1102,7 @@ limitations under the License.
                                                           @if (!opt.kind && opt.id) { <span class="uch-opt-num">{{ opt.id }}.</span> } {{ opt.label }}
                                                         </span>
                                                         @if (opt.detail) {
-                                                          <span class="uch-opt-detail">{{ opt.detail }}</span>
+                                                          <span class="uch-opt-detail"><app-option-detail [detail]="opt.detail" /></span>
                                                         }
                                                       </div>
                                                     </div>
@@ -1086,7 +1123,7 @@ limitations under the License.
                                                     @if (!opt.kind && opt.id) { <span class="uch-opt-num">{{ opt.id }}.</span> } {{ opt.label }}
                                                   </span>
                                                   @if (opt.detail) {
-                                                    <span class="uch-opt-detail">{{ opt.detail }}</span>
+                                                    <span class="uch-opt-detail"><app-option-detail [detail]="opt.detail" /></span>
                                                   }
                                                 </div>
                                               </div>
@@ -1236,10 +1273,16 @@ limitations under the License.
                                 @if (getStreamDisplayText(block.id, item.data.text) || (isBlockRunning(block) && !isStreamRewinding(block.id) && !hasWaitingReset(block, false))) {
                                   <div
                                     class="step-raw-thinking-message"
+                                    [class.has-note]="getStreamDisplayText(block.id, item.data.text)"
                                     [class.is-running]="isBlockRunning(block)">
                                     <div class="report-header">
                                       <span class="stream-status-dot" [class.streaming]="isBlockRunning(block)"></span>
-                                      <span class="header-label">Work</span>
+                                      @if (getStreamDisplayText(block.id, item.data.text)) {
+                                        <span class="header-label">Ghi chú của AI</span>
+                                        <span class="note-hint">vì sao làm bước này (AI tự viết, có thể sai)</span>
+                                      } @else {
+                                        <span class="header-label">AI đang suy nghĩ…</span>
+                                      }
                                     </div>
                                     @if (getStreamDisplayText(block.id, item.data.text)) {
                                       <div class="report-content stream-box">
@@ -1334,6 +1377,7 @@ limitations under the License.
                                   [class.is-running]="isItemRunning(item, block)"
                                   [class.is-failed]="isActionFailed(item.data, block.data) && !getSystemNotice(block.data)"
                                   [class.is-system-notice]="getSystemNotice(block.data)"
+                                  [class.is-no-change]="getSystemNotice(block.data)?.kind === 'no_change'"
                                   [class.is-autopilot]="isAutopilotAction(item.data, block.data)"
                                   [class.is-user-choice]="isUserChoiceAction(item.data)"
                                   [class.is-expanded]="isActionExpanded('action-' + block.id + '-' + itemIdx)"
@@ -1358,13 +1402,13 @@ limitations under the License.
                                     }
                                     @if (getSystemNotice(block.data); as notice) {
                                       <span class="action-status-badge is-system-notice">
-                                        <span class="material-symbols-outlined status-icon">{{ notice.kind === 'blocked' ? 'block' : notice.kind === 'scrolled' ? 'swipe_vertical' : 'alt_route' }}</span>
+                                        <span class="material-symbols-outlined status-icon">{{ notice.kind === 'blocked' ? 'block' : notice.kind === 'scrolled' ? 'swipe_vertical' : notice.kind === 'no_change' ? 'pause_circle' : 'alt_route' }}</span>
                                         {{ notice.label }}
                                       </span>
                                     } @else if (isActionFailed(item.data, block.data)) {
                                       <span class="action-status-badge is-failed">
                                         <span class="material-symbols-outlined status-icon">error</span>
-                                        Failed
+                                        Thao tác lỗi
                                       </span>
                                     }
                                     <span class="action-expand-icon material-symbols-outlined">
@@ -1562,12 +1606,15 @@ limitations under the License.
                                       <span class="material-symbols-outlined action-icon">flag</span>
                                       <span class="action-title">AI báo xong</span>
                                       <span class="action-status-badge is-system-notice">
-                                        <span class="material-symbols-outlined status-icon">block</span>
-                                        Hệ thống chặn
+                                        <span class="material-symbols-outlined status-icon">{{ getSystemBlockNotice(item.data).kind === 'taken_over' ? 'sync_alt' : 'block' }}</span>
+                                        {{ getSystemBlockNotice(item.data).label }}
                                       </span>
                                     </div>
-                                    <div class="system-notice-reason">Hệ thống chưa chấp nhận lời báo xong, AI phải kiểm tra hoặc làm tiếp.</div>
-                                    <div class="system-notice-detail">{{ getSystemBlockDetail(item.data) }}</div>
+                                    <div class="system-notice-reason">{{ getSystemBlockNotice(item.data).reason }}</div>
+                                    <details class="system-notice-detail">
+                                      <summary>Lời nhắn hệ thống gửi cho AI</summary>
+                                      {{ getSystemBlockDetail(item.data) }}
+                                    </details>
                                   </div>
                                 }
                                 <!-- Only SDK-observed Gemini retries are shown as quiet stream notes. -->

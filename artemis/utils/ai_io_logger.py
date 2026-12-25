@@ -5,10 +5,9 @@ Provides a unified, switchable mechanism to inspect:
 2. [AI INPUT]: Formatted prompt messages, active observation tail, available tools (safely truncating large base64 images).
 3. [AI OUTPUT]: Model reasoning/thinking, structured tool calls with resolved parameters, and token usage.
 
-Can be enabled via:
-- Environment variable: `ARTEMIS_DEBUG_AI_IO=true` (or `1`, `yes`, `on`) in `.env`
-- Or fallback: `ARTEMIS_DEBUG=true`
-- Or programmatically: `set_ai_io_debug_enabled(True)`
+On by default. Turned off by:
+- Environment variable: `ARTEMIS_DEBUG_AI_IO=false` (or `0`, `no`, `off`) in `.env`
+- Or programmatically: `set_ai_io_debug_enabled(False)`
 """
 
 import datetime
@@ -115,20 +114,12 @@ def _write_to_log_file(
 
 
 def is_ai_io_debug_enabled() -> bool:
-    """Checks whether AI I/O debug logging is enabled."""
+    """On unless ``ARTEMIS_DEBUG_AI_IO`` or the interface turned it off: a run without its log cannot be replayed."""
     global _OVERRIDE_ENABLED
     if _OVERRIDE_ENABLED is not None:
         return _OVERRIDE_ENABLED
 
-    val = os.environ.get("ARTEMIS_DEBUG_AI_IO", "").strip().lower()
-    if val in ("true", "1", "yes", "on", "y"):
-        return True
-    if val in ("false", "0", "no", "off", "n"):
-        return False
-
-    # Fallback to general ARTEMIS_DEBUG
-    debug_val = os.environ.get("ARTEMIS_DEBUG", "").strip().lower()
-    return debug_val in ("true", "1", "yes", "on", "y")
+    return os.environ.get("ARTEMIS_DEBUG_AI_IO", "").strip().lower() not in ("false", "0", "no", "off", "n")
 
 
 def set_ai_io_debug_enabled(enabled: bool | None) -> None:

@@ -3494,6 +3494,11 @@ class McpActionExecutor(CommitmentGateMixin):
                 nx, ny = int(target[0]), int(target[1])
             else:
                 raise _ArgError(f"Error during click sequence: Invalid target format: {raw_target}")
+            if not (0 <= nx <= 1000 and 0 <= ny <= 1000):
+                raise _ArgError(
+                    f"Error during click sequence: entry {position} {[nx, ny]} is off the screen. Points are 0-1000"
+                    " of the width and height, not pixels. Pass the indices of listed elements in 'targets'."
+                )
             resolved.append([nx, ny])
         return resolved
 

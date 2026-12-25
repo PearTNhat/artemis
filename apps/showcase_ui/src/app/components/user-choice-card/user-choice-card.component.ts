@@ -27,11 +27,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChoiceField } from '../../core/models/session.model';
 import { AgentService, PendingChoice } from '../../services/agent.service';
+import { OptionDetailComponent } from '../option-detail/option-detail.component';
 
 @Component({
   selector: 'app-user-choice-card',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, OptionDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (choice) {
@@ -107,6 +108,9 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                           @if (grp.rule && grp.rule !== 'required') {
                             <span class="uc-group-rule">{{ grp.rule }}</span>
                           }
+                          @if (pickedCount(grp); as count) {
+                            <span class="uc-group-count">{{ count }}</span>
+                          }
                           @if (!grp.multi_select && isGroupActive(grp.id) && !hasPreselected(grp.options)) {
                             <button
                               type="button"
@@ -163,7 +167,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                             <div class="uc-opt-text">
                               <span class="uc-opt-label">{{ opt.id }}. {{ opt.label }}</span>
                               @if (opt.detail) {
-                                <span class="uc-opt-detail">{{ detailText(opt.detail) }}</span>
+                                <span class="uc-opt-detail"><app-option-detail [detail]="opt.detail" /></span>
                               }
                             </div>
                           </label>
@@ -204,7 +208,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                       <div class="uc-opt-text">
                         <span class="uc-opt-label">{{ opt.id }}. {{ opt.label }}</span>
                         @if (opt.detail) {
-                          <span class="uc-opt-detail">{{ detailText(opt.detail) }}</span>
+                          <span class="uc-opt-detail"><app-option-detail [detail]="opt.detail" /></span>
                         }
                       </div>
                     </label>
@@ -550,7 +554,7 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
         align-items: center;
         gap: 8px;
       }
-      .uc-group-rule {
+      .uc-group-rule, .uc-group-count {
         font-size: 11.5px;
         font-weight: 600;
         color: #475569;
@@ -700,6 +704,7 @@ export class UserChoiceCardComponent {
       this.isSending.set(false);
       this.errorMsg.set(null);
       this.screenshotBroken.set(false);
+      this.emptyBoxesTold = false;
       this.showPreselected();
     }
   }
@@ -722,6 +727,7 @@ export class UserChoiceCardComponent {
   public isSending = signal<boolean>(false);
   public errorMsg = signal<string | null>(null);
   public screenshotBroken = signal<boolean>(false);
+  private emptyBoxesTold = false;
   private nowSec = signal<number>(Date.now() / 1000);
   private timerId: any = null;
 
@@ -756,23 +762,33 @@ export class UserChoiceCardComponent {
 
   /** What the form marks as required and this answer leaves open; said before anything is sent. */
   private missingAnswer(): string {
-    for (const g of this.choiceGroups()) {
-      if (!g.required || !g.options.some((o) => !o.unavailable) || (this.selectedByGroup()[g.id] || []).length) continue;
-      const boxes = this.fieldsOf(g);
-      if (boxes.some((f) => this.typed(f)) || this.fields().some((f) => f.label === g.title && this.typed(f))) continue;
-      return boxes.length
-        ? `'${g.title}': nhập chữ hoặc chọn '${g.options.find((o) => o.id === boxes[0].or_option)?.label}'.`
-        : `Vui lòng chọn mục '${g.title}'.`;
+    const chosen = new Set([...this.selectedItems(), this.selectedOption(), ...Object.values(this.selectedByGroup()).flat()]);
+    const typed = new Set(this.fields().filter((f) => this.typed(f)).map((f) => f.id));
+    const empty: string[] = [];
+    for (const item of this.choiceSignal()?.required_answers || []) {
+      if (item.option_ids.some((i) => chosen.has(i)) || item.field_ids.some((i) => typed.has(i))) continue;
+      if (item.may_stay_empty) {
+        empty.push(`'${item.label}'`);
+        continue;
+      }
+      const other = this.itemOptions().find((o) => o.id === item.option_ids[0])?.label;
+      return item.field_ids.length ? `'${item.label}': nhập chữ hoặc chọn '${other}'.` : `Vui lòng chọn mục '${item.label}'.`;
+    }
+    if (empty.length && !this.emptyBoxesTold) {
+      this.emptyBoxesTold = true;
+      return `Trang ghi ${empty.join(', ')} là bắt buộc. Bấm gửi lần nữa nếu bạn vẫn muốn để trống.`;
     }
     return '';
   }
 
-  public hasPreselected(options: PendingChoice['options']): boolean {
-    return options.some((o) => o.selected);
+  /** "2/6" for a group that takes several. */
+  public pickedCount(group: { id: string; multi_select?: boolean; max_select?: number | null }): string {
+    if (!group.multi_select || !group.max_select || group.max_select < 2) return '';
+    return `Đã chọn ${(this.selectedByGroup()[group.id] || []).length}/${group.max_select}`;
   }
 
-  public detailText(detail: string): string {
-    return detail.replace('already selected', 'đang chọn sẵn');
+  public hasPreselected(options: PendingChoice['options']): boolean {
+    return options.some((o) => o.selected);
   }
 
   /** Ticks what the app has already chosen on the phone. */

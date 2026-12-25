@@ -1059,6 +1059,15 @@ export function getSortedStepEvents(
     });
   });
 
+  // The model writes its words before it acts, but a note sent as an action argument is only
+  // known when the step is recorded, after the action. Never show it below that action.
+  if (!segments) {
+    const firstAction = Math.min(...events.filter((e) => e.type === 'action').map((e) => e.timestamp));
+    events.forEach((e) => {
+      if (e.type === 'text' && e.timestamp > firstAction) e.timestamp = firstAction;
+    });
+  }
+
   // Sort chronologically. The explicit sequence makes equal/missing timestamp
   // behavior deterministic across browsers and preserves the legacy fallback.
   events.sort((a, b) => (a.timestamp - b.timestamp) || (a.sequence - b.sequence));

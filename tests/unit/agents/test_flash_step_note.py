@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from artemis.agents.flash.history_context import _summarize_frozen_turn_deterministically
 from artemis.agents.flash.runner import FlashRunner
-from artemis.agents.flash.step_note import step_note_of, text_with_note, without_step_note
+from artemis.agents.flash.step_note import has_no_missing_note, step_note_of, text_with_note, without_step_note
 from artemis.config.agent import FlashHistoryConfig
 
 
@@ -62,3 +62,24 @@ def test_each_step_shows_its_own_note():
     assert text_with_note("Results are up.", first) == "Results are up.\nOpen search"
     assert text_with_note("Open search", first) == "Open search"
     assert text_with_note("hi", {"name": "report_task_status", "args": {}}) == "hi"
+
+
+def test_a_turn_that_needs_no_note_is_not_reported_as_missing_one():
+    """Run 409329d1: after a question to the user the model was told that its turn had no note."""
+    ask = {"name": "ask_user_choice", "args": {"question": "Which shop?"}}
+    bare = {"name": "click", "args": {"target": 1}}
+    noted = {"name": "click", "args": {"note": "Search opened.", "target": 1}}
+    assert has_no_missing_note([ask]) and has_no_missing_note([noted]) and has_no_missing_note([ask, noted])
+    assert not has_no_missing_note([bare]) and not has_no_missing_note([ask, bare]) and not has_no_missing_note([])
+
+
+def test_every_action_of_a_turn_needs_its_own_note():
+    noted = {"name": "click", "args": {"note": "Search opened.", "target": 1}}
+    bare = [{"name": "input_text", "args": {"text": "x"}}, {"name": "press_key", "args": {"key": "ENTER"}}]
+    assert not has_no_missing_note([noted, *bare])
+
+
+def test_the_note_is_for_the_purpose_not_for_what_the_system_reports():
+    note = _params(_runner(True))["click"]["properties"]["note"]["description"]
+    for text in (note, _runner(True)._render_system_prompt([])):
+        assert "why this step" in text and "language of the objective" in text and "last step" not in text

@@ -53,6 +53,15 @@ _FACTS, _MAX_FACT, _MAX_WORDS = 4, 60, 30  # lines of a card shown beside its na
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 
 
+def _has_peer(row: ListRow, rows: list[ListRow]) -> bool:
+    """Another card of the same size is on the screen."""
+    if not row.box:
+        return False
+    w, h = row.box[2] - row.box[0], row.box[3] - row.box[1]
+    return any(o is not row and o.box and abs(o.box[2] - o.box[0] - w) <= 0.05 * w
+               and abs(o.box[3] - o.box[1] - h) <= 0.05 * h for o in rows)
+
+
 class ListMemory:
     """``items``: ``name``, ``label`` (what the card shows; ``None``: a row without a name), ``mark`` (the lines the
     label adds to the name), ``title`` (the line it was read by), ``lines``, ``page``, ``open`` (the name is still to be
@@ -339,14 +348,15 @@ class ListMemoryMixin:
         others = [n for n in self._list_labels() if not self._pick_matches(label, n)]
         self._opened_items = [*(getattr(self, "_opened_items", None) or []), (label, others)][-_MAX_OPENED:]
 
-    def _without_page_titles(self, names: list[str]) -> list[str]:
+    def _without_page_titles(self, names: list[str], rows: list[ListRow]) -> list[str]:
         """``names`` without the title of the page of an opened item: a shop's page shows its own card above its
         products (run 2755d873 opened that card five times, L-259). Next to other entries of its list the item is an
-        entry again."""
+        entry again. A dish may be named like its shop: a card among cards of its size is an entry (L-321)."""
+        entries = {r.title for r in rows if _has_peer(r, rows)}
         for label, others in getattr(self, "_opened_items", None) or []:
             if not others or any(same_item(n, o, self._label_fold) for n in names for o in others):
                 continue
-            title = [n for n in names if self._pick_matches(label, n)]
+            title = [n for n in names if n not in entries and self._pick_matches(label, n)]
             if len(title) == 1:
                 names = [n for n in names if n != title[0]]
         return names
@@ -412,10 +422,10 @@ class ListMemoryMixin:
 
     def _add_rows(self, memory: ListMemory, elements: Any, place: Any, size: tuple[int, int]) -> None:
         rows = self._rows_on(elements)
-        entries = self._without_page_titles([r.title for r in rows])
+        entries = self._without_page_titles([r.title for r in rows], rows)
         rows = [r for r in rows if r.title in entries]
         page_name = getattr(self, "_latest_pick", None)
-        if rows and page_name and self._pick_matches(page_name, rows[0].title):
+        if rows and page_name and not _has_peer(rows[0], rows) and self._pick_matches(page_name, rows[0].title):
             rows = rows[1:]  # the header of the shop the user picked, above its products
         if rows:
             memory.add_screen(rows, self._label_fold, place, size)
@@ -439,7 +449,7 @@ class ListMemoryMixin:
         out = []
         for o in complete_options(named, labels, self._label_fold):
             item = memory.find(o["label"], self._label_fold)
-            detail = memory.detail(item, self._label_fold) if item and not o.get("detail") else ""
+            detail = memory.detail(item, self._label_fold) if item else ""  # the model's own is often one fact (L-323)
             out.append({**o, "detail": detail} if detail else o)
         return out
 

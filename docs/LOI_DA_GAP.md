@@ -3069,3 +3069,100 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Sửa.** `mark_after`: dấu nhỏ, nhô cao, có màu, đứng ngay sau dòng chữ không màu thì là "*". `merge_text_fields` giữ dấu bắt buộc khi AI đã khai cùng ô. Giao diện đặt ô ngay trên công tắc, bật công tắc thì khoá ô và không gửi chữ, thiếu mục bắt buộc thì báo trước khi gửi.
 - **Đo.** 5.540 dòng chữ của 1.047 màn form cũ: 29 dấu *, đều đúng.
 - **Đỏ → xanh.** `test_flash_run_fdfbd945.py` (`address_form_red_stars.jpg`), 4 ca trong `user-choice-card.component.spec.ts`.
+
+### [L-312] AI gửi toạ độ pixel thay vì 0–1000: hỏi người dùng "Cho bấm lần này?" với 'point [118, 529]' (25/12/2026)
+
+- **Triệu chứng.** Run `409329d1`: AI muốn tick 5 ô theo đúng tên, gửi pixel của SVG; hai điểm nằm ngoài màn hình, người dùng bị hỏi 4 lần.
+- **Gốc lỗi.** `snap_to_named_element` chỉ dời điểm trong 6% chiều cao màn, điểm pixel lệch xa hơn. Điểm trên 1000 không bị từ chối.
+- **Sửa.** `tap_targets.from_pixels`: mọi điểm đọc theo pixel đều nằm trên đúng phần tử mà mô tả gọi tên, còn đọc theo 0–1000 thì không, thì đổi thang trước khi qua các chốt. `_resolve_sequence` trả điểm ngoài 0–1000 về cho AI.
+- **Đỏ → xanh.** `test_flash_run_409329d1.py`; đối chứng: điểm đã đúng thang, tên không khớp chỗ, thiếu tên.
+
+### [L-313] Bấm ảnh của món có tên ngay bên cạnh vẫn bị chặn "nothing on this screen is called that" (25/12/2026)
+
+- **Gốc lỗi.** `_unseen_target_tap` chặn khi một từ bất kỳ trong mô tả không có trên màn; AI thêm chữ "item" sau tên.
+- **Sửa.** `tap_targets.named_beside`: từ 2/3 số từ của mô tả nằm trong một nhãn ngay cạnh hoặc dưới ảnh thì cho bấm.
+- **Đỏ → xanh.** `test_flash_run_409329d1.py`; đối chứng: món khác vẫn bị chặn.
+
+### [L-314] Combo cần 6 món, người dùng chọn 1, AI hỏi thêm thì bị chặn "Not asked again" rồi tự chọn (25/12/2026)
+
+- **Gốc lỗi.** `_form_reask_decision` coi nhóm có một lựa chọn là đã trả lời xong.
+- **Sửa.** Nhóm còn chỗ (`max_select`) và nút đáy vẫn mờ thì hiện lại thẻ. Không dựa vào chữ "Chọn 6" vì nhóm "tối đa 6" có thể đã đủ. Thẻ hiện "Đã chọn 1/6".
+- **Đỏ → xanh.** `test_flash_run_409329d1.py`; đối chứng: nút đã sáng, nhóm đã đủ, nhóm không có giới hạn.
+
+### [L-315] Mục bắt buộc: giao diện cho gửi nhưng máy chủ từ chối; ô bắt buộc đứng riêng bỏ trống không được nhắc (25/12/2026)
+
+- **Gốc lỗi.** Hai nơi tự viết luật riêng.
+- **Sửa.** `required_answers.py` ghi vào thẻ mỗi mục được đáp ứng bằng lựa chọn hoặc ô nào, cả hai nơi cùng đọc. Ô đứng riêng chỉ nhắc một lần rồi cho gửi, vì trang có thể có công tắc chưa nhận ra (L-189).
+- **Đỏ → xanh.** `test_flash_run_409329d1.py`, `user-choice-card.component.spec.ts`.
+
+### [L-316] Tên món suy từ món mẫu lấy nhầm dòng cùng kiểu chữ; note bị nhắc thiếu sau khi hỏi người dùng (25/12/2026)
+
+- **Tên món.** Bổ sung L-310: chỉ suy ra khi món đích có đúng một dòng cùng kiểu; các món còn lại được hỏi chung trong một câu, tối đa 2 câu mỗi lần.
+- **Note.** `has_no_missing_note`: lượt chỉ có `ask_user_choice` không bị nhắc "no progress note". Câu nhắc yêu cầu nói kết quả bước trước, lý do, bằng ngôn ngữ của yêu cầu. Thử với Gemini thật: đã viết tiếng Việt, nhưng thường vẫn không nhắc bước trước thất bại.
+- **Đỏ → xanh.** `test_flash_run_409329d1.py`, `test_flash_step_note.py`.
+
+### [L-317] "COMBO 5 LY" bấm vào ảnh của COMBO 7 LY vẫn được cho qua: số trong tên không được so (25/12/2026)
+
+- **Gốc lỗi.** Các chốt so tên chỉ xét từ có từ 3 ký tự nên bỏ qua số 5, 17. L-313 cho qua khi khớp 2/3 số từ nên lọt thêm "COMBO 100 LY".
+- **Sửa.** `tap_targets.other_name`: mỗi bên có số mà bên kia không có thì là món khác (bỏ qua số tiền); bấm vào ảnh mà một thẻ khác khớp nhiều từ hơn thì cũng vậy. `_other_name_tap` chặn một lần. `named_beside` không còn đếm số.
+- **Giới hạn.** Từ lạ không có trên thẻ nào ("VIP") vẫn cho qua, vì không phân biệt được với "item" nếu không hardcode.
+- **Đỏ → xanh.** `test_flash_run_409329d1.py`. Chạy lại trên 354 cú bấm của các run cũ (62 cú mô tả có số): không báo nhầm lần nào.
+
+### [L-318] Nút form mờ vì nhóm khác còn trống nhưng lại hỏi lại nhóm đã chọn (25/12/2026)
+
+- **Gốc lỗi.** L-314 coi nút mờ là do nhóm chưa đủ số tối đa.
+- **Sửa.** `_form_reask_decision` gọi `open_required_items` trước; còn mục khác trống thì chỉ AI tới mục đó, một lần cho mỗi form. Lần sau vẫn mờ thì hiện thẻ, vì mục kia có thể không bắt buộc.
+- **Đỏ → xanh.** `test_flash_run_409329d1.py`; đối chứng: nhóm kia đã chọn.
+
+### [L-319] Bấm xong màn không đổi nhưng giao diện không cho biết; note của cả lượt tính đủ khi chỉ một thao tác có (25/12/2026)
+
+- **Sửa.** `step_notice` thêm loại `no_change`, giao diện hiện "Màn không đổi" ngay trên thao tác đó. Kết quả là việc của hệ thống nên `note` chỉ còn lý do và điều cần nhớ (Gemini không chịu ghi bước trước thất bại, xem L-316). `has_no_missing_note` kiểm từng thao tác.
+- **Đỏ → xanh.** `test_flash_block_notice.py`, `test_flash_step_note.py`, `system-notice.util.spec.ts`.
+
+### [L-320] AI bấm gợi ý tìm kiếm có thêm một hãng mà người dùng không nói, kết quả chỉ còn hãng đó (25/12/2026)
+
+- **Triệu chứng (`b221a7f3` step 10).** Gõ "trà sữa", AI bấm "Trà Sữa Maycha" dù có dòng "Trà Sữa". Phát lại lượt đó: 5/8 lần chọn Maycha.
+- **Gốc lỗi.** `query_drift_verdict` chỉ xét dòng *thiếu* chữ đã gõ, và chỉ đọc nửa bên phải của dòng ("Maycha").
+- **Sửa.** `typed_field_guard.added_words_verdict`: chữ vừa gõ còn trong ô tìm kiếm thì các dòng một hàng chữ, cùng lề, cách đều, dòng nào cũng có từ đang tìm là gợi ý (`_suggestion_lines`; bản đầu đòi icon đầu dòng nên app không có icon bị lọt). Dòng thêm chữ mà người dùng chưa từng nói thì dời cú bấm sang dòng đọc đúng câu đã gõ; không có dòng đó thì nhắc một lần là bấm ENTER. Trang kết quả có ảnh hoặc nhiều dòng chữ mỗi mục nên không bị coi là gợi ý.
+- **Đỏ → xanh.** `test_flash_run_b221a7f3.py`; đối chứng: hãng có trong yêu cầu, trang kết quả. Chạy lại 224 cú bấm sau khi gõ của các run cũ: chỉ cú Maycha đổi.
+
+### [L-321] Món trùng tên với quán bị mất khỏi thẻ chọn món (25/12/2026)
+
+- **Triệu chứng (`e4b84fe7` step 6).** Thiếu "Trà Sữa Hongkong" 31.000 trong quán "Trà Sữa HongKong Baley".
+- **Gốc lỗi.** L-259 bỏ tiêu đề của trang quán theo tên; tên món khớp một phần tên quán.
+- **Sửa.** `list_memory._has_peer`: thẻ đứng cùng màn với thẻ khác cùng cỡ là một mục, không phải tiêu đề trang.
+- **Đỏ → xanh.** `test_flash_run_b221a7f3.py`; đối chứng: `test_flash_run_2755d873.py` (L-259).
+
+### [L-322] Quán trong bảng quảng cáo app tự hiện bị đem ra hỏi người dùng (25/12/2026)
+
+- **Triệu chứng (`e4b84fe7` step 5, `b221a7f3` step 5).** Vào mục đồ ăn, bảng "Deal chớp nhoáng" trượt lên; hệ thống lập thẻ chọn quán từ bảng đó.
+- **Gốc lỗi.** Câu hỏi về danh sách không biết danh sách nằm trong bảng. Thêm ý đó vào `LIST_PURPOSE_PROMPT` không đủ: Gemini vẫn trả "choose" 8/8.
+- **Sửa.** `flash/offer_panel.py`: có thanh kéo của bảng và sắp hiện thẻ chọn thì hỏi AI một câu riêng "quảng cáo hay một bước cần làm". Là quảng cáo mà yêu cầu không nhắc tới thì trả lại cho AI một lần kèm cách đóng; hệ thống không tự đóng. Gemini đúng 23/23 lần có trả lời (quảng cáo, gợi ý; đối chứng địa chỉ, chi nhánh, size, người dùng muốn xem deal).
+- **Giới hạn.** Bảng không có thanh kéo thì không nhận ra.
+- **Đỏ → xanh.** `test_flash_run_b221a7f3.py` (điện thoại giả). Không có bảng thì không thêm câu hỏi nào.
+
+### [L-323] Vài mục trên thẻ chọn chỉ có số sao, mục khác đủ giá và số phút (25/12/2026)
+
+- **Gốc lỗi.** `_complete_pick_options` chỉ bù mô tả khi AI để trống; AI ghi mỗi số sao thì giữ nguyên.
+- **Sửa.** Mục nào hệ thống đã đọc được thì dùng mô tả hệ thống đọc; không đọc được mới giữ của AI.
+- **Đỏ → xanh.** `test_flash_run_b221a7f3.py`.
+
+### [L-324] Câu báo "Hệ thống làm thay", "chưa chấp nhận báo xong" khó hiểu (25/12/2026)
+
+- **Sửa.** `tap_guards` ghi `picked_by_user`, `step_notice` ghi `picked_by`, giao diện nói "Bạn đã chọn X, hệ thống mở giúp"; run cũ thiếu dữ liệu giữ câu cũ (L-282). `getSystemBlockNotice` nói lý do bằng tiếng Việt, lời nhắn gốc cho AI thu gọn bên dưới.
+- **Đỏ → xanh.** `test_flash_block_notice.py`, `system-notice.util.spec.ts`.
+
+### [L-325] Phát lại một lượt AI không giống lượt thật; run bị huỷ mất lượt cuối trong log (25/12/2026)
+
+- **Gốc lỗi.** `replay_turn.py` dùng 6 công cụ viết tay, không có `note`, dựng nhầm nhánh prompt. `turns.jsonl` chỉ ghi khi lượt kết thúc.
+- **Sửa.** `utils/turn_capture.py` lưu nguyên tin nhắn và khai báo công cụ của mỗi lượt vào `requests/` trước khi gọi AI; `events.jsonl` ghi từng mốc (`model_requested`, `model_replied`, `action_done`, `turn_finished`) kèm mã lệnh gọi và mã bước. Replay dùng bản đó ("exact"); run cũ dựng lại từ `ai_io.log` đúng vai trò và mã gọi, với khai báo công cụ của hôm nay ("rebuilt"). Chỉ ghi khi bật log AI. `score_runs.py` chỉ ra lượt dừng giữa chừng.
+- **Giới hạn.** Chỉ phát lại một quyết định; màn hình sau một quyết định khác thì không biết được.
+- **Đỏ → xanh.** `test_flash_turn_capture.py`, `test_trace_scripts.py`.
+
+### [L-326] Giá cũ bị gạch ngang nhưng thẻ hiện như giá thật (25/12/2026)
+
+- **Triệu chứng.** Thẻ chọn món ghi "37.050 · 39.000", không biết 39.000 là giá cũ.
+- **Gốc lỗi.** `img_to_svg._strikethrough` đòi vùng quanh nét gạch phải thưa, nhưng xét cả chân số 0, 9, chỗ phủ hơn nửa bề ngang (0,60 đến 0,69), nên bỏ sót tuỳ khung chữ lệch 1 đến 2 px.
+- **Sửa.** Chỉ xét sát nét gạch; nét phải liền qua khe giữa các ký tự, vì nét ngang của hai chữ Hán liền nhau cũng phủ đủ bề ngang. Giao diện gạch ngang giá cũ (`option-detail.component.ts`).
+- **Đỏ → xanh.** `test_svg_strikethrough.py` (hai giá cũ đỏ trên code cũ; đối chứng: giá bên cạnh, chữ Hán), `option-detail.component.spec.ts`.
+- Cùng ngày: log AI bật mặc định (`is_ai_io_debug_enabled`), tắt bằng `ARTEMIS_DEBUG_AI_IO=false`; test luôn tắt để không ghi vào trace thật.

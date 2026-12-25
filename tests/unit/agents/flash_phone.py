@@ -46,6 +46,8 @@ def picture_of(elements):
     draw = ImageDraw.Draw(im)
     for e in elements:
         l, t, r, b = e["bounds"]
+        if b - t < 18:
+            continue  # a grab bar: too thin for a pattern
         if e.get("data_kind") in ("checkbox", "radio"):
             draw.rectangle((l, t, r, b), outline=90, width=4)
             if "checked" in str(e.get("data_state") or "").split():

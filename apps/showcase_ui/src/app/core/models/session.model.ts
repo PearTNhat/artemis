@@ -74,6 +74,8 @@ export interface PendingChoice {
   max_select?: number | null;
   groups?: PendingChoiceGroup[];
   extras?: PendingChoiceExtras;
+  /** What answers each item the form marks as required; the server checks the same list (L-315). */
+  required_answers?: Array<{ label: string; option_ids: string[]; field_ids: string[]; may_stay_empty?: boolean }>;
   options: PendingChoiceOption[];
   reason?: string;
   screenshot_path?: string | null;
