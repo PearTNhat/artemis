@@ -30,6 +30,7 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
+from artemis.agents.flash.step_note import step_note_of
 from artemis.agents.operator.prompts import USER_INSTRUCTION_PREFIX
 from artemis.utils.screen_diff import crop_region, flatten_hierarchy, mask_noise, robust_parse_bounds
 from artemis.workflow.targets import foreground_package, is_data_label, node_label, screen_content_key
@@ -744,6 +745,8 @@ def _summarize_frozen_turn_deterministically(turn_msgs: list[BaseMessage], fallb
             if out:
                 outcomes.append(out[:120])
 
+    if not ai_note:
+        ai_note = next((n for n in (step_note_of(getattr(m, "tool_calls", None)) for m in turn_msgs) if n), "")[:140]
     lead = header or f"STEP {fallback_idx}"
     act_str = ", ".join(actions) if actions else "(no tool)"
     out_str = " | ".join(outcomes) if outcomes else ""

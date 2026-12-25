@@ -997,6 +997,10 @@ class FlashHistoryConfig(BaseModel):
             " from Turn 1 (fixed for the whole session)."
         ),
     )
+    require_step_note: bool = Field(
+        default=False,
+        description="Device actions carry a required `note` (did the last step work, why this one), kept in history.",
+    )
     situational_hints_in_tail: bool = Field(
         default=False,
         description=(

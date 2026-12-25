@@ -66,6 +66,7 @@ from artemis.agents.flash.form_probe import FormProbeMixin
 from artemis.agents.flash.banner_guard import BannerGuardMixin
 from artemis.agents.flash.nameless_card_guard import NamelessCardGuardMixin
 from artemis.agents.flash.form_extras import FormExtrasMixin
+from artemis.agents.flash.step_note import NOTE_ACTIONS, step_note_of, text_with_note, with_step_note, without_step_note
 from artemis.agents.flash.typed_source_guard import TypedSourceGuardMixin
 from artemis.agents.flash.stop_point_guard import StopPointGuardMixin
 from artemis.agents.flash.dead_end_guard import DeadEndGuardMixin
@@ -679,6 +680,8 @@ class FlashRunner(
             from artemis.mcp.action_manifest import filter_declarations
 
             tools = filter_declarations(tools, actuator, "flash")
+        if self._step_note_armed():
+            tools = [with_step_note(t) if t.name in NOTE_ACTIONS else t for t in tools]
         if self._rule_check_armed():
             tools = [self._with_rule_check(t) if t.name in RULE_CHECK_ACTIONS else t for t in tools]
         if self._completion_checks_armed():
@@ -687,6 +690,9 @@ class FlashRunner(
                 for t in tools
             ]
         return tools
+
+    def _step_note_armed(self) -> bool:
+        return getattr(getattr(self, "history_cfg", None), "require_step_note", False) is True
 
     def _completion_checks_armed(self) -> bool:
         """Completed reports must verify MUST DO values & units on screen (L-088)."""
@@ -812,6 +818,7 @@ class FlashRunner(
             compact_list=getattr(self, "compact_list", False),
             has_user_rules=bool(render_rules_block(getattr(self, "user_rules", None))),
             has_rule_check=self._rule_check_armed(),
+            has_step_note=self._step_note_armed(),
             has_completion_checks=self._completion_checks_armed(),
             history_mode=getattr(self, "history_mode", "scrub"),
             situational_hints_in_tail=bool(
@@ -2085,9 +2092,11 @@ class FlashRunner(
         # Device actions dispatched so far in this burst (point actions after the
         # first are re-checked against the live screen by the executor).
 
+        turn_text = raw_text
         for idx, tc in enumerate(tool_calls):
             name = tc["name"].split(":")[-1] if ":" in tc["name"] else tc["name"]
-            args = tc.get("args") or {}
+            raw_text = text_with_note(turn_text, tc)  # each step shows its own note
+            args = without_step_note(name, tc.get("args") or {})
             tc_id = tc.get("id") or str(uuid.uuid4())
             if idx == 0:  # later calls in this burst were chosen before the model saw any new note
                 self._dead_end_follow(name, args, index_elements)
@@ -3933,7 +3942,9 @@ class FlashRunner(
             # Tool restriction on the final turn (bounded loops only)
             is_final = limit is not None and (counted_turns + 1) == limit
             current_tools = report_only_tools if is_final else tools_declaration
-            previous_turn_silent = bool(getattr(ledger, "last_turn_silent", False))
+            previous_turn_silent = bool(getattr(ledger, "last_turn_silent", False)) and not getattr(
+                self, "_last_turn_noted", False
+            )
             # The note reminder is shown for the first silent turns in a row only:
             # a model that calls tools without notes (flash-lite) got the same
             # line on every turn (run ec488adf: 25 of 26 turns). A turn with a
@@ -4144,6 +4155,7 @@ class FlashRunner(
             self._start_turn_record(turns, response, current_xml_list)
 
             tool_calls = self._resolve_tool_calls(response, raw_text)
+            self._last_turn_noted = self._step_note_armed() and bool(step_note_of(tool_calls))
 
             if not tool_calls:
                 logger.info(

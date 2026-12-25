@@ -186,6 +186,7 @@
       "history": {
         "mode": "frozen",
         "budget_tokens": 8000,
+        "require_step_note": true, // every device action must carry the model's own short note
         "include_recall_tools": true
       }
     },
