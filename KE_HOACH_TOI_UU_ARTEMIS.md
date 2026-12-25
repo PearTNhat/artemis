@@ -10,6 +10,8 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+- **L-328 đến L-330 (25/12/2026).** Thẻ quán hiện đủ phí và số phút; nền nhạt màu không còn làm chặn nút; chưa thấy nút cuối thì không nhận là xong. Đo trên 46 màn danh sách, 629 vùng ảnh, 12 lần hỏi lại AI.
+- **L-327 (25/12/2026).** Mọi thao tác đều có kết quả trong log; chạy lại chốt trên cú bấm cũ kèm 47 ca có đáp án; chấm form theo tick đọc lại; cửa sổ "Chi tiết" cho từng step.
 - **L-326 (25/12/2026).** Nhận đủ giá cũ bị gạch và gạch ngang trên thẻ; log AI bật mặc định.
 - **L-320 đến L-325 (25/12/2026).** Gợi ý tìm kiếm không tự thêm hãng; món trùng tên quán không bị mất; bảng quảng cáo không thành thẻ chọn; mục nào cũng đủ giá, sao, phút; câu báo dễ hiểu; phát lại đúng lượt AI đã chạy và ghi mốc từng bước.
 - **L-312 đến L-319 (25/12/2026).** Điểm viết theo pixel được đổi thang; nhóm chưa đủ số món thì được hỏi tiếp; thẻ và máy chủ dùng chung danh sách mục bắt buộc; note của AI hiện thành khung riêng trên giao diện; số trong tên món phải khớp; "Màn không đổi" do hệ thống báo.

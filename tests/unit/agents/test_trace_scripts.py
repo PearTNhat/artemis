@@ -13,7 +13,7 @@ def _load(name):
     return module
 
 
-score, replay = _load("score_runs"), _load("replay_turn")
+score, replay, guards = _load("score_runs"), _load("replay_turn"), _load("replay_guards")
 
 
 def _turn(guard=None, status="error"):
@@ -100,3 +100,36 @@ def test_a_turn_that_never_finished_is_named():
     events = [{"turn": 1, "event": "model_requested"}, {"turn": 1, "event": "turn_finished"},
               {"turn": 2, "event": "model_requested"}]
     assert score.cut_short(events) == ["turn 2 stopped after model_requested"] and score.cut_short(events[:2]) == []
+
+
+def _tapped(label, tick, kind="checkbox"):
+    return {"event": "tapped", "group": "Topping", "label": label, "kind": kind, "tick": tick}
+
+
+def test_a_form_is_proved_by_the_ticks_read_not_by_what_was_reported():
+    def level(total, *events):
+        found = score.form_evidence([{"total_count": total, "applied_count": total, "events": list(events)}])[0]
+        return found["level"], found["tapped"], found["ticked"]
+
+    already = {"event": "already_selected", "group": "Size", "label": "M"}
+    assert level(2, already, _tapped("Pearl", "filled")) == ("VERIFIED", 1, 2)
+    assert level(1, _tapped("Pearl", None), _tapped("Pearl", "filled")) == ("VERIFIED", 2, 1)
+    assert level(1, _tapped("Pearl", "cleared")) == ("CONTRADICTED", 1, 0)
+    assert level(6, *[_tapped(str(n), "filled") for n in range(5)]) == ("UNKNOWN", 5, 5)
+    assert level(1, _tapped("On", "cleared", kind="chip")) == ("UNKNOWN", 1, 0)
+    assert score.form_evidence([{"total_count": 0, "events": []}]) == []
+
+
+def test_a_recorded_tap_is_replayed_only_on_the_screen_it_was_aimed_at():
+    screen = {"width": 1000, "height": 2000}
+    elements = [{"index": 4, "bounds": [100, 200, 300, 260]}]
+    aimed = lambda point, target=4: guards._aimed_here({"args": {"target": target}, "coordinates": point}, elements, screen)  # noqa: E731
+    assert aimed([200, 115])
+    assert not aimed([200, 600]) and not aimed([200, 115], target=5) and not aimed(None)
+
+
+def test_a_decision_changed_only_when_what_happens_to_the_tap_changed():
+    old = {"a:1": {"outcome": "sent"}, "a:2": {"outcome": "stopped", "guard": "g", "note": "x"}, "gone:1": {"outcome": "sent"}}
+    new = {"a:1": {"outcome": "moved", "to": 3, "guard": "q"}, "a:2": {"outcome": "stopped", "guard": "g", "note": "y"},
+           "new:1": {"outcome": "stopped", "guard": "g"}}
+    assert guards.changed(old, new) == ["a:1"]

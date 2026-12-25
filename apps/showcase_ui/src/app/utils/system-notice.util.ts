@@ -74,6 +74,9 @@ const REASONS: Record<string, string> = {
   disabled_or_edge_target: 'Mục này đang bị khoá hoặc nằm sát mép màn.'
 };
 
+/** Why this guard steps in, in plain words. */
+export const guardReason = (guard: string): string => REASONS[guard] || UNKNOWN;
+
 const CORRECTED = 'AI trỏ nhầm chỗ, hệ thống đã bấm đúng mục mà AI mô tả.';
 const TAKEN_OVER = 'Hệ thống đã xử lý theo lựa chọn của bạn thay cho cú bấm này.';
 const UNKNOWN = 'Hệ thống chưa cho thực hiện thao tác này.';

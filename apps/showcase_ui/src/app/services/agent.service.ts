@@ -90,6 +90,42 @@ export interface SessionTimingStep {
   completion_tokens: number | null;
 }
 
+export interface StepDebugForm {
+  level: 'VERIFIED' | 'CONTRADICTED' | 'UNKNOWN';
+  chosen: number;
+  tapped: number;
+  ticked: number;
+  empty: string[];
+  unread: string[];
+}
+
+export interface StepDebugAction {
+  tool: string;
+  args: Record<string, unknown> | null;
+  status: string | null;
+  msg: string | null;
+  guard: string | null;
+  no_effect: boolean;
+  this_step: boolean;
+  form: StepDebugForm | null;
+}
+
+/** One step of a run: what the AI got, asked for and what came of it (`artemis/utils/turn_debug.py`). */
+export interface StepDebug {
+  step: number;
+  turn: number | null;
+  by_system: boolean;
+  before: string | null;
+  after: string | null;
+  model: string | null;
+  tools: string[];
+  messages: { role: 'system' | 'screen' | 'ai' | 'result'; text: string }[];
+  actions: StepDebugAction[];
+  times: Record<string, number | null>;
+  tokens: Record<string, number | null>;
+  events: { event: string; tool: string | null; guard: string | null; after_s: number }[];
+}
+
 export interface SessionTimingReport {
   session_id: string;
   has_timing: boolean;
@@ -407,6 +443,10 @@ export class AgentService {
   /** Per-step timing of a session (model wait / action / screen capture). */
   public fetchSessionTiming(sessionId: string): Observable<SessionTimingReport> {
     return this.http.get<SessionTimingReport>(`/api/sessions/${encodeURIComponent(sessionId)}/timing`);
+  }
+
+  public fetchStepDebug(sessionId: string, step: number): Observable<StepDebug> {
+    return this.http.get<StepDebug>(`/api/sessions/${encodeURIComponent(sessionId)}/steps/${step}/debug`);
   }
 
   /** Start a new chat: clear the view so the next task carries no context. */

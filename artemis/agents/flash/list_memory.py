@@ -49,7 +49,7 @@ _ENOUGH_NEW = 4
 _MAX_OPENED = 8
 _BACK_SPAN = 225  # half a held drag
 _MAX_UNREAD = 4
-_FACTS, _MAX_FACT, _MAX_WORDS = 4, 60, 30  # lines of a card shown beside its name; a longer one is a description
+_MAX_FACT, _MAX_WORDS = 60, 30  # a longer line of a card is a description
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 
 
@@ -128,7 +128,7 @@ class ListMemory:
         rest = [x for x in telling_lines(family.index(it), own, fold) if x not in it["mark"]][:3] if it in family else []
         if len(family) < 2 and not it["mark"]:
             facts = [x for x in own[0] if x not in it["hidden"] and _is_fact(x)] if own else []
-            rest = [f"giá cũ {x}" if x in it["struck"] else x for x in facts[:_FACTS]]
+            rest = [f"giá cũ {x}" if x in it["struck"] else x for x in facts]
         if it["same"] > 1:
             rest.append(f"có {it['same']} mục giống nhau trên màn")
         return " · ".join(rest)

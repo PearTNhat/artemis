@@ -426,6 +426,32 @@ def only_hint_changed(pre_bytes: bytes, live_bytes: bytes, bounds: Any) -> bool:
     return bool(same_icon and np.abs(grounds[0] - grounds[1]).max() <= 6)
 
 
+def only_highlight_faded(pre_bytes: bytes, live_bytes: bytes, bounds: Any) -> bool:
+    """The same words in the same ink at the same place: only the light colour behind them changed (L-329)."""
+    import numpy as np
+
+    if not bounds:
+        return False
+    x1, y1, x2, y2 = (max(0, int(v)) for v in bounds)
+    inks, colours = [], []
+    for raw in (pre_bytes, live_bytes):
+        try:
+            box = _decode_image_array(raw)[y1:y2, x1:x2].astype(np.int16)
+        except (OSError, ValueError):
+            return False
+        if not box.size:
+            return False
+        ground = np.median(box.reshape(-1, 3), axis=0)
+        ink = np.abs(box - ground).max(axis=2) > 60
+        if ground.min() < 180 or not 0.01 <= ink.mean() <= 0.5:
+            return False
+        inks.append(ink)
+        colours.append(np.median(box[ink], axis=0))
+    if inks[0].shape != inks[1].shape or np.abs(colours[0] - colours[1]).max() > 25:
+        return False
+    return bool((inks[0] & inks[1]).sum() >= 0.85 * (inks[0] | inks[1]).sum())
+
+
 def _point_fallback_bounds(point: Any, width: int, height: int) -> tuple[int, int, int, int] | None:
     if not isinstance(point, (list, tuple)) or len(point) < 2 or width <= 0 or height <= 0:
         return None
@@ -584,6 +610,8 @@ class CommitmentGateMixin:
             return live_bytes
 
         def changed(live: bytes) -> bool:
+            if only_highlight_faded(pre_bytes, live, check_bounds):
+                return False
             if whole_box:
                 diff = analyze_region_pixel_change(pre_bytes, live, check_bounds, width, height)
                 return diff["box_ratio"] >= _MOVED_RATIO

@@ -1064,6 +1064,8 @@ class ChoiceHandlerMixin:
                 "args": turn_log.compact_args(norm_args),
                 "status": "success",
                 "msg": short_summary,
+                "call": tc_id,
+                "step": recorded_step_id,
             }
             if isinstance(probe_summary, dict) and probe_summary:
                 choice_entry["form_probe"] = probe_summary

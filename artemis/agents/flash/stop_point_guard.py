@@ -100,11 +100,11 @@ STOP_POINT_PROMPT = """A phone agent was told to stop just before a forbidden fi
 - Judge each button by what it does, in any language. The final action is the one the user forbids (it completes, submits, sends, pays, orders or deletes). A button that only checks, reviews, edits or continues to a further step is not the final one.
 - Prices, totals, a list of payment methods or an order summary are not a control and prove nothing.
 - Name the control you mean by its [number]. Without a number on the screen it does not count.
-- If the stop the user asked for is not in front of a final action (only open, read or find something), answer no_final_action=true and give stop_evidence: the [number] of the element that shows this stop is reached. When the user wants to arrive at the step of the final action, no_final_action is false.
+- request_has_final_step is about the USER REQUEST, not about this screen: true when the user wants to arrive at the step of the final action and stop there, also while that step is still screens away. It is false only when the user just wants something opened, read or found; then give stop_evidence: the [number] of the element that shows this stop is reached.
 - If you are not sure, answer final_control_visible=null. Do not guess.
 
 Return ONLY one JSON object:
-{"final_control_visible": true|false|null, "final_control": <when true: the [number] of that control>, "no_final_action": true|false, "stop_evidence": <when no_final_action is true: the [number] of that element>, "next_control": <when false: the [number] of the main button that leads on to the next step, usually the one at the bottom of the screen; null only if there is none>, "reason": "<one short sentence>"}"""
+{"final_control_visible": true|false|null, "final_control": <when true: the [number] of that control>, "request_has_final_step": true|false, "stop_evidence": <when request_has_final_step is false: the [number] of that element>, "next_control": <when false: the [number] of the main button that leads on to the next step, usually the one at the bottom of the screen; null only if there is none>, "reason": "<one short sentence>"}"""
 
 
 REACHED, NOT_REACHED, UNKNOWN = "reached", "not_reached", "unknown"
@@ -149,7 +149,7 @@ def parse_stop_point(raw: str, elements: list[dict[str, Any]] | None) -> tuple[s
         el = next((e for e in elements or [] if isinstance(e, dict) and e.get("index") == idx), None)
         return el if el is not None and element_label(el) else None
 
-    if data.get("no_final_action") is True:
+    if data.get("request_has_final_step") is False:
         if data.get("final_control_visible") is not True and (onward := listed("next_control")):
             return NOT_REACHED, onward  # it names a way on, so it did not mean "nothing left to do"
         return (REACHED if listed("stop_evidence") else UNKNOWN), None
@@ -291,6 +291,8 @@ class StopPointGuardMixin:
                 )
                 raw = _extract_reply_text(reply)
                 status, next_el = parse_stop_point(raw, elements)
+                if callable(note := getattr(self, "_note_event", None)):
+                    note("stop_point_checked", status=status, reply=str(raw)[:400])
                 if status != UNKNOWN:
                     return status, next_el
                 logger.warning(f"Stop point question {attempt}/{_ATTEMPTS} proved nothing: {str(raw)[:200]!r}")

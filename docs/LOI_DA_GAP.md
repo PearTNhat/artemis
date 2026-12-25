@@ -3166,3 +3166,37 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Sửa.** Chỉ xét sát nét gạch; nét phải liền qua khe giữa các ký tự, vì nét ngang của hai chữ Hán liền nhau cũng phủ đủ bề ngang. Giao diện gạch ngang giá cũ (`option-detail.component.ts`).
 - **Đỏ → xanh.** `test_svg_strikethrough.py` (hai giá cũ đỏ trên code cũ; đối chứng: giá bên cạnh, chữ Hán), `option-detail.component.spec.ts`.
 - Cùng ngày: log AI bật mặc định (`is_ai_io_debug_enabled`), tắt bằng `ARTEMIS_DEBUG_AI_IO=false`; test luôn tắt để không ghi vào trace thật.
+
+### [L-327] Log thiếu kết quả của thẻ hỏi, thao tác bị chặn giữa chuỗi; sửa một chốt không biết ảnh hưởng gì (25/12/2026)
+
+- **Triệu chứng (`2e915bc2` lượt 5).** `ask_user_choice` có trong `turns.jsonl` nhưng `events.jsonl` không có `action_done`.
+- **Gốc lỗi.** Mốc này chỉ được ghi ở một chỗ trong `runner.py`; thẻ hỏi, chốt giữa chuỗi, thao tác bị bỏ qua và lỗi giữa chừng đi đường khác.
+- **Sửa.** `_note_unrecorded_results`: mỗi lệnh gọi có đúng một `ToolMessage`, cái nào chưa ghi thì ghi ở cuối lượt. Thẻ hỏi (`choice_handler.py`) ghi thêm mã lệnh và mã step để nối được với `form_apply/`. `requests/turn_NNN.json` giữ thêm ảnh, danh sách phần tử và những gì các chốt nhớ lúc đó.
+- **Công cụ.** `scripts/replay_guards.py` chạy lại 6 chốt trên mọi cú bấm cũ và chỉ ra quyết định nào đổi (`--save`, `--against`); `flash/guard_replay.py` ghi rõ 16 chốt chưa chạy lại được. `tests/fixtures/guard_cases/cases.json`: 47 ca có đáp án, 30 ca là cú bấm đúng. Ca có `open` là ca code hiện tại còn sai; sửa xong thì bỏ dấu đó, không sửa đáp án.
+- **Bằng chứng.** `utils/form_evidence.py`: form được chứng minh bằng tick đọc lại (`VERIFIED`, `CONTRADICTED`, `UNKNOWN`), không theo lời báo. `score_runs.py` và cửa sổ "Chi tiết" cùng dùng.
+- **Giao diện.** Danh sách "Ghi chú" có nút "Chi tiết" (`step-debug`, `utils/turn_debug.py`). Dùng `<dialog>` của trình duyệt vì cột phải có tầng riêng, đè lên lớp phủ thường.
+- **Đỏ → xanh.** `test_flash_turn_capture.py`, `test_flash_guard_cases.py`, `test_trace_scripts.py`, `test_step_debug_endpoint.py`, `step-debug.component.spec.ts`.
+
+### [L-328] Thẻ chọn quán thiếu số phút, phí giao hàng của vài quán dù màn hình có đủ (25/12/2026)
+
+- **Triệu chứng (`2e915bc2` step 4).** Quán thứ 3 không có số phút; ToCoToCo chỉ còn điểm đánh giá.
+- **Gốc lỗi.** Hai chỗ. (1) `list_memory` chỉ giữ 4 mẩu mỗi mục, mà dòng đánh giá bị đọc thành 2 mẩu nên số phút là mẩu thứ 5. (2) `list_cards._in_card` gặp icon bị đọc thành một chữ cao ("7") đứng trước dòng của nó thì tưởng là chữ in trên ảnh kế tiếp và ngừng đọc thẻ.
+- **Sửa.** Bỏ mức 4 mẩu (câu mô tả dài vẫn bị `_is_fact` loại); mẩu một ký tự thì bỏ qua, không ngừng.
+- **Đã thử và bỏ.** Cho nối theo mọi dòng cùng hàng: một sản phẩm dính chữ in trên ảnh của món kế tiếp.
+- **Đỏ → xanh.** `test_flash_run_2e915bc2.py`. So trên 46 màn mẫu: chỉ ToCoToCo đổi.
+
+### [L-329] Chặn nhầm "target changed" khi nền sau nút chỉ nhạt màu (25/12/2026)
+
+- **Triệu chứng (`2e915bc2`).** Bấm "Chỉnh sửa" bị chặn "Not sent: the target … changed", nút vẫn ở chỗ cũ.
+- **Gốc lỗi.** Nền vàng quanh món vừa thêm tự nhạt đi, `region_pixels_changed` tính cả màu nền.
+- **Sửa.** `commitment_gate.only_highlight_faded`: nền hai lần đều sáng, nét chữ trùng chỗ và cùng màu thì là cùng một nút. Chữ khác, chữ mờ đi, lớp phủ tối, dòng bị dời vẫn bị chặn.
+- **Đỏ → xanh.** `test_flash_run_2e915bc2.py` (ảnh thật `fixtures/fading_highlight/`). Trên 629 vùng đã đổi của các run cũ: không vùng nào được cho qua thêm.
+
+### [L-330] Báo xong sớm một bước, trước màn có nút đặt hàng (25/12/2026)
+
+- **Triệu chứng (`2e915bc2` step 51).** Run được nhận là xong ở màn có nút "Kiểm tra địa chỉ".
+- **Gốc lỗi.** AI kiểm hiểu `no_final_action` là "màn này không có nút cuối" (5/5 lần có trả lời), còn code hiểu là "yêu cầu không có bước cuối". Chỉ `next_control` cứu được; thiếu nó thì thành "đã tới". Câu trả lời gốc của run không được lưu nên đây là nguyên nhân khả dĩ nhất, chưa chứng minh được.
+- **Sửa.** Đổi câu hỏi thành `request_has_final_step` (hỏi về yêu cầu, không về màn hình); chưa thấy nút cuối thì là "chưa tới", không có nút kế tiếp thì hỏi người dùng. Câu trả lời được ghi vào `events.jsonl` (`stop_point_checked`).
+- **Đo.** Hỏi lại màn đó 12 lần: 12/12 "chưa tới, nút kế tiếp là Kiểm tra địa chỉ". Màn có nút đặt đơn 8/8 "đã tới"; việc chỉ xem 6/6 lần có trả lời đúng.
+- **Đỏ → xanh.** `test_flash_stop_point.py`.
+- Cùng ngày: nhóm chỉ chọn 1 báo rõ khi lựa chọn sau thay lựa chọn trước (`user-choice-card.component.ts`).

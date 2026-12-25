@@ -1,0 +1,83 @@
+<dialog #dialog aria-label="Chi tiết step" (cancel)="close()" (click)="$event.target === dialog && close()">
+  <section class="panel">
+    <header>
+      <h2>Step {{ step() }}</h2>
+      @if (data(); as d) {
+        @if (d.turn !== null) { <span class="muted">lượt AI {{ d.turn }}{{ d.model ? ' · ' + d.model : '' }}</span> }
+      }
+      <span class="space"></span>
+      <button type="button" [disabled]="previous() === null" (click)="stepChange.emit(previous()!)">Trước</button>
+      <button type="button" [disabled]="next() === null" (click)="stepChange.emit(next()!)">Sau</button>
+      <button type="button" class="close" (click)="close()">Đóng</button>
+    </header>
+
+    @if (error()) {
+      <p class="empty">{{ error() }}</p>
+    } @else if (data(); as d) {
+      <div class="body">
+        @if (d.before || d.after) {
+          <div class="shots">
+            @if (d.before; as name) { <figure><img [src]="image(name)" alt="Màn hình trước thao tác" /><figcaption>Trước</figcaption></figure> }
+            @if (d.after; as name) { <figure><img [src]="image(name)" alt="Màn hình sau thao tác" /><figcaption>Sau</figcaption></figure> }
+          </div>
+        }
+        <div class="facts">
+          @if (d.turn === null) {
+            <p class="empty">Run này không ghi log cho step này, nên chỉ xem được ảnh.</p>
+          } @else {
+            <h3>AI yêu cầu gì, kết quả ra sao</h3>
+            @if (d.by_system) { <p class="muted">Step này do hệ thống tự làm, trong lượt AI dưới đây.</p> }
+            @for (a of d.actions; track $index) {
+              <article class="action" [class.current]="a.this_step">
+                <div class="row">
+                  <strong>{{ a.tool }}</strong>
+                  <span class="tag" [class]="'tag ' + result(a).kind">{{ result(a).label }}</span>
+                </div>
+                @if (args(a); as text) { <pre>{{ text }}</pre> }
+                @if (a.guard; as guard) { <p>{{ guardReason(guard) }} <code>{{ guard }}</code></p> }
+                @if (a.msg) { <p class="msg">{{ a.msg }}</p> }
+                @if (a.form; as f) {
+                  <p class="form">
+                    <strong>{{ formLabel(f.level) }}:</strong>
+                    chọn {{ f.chosen }}, đã bấm {{ f.tapped }}, thấy tick {{ f.ticked }}.
+                    @if (f.empty.length) { Đọc lại vẫn trống: {{ f.empty.join(', ') }}. }
+                    @if (f.unread.length) { Chưa đọc được: {{ f.unread.join(', ') }}. }
+                  </p>
+                }
+              </article>
+            } @empty {
+              <p class="muted">Lượt này không gửi thao tác nào xuống điện thoại.</p>
+            }
+
+            <h3>Thời gian</h3>
+            <dl class="times">
+              @for (t of times(); track t.label) { <div><dt>{{ t.label }}</dt><dd>{{ t.value.toFixed(1) }}s</dd></div> }
+              @if (d.tokens['in_tok']; as n) { <div><dt>Token gửi AI</dt><dd>{{ n.toLocaleString('vi-VN') }}</dd></div> }
+            </dl>
+            @if (d.events.length) {
+              <ol class="events">
+                @for (e of d.events; track $index) {
+                  <li>+{{ e.after_s }}s {{ eventLabel(e.event) }}{{ e.tool ? ': ' + e.tool : '' }}{{ e.guard ? ' (' + e.guard + ')' : '' }}</li>
+                }
+              </ol>
+            }
+
+            <h3>AI đã nhận gì</h3>
+            @if (d.messages.length) {
+              <details open><summary>Màn hình và lời nhắc của lượt này</summary><pre>{{ screen() }}</pre></details>
+              <details>
+                <summary>Lịch sử gửi kèm ({{ history().length }})</summary>
+                @for (m of history(); track $index) { <h4>{{ roleLabel(m.role) }}</h4><pre>{{ m.text }}</pre> }
+              </details>
+              <details><summary>Công cụ được dùng ({{ d.tools.length }})</summary><p>{{ d.tools.join(', ') }}</p></details>
+            } @else {
+              <p class="muted">Run này chưa lưu nội dung gửi AI.</p>
+            }
+          }
+        </div>
+      </div>
+    } @else {
+      <p class="empty">Đang đọc…</p>
+    }
+  </section>
+</dialog>

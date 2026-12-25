@@ -257,7 +257,7 @@ async def test_grouped_form_choice_endpoint_validation_and_empty_group_skip(tmp_
         )
         assert res_ok.status_code == 200
         saved = json.loads((trace_dir / CHOICE_ANSWER_FILENAME).read_text(encoding="utf-8"))
-        assert saved == {"choice_id": "c_grp_api", "type": "options", "option_ids": ["1", "3"]}
+        assert saved == {"choice_id": "c_grp_api", "type": "options", "option_ids": ["1", "3"], "unselected_ids": []}
 
 
 async def _async_none():

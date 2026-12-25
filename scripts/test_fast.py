@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SUITE = ["tests/unit/mcp", "tests/unit/agents", "tests/unit/llm"]
 TIMES = ROOT / ".pytest_cache" / "test_fast_times.json"
-MB_PER_PART, MB_KEPT_FREE = 900, 1500
+MB_PER_PART, MB_KEPT_FREE = 1700, 3000  # measured peak per process; the rest is for the IDE and browser
 NO_TESTS = 5
 
 

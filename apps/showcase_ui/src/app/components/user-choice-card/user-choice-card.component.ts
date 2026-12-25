@@ -122,6 +122,9 @@ import { OptionDetailComponent } from '../option-detail/option-detail.component'
                           }
                         </div>
                       </div>
+                      @if (replacedIn() === grp.id) {
+                        <div class="uc-group-replaced" role="status">Nhóm này chỉ chọn được 1, lựa chọn trước đã được thay.</div>
+                      }
                       <div class="uc-group-options">
                         @for (f of fieldsOf(grp); track f.id) {
                           <div class="uc-extra-note">
@@ -562,6 +565,11 @@ import { OptionDetailComponent } from '../option-detail/option-detail.component'
         padding: 2px 8px;
         border-radius: 999px;
       }
+      .uc-group-replaced {
+        font-size: 12px;
+        color: #92400e;
+        padding: 4px 0;
+      }
       .uc-group-clear {
         border: none;
         background: transparent;
@@ -719,6 +727,8 @@ export class UserChoiceCardComponent {
   public selectedItems = signal<string[]>([]);
   /** Per-group selected option ids (keyed by group id). */
   public selectedByGroup = signal<Record<string, string[]>>({});
+  /** The choose-one group whose earlier pick was just replaced. */
+  public readonly replacedIn = signal('');
   public customText: string = '';
   public noteText: string = '';
   public fieldText = signal<Record<string, string>>({});
@@ -937,6 +947,8 @@ export class UserChoiceCardComponent {
   }
 
   public selectGroupRadio(groupId: string, optionId: string): void {
+    const before = this.selectedByGroup()[groupId]?.[0];
+    this.replacedIn.set(before && before !== optionId ? groupId : '');
     const next = { ...this.selectedByGroup(), [groupId]: [optionId] };
     this.selectedByGroup.set(next);
     this.selectedItems.set([]);
@@ -945,6 +957,7 @@ export class UserChoiceCardComponent {
   }
 
   public clearGroup(groupId: string): void {
+    this.replacedIn.set('');
     const copy = { ...this.selectedByGroup() };
     delete copy[groupId];
     this.selectedByGroup.set(copy);

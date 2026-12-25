@@ -323,6 +323,29 @@ describe('UserChoiceCardComponent', () => {
     });
   });
 
+  describe('a group that takes one', () => {
+    it('says that a second pick replaced the first, not on the first pick', () => {
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.componentInstance.choice.set({
+        choice_id: 'one', question: 'Chọn đá', kind: 'form_options', allow_custom: true,
+        options: [{ id: '1', label: 'Đá riêng', group: 'Đá' }, { id: '2', label: 'Ít đá', group: 'Đá' }],
+        groups: [{ id: 'g1', title: 'Đá', rule: 'Tối đa 1', multi_select: false, option_ids: ['1', '2'] }]
+      } as PendingChoice);
+      fixture.detectChanges();
+      const comp = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
+      const hint = () => fixture.nativeElement.querySelector('.uc-group-replaced');
+      comp.selectGroupRadio('g1', '1');
+      fixture.detectChanges();
+      expect(hint()).toBeNull();
+      comp.selectGroupRadio('g1', '2');
+      fixture.detectChanges();
+      expect(hint().textContent).toContain('chỉ chọn được 1');
+      comp.clearGroup('g1');
+      fixture.detectChanges();
+      expect(hint()).toBeNull();
+    });
+  });
+
   describe('options the app has already chosen', () => {
     const card = (): PendingChoice => ({
       choice_id: 'c_pre',

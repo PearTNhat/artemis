@@ -349,6 +349,8 @@ def _in_card(n: _Row, names: list[_Row], rows: list[_Row], w: int, h: int) -> li
             gap = r.box[1] - edge if down else edge - r.box[3]
             if (r.box[1] >= n.box[1] if down else r.box[1] < n.box[1]) and gap <= _GAP * h and (down or r.on_page) and r not in own:
                 if r.box[0] - n.box[0] > 0.12 * w and not any(_on_line(o.box, r.box) for o in own):
+                    if sum(c.isalnum() for c in r.text) < 2:
+                        continue  # an icon read as one tall letter, ahead of the line it stands on (L-328)
                     break  # a line of the card starts at its edge: this is print on the next photo
                 own.append(r)
                 edge = max(edge, r.box[3]) if down else min(edge, r.box[1])

@@ -758,6 +758,7 @@ limitations under the License.
         >
           <div class="vscode-dropdown-menu note-list-popover" role="dialog" aria-label="Ghi chú của AI">
             @for (note of stepNotes(); track $index) {
+              <div class="note-list-row">
               <button type="button" class="note-list-item" (click)="jumpToStep(note.step, $event)">
                 <span class="note-list-step">Step {{ note.step }}</span>
                 <span class="note-list-text">{{ note.text }}</span>
@@ -765,6 +766,9 @@ limitations under the License.
                   <span class="note-list-outcome">{{ note.outcome }}</span>
                 }
               </button>
+              <button type="button" class="note-list-detail" (click)="openStepDebug(note.step)"
+                title="Xem AI đã nhận gì, chốt nào chặn và kết quả">Chi tiết</button>
+              </div>
             }
           </div>
         </ng-template>
@@ -2119,4 +2123,10 @@ limitations under the License.
     [isRunning]="agentService.isCurrentSessionRunning()"
     (closed)="closeAiLog()"
   ></app-ai-log-modal>
+  @if (debugStep(); as step) {
+    @if (agentService.currentSessionId(); as sid) {
+      <app-step-debug [sessionId]="sid" [step]="step" [steps]="notedSteps()"
+        (stepChange)="debugStep.set($event)" (closed)="debugStep.set(null)"></app-step-debug>
+    }
+  }
 </div>

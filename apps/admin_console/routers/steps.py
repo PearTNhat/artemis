@@ -12,12 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import asyncio
 import json
 import traceback
+from uuid import UUID
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
 
-from artemis.config import TEST_OUTPUTS_DIR
+from artemis.config import DB_PATH, TEST_OUTPUTS_DIR, TRACES_PATH
+from artemis.utils.turn_debug import build_step_debug
 
 try:
     from admin_console.database.repositories.step_repository import step_repo
@@ -38,6 +41,16 @@ async def get_session_steps(session_id: str, client: str | None = None):
         return step_repo.get_session_steps(session_id, client=client)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/sessions/{session_id}/steps/{step_number}/debug")
+async def get_step_debug(session_id: UUID, step_number: int):
+    """What the model got, asked for and what came of it, for one step."""
+    sid = str(session_id)
+    found = await asyncio.to_thread(build_step_debug, DB_PATH, TRACES_PATH / sid, sid, step_number)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Step not found")
+    return found
 
 
 @router.get("/api/steps/{step_id}/traces")

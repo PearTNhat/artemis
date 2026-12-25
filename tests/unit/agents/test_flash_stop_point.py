@@ -126,19 +126,35 @@ def test_nothing_to_check_with_is_not_a_pass(monkeypatch, kw):
 
 
 def test_no_final_action_needs_the_element_that_proves_the_stop(monkeypatch):
-    for bare in ('{"no_final_action": true}', '{"no_final_action": true, "stop_evidence": 99}'):
+    for bare in ('{"request_has_final_step": false}', '{"request_has_final_step": false, "stop_evidence": 99}'):
         note, asked, cards, _ = _run(monkeypatch, [bare] * 2, {"type": "option", "option_id": "1"})
         assert asked == 2 and len(cards) == 1 and note
     note, asked, cards, _ = _run(
-        monkeypatch, ['{"no_final_action": true, "stop_evidence": 1}'], elements=[_TOTAL, BUTTON])
+        monkeypatch, ['{"request_has_final_step": false, "stop_evidence": 1}'], elements=[_TOTAL, BUTTON])
     assert note is None and asked == 1 and not cards
 
 
 def test_no_final_action_with_a_way_on_is_not_there_yet():
     """gemini-3.1-flash-lite on the last screen of run a97e3859: the "evidence" is the button that leads on."""
-    reply = ('{"final_control_visible": false, "final_control": null, "no_final_action": true, "stop_evidence": 36, '
+    reply = ('{"final_control_visible": false, "final_control": null, "request_has_final_step": false, "stop_evidence": 36, '
              '"next_control": 36}')
     assert spg.parse_stop_point(reply, [BUTTON]) == (spg.NOT_REACHED, BUTTON)
+
+
+@pytest.mark.parametrize("next_control, status", [("36", "not_reached"), ("null", "not_reached"), ("99", "not_reached")])
+def test_a_final_step_still_ahead_is_never_the_stop_point(next_control, status):
+    """Run 2e915bc2 was accepted as done in front of "check address": the answer pointed at the page's heading (L-330)."""
+    reply = ('{"final_control_visible": false, "request_has_final_step": true, "stop_evidence": 36, '
+             f'"next_control": {next_control}}}')
+    assert spg.parse_stop_point(reply, [BUTTON])[0] == status
+
+
+def test_the_answer_of_the_check_is_kept_in_the_log(monkeypatch):
+    kept = []
+    monkeypatch.setattr(spg.StopPointGuardMixin, "_note_event", lambda self, e, **kw: kept.append((e, kw)), raising=False)
+    reply = '{"final_control_visible": true, "final_control": 36}'
+    _run(monkeypatch, [reply])
+    assert kept == [("stop_point_checked", {"status": "reached", "reply": reply})]
 
 
 def test_a_dimmed_final_button_ends_the_run_with_the_reason_in_the_report(monkeypatch):

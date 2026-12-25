@@ -4,7 +4,8 @@
     uv run python scripts/score_runs.py 8e3f3281 -v     # one run in detail
     uv run python scripts/score_runs.py --goal grab -n 30
 
-"claimed" is what the run reported about itself. The CHECK lines are leads to look at, not verdicts.
+"claimed" is what the run reported about itself. The FORM lines are what the screen proved about the picks of each form
+card. The CHECK lines are leads to look at, not verdicts.
 """
 
 from __future__ import annotations
@@ -17,10 +18,16 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import sys
 from typing import Any
 import unicodedata
 
-TRACES = Path(__file__).resolve().parents[1] / "traces"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from artemis.utils.form_evidence import form_evidence  # noqa: E402
+
+TRACES = ROOT / "traces"
 _LOOP = 3  # refusals by the same guard with no action sent in between
 
 
@@ -115,7 +122,8 @@ def score(run: Path, status: str, last_texts: list[str] | None,
           screens: dict[tuple[str, str], list[list[str]]]) -> dict[str, Any]:
     turns = read_jsonl(run / "turns.jsonl")
     choices = read_jsonl(run / "user_choices.jsonl")
-    applies = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((run / "form_apply").glob("*.json"))]
+    applies = [json.loads(p.read_text(encoding="utf-8")) for p in
+               sorted((run / "form_apply").glob("*.json"), key=lambda p: p.stat().st_mtime)]
     guards, loops = guard_report(turns)
     actions = [a for t in turns for a in t.get("actions") or []]
     waited = sum(float(t.get("user_wait_s") or 0) for t in turns)
@@ -136,6 +144,7 @@ def score(run: Path, status: str, last_texts: list[str] | None,
         "user_s": round(waited),
         "k_tok": round(sum(int(t.get("in_tok") or 0) + int(t.get("out_tok") or 0) for t in turns) / 1000),
         "guards": dict(guards.most_common()),
+        "forms": form_evidence(applies),
         "checks": checks,
         "first_taps": first_taps(run, turns, screens),
     }
@@ -226,6 +235,9 @@ def main() -> None:
         total.update(r["guards"])
         for line in r["checks"]:
             print(f"{'':>11}CHECK {line}")
+        for f in r["forms"]:
+            left = "".join(f"; {word}: {', '.join(f[key])}" for key, word in (("empty", "read as empty"), ("unread", "not read")) if f[key])
+            print(f"{'':>11}FORM  {f['level']}: {f['chosen']} chosen, {f['tapped']} tapped, {f['ticked']} seen ticked{left}")
         if opt.v:
             print(f"{'':>11}guards {r['guards']}")
             for line in r["first_taps"]:

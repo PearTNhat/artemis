@@ -91,6 +91,7 @@ from artemis.agents.flash.guard_policy import GuardPolicyMixin
 from artemis.agents.flash.required_field_guard import RequiredFieldGuardMixin
 from artemis.agents.flash.user_pick_guard import UserPickGuardMixin
 from artemis.agents.flash.tap_guards import TapGuardsMixin
+from artemis.agents.flash.guard_replay import guard_memory
 from artemis.agents.flash.history_context import (
     PrefixStabilityTracker,
     ScreenMemoryTracker,
@@ -845,7 +846,8 @@ class FlashRunner(
             ),
         }
 
-    def _capture_request(self, turn: int, messages: list[BaseMessage], tools: list) -> None:
+    def _capture_request(self, turn: int, messages: list[BaseMessage], tools: list, state: Any = None,
+                         screenshot: bytes | None = None) -> None:
         """Keeps this turn's request and how it was built, so a replay can build today's version the same way."""
         if not turn_log.turn_log_enabled():
             return
@@ -855,8 +857,12 @@ class FlashRunner(
             "has_completion_checks": self._completion_checks_armed(),
             **self._prompt_modes(),
             "model": getattr(self._llm, "model", None) or getattr(self._llm, "model_name", None),
+        }, {
+            "image": turn_capture.picture_name(screenshot),
+            "elements": getattr(state, "indexed_elements", None),
+            "memory": guard_memory(self, state),
         })
-        self._note_event("model_requested", turn=turn)
+        self._note_event("model_requested", turn=turn, image=turn_capture.picture_name(screenshot))
 
     # ------------------------------------------------------------------
     # Per-turn helpers (observe / think)
@@ -1824,7 +1830,10 @@ class FlashRunner(
                 rec["actions"].append({
                     **turn_log.action_entry(name, args, exec_result), "call": tc_id, "step": recorded_step_id,
                 })
-            self._note_event("action_done", call=tc_id, step=recorded_step_id, tool=name, status=exec_result.status)
+            self._note_event(
+                "action_done", call=tc_id, step=recorded_step_id, tool=name, status=exec_result.status,
+                **turn_log.guard_field(exec_result),
+            )
 
             if name in action_names:
                 turn.step_keys.append(str(recorded_step_id) if recorded_step_id else str(tc_id))
@@ -3269,7 +3278,19 @@ class FlashRunner(
             return
         if turn is None:
             turn = (getattr(self, "_turn_rec", None) or {}).get("turn")
+        if event == "action_done":
+            self._calls_done = {*(getattr(self, "_calls_done", None) or ()), fields.get("call")}
         turn_log.append_event(self._turn_log_dir(), {"turn": turn, "event": event, **fields})
+
+    def _note_unrecorded_results(self, turn_messages: list[BaseMessage]) -> None:
+        """Every call is answered by one ``ToolMessage``: the answers that took another way out (a question to the user,
+        a guard in the middle of a burst, an exception) are recorded here."""
+        done = getattr(self, "_calls_done", None) or set()
+        self._calls_done = set()
+        for m in turn_messages:
+            if isinstance(m, ToolMessage) and m.tool_call_id not in done:
+                self._note_event("action_done", call=m.tool_call_id, tool=m.name, status=m.status,
+                                 msg=str(m.content)[:200])
 
     def _write_turn_record(self, timing: dict, total_s: float, action_s: float, observe_s: float) -> None:
         """Closes and appends this turn's record."""
@@ -4111,7 +4132,7 @@ class FlashRunner(
                     session_dir=session_dir,
                     prefix_note=prefix_note,
                 )
-                self._capture_request(turns, messages, current_tools)
+                self._capture_request(turns, messages, current_tools, state, current_pre_screenshot_bytes)
 
                 llm_started = time.monotonic()
                 prep_s += llm_started - prep_started
@@ -4299,6 +4320,7 @@ class FlashRunner(
             current_pre_screenshot_bytes, current_xml_list = self._screen_as_left(
                 state, current_pre_screenshot_bytes, current_xml_list
             )
+            self._note_unrecorded_results(messages[turn_base:])
             publish_report_refusals(self.ctx.data_engine, messages[turn_base:])
             if not self._turn_ended_by_user_choice:
                 counted_turns += 1

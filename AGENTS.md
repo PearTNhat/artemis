@@ -219,6 +219,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/form_either_or.py` | `FormEitherOrMixin` + hàm thuần: ô nhập và công tắc thay cho ô đó là một lựa chọn trên thẻ, AI đọc nghĩa công tắc một lần (L-251) |
 | `flash/offer_panel.py` | `OfferPanelMixin` + hàm thuần: danh sách nằm trong bảng quảng cáo app tự trượt lên thì trả lại cho AI một lần, không lập thẻ chọn (L-322) |
 | `flash/step_note.py` | Hàm thuần: tham số `note` bắt buộc của thao tác, giữ trong lịch sử, bỏ trước khi chạy; lượt nào thật sự thiếu note (L-316) |
+| `flash/guard_replay.py` | Hàm thuần: chạy lại quyết định của các chốt chỉ cần một màn (`decide`), danh sách chốt chưa chạy lại được kèm lý do; dùng bởi `scripts/replay_guards.py` và `test_flash_guard_cases.py` (L-327). Thêm chốt mới thì ghi tên vào `SUPPORTED` hoặc `UNSUPPORTED` |
 | `flash/required_answers.py` | Hàm thuần: mỗi mục bắt buộc của thẻ được đáp ứng bằng lựa chọn hoặc ô nào, giao diện và máy chủ cùng đọc (L-315) |
 | `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |
 | `flash/fresh_start.py` | `FreshStartMixin` + hàm thuần: lần `manage_app(launch)` đầu của run thành `restart` (force-stop + launch) (L-222) |

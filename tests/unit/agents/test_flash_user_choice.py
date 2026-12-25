@@ -2422,6 +2422,7 @@ async def test_pick_item_memory_custom_match_and_labeled_basket_allowed(tmp_path
     )
     runner._reobserve_after_resume = AsyncMock(return_value=(b"POST", "[]"))
     runner._record_user_choice_step = lambda **kw: "step-uc"
+    runner._turn_rec = {"turn": 1, "actions": []}
     runner.executor = SimpleNamespace(commitment_mode="allow")
     monkeypatch.setattr(
         runner_mod,
@@ -2465,6 +2466,10 @@ async def test_pick_item_memory_custom_match_and_labeled_basket_allowed(tmp_path
         xml_list="[]",
         turn=_TurnRecord(),
     )
+
+    # the step window finds the card and what was applied for it by these two (L-327)
+    logged = runner._turn_rec["actions"][-1]
+    assert (logged["tool"], logged.get("call"), logged.get("step")) == ("ask_user_choice", "tc_p1", "step-uc")
 
     # Second ask on scrolled list includes old options PLUS new options, and user types 'Trà Sữa Kem Trứng Khè M'.
     msgs2: list = []

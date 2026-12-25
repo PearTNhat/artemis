@@ -26,6 +26,7 @@ import { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote } from '../../
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { UserChoiceCardComponent } from '../user-choice-card/user-choice-card.component';
 import { AiLogModalComponent } from '../ai-log-modal/ai-log-modal.component';
+import { StepDebugComponent } from '../step-debug/step-debug.component';
 import { StepBlock, PhaseBlock, StepEvent, ActionParam, CheckerResult, StreamResetNotice, DEFAULT_STREAM_RESET_MESSAGE } from '../../core/models/stream.model';
 import {
   contextPercent,
@@ -253,7 +254,7 @@ export type { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote, StreamRe
 @Component({
   selector: 'app-agent-stream',
   standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule, OptionDetailComponent, UserChoiceCardComponent, AiLogModalComponent],
+  imports: [CommonModule, FormsModule, OverlayModule, OptionDetailComponent, UserChoiceCardComponent, AiLogModalComponent, StepDebugComponent],
   templateUrl: './agent-stream.component.html',
   styleUrl: './agent-stream.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -284,6 +285,9 @@ export class AgentStreamComponent implements AfterViewInit {
     return nums;
   });
   public isNoteListOpen = signal<boolean>(false);
+  /** The step whose details are open. */
+  public debugStep = signal<number | null>(null);
+  public notedSteps = computed<number[]>(() => [...new Set(this.stepNotes().map((n) => n.step))].sort((a, b) => a - b));
   public stepNotes = computed<StepNote[]>(() => collectStepNotes(
     this.phases().filter((phase) => this.hasVisibleBlocks(phase))
       .map((phase) => ({ step: this.getPhaseStepNumber(phase), blocks: phase.blocks }))
@@ -1662,6 +1666,11 @@ export class AgentStreamComponent implements AfterViewInit {
     this.jumpHighlightTimer = setTimeout(() => {
       target?.classList.remove('step-jump-highlight');
     }, 1800);
+  }
+
+  public openStepDebug(step: number): void {
+    this.isNoteListOpen.set(false);
+    this.debugStep.set(step);
   }
 
   public isActionExpanded(cardId: string, defaultExpanded: boolean = this.autoExpandCards()): boolean {

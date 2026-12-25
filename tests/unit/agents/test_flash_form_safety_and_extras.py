@@ -304,7 +304,7 @@ async def test_early_stop_asks_the_user_never_offers_the_forbidden_button_and_ne
                   '{"final_control_visible": false, "next_control": 99}'):  # nobody checked the screen: the user decides (L-245)
         r, wait, judge = _stop_runner(reply, {"type": "option", "option_id": "1"})
         assert "Not finished yet" in await _report(r, wait, judge) and wait.await_count == 1
-    for reply in ('{"final_control_visible": true, "final_control": 32}', '{"no_final_action": true, "stop_evidence": 27}'):
+    for reply in ('{"final_control_visible": true, "final_control": 32}', '{"request_has_final_step": false, "stop_evidence": 27}'):
         r, wait, judge = _stop_runner(reply, {"type": "option", "option_id": "1"})
         assert await _report(r, wait, judge) is None and wait.await_count == 0
     r, wait, judge = _stop_runner(_NOT_THERE, {"type": "option", "option_id": "1"})

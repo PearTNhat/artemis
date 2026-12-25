@@ -38,6 +38,15 @@ def request_path(run_dir: Path | str, turn: int) -> Path:
     return Path(run_dir) / REQUESTS_DIR / f"turn_{turn:03d}.json"
 
 
+def picture_name(picture: bytes | None) -> str | None:
+    """The name the data engine stores this picture under (``traces/images``)."""
+    return hashlib.sha256(picture).hexdigest() if picture else None
+
+
+def _plain(value: Any) -> Any:
+    return value.item() if hasattr(value, "item") else str(value)
+
+
 def _map_pictures(value: Any, change: Any) -> Any:
     """A copy of ``value`` with ``change`` applied to every base64 picture string."""
     if isinstance(value, list):
@@ -53,8 +62,8 @@ def _map_pictures(value: Any, change: Any) -> Any:
 
 
 def save_request(directory: Path | str | None, turn: int, messages: list[BaseMessage], tools: list[Any],
-                 options: dict[str, Any]) -> Path | None:
-    """Writes one request; never raises (logging must not break a run)."""
+                 options: dict[str, Any], screen: dict[str, Any] | None = None) -> Path | None:
+    """Writes one request and the ``screen`` it was about; never raises (logging must not break a run)."""
     if directory is None or not is_ai_io_debug_enabled():
         return None
     try:
@@ -69,8 +78,8 @@ def save_request(directory: Path | str | None, turn: int, messages: list[BaseMes
             return _FILE + name
 
         body = {"turn": turn, "options": options, "tools": [dict(t) for t in tools],
-                "messages": _map_pictures(messages_to_dict(messages), store)}
-        path.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+                "messages": _map_pictures(messages_to_dict(messages), store), "screen": screen}
+        path.write_text(json.dumps(body, ensure_ascii=False, default=_plain), encoding="utf-8")
         return path
     except Exception:  # pylint: disable=broad-exception-caught
         return None

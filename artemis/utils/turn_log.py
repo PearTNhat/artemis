@@ -115,6 +115,12 @@ def action_entry(name: str, args: dict[str, Any] | None, exec_result: Any) -> di
     return entry
 
 
+def guard_field(exec_result: Any) -> dict[str, str]:
+    """The guard that stopped the call, if one did."""
+    guard = (getattr(exec_result, "metadata", None) or {}).get("guard")
+    return {"guard": str(guard.get("guard"))} if isinstance(guard, dict) and guard.get("guard") else {}
+
+
 def call_heads(response: Any) -> list[dict[str, Any]]:
     """Id and tool of every call in a model reply."""
     return [{"call": c.get("id"), "tool": c.get("name")} for c in getattr(response, "tool_calls", None) or []]
