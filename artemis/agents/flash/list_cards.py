@@ -29,6 +29,7 @@ _FIGURE = re.compile(r"^\W*[₫$€£¥đ]?\s?(?:\d{1,3}(?:[.,]\d{3})+\d?|\d+[.,
 _GAP = 0.022  # the widest space between two lines of one card, of the screen height
 _UNREAD = "(unread text)"
 _WORDS = 10  # letters that make a line starting with a number ("6.0 LED display") a line of a name
+_MAX_TAG = 12
 _PAPER = 10  # a colour further from the page is a tag, a button or a photo
 Box = tuple[int, int, int, int]
 
@@ -49,6 +50,7 @@ class TextCard(NamedTuple):
     name_box: Box
     area: Box  # picture, name and lines
     struck: frozenset[str] = frozenset()  # lines crossed out
+    tag: str = ""  # a short word the app put before the name, no part of it
 
 
 class CardsRead(NamedTuple):
@@ -76,6 +78,7 @@ class _Row(NamedTuple):
     left: int  # where the words begin
     on_page: bool  # printed on the paper of the page, not on a button or a photo
     struck: bool = False
+    tag: str = ""
 
 
 def _rgb(c: Any) -> tuple[int, int, int]:
@@ -141,14 +144,16 @@ def _rows(elements: list[dict[str, Any]], w: int) -> list[_Row]:
             line = (line[0], min(line[1], c[1]), c[2], max(line[3], c[3]))
             used.add(k)
         first = (b[0], b[1], b[2], int(b[1] + lh))
-        start = b[0]
+        start, before = b[0], []
         for c, o, tag in sorted(marks, key=lambda m: -m[0][0]):
             if tag and _on_line(first, c) and -0.3 * lh <= start - c[2] <= 1.1 * lh and c[0] < start and c[3] - c[1] <= 1.7 * lh:
                 start = c[0]
                 taken.add(id(o))
+                before.append(str(o.get("text") or "").strip() if o.get("data_kind") != "icon" else "")
         text = text.strip()
         row = _Row(text, (start, line[1], line[2], line[3]), ink, _rgb(e["paper"]), lh, bool(e.get("bold")), e.get("index"),
-                   b[0], _far(_rgb(e["paper"]), page) <= _PAPER, "strikethrough" in str(e.get("data_state") or "").split())
+                   b[0], _far(_rgb(e["paper"]), page) <= _PAPER, "strikethrough" in str(e.get("data_state") or "").split(),
+                   next((t for t in before if _letters(t) >= 2 and len(t) <= _MAX_TAG), ""))
         out.extend(_price_apart(row))
     for b, e, tag in marks:
         if tag and e.get("ink") and id(e) not in taken:
@@ -413,7 +418,7 @@ def text_cards(elements: Any, w: int, h: int, style: NameStyle | None = None) ->
         parts = [picture, n.box, *(r.box for r in own)]
         right = w if picture[2] <= n.box[0] + 0.02 * w else max(b[2] for b in parts)
         area = (min(b[0] for b in parts), min(b[1] for b in parts), right, int(max(b[3] for b in parts) + 0.01 * h))
-        cards.append(TextCard(n.text, lines, n.index, picture, n.box, area, frozenset(r.text for r in own if r.struck)))
+        cards.append(TextCard(n.text, lines, n.index, picture, n.box, area, frozenset(r.text for r in own if r.struck), n.tag))
     middle = sorted(names, key=lambda n: n.line_h)[len(names) // 2]
     figures = [r for r in rows if _FIGURE.match(r.text)]
     seen = [_figure_sides(n, figures, rows, w, h) for n in names]

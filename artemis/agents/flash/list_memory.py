@@ -68,7 +68,7 @@ class ListMemory:
     asked), ``seen`` (the screens it was on), ``same`` (cards that read exactly like it). A row is known by its card,
     never by the title alone (L-256). ``at``: its place on the page, measured on the pictures: two readings at one place are
     one item, whatever was read there (L-303). ``was``: names a card may have shown for it before. ``hidden``: lines the
-    card does not show, ``struck``: old prices."""
+    card does not show, ``struck``: old prices, ``tag``: a word the app put before the name, no part of it (L-332)."""
 
     def __init__(self) -> None:
         self.items: list[dict[str, Any]] = []
@@ -131,7 +131,7 @@ class ListMemory:
             rest = [f"giá cũ {x}" if x in it["struck"] else x for x in facts]
         if it["same"] > 1:
             rest.append(f"có {it['same']} mục giống nhau trên màn")
-        return " · ".join(rest)
+        return " · ".join([*rest, it["tag"]] if it["tag"] else rest)
 
     def _is_row(self, it: dict[str, Any], row: ListRow, fold: Any, exact: bool) -> bool:
         def alike(name: str) -> bool:
@@ -205,7 +205,7 @@ class ListMemory:
                 continue
             self.items.append({"name": row.title, "label": row.title, "mark": (), "title": row.title, "lines": row.lines,
                                "page": self.page, "open": row.doubtful, "seen": set(), "same": row.same,
-                               "at": spots[n], "was": set(), "looks": {}, "struck": set(), "hidden": set()})
+                               "at": spots[n], "was": set(), "looks": {}, "struck": set(), "hidden": set(), "tag": row.tag})
             self._take(len(self.items) - 1, row, taken, fold)
         self._relabel(fold)
 
@@ -216,6 +216,7 @@ class ListMemory:
         it["same"] = max(it["same"], row.same)
         it["looks"].update(row.looks)
         it["struck"] |= row.struck
+        it["tag"] = it["tag"] or row.tag
         if len(row.lines) >= len(it["lines"]):
             it["lines"] = row.lines
         if it["label"] and not it["mark"] and len(row.title) > len(it["name"]) and same_item(it["name"], row.title, fold):
@@ -273,15 +274,23 @@ def complete_options(options: list[dict[str, Any]], labels: list[str], fold: Any
     half of its options are in the list: the card is then about something else."""
     options = [o for o in options if isinstance(o, dict) and o.get("label")]
     left = list(options)
+    hits: dict[int, dict[str, Any]] = {}
+    for exact in (True, False):  # an option with the name of one item is not given to another one (L-332)
+        for n, label in enumerate(labels):
+            hit = None if n in hits else next(
+                (o for o in left if (_key(fold(o["label"])) == _key(fold(label)) if exact
+                                     else same_item(str(o["label"]), label, fold))), None)
+            if hit is not None:
+                left.remove(hit)
+                hits[n] = hit
+    matched = len(hits)
     rows: list[dict[str, Any]] = []
-    matched = 0
-    for label in labels:
-        hit = next((o for o in left if _key(fold(o["label"])) == _key(fold(label))), None)
-        hit = hit or next((o for o in left if same_item(str(o["label"]), label, fold)), None)
-        if hit is not None:
-            left.remove(hit)
-            matched += 1
-        rows.append(hit if hit is not None else {"label": label})
+    for n, label in enumerate(labels):
+        hit = hits.get(n, {"label": label})
+        if sum(same_item(str(hit["label"]), lb, fold) for lb in labels) > 1:
+            # its words fit several items: only the name on screen tells them apart, and its index may be the other's
+            hit = {k: v for k, v in hit.items() if k != "index"} | {"label": label}
+        rows.append(hit)
     if not matched or matched * 2 < len(options):
         return options
     return [{**o, "id": str(i + 1)} for i, o in enumerate([*rows, *left][:_MAX_ITEMS])]

@@ -10,6 +10,9 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+- **L-334 → L-339 (25/12/2026).** Form: nhận ô có dấu `*`, một chỗ hỏi chung "form còn thiếu gì" trước nút đáy và "Đi tiếp", đọc được ghi chú một chữ cái. Bộ đo: chấm đúng khi bỏ tick, so sánh trước/sau đếm đúng, màn đã lưu tìm theo lượt.
+- **L-332, L-333 (25/12/2026).** Thẻ chọn ghi đúng tên từng mục như app và hiện tag đặt trước tên (QC, Mall…); tick xong thì tự cuộn xem hàng bị khuất, bớt 2 lượt AI.
+- **L-331 (25/12/2026).** Chốt "bấm nhầm tên" xét cả thẻ, tiêu đề và icon: ca có đáp án 39 → 47/47, lựa chọn bên cạnh bị chặn 816 → 1273/1280, không chặn thêm cú đúng nào.
 - **L-328 đến L-330 (25/12/2026).** Thẻ quán hiện đủ phí và số phút; nền nhạt màu không còn làm chặn nút; chưa thấy nút cuối thì không nhận là xong. Đo trên 46 màn danh sách, 629 vùng ảnh, 12 lần hỏi lại AI.
 - **L-327 (25/12/2026).** Mọi thao tác đều có kết quả trong log; chạy lại chốt trên cú bấm cũ kèm 47 ca có đáp án; chấm form theo tick đọc lại; cửa sổ "Chi tiết" cho từng step.
 - **L-326 (25/12/2026).** Nhận đủ giá cũ bị gạch và gạch ngang trên thẻ; log AI bật mặc định.

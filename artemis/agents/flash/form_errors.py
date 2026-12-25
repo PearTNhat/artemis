@@ -185,6 +185,24 @@ def tap_form_error_note(
     )
 
 
+def box_key(label: Any) -> str:
+    """The name of a box or group to compare by: the required mark is drawn beside the name, and read only sometimes
+    (L-334)."""
+    return _fold(str(label or "").rstrip(" *"))
+
+
+def _not_needed(field: dict, elements: list[dict]) -> bool:
+    """The first control under the box is a switch that is on: it stands in for the box ("does not apply")."""
+    fb = _box(field)
+    below = [(b[1], e) for e in elements if e is not field and (b := _box(e)) and fb and b[1] >= fb[3] - 4
+             and (_is_field(e) or _kind(e) in ("switch", "checkbox", "radio", "block", "outline"))]
+    if not below:
+        return False
+    top, first = min(below, key=lambda x: x[0])
+    return _kind(first) in ("switch", "checkbox") and top - fb[3] <= fb[3] - fb[1] and bool(
+        first.get("checked") or {"checked", "on", "selected"} & _tokens(first))
+
+
 def _required_label(field: dict, elements: list[dict], unit: float) -> bool:
     """The field's own name, or the label line just above it, ends with the required mark '*'."""
     if _text(field).endswith("*"):
@@ -222,6 +240,7 @@ def open_required_items(elements: list[dict] | None, height: int | None = None) 
     """What the form on this screen still lacks, from what the screen shows (L-220):
 
     - a field or group marked ``error`` (the app said so);
+    - an empty text box with the required mark, unless a switch under it says it is not needed;
     - a run of radio buttons with none chosen (a radio group cannot be left empty once touched, so an
       untouched one is a question the form still asks).
     Each item is a short description with the element index, for the model and the logs."""
@@ -229,6 +248,7 @@ def open_required_items(elements: list[dict] | None, height: int | None = None) 
     if not els:
         return []
     h = height or max(b[3] for e in els if (b := _box(e)))
+    unit = max(1.0, _width(els) / 360.0)
     out: list[str] = []
     for e in els:
         k, tok = _kind(e), _tokens(e)
@@ -239,6 +259,8 @@ def open_required_items(elements: list[dict] | None, height: int | None = None) 
             state = ", ".join(x for x in (
                 "empty" if _empty_box(e, els) else "", "marked as an error" if "error" in tok else "") if x)
             out.append(f"[{e.get('index')}] '{name}' ({state})")
+        elif _empty_box(e, els) and _required_label(e, els, unit) and not _not_needed(e, els):
+            out.append(f"[{e.get('index')}] '{_text(e) or k}' (empty, required)")
     radios = sorted((e for e in els if _kind(e) == "radio"), key=lambda e: _box(e)[1])
     runs: list[list[dict]] = []
     for r in radios:

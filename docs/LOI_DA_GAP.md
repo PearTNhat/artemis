@@ -3200,3 +3200,69 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Đo.** Hỏi lại màn đó 12 lần: 12/12 "chưa tới, nút kế tiếp là Kiểm tra địa chỉ". Màn có nút đặt đơn 8/8 "đã tới"; việc chỉ xem 6/6 lần có trả lời đúng.
 - **Đỏ → xanh.** `test_flash_stop_point.py`.
 - Cùng ngày: nhóm chỉ chọn 1 báo rõ khi lựa chọn sau thay lựa chọn trước (`user-choice-card.component.ts`).
+
+### [L-331] Bấm nhầm "Size L" khi nói "Size M" vẫn qua; ô tìm kiếm, ô lưu ý, nút "+" đúng món lại bị chặn (25/12/2026)
+
+- **Triệu chứng.** 8/47 ca có đáp án của `guard_cases` sai: 3 cú sai được cho qua, 5 cú đúng bị chặn.
+- **Gốc lỗi.** `_mis_aimed_tap` chỉ so chữ mô tả với chữ của chính phần tử. (1) Bỏ từ dưới 3 ký tự nên "Size M" và "Size L" cùng là "size"; chữ "add" trùng nhãn "(add icon)" cũng được tính là đúng tên. (2) Không xét thẻ, tiêu đề phía trên, icon trong ô, chữ đang được gõ.
+- **Sửa.** `flash/tap_context.py`, không thêm chốt mới: phần tử cùng loại có trọn tên trong lời mô tả thì cú bấm bị giữ lại; nút và dòng đánh giá nằm cạnh cùng một ảnh với tên món là của món đó; ô nhập nhận tên từ tiêu đề ngay trên nó hoặc icon trong nó; khung hiện đúng chữ vừa gõ và nằm trên cùng là ô tìm kiếm.
+- **Đo.** `guard_cases` 39 → 47/47. Trên các cú bấm cũ: 10 quyết định đổi, đã xem, cả 10 đúng. Đọc tên lựa chọn bên cạnh trên các form mẫu: chặn 816 → 1273 trên 1280; tên đúng qua 1285/1285.
+- **Giới hạn.** Nút "+" của thẻ không có ảnh bên trái thì vẫn theo luật hình học cũ. Chốt chỉ chặn một lần, AI gửi lại y hệt thì qua.
+- **Đỏ → xanh.** `test_flash_guard_cases.py` (8 dấu `open` đã bỏ), `test_flash_tap_context.py`.
+
+### [L-332] Thẻ chọn ghi hai quán khác nhau cùng một tên, không cho biết quán nào có nhãn quảng cáo (25/12/2026)
+
+- **Triệu chứng.** Run `910058aa`: app hiện "Hồng Trà Ngô Gia - Nguyễn..." (tag QC) và "Hồng Trà Ngô Gia - Nguyễn Thị Đị..", thẻ ghi cả hai là "… Nguyễn Thị Đị..".
+- **Gốc lỗi.** AI gửi cùng một tên cho cả hai mục. `ListMemory` có tên đúng, nhưng `complete_options` ghép gần đúng trước khi xét hết các tên khớp hẳn, rồi giữ chữ của AI.
+- **Sửa.** `list_memory.complete_options`: ghép tên khớp hẳn cho mọi mục trước; tên của AI hợp với nhiều mục thì dùng tên trên màn và bỏ `index` của AI. Tag app đặt trước tên (`list_cards._Row.tag` → `ListRow.tag`) hiện ở cuối dòng thông tin, không nằm trong tên. Không gộp mục.
+- **Đo.** Tag đọc được trên các màn mẫu của Grab, Shopee, Lazada; chữ của tag có thể sai dấu do OCR.
+- **Đỏ → xanh.** `test_flash_run_910058aa.py`.
+
+### [L-333] Đã tick đúng nhưng hàng trôi khuất, nút "Thêm vào giỏ" bị giữ lại 2 lần (25/12/2026)
+
+- **Triệu chứng.** Run `910058aa`: "Trân châu trắng" đã được chọn (giá nút tăng), app tự đẩy trang nên hàng khuất dưới ảnh; AI mất 2 lượt mới qua được nút.
+- **Gốc lỗi.** Việc cuộn lại xem tick (L-268) chỉ chạy khi AI bấm nút của form.
+- **Sửa.** `unconfirmed_picks._look_up_hidden_ticks`, gọi ngay sau bộ tự tick trong `choice_handler`: đọc lại màn rồi xem các hàng chưa thấy tick. Đã thấy hết tick, chưa tick xong, hoặc không đọc được màn thì không làm gì.
+- **Giới hạn.** Test dùng bộ tự tick giả; đường cuộn lại là đường của L-268 đã chạy thật trong run này. Chưa chạy lại trên điện thoại.
+- **Đỏ → xanh.** `test_flash_run_910058aa.py`.
+
+### [L-334] Ô có dấu `*` trên thẻ không được tìm thấy trên màn: chữ người dùng ghi bị bỏ sót, trang bị cuộn thừa 6 lần (25/12/2026)
+
+- **Triệu chứng.** Run `910058aa`: người dùng ghi "axxx" cho "Thông tin khác *", hệ thống vuốt lên 3, xuống 3 rồi bỏ, dù ô nằm ngay trên màn.
+- **Gốc lỗi.** `find_text_box` so tên bằng nhau tuyệt đối; thẻ ghi tên có `*`, bộ đọc màn ghi tên không có.
+- **Sửa.** `form_errors.box_key` bỏ `*` ở cuối trước khi so; dùng trong `form_box_text`, `form_answer_scope`, `given_for`, `_screen_shows_form`.
+- **Đỏ → xanh.** `test_flash_form_before_leaving.py`.
+
+### [L-335] Hệ thống tự bấm nút đáy khi form còn ô bắt buộc trống hoặc chữ của người dùng chưa gõ (25/12/2026)
+
+- **Triệu chứng.** Run `910058aa`: người dùng chọn "Đi tiếp", hệ thống bấm "Xác nhận địa chỉ" khi "Thông tin khác *" còn trống; app báo lỗi, người dùng phải nhập lại.
+- **Gốc lỗi.** `open_required_items` không tính ô trống có `*`; đường "Đi tiếp" không xem ghi chú, lựa chọn còn nợ.
+- **Sửa.** `open_required_items` tính ô trống có `*`, trừ khi công tắc ngay dưới đang bật. `required_field_guard.still_lacking` là chỗ hỏi chung cho cú bấm của AI và "Đi tiếp": bỏ mục người dùng để trống, ô đã có chữ thì bảo gõ chữ đó. "Đi tiếp" gọi thêm `_pending_extras_tap` và xem lựa chọn chưa tick.
+- **Đổi quy ước L-220.** Trước đây không xét `*` vì OCR hay làm rơi. Rơi dấu chỉ làm quay về cách cũ (app tự báo lỗi).
+- **Ô đã cuộn khuất** (lượt 16 của run): `_untyped_out_of_view` giữ lại 1 lần khi chữ người dùng ghi trên thẻ chưa từng thấy trong ô, dù ô không ở trên màn.
+- **Giới hạn.** Ô bắt buộc nằm khuất mà người dùng chưa được hỏi thì chưa thấy. Run không có điểm dừng thì lời báo xong không đi qua bước này.
+- **Đỏ → xanh.** `test_flash_form_before_leaving.py`; `test_flash_form_errors.py` đổi kỳ vọng theo quy ước mới.
+
+### [L-336] Ghi chú một chữ cái đã gõ mà vẫn báo chưa gõ (25/12/2026)
+
+- **Triệu chứng.** Run `910058aa`: ghi chú "s" có trên màn (1/255), AI vẫn bị chặn và bảo gõ lại.
+- **Gốc lỗi.** Chữ đứng một mình được đọc thành icon `(letter s icon)`; bộ đếm "1/255" cũng bị tính là chữ trong ô.
+- **Sửa.** `form_box_text.written` đọc icon chữ/số thành chữ khi xét trong ô; `note_in_box` bỏ qua bộ đếm.
+- **Đỏ → xanh.** `test_flash_form_before_leaving.py`.
+
+### [L-337] Bộ chấm form báo "mâu thuẫn" khi người dùng muốn bỏ tick (25/12/2026)
+
+- **Gốc lỗi.** `form_evidence` coi mọi ô trống là sai; log `tapped` không ghi là người dùng muốn bỏ tick.
+- **Sửa.** `form_applier` ghi `off`; bộ chấm so theo trạng thái mong muốn, thêm `still_on` (bỏ chọn mà vẫn còn tick). Log cũ không có `off` nên giữ kết quả cũ.
+- **Đỏ → xanh.** `test_trace_scripts.py`.
+
+### [L-338] `replay_guards.py --against` đếm cú bấm mới là "không đổi" (25/12/2026)
+
+- **Sửa.** `compare` tách `unchanged / changed / added / removed / error`; báo cáo nói rõ "sent" chỉ là các chốt chạy lại được cho qua.
+- **Đỏ → xanh.** `test_trace_scripts.py`.
+
+### [L-339] Chạy lại chốt: hai lượt cùng ảnh lấy nhầm bộ nhớ của lượt sau (25/12/2026)
+
+- **Triệu chứng.** Chưa gặp trên trace thật (35 màn đã lưu không trùng ảnh); rủi ro thấy khi đọc code.
+- **Sửa.** `KeptScreens` tìm theo (lượt, ảnh), lượt lấy từ mã bước qua `turn_debug.turn_of_step`; không cần thêm mã mới vào log.
+- **Đỏ → xanh.** `test_trace_scripts.py`.

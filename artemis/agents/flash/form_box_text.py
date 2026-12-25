@@ -7,11 +7,11 @@ import re
 import unicodedata
 from typing import Any
 
-from artemis.agents.flash.form_errors import _fold, _kind, _text
+from artemis.agents.flash.form_errors import _fold, _kind, _text, box_key
 from artemis.utils.screen_diff import flatten_hierarchy
 
 _COUNTER = re.compile(r"\d+\s*/\s*\d+")
-
+_GLYPH = re.compile(r"\((?:letter|number) (\w{1,2})(?: small)? icon\)")
 
 _COUNTED = re.compile(r"\s*\d{1,4}\s*/\s*\d{1,5}\s*$")  # "abc 3/255"
 
@@ -20,6 +20,14 @@ def _is_text_box(el: dict) -> bool:
     """A frame with a letter counter inside is one too: once filled it is read as named by its text (L-277)."""
     return bool(el.get("editable")) or _kind(el) == "input" or (
         _kind(el) == "outline" and _COUNTED.search(_text(el)) is not None)
+
+
+def written(el: dict) -> str:
+    """The text of an element; a letter or number that stands alone is read as an icon of it (L-336)."""
+    if _kind(el) == "text":
+        return _text(el)
+    glyph = _GLYPH.fullmatch(_text(el)) if _kind(el) == "icon" else None
+    return glyph[1] if glyph else ""
 
 
 def matches_note(label: str, note: dict[str, Any] | None) -> bool:
@@ -36,8 +44,8 @@ def matches_note(label: str, note: dict[str, Any] | None) -> bool:
 
 def find_text_box(elements: list[dict] | None, label: str) -> dict | None:
     """The one text box on the screen named ``label`` (indices change when the keyboard opens)."""
-    key = _fold(label)
-    boxes = [e for e in flatten_hierarchy(elements) if _is_text_box(e) and _fold(_text(e)) == key]
+    key = box_key(label)
+    boxes = [e for e in flatten_hierarchy(elements) if _is_text_box(e) and box_key(_text(e)) == key]
     return boxes[0] if len(boxes) == 1 else None
 
 
@@ -48,12 +56,12 @@ def _lines_in_box(elements: list[dict] | None, bounds: Any, name: str = "") -> l
     x0, y0, x1, y1 = (int(v) for v in bounds)
     found = []
     for el in flatten_hierarchy(elements):
-        b, text = el.get("bounds"), _text(el)
-        if _kind(el) != "text" or not text or not isinstance(b, (list, tuple)) or len(b) != 4:
+        b, text = el.get("bounds"), written(el)
+        if not text or not isinstance(b, (list, tuple)) or len(b) != 4:
             continue
         if "empty" in str(el.get("data_state") or "").split() or _COUNTER.fullmatch(text.strip()):
             continue
-        if name and _fold(text) == _fold(name):
+        if name and box_key(text) == box_key(name):
             continue
         if x0 <= (b[0] + b[2]) / 2 <= x1 and y0 <= (b[1] + b[3]) / 2 <= y1:
             found.append((b[1], b[0], text))
@@ -95,10 +103,10 @@ def box_holding(text: str, elements: list[dict] | None) -> dict | None:
 def _box_named(name: str, elements: list[dict]) -> dict | None:
     """The box called ``name``, or the frame right under the line that reads ``name``."""
     box = find_text_box(elements, name)
-    key = _fold(name.rstrip(" *"))  # the mark appears once an option makes the box required
+    key = box_key(name)
     if box is not None or not key:
         return box
-    lines = [e["bounds"] for e in elements if _kind(e) == "text" and _fold(_text(e).rstrip(" *")) == key and e.get("bounds")]
+    lines = [e["bounds"] for e in elements if _kind(e) == "text" and box_key(_text(e)) == key and e.get("bounds")]
     if len(lines) != 1:
         return None
     x0, _, x1, y1 = lines[0]

@@ -27,7 +27,7 @@ from artemis.agents.flash.form_box_text import (
     value_in_box,
 )
 from artemis.agents.flash.form_extras import reads_note
-from artemis.agents.flash.form_errors import FormError, _empty_box, _fold, _text, tap_form_errors
+from artemis.agents.flash.form_errors import FormError, _empty_box, _fold, _text, box_key, tap_form_errors
 from artemis.utils.screen_diff import flatten_hierarchy
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -66,8 +66,8 @@ def tapped_element(args: dict | None, before: list[dict] | None) -> dict | None:
 
 def given_for(label: str, values: dict[str, str] | None) -> str:
     """What the user wrote for this box on the form card, matched by name."""
-    key = _fold(label)
-    return next((str(v) for k, v in (values or {}).items() if _fold(k) == key and str(v or "").strip()), "")
+    key = box_key(label)
+    return next((str(v) for k, v in (values or {}).items() if box_key(k) == key and str(v or "").strip()), "")
 
 
 def fill_note(label: str, text: str) -> str:

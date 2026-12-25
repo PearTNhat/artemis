@@ -24,6 +24,25 @@ def pick_name(pick: dict[str, Any]) -> str:
 
 
 class UnconfirmedPicksMixin:
+    async def _look_up_hidden_ticks(self, summary: Any, state: Any, tc_id: str) -> None:
+        """Right after the applier: the page may have carried a ticked row out of view. Look at it now; the guard of
+        the form's button would do it two turns later (L-333)."""
+        if not isinstance(summary, dict) or not summary.get("unconfirmed") or summary.get("remaining"):
+            return
+        picks = [p for p in unconfirmed(self._pending_form_selections) if not p.get("rechecked")]
+        # the applier may have ended on the screen from before its last tap: an old empty box would be tapped again
+        if not picks or not await self._refresh_live_state(state):
+            return
+        for p in picks:
+            p["rechecked"] = True
+        await self._apply_only(picks, state, f"{tc_id}_recheck", recheck=True)
+        seen = [name for p in picks if p.get("verified")
+                for name in [f"{p['group']}: '{p['label']}'" if p.get("group") else f"'{p['label']}'"]
+                if name in summary["unconfirmed"]]
+        summary["unconfirmed"] = [n for n in summary["unconfirmed"] if n not in seen]
+        summary["applied"] = [*(summary.get("applied") or []), *seen]
+        summary["applied_count"] = int(summary.get("applied_count") or 0) + len(seen)
+
     async def _pending_picks_tap(
         self, name: str, args: dict, state: Any, index_elements: list[dict] | None, elements: list[dict],
         svg: str | None,

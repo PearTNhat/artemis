@@ -37,6 +37,11 @@ def _jsonl(path: Path) -> list[dict[str, Any]]:
     return out
 
 
+def read_logs(run_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The turns and the events a run logged."""
+    return _jsonl(run_dir / TURN_LOG_FILENAME), _jsonl(run_dir / EVENT_LOG_FILENAME)
+
+
 def _json(path: Path) -> dict[str, Any]:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -102,7 +107,7 @@ def build_step_debug(db_path: Path | str, run_dir: Path, session_id: str, step_n
     if row is None:
         return None
     step_id, stamp, before, after = row
-    turns, events = _jsonl(run_dir / TURN_LOG_FILENAME), _jsonl(run_dir / EVENT_LOG_FILENAME)
+    turns, events = read_logs(run_dir)
     turn = turn_of_step(step_id, stamp, turns, events)
     record = next((t for t in turns if t.get("turn") == turn), {})
     mine = [e for e in events if e.get("turn") == turn]

@@ -621,8 +621,8 @@ class FormMemoryMixin:
         if not isinstance(mem, dict) or not mem.get("groups"):
             return None
         texts = self._visible_text_folds(elements)
-        titles = {self._label_fold(g.get("title")) for g in mem["groups"]} - {""}
-        if titles & texts:
+        titles = {self._label_fold(g.get("title")).rstrip(" *") for g in mem["groups"]} - {""}
+        if titles & {t.rstrip(" *") for t in texts}:  # the required mark is read only sometimes (L-334)
             return True
         unpicked: set[str] = set()
         for g in mem["groups"]:

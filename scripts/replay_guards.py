@@ -110,14 +110,25 @@ def _loads(text: str | None) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _kept_screens(run: Path) -> dict[str, dict[str, Any]]:
-    """Picture name -> the screen as the guards got it, for runs that kept it."""
-    out = {}
-    for path in sorted((run / "requests").glob("turn_*.json")):
-        screen = json.loads(path.read_text(encoding="utf-8")).get("screen") or {}
-        if screen.get("image") and screen.get("elements"):
-            out[screen["image"]] = screen
-    return out
+class KeptScreens:
+    """The screens as the guards got them, by turn: two turns may show the same picture while the user has answered in
+    between, so a picture alone does not name one (L-339)."""
+
+    def __init__(self, run: Path) -> None:
+        from artemis.utils.turn_debug import read_logs  # not at the top: a copy of an old commit may lack it
+
+        self._turns, self._events = read_logs(run)
+        self._screens: dict[tuple[int, str], dict[str, Any]] = {}
+        for path in sorted((run / "requests").glob("turn_*.json")):
+            body = json.loads(path.read_text(encoding="utf-8"))
+            screen = body.get("screen") or {}
+            if screen.get("image") and screen.get("elements"):
+                self._screens[body.get("turn"), screen["image"]] = screen
+
+    def of(self, step_id: str, at: float | None, image: str) -> dict[str, Any] | None:
+        from artemis.utils.turn_debug import turn_of_step
+
+        return self._screens.get((turn_of_step(step_id, at, self._turns, self._events), image))
 
 
 def _refused(result: str | None) -> bool:
@@ -144,10 +155,10 @@ def recorded_taps(prefixes: list[str]) -> list[dict[str, Any]]:
     db = sqlite3.connect(f"file:{TRACES / 'data_engine.db'}?mode=ro", uri=True)
     goals = {sid: goal or "" for sid, goal in db.execute("select session_id, initial_goal from sessions")}
     rows = db.execute(
-        "select s.session_id, s.step_number, s.action_taken, s.pre_image_name, i.ui_tree, s.last_execution_result from steps s "
+        "select s.step_id, s.timestamp, s.session_id, s.step_number, s.action_taken, s.pre_image_name, i.ui_tree, s.last_execution_result from steps s "
         "join images i on i.image_name = s.pre_image_name order by s.session_id, s.step_number")
     taps, typed, kept = [], defaultdict(list), {}
-    for sid, step, action, image, tree, result in rows:
+    for step_id, at, sid, step, action, image, tree, result in rows:
         if prefixes and not any(sid.startswith(p) for p in prefixes):
             continue
         act = _loads(action)
@@ -158,8 +169,8 @@ def recorded_taps(prefixes: list[str]) -> list[dict[str, Any]]:
         if name not in _TAPS or args.get("phase") or not tree or "<svg" not in tree:
             continue
         if sid not in kept:
-            kept[sid] = _kept_screens(TRACES / sid)
-        screen = kept[sid].get(image)
+            kept[sid] = KeptScreens(TRACES / sid)
+        screen = kept[sid].of(step_id, at, image)
         if screen:
             elements, memory = screen["elements"], screen["memory"]
         else:
@@ -191,6 +202,19 @@ def decisions(taps: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         return dict(map(_decide, taps))
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), initializer=_quiet) as pool:
         return dict(pool.map(_decide, taps, chunksize=25))
+
+
+def compare(old: dict[str, dict[str, Any]], new: dict[str, dict[str, Any]]) -> dict[str, list[str]]:
+    """Every tap once. A tap of only one side was never compared, and one that failed was not decided (L-338)."""
+    failed = [k for k in new if "error" in (new[k]["outcome"], old.get(k, {}).get("outcome"))]
+    differs = changed(old, new)
+    return {
+        "unchanged": [k for k in new if k in old and k not in differs and k not in failed],
+        "changed": [k for k in differs if k not in failed],
+        "added": [k for k in new if k not in old and k not in failed],
+        "removed": [k for k in old if k not in new],
+        "error": failed,
+    }
 
 
 def changed(old: dict[str, dict[str, Any]], new: dict[str, dict[str, Any]]) -> list[str]:
@@ -255,9 +279,10 @@ def main() -> None:
     print(f"{len(taps)} recorded taps, {sum(t['kept'] for t in taps)} with the screen kept as it was")
     for what, n in Counter(short({**d, "to": "…"}) for d in new.values()).most_common():
         print(f"  {n:5}  {what}")
-    from artemis.agents.flash.guard_replay import UNSUPPORTED
+    from artemis.agents.flash.guard_replay import SUPPORTED, UNSUPPORTED
 
-    print(f"NOT replayed ({len(UNSUPPORTED)} guards): {', '.join(UNSUPPORTED)}")
+    print(f"'sent' means: let through by the {len(SUPPORTED)} replayed guards. Nothing was sent to a phone.")
+    print(f"NOT replayed ({len(UNSUPPORTED)} guards, any of them may stop it): {', '.join(UNSUPPORTED)}")
 
     def line(k: str) -> str:
         return f"{k:14} {by_id[k]['name']} {by_id[k]['args'].get('target')} '{by_id[k]['args'].get('target_description') or ''}'"
@@ -276,10 +301,10 @@ def main() -> None:
     if a.against:
         old = (json.loads(Path(a.against).read_text(encoding="utf-8")) if Path(a.against).is_file()
                else _of_commit(a.against, taps))
-        diff = changed(old, new)
-        print(f"\n{len(new) - len(diff)} decisions unchanged, {len(diff)} changed")
-        for k in diff:
-            print(f"{line(k)}\n    before: {short(old[k])}\n    now:    {short(new[k])}")
+        found = compare(old, new)
+        print("\nAgainst before: " + ", ".join(f"{len(ids)} {what}" for what, ids in found.items()))
+        for k in [*found["changed"], *found["error"]]:
+            print(f"{line(k)}\n    before: {short(old[k]) if k in old else '-'}\n    now:    {short(new[k])}")
 
 
 if __name__ == "__main__":

@@ -63,10 +63,13 @@ def test_open_required_items():
          "bounds": [1080, 1675, 1144, 1739]},
     ]
     items = open_required_items([LABEL, BOX, *radios, CTA], 2772)
-    # an empty box is not judged by its '*' (OCR drops it): only the app's own error mark counts
-    assert items == ["options [12] 'Gặp mặt ở sảnh', [13] 'Khác' (none chosen)"]
+    # an empty box with the '*' is open; where OCR dropped the mark, only the app's own error mark counts (L-335)
+    group, box = "options [12] 'Gặp mặt ở sảnh', [13] 'Khác' (none chosen)", f"[20] '{BOX['text']}' (empty, required)"
+    assert items == [box, group]
+    unmarked = {**LABEL, "text": BOX["text"]}
+    assert open_required_items([unmarked, BOX, *radios, CTA], 2772) == [group]
     # a chosen radio closes its group
-    assert open_required_items([LABEL, BOX, CHECKED, CTA], 2772) == []
+    assert open_required_items([unmarked, BOX, CHECKED, CTA], 2772) == []
     # a box marked by the app is open
     assert open_required_items([LABEL, _err(BOX), CTA], 2772) == [
         "[20] 'Thêm hướng dẫn để giúp tài xế giao nhanh hơn' (empty, marked as an error)"
@@ -82,8 +85,10 @@ def test_bottom_button_is_refused_once_while_the_form_lacks_a_required_answer():
     assert required_field_note("click", 19, CTA, els, 1280, 2772, None, refused) is None  # sent again
     # a tap that is not the bottom action bar
     assert required_field_note("click", 7, unchosen, els, 1280, 2772, None, set()) is None
-    # an empty box the app has not marked does not hold the tap
-    assert required_field_note("click", 19, CTA, [CHECKED, LABEL, BOX, CTA], 1280, 2772, None, set()) is None
+    # an empty box holds the tap when it is required, not otherwise
+    assert required_field_note("click", 19, CTA, [CHECKED, LABEL, BOX, CTA], 1280, 2772, None, set())
+    optional = {**LABEL, "text": BOX["text"]}
+    assert required_field_note("click", 19, CTA, [CHECKED, optional, BOX, CTA], 1280, 2772, None, set()) is None
     # the app marked the box the user left empty on the card: the tap is held, even so (L-198)
     marked = [CHECKED, LABEL, _err(BOX), _err(LINE), CTA]
     assert required_field_note("click", 19, CTA, marked, 1280, 2772, [BOX["text"]], set())

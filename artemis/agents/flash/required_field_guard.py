@@ -12,9 +12,14 @@ does not, its error line comes back as an error item, and that one does count.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from artemis.agents.flash.form_errors import open_required_items
+from artemis.agents.flash.form_answer_scope import same_form
+from artemis.agents.flash.form_box_text import find_text_box
+from artemis.agents.flash.form_errors import box_key, open_required_items
+
+_NAMED = re.compile(r"\[[^\]]*\] '(.*)' \(")
 
 
 def is_bottom_cta(el: dict | None, width: int, height: int) -> bool:
@@ -28,6 +33,25 @@ def is_bottom_cta(el: dict | None, width: int, height: int) -> bool:
     return b[1] >= 0.80 * height and (b[2] - b[0]) >= 0.45 * width
 
 
+def still_lacking(elements: list[dict] | None, height: int | None, left_empty: list[str] | None = None,
+                  options_left: set[str] | None = None, given: dict[str, str] | None = None) -> list[str]:
+    """What the form on this screen lacks, without what the user chose to leave out. A box whose text the user already
+    gave says so: it is to be typed, not asked for again. ``options_left``: options the user saw on a card and chose
+    none of; their group is answered, not open (L-253)."""
+    skip = {k for x in left_empty or [] if (k := box_key(x))}
+    texts = {box_key(k): v for k, v in (given or {}).items() if str(v or "").strip()}
+    out = []
+    for item in open_required_items(elements, height):
+        name = box_key(m[1]) if (m := _NAMED.match(item)) else ""
+        if "marked as an error" not in item and (
+                (name and any(s in name for s in skip))
+                or (item.startswith("options ") and any(f"'{o}'" in item for o in options_left or ()))):
+            continue
+        out.append(f"{item}: the user already gave '{texts[name]}' for it, type that and do not ask again"
+                   if name in texts else item)
+    return out
+
+
 def required_field_note(
     name: str,
     target: Any,
@@ -38,17 +62,13 @@ def required_field_note(
     left_empty: list[str] | None,
     refused: set,
     options_left: set[str] | None = None,
+    given: dict[str, str] | None = None,
+    untyped: list[str] | None = None,
 ) -> str | None:
-    """The refusal text, or ``None``. ``refused`` remembers the (target, open items) already refused once.
-    ``options_left``: options the user saw on a card and chose none of; their group is answered, not open (L-253)."""
+    """The refusal text, or ``None``. ``refused`` remembers the (target, open items) already refused once."""
     if name not in ("click", "long_press") or not is_bottom_cta(target_el, width, height):
         return None
-    skip = {" ".join(str(x).split()).lower() for x in left_empty or [] if str(x).strip()}
-    items = [
-        it for it in open_required_items(elements, height)
-        if "marked as an error" in it or not any(s and s in it.lower() for s in skip)
-        and not (it.startswith("options ") and any(f"'{o}'" in it for o in options_left or ()))
-    ]
+    items = still_lacking(elements, height, left_empty, options_left, given) + list(untyped or [])
     if not items:
         return None
     key = (target, tuple(items))
@@ -101,5 +121,34 @@ class RequiredFieldGuardMixin:
             refused = self._required_field_refused = set()
         return required_field_note(
             name, target, target_el, listed, sw, sh, getattr(self, "_fields_left_empty", None), refused,
-            getattr(self, "_form_options_left", None),
+            getattr(self, "_form_options_left", None), getattr(self, "_card_field_values", None),
+            self._untyped_out_of_view(listed) if is_bottom_cta(target_el, sw, sh) else None,
         )
+
+    def _untyped_out_of_view(self, elements: list[dict] | None) -> list[str]:
+        """The user's card texts never seen in their box, whose box is not on this screen of the form. Each is told
+        once: a box that cannot be read back must not trap the run."""
+        if not same_form(elements, getattr(self, "_card_form_context", None)):
+            return []
+        told = getattr(self, "_untyped_told", None)
+        if not isinstance(told, set):
+            told = self._untyped_told = set()
+        out = []
+        for label, text in (getattr(self, "_card_field_values", None) or {}).items():
+            key = (box_key(label), text)
+            if key in told or self._card_text_was_seen(label, None) or find_text_box(elements, label) is not None:
+                continue
+            told.add(key)
+            out.append(f"the user's text '{text}' was not typed into '{label}' yet, which is out of view: scroll to it "
+                       "and type that, do not ask again")
+        return out
+
+    def _form_still_lacks(self, elements: list[dict] | None) -> list[str]:
+        """What must be done on this form before the system itself goes on through its button (L-335)."""
+        out = still_lacking(elements, None, getattr(self, "_fields_left_empty", None),
+                            getattr(self, "_form_options_left", None), getattr(self, "_card_field_values", None))
+        picks = [p for p in getattr(self, "_pending_form_selections", None) or []
+                 if isinstance(p, dict) and not p.get("tapped") and not p.get("verified")]
+        if picks and self._screen_shows_form(elements or []) is not False:
+            out += [f"the user's choice '{p.get('label')}' of '{p.get('group') or 'the form'}', not ticked yet" for p in picks]
+        return out + self._untyped_out_of_view(elements)

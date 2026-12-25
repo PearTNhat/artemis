@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from artemis.agents.flash.form_box_text import _is_text_box, find_text_box, matches_note, value_in_box
-from artemis.agents.flash.form_errors import _empty_box, _fold, _text
+from artemis.agents.flash.form_errors import _empty_box, _text, box_key
 from artemis.agents.flash.tap_targets import tap_targets
 from artemis.utils.screen_diff import flatten_hierarchy
 
@@ -34,7 +34,7 @@ def card_context(card: dict[str, Any] | None) -> dict[str, list[str]]:
     names += [f.get("label") for f in (card.get("extras") or {}).get("fields") or [] if isinstance(f, dict)]
 
     def folded(raw: list) -> list[str]:
-        return sorted({k for n in raw if len(k := _fold(str(n or ""))) >= 3})
+        return sorted({k for n in raw if len(k := box_key(str(n or ""))) >= 3})
 
     return {"titles": folded(titles), "names": folded(names)}
 
@@ -42,8 +42,8 @@ def card_context(card: dict[str, Any] | None) -> dict[str, list[str]]:
 def same_form(after: list[dict] | None, context: dict[str, list[str]] | None, label: str = "") -> bool:
     """The screen shows a group title of the answered card, or two of its other names on two different lines. The
     box's own name (``label``) proves nothing, and one name alone may be on any form ("Other")."""
-    own = _fold(label)
-    shown = {_fold(_text(e)) for e in flatten_hierarchy(after) if _text(e)}
+    own = box_key(label)
+    shown = {box_key(_text(e)) for e in flatten_hierarchy(after) if _text(e)}
 
     def lines(name: str) -> set[str]:
         if own and (name == own or (len(name) >= 8 and (name in own or own in name))):
@@ -58,12 +58,12 @@ def same_form(after: list[dict] | None, context: dict[str, list[str]] | None, la
 
 
 def page_texts(elements: list[dict] | None) -> set[str]:
-    return {_fold(_text(e)) for e in flatten_hierarchy(elements) if _text(e) and not e.get("is_keyboard")} - {""}
+    return {box_key(_text(e)) for e in flatten_hierarchy(elements) if _text(e) and not e.get("is_keyboard")} - {""}
 
 
 def same_page(page: set[str], now: list[dict] | None, context: dict[str, list[str]] | None, label: str) -> bool:
     """The page the user was asked on is still open. The box's own name proves nothing: it is what is looked for."""
-    page = page - {_fold(label)}
+    page = page - {box_key(label)}
     kept = len(page & page_texts(now)) / len(page) if page else 0.0
     return kept >= _SAME_PAGE or same_form(now, context, label)
 
@@ -140,12 +140,12 @@ class FormAnswerScopeMixin:
         seen = getattr(self, "_card_fields_seen", None)
         if not isinstance(seen, set):
             seen = self._card_fields_seen = set()
-        seen.add(_fold(label))
+        seen.add(box_key(label))
 
     def _card_text_was_seen(self, label: str, note: dict | None) -> bool:
         if note is not None:
             return bool(note.get("seen"))
-        return _fold(label) in (getattr(self, "_card_fields_seen", None) or set())
+        return box_key(label) in (getattr(self, "_card_fields_seen", None) or set())
 
     def _replace_card_text(self, label: str, note: dict | None) -> None:
         """The user gives this box a new text: the old one is no longer their word."""
@@ -153,9 +153,9 @@ class FormAnswerScopeMixin:
             old, note["seen"] = str(note.get("given") or ""), False
         else:
             values = getattr(self, "_card_field_values", None) or {}
-            key = next((k for k in values if _fold(k) == _fold(label)), None)
+            key = next((k for k in values if box_key(k) == box_key(label)), None)
             old = str(values.pop(key)) if key is not None else ""
-            (getattr(self, "_card_fields_seen", None) or set()).discard(_fold(label))
+            (getattr(self, "_card_fields_seen", None) or set()).discard(box_key(label))
         self._drop_user_text(old)
 
     def _drop_user_text(self, text: str) -> None:

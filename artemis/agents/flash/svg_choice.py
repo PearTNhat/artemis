@@ -527,6 +527,7 @@ class ListRow(NamedTuple):
     spot: tuple[int, int, int] | None = None  # left, top and bottom of the name on screen
     looks: dict[str, Look] = {}  # how each line is set
     struck: frozenset[str] = frozenset()  # crossed out: the old price
+    tag: str = ""  # a word the app put before the name ("Ad")
 
 
 def _lines_of_cards(cards, elements, width: int | None, height: int | None):
@@ -585,7 +586,7 @@ def rows_of_cards(cards: list[TextCard]) -> list[ListRow]:
         k = next((k for k, r in enumerate(out) if r.title == c.title and r.lines == c.lines), None)
         if k is None:
             out.append(ListRow(c.title, c.lines, False, c.index, c.box, 1, (c.name_box[0], c.name_box[1], c.name_box[3]),
-                               struck=c.struck))
+                               struck=c.struck, tag=c.tag))
         else:
             out[k] = out[k]._replace(same=out[k].same + bool(c.lines))
     return out

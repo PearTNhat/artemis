@@ -171,6 +171,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/control_goals.py` | Đối chiếu yêu cầu trạng thái với chuỗi thay đổi đã quan sát và trạng thái cuối (L-234) |
 | `flash/control_states.py` | Hàm thuần: trạng thái switch/checkbox/radio trước → sau cú bấm cho ToolMessage, "trang trống, có thể đang tải", bằng chứng báo xong theo trạng thái control (L-232) |
 | `flash/tap_targets.py` | Hàm thuần: mọi điểm của click/long_press/click_sequence (index hoặc toạ độ 0-1000) thành danh sách mục tiêu kèm phần tử, dùng chung cho các chốt (L-229); đổi điểm pixel sang 0-1000 (L-312), tên ngay cạnh ảnh, tên của món khác (L-317) |
+| `flash/tap_context.py` | Hàm thuần: tên của phần tử ngoài chữ của chính nó: thẻ cạnh cùng ảnh, tiêu đề trên ô, icon trong ô; phần tử khác mới khớp lời mô tả (L-331) |
 | `flash/guard_policy.py` | Chính sách chung cho hai chốt suy đoán, giới hạn tạm dừng theo màn và thao tác (L-225); là tầng quyết định duy nhất của hai chốt đó, chốt không giữ bộ nhớ chặn riêng (L-227); bộ nhớ gõ chữ bịa theo ô: `protect` → `ask_user` → `protect`, không bao giờ `warn` (L-236) |
 | `flash/form_progress.py` | Tiến triển theo bản đồ form, mục tiêu và thời gian bàn giao (L-225) |
 | `flash/tap_guards.py` | `TapGuardsMixin`: chặn tap nhắm sai, hàng bị thanh đáy che, option người dùng đã từ chối, món chưa hỏi + thẻ `pick_item` hệ thống |
@@ -221,7 +222,7 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/step_note.py` | Hàm thuần: tham số `note` bắt buộc của thao tác, giữ trong lịch sử, bỏ trước khi chạy; lượt nào thật sự thiếu note (L-316) |
 | `flash/guard_replay.py` | Hàm thuần: chạy lại quyết định của các chốt chỉ cần một màn (`decide`), danh sách chốt chưa chạy lại được kèm lý do; dùng bởi `scripts/replay_guards.py` và `test_flash_guard_cases.py` (L-327). Thêm chốt mới thì ghi tên vào `SUPPORTED` hoặc `UNSUPPORTED` |
 | `flash/required_answers.py` | Hàm thuần: mỗi mục bắt buộc của thẻ được đáp ứng bằng lựa chọn hoặc ô nào, giao diện và máy chủ cùng đọc (L-315) |
-| `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220) |
+| `flash/required_field_guard.py` | `RequiredFieldGuardMixin` + hàm thuần: chặn 1 lần nút đáy khi form còn ô/nhóm bắt buộc trống hoặc bị báo lỗi (L-220); `still_lacking`: form còn thiếu gì, dùng chung với "Đi tiếp" (L-335) |
 | `flash/fresh_start.py` | `FreshStartMixin` + hàm thuần: lần `manage_app(launch)` đầu của run thành `restart` (force-stop + launch) (L-222) |
 | `flash/navigation_memory.py` | Hàm thuần + `NavigationMemory`: chữ ký màn từ SVG (`exact`/`sure`/`near`), đường đi theo màn xuất phát + thao tác đầu tiên quay về màn không đổi (L-222); nguồn của cú bấm, đường vào của mỗi trang để không đổ lỗi cho thao tác quay về (L-260) |
 | `flash/dead_end_guard.py` | `DeadEndGuardMixin`: ghi log / nhắc / chặn 1 lần đường ngõ cụt theo `flash.dead_end_guard` (L-222); ghi cú bấm của hệ thống ở mọi chế độ, hệ thống không tự bấm lại đường đã quay về (L-260) |

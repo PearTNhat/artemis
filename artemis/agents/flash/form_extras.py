@@ -443,14 +443,17 @@ def note_in_box(note: str, elements: Any, box: tuple[int, int, int, int] | None)
     """Read the saved note rectangle after dismissing the keyboard."""
     if not box:
         return False
+    from artemis.agents.flash.form_box_text import _COUNTER, written
+
     texts = []
     for el in without_overlay(elements):
         bounds = _box(el)
-        if not bounds or not _text(el) or "empty" in str(el.get("data_state") or "").split():
+        words = written(el) if _kind(el) == "icon" else _text(el)
+        if not bounds or not words or _COUNTER.fullmatch(words.strip()) or "empty" in str(el.get("data_state") or "").split():
             continue
         x, y = (bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2
         if box[0] <= x <= box[2] and box[1] <= y <= box[3]:
-            texts.append(_text(el))
+            texts.append(words)
     return note_seen(note, texts)
 
 

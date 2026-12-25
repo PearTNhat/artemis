@@ -1269,6 +1269,7 @@ class FormApplierMixin:
                             "group": t_item["group"],
                             "label": t_item["label"],
                             "kind": row["kind"],
+                            "off": off,
                             "tick": t_change,
                             "page_moved": page_moved,
                             "layout_dy": round(shift_dy, 1),

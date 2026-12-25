@@ -68,8 +68,8 @@ def go_on_text(index: Any, label: str, open_items: list[str] | None = None) -> s
         # required group because this text said "tap now", L-220)
         return (
             "Not finished yet: the user wants to go on, but the form on this screen is not complete: "
-            f"{'; '.join(open_items)}. Ask the user for these first with ask_user_choice (kind='form_options'; "
-            f"list text boxes in text_fields), apply the answers, then tap {target}. Report completed only when "
+            f"{'; '.join(open_items)}. Do first what the user already answered, and ask for the rest with "
+            f"ask_user_choice (kind='form_options'; list text boxes in text_fields); then tap {target}. Report completed only when "
             "the control for the forbidden final action is visible, and never tap that one."
         )
     return (
@@ -379,9 +379,7 @@ class StopPointGuardMixin:
             return None
         prev["repeats"] += 1
         el = next((e for e in elements if element_label(e) == prev["label"]), None)
-        from artemis.agents.flash.form_errors import open_required_items
-
-        return go_on_text(el.get("index") if el else None, prev["label"], open_required_items(elements))
+        return go_on_text(el.get("index") if el else None, prev["label"], self._form_still_lacks(elements))
 
     def _mark_stopped_short(self, args: dict[str, Any]) -> None:
         """Turn the accepted report of a run that stopped before the user's stop point into a failure."""
@@ -408,9 +406,6 @@ class StopPointGuardMixin:
             )
         if answer.get("type") == "custom" and str(answer.get("text") or "").strip():
             return await self._stop_card_instruction(str(answer["text"]).strip())
-        from artemis.agents.flash.form_errors import open_required_items
-
-        open_items = open_required_items(getattr(state, "indexed_elements", None) or [])
         if answer.get("type") == "option" and str(answer.get("option_id")) == "1":
             seen = await self._look_again(state)
             now = [e for e in getattr(state, "indexed_elements", None) or [] if element_label(e) == label]
@@ -421,17 +416,18 @@ class StopPointGuardMixin:
                     "forbidden final action is visible, report completed and never tap that one; otherwise go on."
                 )
             next_el = now[0]
-            open_items = open_required_items(getattr(state, "indexed_elements", None) or [])
+            open_items = self._form_still_lacks(getattr(state, "indexed_elements", None) or [])
             self._stop_point_go_on = {
                 "keys": screen_keys(getattr(state, "indexed_elements", None) or []), "label": label, "repeats": 0}
             before = list(getattr(state, "indexed_elements", None) or [])
             self._go_on_consent, consent.held = consent, None
             consent.taps += 1
-            unasked = self._unasked_form_tap("click", {"target": next_el["index"]}, before, state)
-            if unasked or open_items:
+            aim = {"target": next_el["index"]}
+            held = self._unasked_form_tap("click", aim, before, state) or self._pending_extras_tap("click", aim, before)
+            if held or open_items:
                 consent.hold(before)
-            if unasked:
-                return f"Not finished yet: the user wants to go on. {unasked}"
+            if held:
+                return f"Not finished yet: the user wants to go on. {held}"
             screen = self._screen_now()
             tapped = await self._tap_go_on(next_el, label, state) if (auto_tap and not open_items) else False
             form_note = await self._error_after_go_on(next_el["index"], before, state) if tapped else ""

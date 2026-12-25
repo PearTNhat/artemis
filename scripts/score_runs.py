@@ -236,7 +236,7 @@ def main() -> None:
         for line in r["checks"]:
             print(f"{'':>11}CHECK {line}")
         for f in r["forms"]:
-            left = "".join(f"; {word}: {', '.join(f[key])}" for key, word in (("empty", "read as empty"), ("unread", "not read")) if f[key])
+            left = "".join(f"; {word}: {', '.join(f[key])}" for key, word in (("empty", "read as empty"), ("still_on", "still ticked"), ("unread", "not read")) if f[key])
             print(f"{'':>11}FORM  {f['level']}: {f['chosen']} chosen, {f['tapped']} tapped, {f['ticked']} seen ticked{left}")
         if opt.v:
             print(f"{'':>11}guards {r['guards']}")

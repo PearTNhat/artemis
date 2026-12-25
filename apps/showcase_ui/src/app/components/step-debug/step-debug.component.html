@@ -41,6 +41,7 @@
                     <strong>{{ formLabel(f.level) }}:</strong>
                     chọn {{ f.chosen }}, đã bấm {{ f.tapped }}, thấy tick {{ f.ticked }}.
                     @if (f.empty.length) { Đọc lại vẫn trống: {{ f.empty.join(', ') }}. }
+                    @if (f.still_on?.length) { Đã bỏ chọn nhưng vẫn còn tick: {{ f.still_on?.join(', ') }}. }
                     @if (f.unread.length) { Chưa đọc được: {{ f.unread.join(', ') }}. }
                   </p>
                 }

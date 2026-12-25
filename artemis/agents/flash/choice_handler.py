@@ -692,6 +692,8 @@ class ChoiceHandlerMixin:
                         apply_summary = await self._apply_form_selections(
                             state, str(tc_id), skip_final_observe=True
                         )
+                        if hasattr(self, "_look_up_hidden_ticks"):
+                            await self._look_up_hidden_ticks(apply_summary, state, str(tc_id))
             self._pending_form_selections = tracked
             extras_note += cleared_note(to_clear)
             # a page the system could not finish ticking is the model's to walk through

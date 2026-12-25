@@ -1,6 +1,7 @@
 """The offline trace tools: the run scorecard and the turn replay."""
 
 import importlib.util
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -120,6 +121,19 @@ def test_a_form_is_proved_by_the_ticks_read_not_by_what_was_reported():
     assert score.form_evidence([{"total_count": 0, "events": []}]) == []
 
 
+def test_a_box_the_user_unticked_is_proved_by_being_empty():
+    """L-337: "cleared" is right when the user asked for it."""
+    def level(total, *events):
+        found = score.form_evidence([{"total_count": total, "events": list(events)}])[0]
+        return found["level"], found["ticked"], found["empty"]
+
+    off = {**_tapped("Straw", "cleared"), "off": True}
+    assert level(1, _tapped("Pearl", "filled"), off) == ("VERIFIED", 1, [])
+    assert level(1, _tapped("Pearl", "filled"), {**off, "tick": "filled"}) == ("CONTRADICTED", 1, [])
+    assert level(1, _tapped("Pearl", "filled"), {**off, "tick": None}) == ("UNKNOWN", 1, [])
+    assert level(1, _tapped("Pearl", "cleared"), off)[0] == "CONTRADICTED"
+
+
 def test_a_recorded_tap_is_replayed_only_on_the_screen_it_was_aimed_at():
     screen = {"width": 1000, "height": 2000}
     elements = [{"index": 4, "bounds": [100, 200, 300, 260]}]
@@ -133,3 +147,26 @@ def test_a_decision_changed_only_when_what_happens_to_the_tap_changed():
     new = {"a:1": {"outcome": "moved", "to": 3, "guard": "q"}, "a:2": {"outcome": "stopped", "guard": "g", "note": "y"},
            "new:1": {"outcome": "stopped", "guard": "g"}}
     assert guards.changed(old, new) == ["a:1"]
+
+
+def test_only_taps_decided_twice_count_as_unchanged():
+    """L-338: 3 taps in both, 1 of them changed, 1 new, 1 gone, 1 that failed."""
+    sent, stopped = {"outcome": "sent"}, {"outcome": "stopped", "guard": "g"}
+    old = {"a:1": sent, "a:2": sent, "a:3": sent, "gone:1": sent, "a:4": sent}
+    new = {"a:1": sent, "a:2": sent, "a:3": stopped, "new:1": sent, "a:4": {"outcome": "error"}}
+    assert guards.compare(old, new) == {
+        "unchanged": ["a:1", "a:2"], "changed": ["a:3"], "added": ["new:1"], "removed": ["gone:1"], "error": ["a:4"]}
+
+
+def test_a_picture_seen_in_two_turns_keeps_the_memory_of_each(tmp_path):
+    """L-339: the same picture, but the user has answered in between."""
+    (tmp_path / "requests").mkdir()
+    for turn, typed in ((5, []), (6, ["tea"])):
+        body = {"turn": turn, "screen": {"image": "same", "elements": [{"index": 1}], "memory": {"typed": typed}}}
+        (tmp_path / "requests" / f"turn_{turn:03d}.json").write_text(json.dumps(body))
+    (tmp_path / "turns.jsonl").write_text("\n".join(
+        json.dumps({"turn": t, "actions": [{"step": f"step{t}"}]}) for t in (5, 6)))
+    kept = guards.KeptScreens(tmp_path)
+    assert kept.of("step5", None, "same")["memory"]["typed"] == []
+    assert kept.of("step6", None, "same")["memory"]["typed"] == ["tea"]
+    assert kept.of("step5", None, "other") is None and kept.of("unknown", None, "same") is None

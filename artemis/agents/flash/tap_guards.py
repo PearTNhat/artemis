@@ -20,6 +20,7 @@ from typing import Any
 
 from artemis.agents.flash.item_choice_guard import _is_plus, picture_title
 from artemis.agents.flash.required_field_guard import is_bottom_cta
+from artemis.agents.flash.tap_context import icon_names_box, is_title_of, is_typed_box, named_card_label, names_another
 from artemis.agents.flash.tap_targets import named_beside, names_exactly, other_name, tap_targets
 from artemis.agents.flash.user_choice import wait_for_user_choice
 from artemis.mcp.screen_effect import action_had_no_effect
@@ -514,10 +515,13 @@ class TapGuardsMixin:
         refused = getattr(self, "_own_field_refused", None)
         if not isinstance(refused, set):
             refused = self._own_field_refused = set()
+        typed = getattr(getattr(self, "executor", None), "_typed_values", None)
+        dev = getattr(getattr(self, "ctx", None), "device", None)
         return own_query_field_note(
             name, target, target_el,
-            self._is_input_el(target_el) or str(target_el.get("data_kind") or "") == "input",
-            getattr(getattr(self, "executor", None), "_typed_values", None), refused,
+            self._is_input_el(target_el) or str(target_el.get("data_kind") or "") == "input"
+            or is_typed_box(target_el, listed, typed, int(getattr(dev, "device_width", 0) or 0)),
+            typed, refused,
         )
 
     def _query_drift_tap(self, name: str, args: dict, index_elements: Any, state: Any) -> str | None:
@@ -547,9 +551,11 @@ class TapGuardsMixin:
                 and tb[1] >= sh * 0.82 and (tb[2] - tb[0]) >= sw * 0.45):
             return None
         row_text = self._row_text_from(target_el, listed)
-        # the user picked this row on a card: the search is done, the choice is theirs (Grab run 17c78cf3)
         from artemis.mcp.action_executor import _fold
 
+        # the rating line of the card the model named is a tap on that card (L-331)
+        row_text += " " + named_card_label(_fold(str(args.get("target_description") or "")), target_el, listed, sw)
+        # the user picked this row on a card: the search is done, the choice is theirs (Grab run 17c78cf3)
         own = _fold(self._strip_price_suffix(str(target_el.get("text") or ""))).strip()
         if own and any(c and (c in own or own in c) for c in getattr(self, "_chosen_pick_items", None) or ()):
             return None
@@ -690,7 +696,8 @@ class TapGuardsMixin:
                 return None
             name_words |= set(re.findall(r"[^\W_]{3,}", nm))
         other = "" if name == "input_text" else other_name(aimed, target_el, listed)
-        if not other and name_words & set(re.findall(r"[^\W_]{3,}", aimed)):
+        another = name != "input_text" and names_another(aimed, target_el, listed)
+        if not other and not another and name_words & set(re.findall(r"[^\W_]{3,}", aimed)):
             return None
         best: tuple[int, dict] | None = None
         for el in listed:
@@ -704,6 +711,8 @@ class TapGuardsMixin:
             for cand_lab in candidates_lab:
                 if len(cand_lab) < 3 or cand_lab == own:
                     continue
+                if name == "input_text" and (is_title_of(el, target_el) or cand_lab in _fold(str(args.get("text") or ""))):
+                    continue  # the box's own title, or the words being typed: neither is another element (L-331)
                 if re.search(r"(?<!\w)" + re.escape(cand_lab) + r"(?!\w)", aimed):
                     if best is None or len(cand_lab) > best[0]:
                         best = (len(cand_lab), el)
@@ -723,6 +732,8 @@ class TapGuardsMixin:
         # preserves ``card_id`` from ``<g data-kind="card">``: when both elements carry ``card_id``, trust the
         # SVG card structure directly (same card -> allow; different cards -> never pair geometrically).
         unlabeled_or_icon = not own or (own.startswith("(") and own.endswith(" icon)"))
+        if unlabeled_or_icon and named_card_label(aimed, target_el, listed, sw_hint):
+            return None  # the button of the card that carries this name (L-331)
         t_card = target_el.get("card_id")
         b_card = best[1].get("card_id")
         if unlabeled_or_icon and t_card is not None and b_card is not None:
@@ -1137,7 +1148,7 @@ class TapGuardsMixin:
         ):
             return None
         unseen = sorted(w for w in words if w not in screen_text)
-        if not unseen or named_beside(aimed, target_el, listed):
+        if not unseen or named_beside(aimed, target_el, listed) or icon_names_box(aimed, target_el, listed):
             return None
         raw_label = str(label_fn(target_el) or "").strip()
         is_svg_icon_label = bool(re.match(r"^\([^()]+\s+icon\)$", raw_label, re.IGNORECASE))

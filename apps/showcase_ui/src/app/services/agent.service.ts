@@ -96,6 +96,7 @@ export interface StepDebugForm {
   tapped: number;
   ticked: number;
   empty: string[];
+  still_on?: string[];
   unread: string[];
 }
 
