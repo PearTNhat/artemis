@@ -10,8 +10,20 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+- **L-309 đến L-311 (25/12/2026).** Bước kiểm an toàn đổi key khi Gemini treo; thẻ món hiện đúng tên và giá, AI chỉ xem một món mẫu; thẻ form giữ dấu * bắt buộc, ô nhập nằm cạnh công tắc của nó.
+- **L-304 đến L-308 (24/12/2026).** Nhóm có tiêu đề 2 chữ cái không còn nhập vào nhóm trên; mở danh sách quán giữa dải món vẫn ra quán. Số tiền có biểu tượng đứng trước đọc đúng; nhận ra trang đang tải có thanh mảnh; ô ghi chú có sẵn chữ hiện trên thẻ.
+- **L-303 (24/12/2026).** Danh sách món, quán, sản phẩm đọc theo kiểu chữ lặp lại thay vì theo ảnh; ghép các màn theo vị trí đo trên ảnh; thẻ có giá, điểm, phút giao. Đo trên máy thật với Grab, Shopee, Lazada, Tiki.
+- **L-299 đến L-302 (24/12/2026).** Form nhiều nhóm giống nhau được tick theo vị trí đo trên ảnh; thẻ có giá cộng thêm, tên nhóm hai dòng đầy đủ, mục app chọn sẵn được tick và bỏ tick được. Chạy máy thật trên 6 form của 4 quán.
+- **L-297 (24/12/2026).** Vị trí các màn của form đo trên ảnh thay vì suy từ chữ OCR, chữ đọc sai không còn làm thừa hay thiếu nhóm.
+- **L-295, L-296 (24/12/2026).** Flash dùng chung kết quả ghép màn giữa thẻ form và bước lập quãng cuộn. Đoạn mất neo có hệ toạ độ riêng.
+
 ### 📌 Bản 3.42 (Chính sách chốt và tiến triển form, L-225, 2026-12-21)
 
+- **L-292** (24/12): ký hiệu ($, @, ★) và chữ lạ không còn bị đọc thành chữ bịa; chữ không đọc được ghi "(unread text)", ô vẫn bấm được. Chưa chạy trên máy thật.
+- **L-288 … L-291** (24/12, run 36ef56da): tên món có chữ Hán không còn bị đọc bịa, lựa chọn và món không lặp trên thẻ; giá thêm giữ đúng dấu "+"; trang cuộn dùng lại chữ đã đọc nhiều hơn (37% → 63% số dòng); tự tick không cuộn qua lại vô ích. Chưa chạy trên máy thật.
+- **L-287** (24/12): Gemini treo quá 30 giây thì chuyển ngay sang key khác, thử hết mọi key rồi mới tạm dừng, không khoá key chậm; trước đây gọi lại cùng key tới khi tác vụ chết ở 180 giây. Test nhanh: 2203 đạt, 0 đỏ. Chưa chạy trên máy thật.
+- **L-284 … L-286** (24/12, sửa theo review L-276…L-283): câu trả lời về quyền gắn với đúng một hộp thoại, nhận ra bằng ảnh phần câu hỏi; "Tôi tự thao tác" thì AI không bấm được; mất ảnh khi tick thì đọc lại màn, tick thừa thì báo AI; cảnh báo số đọc khác đến AI ở mọi đường gõ. Test nhanh: 2187 đạt, 0 đỏ. Chưa chạy trên máy thật.
+- **L-276 … L-283** (24/12, run 758919ec): không tick nhầm khi trang nhảy; đọc lại đúng ô đã gõ và đưa AI màn mới nhất; hỏi quyền một lần rồi tự bấm; không chờ trang đã đứng yên; tên món, nhóm form, lời giải thích trên giao diện, bớt một lần dò cuối trang. Chưa chạy trên máy thật.
 - **Đọc màn nhanh hơn** (24/12): đọc các dòng chữ song song, dò lớp nền mờ bằng phép tính mảng, loại sớm ứng viên nút nổi. 12 cặp màn thật, máy rảnh, trung bình: màn mới 2,64 → 2,16 s, màn kế tiếp 1,98 → 1,66 s. 125 màn, 146 lần đọc: SVG, phần tử và điểm bấm không đổi. Chưa đo trên điện thoại thật.
 - **L-275** Bộ đọc ảnh → SVG chuyển từ `benchmarks/` vào gói `artemis/vision/svg_convert`; thiếu model đặt tên icon không còn làm hỏng việc đọc màn.
 - **L-271** Bàn phím che form: đóng bàn phím, xem cả form rồi mới cho bấm nút xác nhận; còn lựa chọn chưa hỏi thì hiện thẻ.
@@ -451,6 +463,8 @@
 
 ## 1. DỮ LIỆU THỰC NGHIỆM
 
+**Form, đối chiếu offline L-295, L-296 (24/12/2026).** 0 lượt AI, không đo thời gian thiết bị. 14 bộ có đáp án giữ nguyên dữ liệu của 71 nhóm và 727 lựa chọn. Trong 100 probe nhiều màn, 89 có đủ SVG lưu để dựng lại gần đúng. So tiêu đề và dãy nhãn trước/sau cho 85 kết quả giống, 4 khác. Có 9 bộ mất neo trước và 7 sau khi bỏ màn cuối bị đọc lặp. Đây là so sánh thay đổi, chưa có đáp án cho tất cả trace cũ. Đọc lại ảnh bằng SVG hiện tại cho cả `36ef56da` và `48bcaeb0` đều ra 11, 5, 5 lựa chọn đúng thứ tự. Bản dựng từ SVG cũ còn các đoạn không có tiêu đề ở `7f6fc0f6`, `5567b4ab` và `36ef56da`.
+
 **L-234, Grab_API34, Gemini 3.1 Flash Lite (21/12/2026).** Tính cả lượt báo xong trong `turns.jsonl`. Thời gian tính từ lúc bắt đầu đến khi kết thúc trace.
 
 | Trace | Lượt AI | Giây | Kết quả |
@@ -862,7 +876,17 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 
 | Hạng mục | Trạng thái | Ghi chú |
 |:--|:-:|:--|
+| **Đo quãng cuộn form bằng ảnh** (L-297) | ✅ Xong, đã chạy máy thật | Ảnh quyết định vị trí màn, tên hàng kiểm chéo. 23 ca mới. |
+| **Tick form nhiều nhóm trùng tên, giá, tiêu đề hai dòng, mục chọn sẵn** (L-299 đến L-302) | ✅ Xong, đã chạy máy thật | Combo 5 ly 3/6 → 6/6. 2305 test đạt. |
+| **Danh sách món, quán, sản phẩm đúng tên, đủ mục, không trùng** (L-303) | ✅ Xong, đã đọc trên máy thật | Shopee 0/8 → 8/8 và 12/12, Grab 20 quán và 20 món qua 6 lượt đọc; 2324 test đạt. Test: `test_flash_list_cards.py`. |
+| **Số tiền, trang đang tải, ghi chú có sẵn** (L-304 đến L-308) | ✅ Xong, ghi chú và số lượng đã chạy máy thật | 23/23 số tiền lệch được sửa đúng; 10/10 trang tải, 0 báo nhầm. |
+| **Kiểm an toàn, tên món, thẻ địa chỉ** (L-309 đến L-311) | ✅ Xong, chưa chạy lại trên máy thật | Test từ ảnh của run `fdfbd945`; dấu *: 29/29 đúng trên 1.047 màn cũ. |
+| **Bản đồ form theo đoạn** (L-295, L-296) | ✅ Xong | 8 ca mới về OCR, tách đoạn, hàng ghim và quãng tự cuộn. |
+| **Thẻ form khi cuộn đến cuối** (L-293, L-294) | ✅ Xong | Kiểm neo và từng hàng trước khi cuộn bù, bỏ mô tả trùng tên. 4 ca mới, đối chiếu điều kiện dừng trên 109 probe đã lưu. |
 | **Chống lặp vô hạn Flash** (chốt vòng lặp theo nội dung màn + thao tác) | ✅ Xong | Bản 3.11; bắt 2/2 vòng lặp thật, chặn nhầm 1/57 phiên offline; chưa chạy lại trên máy (Colab hết giờ) |
+| **Đổi key khi Gemini treo** (L-287) | ✅ Code + test, chờ chạy lại trên máy | 9 ca đỏ → xanh |
+| **OCR đọc bịa: chữ Hán, dấu giá, ký hiệu, chữ lạ** (L-288 … L-292) | ✅ Code + test, chờ chạy lại trên máy | `test_flash_run_36ef56da.py`, `test_ocr_second_look.py`; so 138 ảnh trước/sau |
+| **8 lỗi của run 758919ec** (L-276 … L-283) | ✅ Code + test, chờ chạy lại trên máy | Toàn bộ test nhanh: 2168 đạt, 0 đỏ. So hàng trên 293 cặp ảnh cũ: bắt 22/22 lần hàng dời, 0 báo nhầm trong 258 lần đứng yên |
 | **Đưa bộ đọc ảnh → SVG vào gói** (L-275) | ✅ Xong | Cài từ wheel ngoài repo đọc được màn; so SVG, danh sách phần tử và điểm bấm trước/sau bằng `benchmarks/svg_snapshot.py`: 126 màn, 147 lần đọc, 0 khác |
 | **Chờ UI đứng yên** (thay settle cố định, Flash) | ✅ Xong | Bản 3.11; 0.7–1.8 s/thao tác trên emulator |
 | **Tối ưu Context & KV Prefix Cache cho Flash (`agent.flash.history`, P0–P5)** | ✅ Code + unit test offline xong (mặc định `"frozen"`), chờ probe Ollama/Colab | Bản 3.14 (`docs/KE_HOACH_CONTEXT_FLASH.md` v3): `history_context.py`, `probe_prefix_cache.py`, `frozen_history` trên `TranscriptLedger`, `ScreenMemoryTracker` + tín hiệu thị giác P2 v4, nén tất định 0-LLM & tách `[S]`; 13/13 unit test mới pass; hồi quy 997 pass / 2 fail có sẵn. |

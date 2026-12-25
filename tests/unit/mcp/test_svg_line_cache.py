@@ -24,12 +24,14 @@ def test_one_changed_character_is_another_line(a, b):
 
 def test_lookup_returns_the_old_text_only_for_the_same_line(monkeypatch):
     def entry(img):
-        return m._line_vec(img), img.shape[1], img.shape[0], ink_of(img)
+        ink = ink_of(img)
+        return m._line_vec(ink), ink
 
-    old, new = _line("Total of your order - 42.000"), _line("Total of your order - 43.000")
-    v, w, h, ink = entry(old)
-    monkeypatch.setattr(m, "_LINE_CACHE", [(v, w, h, "Total of your order - 42.000", ink)])
-    v2, w2, h2, ink2 = entry(new)
-    assert float(v @ v2) >= 0.95  # the whole-line correlation alone cannot tell them apart
-    assert m._cache_lookup(v2, w2, h2, ink2) is None
-    assert m._cache_lookup(v, w, h, ink) == "Total of your order - 42.000"
+    text = "Total of your order - 42.000"
+    v, ink = entry(_line(text))
+    monkeypatch.setattr(m, "_LINE_CACHE", [(v, text, ink)])
+    v2, ink2 = entry(_line("Total of your order - 43.000"))
+    assert float(v @ v2) >= 0.9  # the whole-line correlation alone cannot tell them apart
+    assert m._cache_lookup(v2, ink2) is None
+    assert m._cache_lookup(v, ink) == text
+    assert m._cache_lookup(*entry(_line(text, pad=9))) == text

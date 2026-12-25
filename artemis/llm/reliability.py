@@ -75,7 +75,7 @@ def extract_status_code(error: BaseException) -> int | None:
         return None
 
 
-_RATE_LIMIT_MARKERS = ("rate limit", "quota", "resource_exhausted")
+_RATE_LIMIT_MARKERS = ("rate limit", "quota", "resource_exhausted", "resource exhausted")
 _DAILY_QUOTA_MARKERS = (
     "per day",
     "perday",

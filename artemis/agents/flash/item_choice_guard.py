@@ -29,8 +29,10 @@ import re
 from typing import Any
 
 from artemis.agents.flash.after_wait import tap_still_aims
+from artemis.agents.flash.list_cards import card_holding
 from artemis.agents.flash.required_field_guard import is_bottom_cta
-from artemis.agents.flash.svg_choice import _below_title, _box, _flag, _kind, _letters, _right_title, _text, svg_comparable_cards, without_overlay
+from artemis.agents.flash.svg_choice import (
+    _below_title, _box, _flag, _kind, _letters, _right_title, _text, read_text_cards, svg_comparable_cards, without_overlay)
 from artemis.agents.flash.system_ask import system_card
 from third_party.mobile_use.utils.logger import get_logger
 
@@ -87,6 +89,8 @@ def _add_control_card(target: Any, elements: Any, w: int, h: int) -> tuple[tuple
              and not _flag(e, "pinned_bar") for b in [_box(e)] if b]
     if any(_kind(e) == "block" and _inside(center, b) for e, b in texts):
         return None  # the sign is part of a labelled button
+    if card := card_holding(center, read_text_cards(elements, w, h).cards):
+        return card.box, card.title
     tags = tuple(b for e in els if _kind(e) == "icon" and (b := _box(e)) and b[2] - b[0] <= w * 0.05)
     for e in els:
         t = _box(e)
@@ -188,7 +192,7 @@ def control_groups(groups: list[dict[str, Any]], elements: Any) -> list[dict[str
 
 def answered_nothing(answer: dict[str, Any]) -> dict[str, Any]:
     """Marks a form card sent with nothing chosen and nothing filled: the user wants none of the options."""
-    if answer.get("type") != "options" or any(answer.get(k) for k in ("option_ids", "note", "quantity", "fields")):
+    if answer.get("type") != "options" or any(answer.get(k) for k in ("option_ids", "note", "quantity", "fields", "unselected")):
         return answer
     none = [{"id": "g1", "title": "Options", "rule": "", "option_ids": [], "labels": [], "details": []}]
     return {**answer, "nothing": True, "group_selections": answer.get("group_selections") or none}

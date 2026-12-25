@@ -1,0 +1,618 @@
+[
+{
+"index": 1,
+"data_kind": "block",
+"text": "(left arrow icon)",
+"bounds": [
+55,
+194,
+183,
+320
+],
+"center": [
+119,
+257
+],
+"data_icon": "left arrow"
+},
+{
+"index": 2,
+"data_kind": "image",
+"text": "",
+"bounds": [
+0,
+0,
+1274,
+602
+],
+"center": [
+637,
+301
+]
+},
+{
+"index": 3,
+"data_kind": "block",
+"text": "(square icon)",
+"bounds": [
+1148,
+302,
+1280,
+437
+],
+"center": [
+1214,
+369
+],
+"data_icon": "square"
+},
+{
+"index": 4,
+"data_kind": "block",
+"text": "Sắp đóng cửa - Đặt món trước 12 AM",
+"bounds": [
+55,
+432,
+1228,
+588
+],
+"center": [
+641,
+510
+]
+},
+{
+"index": 5,
+"data_kind": "icon",
+"text": "(square icon)",
+"bounds": [
+1195,
+583,
+1228,
+623
+],
+"center": [
+1211,
+603
+],
+"data_icon": "square"
+},
+{
+"index": 6,
+"data_kind": "block",
+"data_state": "focused",
+"text": "Quán trứ danh Grab",
+"bounds": [
+459,
+628,
+1001,
+702
+],
+"center": [
+730,
+665
+]
+},
+{
+"index": 7,
+"data_kind": "icon",
+"text": "(starburst icon)",
+"bounds": [
+485,
+648,
+517,
+679
+],
+"center": [
+501,
+663
+],
+"data_icon": "starburst"
+},
+{
+"index": 8,
+"data_kind": "image",
+"text": "",
+"bounds": [
+89,
+622,
+430,
+964
+],
+"center": [
+259,
+793
+]
+},
+{
+"index": 9,
+"data_kind": "text",
+"text": "Trà Sữa MoonChaa Lê Văn Việt",
+"bounds": [
+456,
+740,
+1100,
+892
+],
+"center": [
+778,
+816
+]
+},
+{
+"index": 10,
+"data_kind": "icon",
+"text": "(star icon)",
+"bounds": [
+459,
+932,
+502,
+974
+],
+"center": [
+480,
+953
+],
+"data_icon": "star"
+},
+{
+"index": 11,
+"data_kind": "text",
+"text": "4.9 (1",
+"bounds": [
+522,
+930,
+633,
+980
+],
+"center": [
+577,
+955
+]
+},
+{
+"index": 12,
+"data_kind": "text",
+"text": "K+)",
+"bounds": [
+642,
+930,
+704,
+980
+],
+"center": [
+673,
+955
+]
+},
+{
+"index": 13,
+"data_kind": "text",
+"text": "M00 Miễn phí",
+"bounds": [
+454,
+1007,
+696,
+1061
+],
+"center": [
+575,
+1034
+]
+},
+{
+"index": 14,
+"data_kind": "text",
+"data_state": "strikethrough",
+"text": "9.000d",
+"bounds": [
+708,
+1007,
+859,
+1061
+],
+"center": [
+783,
+1034
+]
+},
+{
+"index": 15,
+"data_kind": "text",
+"text": "11 phút trở lên",
+"bounds": [
+455,
+1070,
+782,
+1124
+],
+"center": [
+618,
+1097
+]
+},
+{
+"index": 16,
+"data_kind": "outline",
+"text": "Đặt đơn nhóm",
+"bounds": [
+51,
+1214,
+507,
+1322
+],
+"center": [
+279,
+1268
+]
+},
+{
+"index": 17,
+"data_kind": "icon",
+"text": "(3k plus icon)",
+"bounds": [
+88,
+1240,
+146,
+1294
+],
+"center": [
+117,
+1267
+],
+"data_icon": "3k plus"
+},
+{
+"index": 18,
+"data_kind": "outline",
+"text": "Đặt trước",
+"bounds": [
+543,
+1214,
+902,
+1321
+],
+"center": [
+722,
+1267
+]
+},
+{
+"index": 19,
+"data_kind": "icon",
+"text": "(calendars icon)",
+"bounds": [
+585,
+1240,
+633,
+1291
+],
+"center": [
+609,
+1265
+],
+"data_icon": "calendars"
+},
+{
+"index": 20,
+"data_kind": "outline",
+"text": "Chia sẻ",
+"bounds": [
+940,
+1214,
+1253,
+1321
+],
+"center": [
+1096,
+1267
+]
+},
+{
+"index": 21,
+"data_kind": "icon",
+"text": "(share icon)",
+"bounds": [
+978,
+1240,
+1029,
+1294
+],
+"center": [
+1003,
+1267
+],
+"data_icon": "share"
+},
+{
+"index": 22,
+"data_kind": "text",
+"text": "Ưu đãi đến 10%",
+"bounds": [
+848,
+1408,
+1139,
+1445
+],
+"center": [
+993,
+1426
+]
+},
+{
+"index": 23,
+"data_kind": "block",
+"text": "Dùng Grabunlimited Giảm đến 12.000",
+"bounds": [
+55,
+1374,
+667,
+1536
+],
+"center": [
+361,
+1455
+]
+},
+{
+"index": 24,
+"data_kind": "icon",
+"text": "",
+"bounds": [
+90,
+1426,
+194,
+1485
+],
+"center": [
+142,
+1455
+]
+},
+{
+"index": 25,
+"data_kind": "icon",
+"text": "(users plus icon)",
+"bounds": [
+742,
+1416,
+819,
+1490
+],
+"center": [
+780,
+1453
+],
+"data_icon": "users plus"
+},
+{
+"index": 26,
+"data_kind": "text",
+"text": "Đặt đơn nhóm",
+"bounds": [
+844,
+1463,
+1110,
+1504
+],
+"center": [
+977,
+1483
+]
+},
+{
+"index": 27,
+"data_kind": "text",
+"text": "Ưu đãi hôm nay",
+"bounds": [
+51,
+1602,
+503,
+1671
+],
+"center": [
+277,
+1636
+]
+},
+{
+"index": 28,
+"data_kind": "icon",
+"text": "(right arrow icon)",
+"bounds": [
+1149,
+1612,
+1203,
+1655
+],
+"center": [
+1176,
+1633
+],
+"data_icon": "right arrow"
+},
+{
+"index": 29,
+"data_kind": "text",
+"text": "Trà sữa hạnh nhân",
+"bounds": [
+456,
+1786,
+852,
+1827
+],
+"center": [
+654,
+1806
+]
+},
+{
+"index": 30,
+"data_kind": "text",
+"text": "Trà sữa hạnh nhân thơm ngon, thêm topping hạnh nhân đặc biệt",
+"bounds": [
+455,
+1849,
+1067,
+1940
+],
+"center": [
+761,
+1894
+]
+},
+{
+"index": 31,
+"data_kind": "image",
+"text": "",
+"bounds": [
+89,
+1764,
+402,
+2080
+],
+"center": [
+245,
+1922
+]
+},
+{
+"index": 32,
+"data_kind": "text",
+"text": "22.000",
+"bounds": [
+458,
+1980,
+612,
+2021
+],
+"center": [
+535,
+2000
+]
+},
+{
+"index": 33,
+"data_kind": "text",
+"text": "29.000",
+"bounds": [
+626,
+1980,
+755,
+2021
+],
+"center": [
+690,
+2000
+]
+},
+{
+"index": 34,
+"data_kind": "icon",
+"text": "(pricetags icon)",
+"bounds": [
+771,
+1985,
+805,
+2019
+],
+"center": [
+788,
+2002
+],
+"data_icon": "pricetags"
+},
+{
+"index": 35,
+"data_kind": "icon",
+"text": "(circle plus 2 icon)",
+"bounds": [
+978,
+1974,
+1081,
+2078
+],
+"center": [
+1029,
+2026
+],
+"data_icon": "circle plus 2"
+},
+{
+"index": 36,
+"data_kind": "icon",
+"text": "(border corner rounded icon)",
+"bounds": [
+1182,
+2061,
+1279,
+2129
+],
+"center": [
+1230,
+2095
+],
+"data_icon": "border corner rounded"
+},
+{
+"index": 37,
+"data_kind": "text",
+"text": "Nổi bật nhất",
+"bounds": [
+53,
+2265,
+400,
+2324
+],
+"center": [
+226,
+2294
+]
+},
+{
+"index": 38,
+"data_kind": "block",
+"text": "Món đặc tuyển",
+"bounds": [
+80,
+2409,
+370,
+2478
+],
+"center": [
+225,
+2443
+]
+},
+{
+"index": 39,
+"data_kind": "image",
+"data_state": "under-nav-bar",
+"text": "",
+"bounds": [
+50,
+2379,
+1228,
+2719
+],
+"center": [
+639,
+2549
+]
+},
+{
+"index": 40,
+"data_kind": "block",
+"text": "GrabMore",
+"bounds": [
+430,
+2540,
+853,
+2668
+],
+"center": [
+641,
+2604
+]
+}
+]

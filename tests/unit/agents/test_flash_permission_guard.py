@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
+import io
 from types import SimpleNamespace
+import zlib
 
+from PIL import Image, ImageDraw
 import pytest
 
-from artemis.agents.flash import user_choice
 from artemis.agents.flash.permission_guard import PermissionGuardMixin, focused_package
 
 
@@ -35,25 +38,20 @@ class _Runner(PermissionGuardMixin):
 
 @pytest.mark.asyncio
 async def test_permission_dialog_tap_waits_for_the_user():
-    user_choice._ANSWERS_BY_SESSION.pop("sess-perm", None)
     r = _Runner("com.google.android.gms")
     st = SimpleNamespace(indexed_elements=[{"index": 16, "text": "No thanks"}])
     note = await r._system_permission_tap("click", {"target": 16}, st)
     assert note and "ask_user_choice" in note
     # insisting does not get through: only the user's answer does
-    st2 = SimpleNamespace(indexed_elements=[{"index": 16, "text": "No thanks"}])
-    assert await r._system_permission_tap("click", {"target": 16}, st2)
-    user_choice._ANSWERS_BY_SESSION["sess-perm"] = 1  # the user answered the card
-    st3 = SimpleNamespace(indexed_elements=[{"index": 16, "text": "No thanks"}])
-    assert await r._system_permission_tap("click", {"target": 16}, st3) is None
+    assert await r._system_permission_tap("click", {"target": 16}, st)
+    r._dialog_consent.answer({"type": "option", "label": "No thanks"}, [])
+    assert await r._system_permission_tap("click", {"target": 16}, st) is None
     # a typed instruction counts as the user's answer too
-    user_choice._ANSWERS_BY_SESSION.pop("sess-perm", None)
     r2 = _Runner("com.android.permissioncontroller")
-    st4 = SimpleNamespace(indexed_elements=[])
-    assert await r2._system_permission_tap("click", {"target": 1}, st4)
+    st2 = SimpleNamespace(indexed_elements=[])
+    assert await r2._system_permission_tap("click", {"target": 1}, st2)
     r2.user_rules.notes.append(("T+1:00", "allow location"))
-    st5 = SimpleNamespace(indexed_elements=[])
-    assert await r2._system_permission_tap("click", {"target": 1}, st5) is None
+    assert await r2._system_permission_tap("click", {"target": 1}, st2) is None
 
 
 @pytest.mark.asyncio
@@ -131,66 +129,57 @@ async def test_form_probe_does_not_scroll_system_permission_dialog():
     assert r._last_form_probe_summary["stop_reason"] == "system_permission_dialog"
     assert r._form_probe_note is None
     assert "extras" not in norm_args
-    assert r._form_probe_map is not None
-    assert len(r._form_probe_map["screens"]) == 1
+    assert r._form_probe_map is None  # nothing there may be ticked by the form applier (L-278)
+    assert [set(o) for o in norm_args["options"]] == [{"id", "label", "index"}] * 2  # and nothing is "already selected"
 
-
-
-@pytest.mark.asyncio
-async def test_answer_unlocks_the_dialog_when_the_session_id_is_a_uuid():
-    """L-216 (run eb0133a2): the data engine holds a UUID session id. wait_for_user_choice counts the answer under
-    str(uuid); the guard read the session through _diagnostic_log_target, which drops non-str ids, so it looked
-    under '' and refused 'Bật' after the user picked it, until the model pressed BACK (refusing the permission)."""
-    from uuid import uuid4
-
-    sid = uuid4()
-    r = _Runner("com.google.android.gms")
-    r._diagnostic_log_target = lambda: (None, None)  # what the runner returns for a UUID id
-    r.ctx = SimpleNamespace(data_engine=SimpleNamespace(current_session_id=sid))
-    user_choice._ANSWERS_BY_SESSION.pop(str(sid), None)
-    assert await r._system_permission_tap("click", {"target": 15}, SimpleNamespace(indexed_elements=[]))
-    user_choice._ANSWERS_BY_SESSION[str(sid)] = 1  # as wait_for_user_choice(session_id=str(sid)) records it
-    assert await r._system_permission_tap("click", {"target": 15}, SimpleNamespace(indexed_elements=[])) is None
-    user_choice._ANSWERS_BY_SESSION.pop(str(sid), None)
-
-
-@pytest.mark.asyncio
-async def test_an_answer_about_something_else_does_not_unlock_the_dialog():
-    user_choice._ANSWERS_BY_SESSION.pop("sess-perm", None)
-    r = _Runner("com.google.android.gms")
-    els = [{"index": 14, "text": "No thanks"}, {"index": 15, "text": "Turn on"}]
-    assert await r._system_permission_tap("click", {"target": 14}, SimpleNamespace(indexed_elements=list(els)))
-    user_choice._ANSWERS_BY_SESSION["sess-perm"] = 1
-    r._note_card_answer([{"label": "Shop A"}, {"label": "Shop B"}], {"type": "option", "label": "Shop A"})
-    assert await r._system_permission_tap("click", {"target": 14}, SimpleNamespace(indexed_elements=list(els)))
-    r._note_card_answer([{"label": "No thanks"}, {"label": "Turn on"}], {"type": "option", "label": "Turn on"})
-    assert await r._system_permission_tap("click", {"target": 14}, SimpleNamespace(indexed_elements=list(els)))
-    assert await r._system_permission_tap("click", {"target": 15}, SimpleNamespace(indexed_elements=list(els))) is None
-    user_choice._ANSWERS_BY_SESSION.pop("sess-perm", None)
 
 
 _DIALOG = [
-    {"index": 1, "text": "Allow Maps to access this device's location?", "bounds": [100, 400, 900, 500]},
-    {"index": 14, "text": "Allow", "bounds": [400, 700, 600, 800]},
-    {"index": 15, "text": "Deny", "bounds": [400, 850, 600, 950]},
+    {"index": 1, "data_kind": "text", "text": "Allow Maps to access this device's location?", "bounds": [100, 400, 900, 500]},
+    {"index": 14, "data_kind": "outline", "text": "Allow", "bounds": [400, 700, 600, 800]},
+    {"index": 15, "data_kind": "outline", "text": "Deny", "bounds": [400, 850, 600, 950]},
 ]
+
+
+def _picture(els):
+    out = io.BytesIO()
+    im = Image.new("RGB", (1000, 1000), "white")
+    for e in els:
+        l, t, r, b = e["bounds"]
+        bits = zlib.crc32(e["text"].encode())
+        for n in range(32):
+            if bits >> n & 1:
+                ImageDraw.Draw(im).rectangle([l + n * (r - l) // 32, t + 5, l + (n + 1) * (r - l) // 32 - 2, b - 5], fill="black")
+    im.save(out, "PNG")
+    return out.getvalue()
 
 
 def _answered(answer, options=("Allow", "Deny")):
     """The dialog was refused once, then the user answered a card."""
-    import asyncio
-
-    user_choice._ANSWERS_BY_SESSION.pop("sess-perm", None)
     r = _Runner("com.google.android.gms")
     r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1000, device_height=1000), data_engine=None)
 
     def tap(args, els=_DIALOG, name="click"):
-        return asyncio.run(r._system_permission_tap(name, args, SimpleNamespace(indexed_elements=[dict(e) for e in els])))
+        state = SimpleNamespace(indexed_elements=[dict(e) for e in els], latest_screenshot=_picture(els))
+        return asyncio.run(r._system_permission_tap(name, args, state))
 
     assert tap({"target": 14})
-    user_choice._ANSWERS_BY_SESSION["sess-perm"] = 1
-    r._note_card_answer([{"label": o} for o in options], answer)
+    if r._dialog_consent.asked_by([{"label": o} for o in options]):
+        r._dialog_consent.answer(answer, [])
     return r, tap
+
+
+def test_an_answer_about_something_else_does_not_unlock_the_dialog():
+    _, tap = _answered({"type": "option", "label": "Shop A"}, options=("Shop A", "Shop B"))
+    assert tap({"target": 14}) and tap({"target": 15})
+    _, tap = _answered({"type": "option", "label": "Deny"})
+    assert tap({"target": 14}) and tap({"target": 15}) is None
+
+
+@pytest.mark.parametrize("answer", [{"type": "manual"}, {"type": "auto"}, {"type": "options", "labels": []}])
+def test_an_answer_that_names_no_button_allows_none(answer):
+    _, tap = _answered(answer)
+    assert tap({"target": 14}) and tap({"target": 15}) and tap({"target": [500, 750]})
 
 
 def test_a_tap_by_coordinates_is_held_to_the_picked_button():
@@ -203,8 +192,6 @@ def test_a_tap_by_coordinates_is_held_to_the_picked_button():
 
 def test_words_typed_on_another_card_do_not_unlock_the_dialog():
     r, tap = _answered({"type": "custom", "text": "show me more shops"}, options=("Shop A", "Shop B"))
-    assert tap({"target": 14})
-    r.user_rules.notes.append(("T+1:00", "show me more shops"))  # the handler pins the same words afterwards
     assert tap({"target": 14})
     r.user_rules.notes.append(("T+2:00", "allow the location"))  # said about the dialog, in the chat
     assert tap({"target": 14}) is None

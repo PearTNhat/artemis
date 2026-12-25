@@ -339,6 +339,9 @@ class SubmitChoiceRequest(BaseModel):
     option_ids: list[str] | None = Field(
         default=None, description="Selected option IDs when type='options' (checkbox group)"
     )
+    unselected_ids: list[str] | None = Field(
+        default=None, description="Options the app had chosen beforehand that the user unticked on the card"
+    )
     text: str | None = Field(default=None, description="Custom instruction when type='custom'")
     note: str | None = Field(default=None, description="Text for the form's note box, when the card offers one")
     quantity: int | None = Field(default=None, description="Quantity, when the card offers a stepper")
@@ -422,6 +425,7 @@ async def submit_task_choice(request: SubmitChoiceRequest):
         answer_payload["option_id"] = request.option_id or ""
     elif request.type == "options":
         answer_payload["option_ids"] = list(request.option_ids or [])
+        answer_payload["unselected_ids"] = list(request.unselected_ids or [])
 
     if request.type in ("option", "options"):
         if request.note:

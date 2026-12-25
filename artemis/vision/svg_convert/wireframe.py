@@ -230,6 +230,8 @@ def to_wireframe(W: int, H: int, els, dividers) -> str:
             parts = e.lines or [(e.box, e.label, e.color, e.state)]
             spans = []
             for (lx1, ly1, lx2, ly2), lab, _col, st in parts:
+                if not lab:
+                    continue
                 lh = ly2 - ly1
                 if id(e) in right_limit:  # hộp OCR lấn sang dòng kế bên cùng hàng (nhãn "Mall" sát chữ): co lại
                     lx2 = max(lx1 + lh, min(lx2, right_limit[id(e)]))

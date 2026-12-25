@@ -598,7 +598,7 @@ class TapGuardsMixin:
             args["target"] = verdict["index"]
             args["target_description"] = verdict["row"]
             self._redirect_note = verdict["note"]
-            self._redirect_guard = "query_drift_tap"
+            self._redirect = {"guard": "query_drift_tap", "asked": row_text, "tapped": verdict["row"]}
             return None
         return verdict["note"]
 
@@ -768,7 +768,7 @@ class TapGuardsMixin:
             args["target"] = other["index"]
             self._redirect_note = (
                 f"[{target}] has no name; '{_label(other)}' is [{other['index']}], so the tap was sent there.")
-            self._redirect_guard = "mis_aimed_tap"
+            self._redirect = {"guard": "mis_aimed_tap", "asked": "", "tapped": _label(other)}
             return None
         # in other words it is still the same tap (L-259); a picture of another item is not (L-260)
         key = (target, aimed if own else _fold(_label(other)), title)
@@ -1440,7 +1440,6 @@ class TapGuardsMixin:
             hit = self._match_custom_pick(self._label_fold(answer.get("text")), options)
             if hit:
                 labels = [hit]
-        self._note_card_answer(options, answer)
         back = await self._settle_goal_lines(labels[0], items) if labels else None
         if back:
             earlier = self._match_custom_pick(self._label_fold(back["item"]), options) if back["item"] else None

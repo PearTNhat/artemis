@@ -165,6 +165,7 @@ def _applier_runner(rows, offs, pick, step_px, checked=()):
 
     r = _runner()
     r.executor, r.controller = _Exec(), MagicMock()
+    r._capture_live_shot_bytes = AsyncMock(return_value=b"img")
     r._form_probe_map = {"screens": screens, "group_titles": ["Nhóm A", "Nhóm Z"], "at_bottom": True,
                          "scrolled": len(offs) - 1, "span": 400, "start_els": screens[0]["els"]}
     r._pending_form_selections = [{"group": "Nhóm A", "label": pick, "verified": False, "seen": False}]
@@ -497,7 +498,7 @@ async def test_extras_out_of_sight_are_scrolled_to(extra, swipes):
     top = [{"index": 1, "text": "Size", "data_kind": "text", "bounds": [40, 900, 300, 960]}]
     st, way = SimpleNamespace(indexed_elements=top, latest_screenshot=None), []
 
-    async def swipe(direction, state, *_):
+    async def swipe(direction, state, *_, **_k):
         way.append(direction)
         if len(way) == 2:
             state.indexed_elements, state.latest_screenshot = ELS, SHOT
@@ -742,3 +743,25 @@ async def test_runner_reads_the_new_screen_after_the_system_go_on_tap(tmp_path):
     out = await r._process_tool_calls([call], state, msgs, "t", {}, b"OLD", "<svg old/>", 0, _TurnRecord())
     assert out[0] is None and out[1] == b"NEW" and out[2] == "<svg new/>"
     assert "system tapped" in msgs[-1].content and not r._stop_point_tapped
+
+
+def test_a_note_box_that_holds_text_is_offered_with_it():
+    """L-306: a note left from an earlier visit hid the box from the card."""
+    from artemis.vision.svg_observation import build_svg_observation
+
+    shot = (Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression" / "note_box_holding_text.jpg").read_bytes()
+    note = fx.detect_form_extras([(build_svg_observation(shot)["elements"], shot)])["note"]
+    assert note["title"] == "Thêm lưu ý cho quán" and note["value"].lower() == "xx" and not note["hint"]
+
+
+def _outlined(text_y):
+    img = np.full((2772, 1280, 3), 255, np.uint8)
+    cv2.rectangle(img, (48, 1760), (1236, 2071), (120, 120, 120), 3)
+    cv2.putText(img, "Save this place", (100, text_y), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (20, 20, 20), 4)
+    return img
+
+
+@pytest.mark.parametrize("text_y,found", [(1840, True), (1935, False)])
+def test_an_outlined_card_with_its_text_in_the_middle_is_no_note_box(text_y, found):
+    el = {"index": 1, "text": "Save this place", "data_kind": "outline", "bounds": [48, 1760, 1236, 2071]}
+    assert bool(fx.find_note_box([el], _outlined(text_y))) is found

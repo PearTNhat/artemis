@@ -17,6 +17,7 @@ from typing import Any, NamedTuple
 from artemis.agents.flash.form_answer_scope import page_texts, same_form, same_page
 from artemis.agents.flash.form_box_text import (
     _is_text_box,
+    TypedBox,
     _lines_in_box,
     box_holding,
     boxes_holding,
@@ -25,6 +26,7 @@ from artemis.agents.flash.form_box_text import (
     same_text,
     value_in_box,
 )
+from artemis.agents.flash.form_extras import reads_note
 from artemis.agents.flash.form_errors import FormError, _empty_box, _fold, _text, tap_form_errors
 from artemis.utils.screen_diff import flatten_hierarchy
 from third_party.mobile_use.utils.logger import get_logger
@@ -69,18 +71,20 @@ def given_for(label: str, values: dict[str, str] | None) -> str:
 
 
 def fill_note(label: str, text: str) -> str:
-    return (f" The system typed the user's text '{text}' into '{label}' and checked it is there. Check the form, "
-            "then tap the confirm button again.")
+    return (f" The system typed the user's text '{text}' into '{label}' and checked it is there. The form was not "
+            "sent again and nothing is loading: do not wait. Check the form, then tap the confirm button again.")
 
 
 class Typed(NamedTuple):
     """``ok``: the text is in the box. Else why nothing was typed: ``held`` is other text now in the box, ``moved``
-    says another page is open, ``sent`` that the typing was sent but not read back."""
+    says another page is open, ``sent`` that the typing was sent but not read back. ``unlike``: the text is in, with
+    other digits on the screen."""
 
     ok: bool
     held: str = ""
     moved: bool = False
     sent: bool = False
+    unlike: str = ""
 
 
 class FormErrorAskMixin:
@@ -242,8 +246,9 @@ class FormErrorAskMixin:
         if typed.sent and not typed.ok:
             return (f" The system typed '{text}' into '{label}', but it was not read back from the screen. Look at the "
                     "current screen: if a box shows this text, do not type it again; if the box is empty, type it; if it "
-                    "holds other text, do not type over it. The indexes above are of the screen before.")
-        return fill_note(label, text) if typed.ok else self._not_typed_note(label, text)
+                    "holds other text, do not type over it. The form was not sent again and nothing is loading: do not "
+                    "wait. The indexes above are of the screen before.")
+        return fill_note(label, text) + typed.unlike if typed.ok else self._not_typed_note(label, text)
 
     def _drop_left_empty(self, label: str) -> None:
         """The user now gave text for a box they had left empty: forget that, and the pinned instruction too."""
@@ -301,11 +306,12 @@ class FormErrorAskMixin:
             if not same_text(in_box or [], lines):
                 return Typed(False, held=" ".join(lines))
         self._box_text_sent = False
+        self._note_box = self._plain_box = None
         if is_note:
             ok = await self._type_note(text, state, f"{tc_id}_form_error", target=box)
         else:
             ok = await self._type_plain_box(text, box, state, f"{tc_id}_form_error")
-        return Typed(ok, sent=self._box_text_sent)
+        return Typed(ok, sent=self._box_text_sent, unlike=reads_note(self._note_box if is_note else self._plain_box))
 
     async def _type_plain_box(self, text: str, box: dict, state: Any, tc_id: str) -> bool:
         from artemis.mcp.actuators.adb import _keyboard_shown
@@ -314,6 +320,7 @@ class FormErrorAskMixin:
         if not isinstance(box.get("index"), int) or not isinstance(bounds, (list, tuple)) or len(bounds) != 4:
             return False
         twin = bool(boxes_holding(text, getattr(state, "indexed_elements", None)))
+        self._plain_box = TypedBox(box, getattr(state, "indexed_elements", None), _text(box))
         res = await self.executor.execute(
             "input_text", {"target": box["index"], "text": text, "target_description": _text(box)}, tc_id, state)
         self._raise_if_device_offline(exec_result=res)
@@ -326,5 +333,5 @@ class FormErrorAskMixin:
             return False
         els = flatten_hierarchy(getattr(state, "indexed_elements", None))
         again = find_text_box(els, _text(box))
-        return value_in_box(text, els, (again or box)["bounds"]) or (
+        return value_in_box(text, els, (again or box)["bounds"]) or self._plain_box.holds(text, els) or (
             not twin and box_holding(text, els) is not None)

@@ -45,6 +45,19 @@ def test_long_form_new_best_distance_extends_idle_window_but_oscillation_does_no
     assert FormProgress(599, 600).stop_reason(600) == "timeout"
 
 
+def test_going_back_and_forth_between_two_screens_ends_before_the_idle_window():
+    """Run 36ef56da: ten drags between two screens for a pick that was on neither (L-291)."""
+    progress = FormProgress(0, 600)
+    targets = [{"screens": [1], "label_fold": "a", "group_idx": 1, "done": False}]
+    looks = [progress.observe(t, i, 500 * i, [0, 500, 1000], [0, 0, 0], 1000, targets, [])
+             or progress.stop_reason(t) for t, i in enumerate([2, 1, 2, 1, 2, 1])]
+    assert looks[:4] == [None] * 4 and looks[-1] == "no_progress"
+
+    progress.last_progress = 6  # a pick was ticked: the count starts again
+    progress.observe(6, 2, 1000, [0, 500, 1000], [0, 0, 0], 1000, targets, [])
+    assert progress.stop_reason(6) is None
+
+
 @pytest.mark.asyncio
 async def test_runner_retries_same_cta_across_ocr_and_position_drift():
     from artemis.agents.flash.runner import FlashRunner, _TurnRecord

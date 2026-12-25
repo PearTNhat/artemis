@@ -17,6 +17,8 @@ from __future__ import annotations
 import re
 from typing import Any, NamedTuple
 
+from artemis.agents.flash.list_cards import CardsRead, NameStyle, TextCard, text_cards
+
 _CHOICE_CONTROLS = ("radio", "checkbox")
 _CHIP_KINDS = ("block", "outline")
 
@@ -35,9 +37,12 @@ def _kind(el: dict[str, Any]) -> str:
     return str(el.get("data_kind") or el.get("kind") or "")
 
 
+_ICON_NAME = re.compile(r"^\([^)]*\)$")  # "(Iced) Milk tea (M)" is a name (L-310)
+
+
 def _text(el: dict[str, Any]) -> str:
     t = str(el.get("text") or "").strip()
-    if t.startswith("(") and t.endswith(")"):  # icon name, not a label
+    if _ICON_NAME.match(t):
         return ""
     return re.sub(r"\s+", " ", t)
 
@@ -166,7 +171,44 @@ def _row_left(c: dict[str, Any], controls: list[dict[str, Any]]) -> int:
 # --------------------------------------------------------------------------- headings
 
 
+_LINE = 0.028  # of the screen height: one line of a heading
 _PRICE = re.compile(r"^[+\-−]?\s*\d{1,3}(?:[.,]\d{3})+\s*[đ₫d]?$")
+
+
+def _wraps_onto(a: tuple[int, int, int, int], b: tuple[int, int, int, int], b_text: str, right: float) -> bool:
+    """``b`` goes on with the line ``a``: right under it, as large, and its first word had no room left beside ``a``."""
+    ha, hb = a[3] - a[1], b[3] - b[1]
+    if not 0 <= b[1] - a[3] <= 0.9 * min(ha, hb) or max(ha, hb) > 1.4 * min(ha, hb) or abs(a[0] - b[0]) > 0.35 * ha:
+        return False
+    first_word = (b[2] - b[0]) * len(b_text.split()[0]) / len(b_text)
+    return a[2] + first_word + 0.3 * ha > right
+
+
+def whole_headings(elements: Any, width: int | None = None) -> list[dict[str, Any]]:
+    """The elements with each bold text that wraps read as one block, as the converter reads most of them: the last
+    line alone is no name (L-301)."""
+    els = [e for e in elements or [] if isinstance(e, dict)]
+    boxes = {id(e): b for e in els if (b := _box(e))}
+    w = width or max((b[2] for b in boxes.values()), default=0)
+    lines = sorted((e for e in els if e.get("bold") and _kind(e) == "text" and _text(e) and id(e) in boxes),
+                   key=lambda e: boxes[id(e)][1])
+    whole: dict[int, dict[str, Any]] = {}
+    joined: set[int] = set()
+    for n, first in enumerate(lines):
+        if id(first) in joined:
+            continue
+        box = last = boxes[id(first)]
+        text = _text(first)
+        for e in lines[n + 1:]:
+            b = boxes[id(e)]
+            right = min((o[0] for o in boxes.values() if o[0] > last[2] and _same_row(last, o)), default=0.97 * w)
+            if id(e) not in joined and _wraps_onto(last, b, _text(e), right - 0.03 * w):
+                text, last = f"{text} {_text(e)}", b
+                box = (min(box[0], b[0]), box[1], max(box[2], b[2]), b[3])
+                joined.add(id(e))
+        if last is not boxes[id(first)]:
+            whole[id(first)] = {**first, "text": text, "bounds": list(box)}
+    return [whole.get(id(e), e) for e in els if id(e) not in joined]
 
 
 def _headings(elements: list[dict[str, Any]], controls: list[dict[str, Any]], h: int) -> list[tuple[dict[str, Any], tuple[int, int, int, int]]]:
@@ -244,6 +286,8 @@ def _rule_text(head_box: tuple[int, int, int, int], elements: list[dict[str, Any
         txt = _text(e)
         if txt and (b[3] - b[1]) <= h * 0.08:
             parts.append((b[0], txt))
+    if not parts and head_box[3] - head_box[1] > 1.5 * _LINE * h:  # a name of several lines: the rule is by the first
+        return _rule_text((*head_box[:3], round(head_box[1] + _LINE * h)), elements, h)
     return " ".join(t for _, t in sorted(parts))
 
 
@@ -336,7 +380,7 @@ def svg_form_groups(
 ) -> list[dict[str, Any]]:
     """Option groups on screen, top to bottom: ``{"title", "rule", "multi_select", "max_select",
     "options": [{"label", "detail"?, "selected"?, "unavailable"?}]}`` (same shape as before)."""
-    els = without_overlay(elements)
+    els = whole_headings(without_overlay(elements), width)
     if not els:
         return []
     boxes = [b for b in (_box(e) for e in els) if b]
@@ -453,6 +497,23 @@ def svg_comparable_items(
     return list(dict.fromkeys(r.title for r in list_rows(elements, width, height)))
 
 
+class Look(NamedTuple):
+    ink: str
+    size: float
+    bold: bool
+
+
+def _look(e: dict[str, Any]) -> Look | None:
+    return Look(str(e["ink"]), float(e["line_h"]), _flag(e, "bold")) if e.get("ink") and e.get("line_h") else None
+
+
+def alike_looks(a: Look | None, b: Look | None) -> bool:
+    if a is None or b is None:
+        return False
+    far = sum((int(a.ink[k:k + 2], 16) - int(b.ink[k:k + 2], 16)) ** 2 for k in (1, 3, 5)) ** 0.5
+    return a.bold == b.bold and far <= 60 and 0.8 <= a.size / b.size <= 1.25
+
+
 class ListRow(NamedTuple):
     """One card of a list. ``lines``: its other lines, top to bottom. ``doubtful``: the type does not show that
     ``title`` is the name (L-255). ``same``: how many cards on screen read exactly like it."""
@@ -463,6 +524,9 @@ class ListRow(NamedTuple):
     index: int | None = None
     box: tuple[int, int, int, int] | None = None
     same: int = 1
+    spot: tuple[int, int, int] | None = None  # left, top and bottom of the name on screen
+    looks: dict[str, Look] = {}  # how each line is set
+    struck: frozenset[str] = frozenset()  # crossed out: the old price
 
 
 def _lines_of_cards(cards, elements, width: int | None, height: int | None):
@@ -484,6 +548,20 @@ def _other_lines(title: str, own) -> tuple[str, ...]:
     return tuple(dict.fromkeys(s for _, s, e in own if s not in title and _kind(e) == "text"))
 
 
+def _looks(own) -> dict[str, Look]:
+    return {s: look for _, s, e in own if (look := _look(e))}
+
+
+def _struck(own) -> frozenset[str]:
+    return frozenset(s for _, s, e in own if "strikethrough" in str(e.get("data_state") or "").split())
+
+
+def rows_with_lines(cards: list[tuple[tuple[int, int, int, int], str]], elements: Any, w: int, h: int) -> list[ListRow]:
+    """Cards read by their picture alone: nothing on screen proves that the title is the name (L-310)."""
+    return [ListRow(title, _other_lines(title, own), True, box=box, looks=_looks(own), struck=_struck(own))
+            for (box, title), own in zip(cards, _lines_of_cards(cards, elements, w, h))]
+
+
 def _is_choice(items, elements, w: int, h: int) -> bool:
     """Two names, or cards of one name that show different things (branches of a shop, one shirt in two colours)."""
     if len({title for _, title in items}) >= 2:
@@ -492,11 +570,36 @@ def _is_choice(items, elements, w: int, h: int) -> bool:
     return len({x for x in lines if x}) >= 2
 
 
+def read_text_cards(elements: Any, width: int | None, height: int | None, style: NameStyle | None = None) -> CardsRead:
+    """The priced cards of the screen by their text (L-303). A page without prices or ratings is read by its pictures."""
+    els = without_overlay(elements)
+    boxes = [b for b in map(_box, els) if b]
+    if not boxes:
+        return CardsRead([], style)
+    return text_cards(els, int(width or 0) or max(b[2] for b in boxes), int(height or 0) or max(b[3] for b in boxes), style)
+
+
+def rows_of_cards(cards: list[TextCard]) -> list[ListRow]:
+    out: list[ListRow] = []
+    for c in cards:
+        k = next((k for k, r in enumerate(out) if r.title == c.title and r.lines == c.lines), None)
+        if k is None:
+            out.append(ListRow(c.title, c.lines, False, c.index, c.box, 1, (c.name_box[0], c.name_box[1], c.name_box[3]),
+                               struck=c.struck))
+        else:
+            out[k] = out[k]._replace(same=out[k].same + bool(c.lines))
+    return out
+
+
 def list_rows(
     elements: list[dict[str, Any]] | None, width: int | None = None, height: int | None = None
 ) -> list[ListRow]:
     """The cards of the list on screen, one row each: two cards may read the same title (a badge above the name, two
     branches of a shop), so a title does not stand for a card (L-256). Empty when there is no such list."""
+    read = read_text_cards(elements, width, height)
+    if read.cards or read.priced:
+        rows = rows_of_cards(read.cards)
+        return rows if len(rows) >= 2 else []
     cards = svg_comparable_cards(elements, width, height)
     signs = _unlike_the_names(cards, elements)
     if len({title for _, title in cards}) == 1:
@@ -516,7 +619,7 @@ def list_rows(
         if alike is not None:
             out[alike] = out[alike]._replace(same=out[alike].same + bool(lines))
             continue
-        out.append(ListRow(title, lines, signs[n] == _DOUBTFUL, index, t))
+        out.append(ListRow(title, lines, signs[n] == _DOUBTFUL, index, t, looks=_looks(own[n]), struck=_struck(own[n])))
         kept.append(t)
     return out if len(out) >= 2 else []
 
@@ -557,6 +660,9 @@ def svg_comparable_cards(
 ) -> list[tuple[tuple[int, int, int, int], str]]:
     """``(thumbnail, title)`` of comparable items: thumbnails of about the same size repeated in a column or a
     grid, each with a text title beside or below it."""
+    read = read_text_cards(elements, width, height)
+    if read.cards or read.priced:
+        return [(c.box, c.title) for c in read.cards]
     els = without_overlay(elements)
     boxes = [b for b in (_box(e) for e in els) if b]
     if not boxes:
@@ -736,29 +842,38 @@ def _holds(outer: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bo
 
 def _beside(
     t: tuple[int, int, int, int], texts, w: int, h: int, tags: tuple[tuple[int, int, int, int], ...] = ()
-) -> list[tuple[tuple[int, int, int, int], str]]:
-    """Lines in the top half of the row right of the thumbnail. A short tag may stand before the name on its
+) -> list[tuple[tuple[int, int, int, int], str, bool]]:
+    """Lines (box, text, bold) in the top half of the row right of the thumbnail. A short tag may stand before the name on its
     line ("Ad  Name of the shop"): the name then starts further right, just after the tag. The tag may be read
     as a small icon rather than as text (``tags``; run f8fa4fee turn 6: an ad tag read as a letter icon left
     the shop with no name, and the "see all" line under its picture took its place, L-240)."""
     near, far = t[2] - w * 0.01, t[2] + w * 0.08
     top, mid = t[1] - h * 0.01, t[1] + (t[3] - t[1]) * 0.5
-    rows = [(b, _text(e)) for e, b in texts if b[0] >= near and top <= b[1] <= mid]
-    heads = [b for b, _ in rows if b[0] <= far] + [b for b in tags if near <= b[0] <= far and top <= b[1] <= mid]
-    return [(b, s) for b, s in rows
+    rows = [(b, _text(e), _flag(e, "bold")) for e, b in texts if b[0] >= near and top <= b[1] <= mid]
+    heads = [b for b, *_ in rows if b[0] <= far] + [b for b in tags if near <= b[0] <= far and top <= b[1] <= mid]
+    return [(b, s, bold) for b, s, bold in rows
             if b[0] <= far or any(_same_row(b, a) and -w * 0.02 <= b[0] - a[2] <= w * 0.04 and a[2] - a[0] <= w * 0.15
                                   for a in heads)]
 
 
-def _named_line(cands: list[tuple[tuple[int, int, int, int], str]]) -> str:
-    named = [(b, s) for b, s in cands if _letters(s) >= max(3, len(s) * 0.4)]
+def _type_size(b: tuple[int, int, int, int], s: str) -> float:
+    """Height of one line of a text block: a letter is about half as wide as its line is high, so the length and
+    the box tell how many lines were joined; the space between two lines is about a quarter of a line."""
+    w, h = max(1, b[2] - b[0]), b[3] - b[1]
+    lines = max(1, round((0.5 * len(s) * h / w) ** 0.5))
+    return h / (1.25 * lines - 0.25)
+
+
+def _named_line(cands: list[tuple[tuple[int, int, int, int], str, bool]]) -> str:
+    named = [c for c in cands if _letters(c[1]) >= max(3, len(c[1]) * 0.4)]
     if not named:
         return ""
-    # the name is the tallest (largest type) of the first lines; a tag or a rating line above
-    # or below it is set smaller. Ties: the top one.
-    first = sorted(named, key=lambda bs: bs[0][1])[:3]
-    tallest = max(b[3] - b[1] for b, _ in first)
-    return next(s for b, s in first if (b[3] - b[1]) >= tallest * 0.85)
+    # the name is the largest type of the first lines; a tag or a rating line above or below it is set smaller.
+    # A description of two lines is a taller block, not larger type (L-280). Ties: the bold one, then the top one.
+    first = sorted(named, key=lambda c: c[0][1])[:3]
+    largest = max(_type_size(b, s) for b, s, _ in first)
+    big = [c for c in first if _type_size(c[0], c[1]) >= largest * 0.85]
+    return next((s for _, s, bold in big if bold), big[0][1])
 
 
 def _right_title(t: tuple[int, int, int, int], texts, w: int, h: int,

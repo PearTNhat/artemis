@@ -44,6 +44,7 @@ import json
 from pathlib import Path
 import re
 from typing import Any
+from types import SimpleNamespace
 import uuid
 
 from jinja2 import Template
@@ -169,6 +170,7 @@ from artemis.controllers.unified_controller import UnifiedMobileController
 from artemis.data_engine.trace import trace
 from artemis.graph.perception import _check_injected_instruction_file
 from artemis.graph.state import State
+from artemis.llm.google import get_key_pool, is_google_provider
 from artemis.llm.structured import ParseFailure, parse_structured
 from artemis.mcp.action_executor import McpActionExecutor
 from artemis.mcp.action_types import is_device_offline_result
@@ -243,8 +245,7 @@ _SCROLL_CHANGE_MIN_DISTANCE = 6
 _MORE_BELOW_NOTICE = (
     "Report not accepted yet: this page had more content below. The system scrolled down"
     " once and the screen changed, so part of the page was never reviewed. Look at the"
-    " newly visible part (required choices, options, quantities, delivery, payment,"
-    " promotions, notes, totals), keep scrolling to the end if needed, act on anything"
+    " newly visible part (required fields, options, values, messages), keep scrolling to the end if needed, act on anything"
     " required, then report again with what you found and chose."
 )
 
@@ -264,6 +265,8 @@ _NO_TOOL_CALL_NOTICE = (
 )
 
 _MAX_MALFORMED_REPLIES = 3
+_GEMINI_TURN_TIMEOUT_S = 30.0  # L-287
+_TURN_TIME_LIMIT_S = 180.0
 _MALFORMED_REPLY_NOTICE = (
     "[System] Your previous reply could not be parsed as a tool call (malformed JSON in"
     " the tool arguments). Reply again with exactly ONE valid tool call whose arguments"
@@ -383,6 +386,13 @@ def _folded_in(text: str, folded_blob: str) -> bool:
 
     want = _compact_alnum(_fold_text(text))
     return len(want) >= 4 and want in folded_blob
+
+
+def _turn_time_limit(llm: Any) -> float:
+    """Long enough for every Gemini key to get its try before the turn is given up (L-287)."""
+    if not is_google_provider(getattr(getattr(llm, "endpoint", None), "provider", None)):
+        return _TURN_TIME_LIMIT_S
+    return max(_TURN_TIME_LIMIT_S, _GEMINI_TURN_TIMEOUT_S * (get_key_pool().usable_key_count() + 2))
 
 
 class FlashRunner(
@@ -792,7 +802,7 @@ class FlashRunner(
     def _init_llm(self):
         """Initializes the Universal LLM via the Service Layer."""
         try:
-            return get_llm(self.ctx, name="operator")
+            return get_llm(self.ctx, name="operator", gemini_timeout=_GEMINI_TURN_TIMEOUT_S)
         except Exception as e:
             logger.warning(f"Failed to get operator LLM from config, using default: {e}")
 
@@ -1422,7 +1432,7 @@ class FlashRunner(
             timing = self._step_timing(exec_result)
             if timing:
                 extra_metadata["timing"] = timing
-            if notice := step_notice(exec_result):
+            if notice := step_notice(exec_result, name, args):
                 extra_metadata["system_notice"] = notice
             if injected:
                 # Stamped verbatim on the step it reached: the chunk ledger
@@ -1700,7 +1710,7 @@ class FlashRunner(
                     exec_result.text_summary = f"{exec_result.text_summary or ''}\n{overshoot}".strip()
                 if drift_redirect and getattr(exec_result, "status", "") == "success":
                     exec_result.text_summary = f"{drift_redirect}\n{exec_result.text_summary or ''}".strip()
-                    exec_result.metadata["corrected"] = {"guard": self._redirect_guard}
+                    exec_result.metadata["corrected"] = self._redirect
                 if getattr(exec_result, "status", "") == "success":
                     route_note = self._dead_end_after(
                         name, args, index_elements, xml_list, getattr(exec_result, "ui_elements_text", None),
@@ -1723,7 +1733,7 @@ class FlashRunner(
                 step = own_scroll_step(args, exec_result)  # page scrolls only, not a sheet/slider drag (L-168)
                 self._record_page_scroll(pre_elements_snapshot, getattr(state, "indexed_elements", None) or [], step)
                 if getattr(exec_result, "status", "") == "success" and not skip_observe:
-                    self._see_list(getattr(state, "indexed_elements", None), step)
+                    self._see_list(getattr(state, "indexed_elements", None), step, getattr(state, "latest_screenshot", None))
             elif name in action_names:
                 self._scroll_streak = 0
                 if name not in ("click", "tap", "input_text", "wait_for_screen_change", "wait_for_delay"):
@@ -2045,7 +2055,7 @@ class FlashRunner(
         # request: the run loop re-observes the device and asks again.
         with reobserve_on_resume():
             return await invoke_llm_with_timeout_message(
-                acomplete(bound_llm, messages), timeout_seconds=10, hard_timeout=180
+                acomplete(bound_llm, messages), timeout_seconds=10, hard_timeout=_turn_time_limit(llm)
             )
 
     async def _process_tool_calls(
@@ -3807,6 +3817,17 @@ class FlashRunner(
         state.latest_screenshot = shot_path
         return img_bytes, xml_list
 
+    def _screen_as_left(self, state: State, shot: bytes | None, xml_list: str | None):
+        """The screen the next turn starts from. The system may have typed, scrolled or ticked after the reading the
+        tools returned: its own last reading is the one ``state`` holds, so no new one is made (L-277)."""
+        look = getattr(self.ctx, "last_look", None)
+        path, last_shot, last_text = look if isinstance(look, tuple) else (None, None, None)
+        if not path or path != getattr(state, "latest_screenshot", None) or last_shot == shot:
+            return shot, xml_list
+        self._rebase_screen_baseline(
+            SimpleNamespace(elements=state.indexed_elements, hierarchy_ok=True), last_shot)
+        return last_shot, last_text
+
     async def _prepare_conversation(self, state: State, tools_declaration: list):
         """Installs the static prefix and captures the initial device state."""
         ledger = self._build_ledger()
@@ -4236,6 +4257,9 @@ class FlashRunner(
                 turn,
                 injected=injected,
                 native_text=native_text,
+            )
+            current_pre_screenshot_bytes, current_xml_list = self._screen_as_left(
+                state, current_pre_screenshot_bytes, current_xml_list
             )
             publish_report_refusals(self.ctx.data_engine, messages[turn_base:])
             if not self._turn_ended_by_user_choice:

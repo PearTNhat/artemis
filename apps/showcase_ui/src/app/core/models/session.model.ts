@@ -27,6 +27,8 @@ export interface PendingChoiceOption {
   detail?: string;
   /** Drawn dimmed on the phone (sold out / disabled): shown but not selectable. */
   unavailable?: boolean;
+  /** The app had chosen it before the card was shown. */
+  selected?: boolean;
   group?: string;
   group_rule?: string;
   group_multi_select?: boolean;
@@ -39,6 +41,7 @@ export interface PendingChoiceGroup {
   id: string;
   title: string;
   rule?: string;
+  required?: boolean;
   multi_select?: boolean;
   max_select?: number | null;
   option_ids: string[];
@@ -46,10 +49,19 @@ export interface PendingChoiceGroup {
 
 /** Note box / quantity stepper found on the form; absent when the app shows none. */
 export interface PendingChoiceExtras {
-  note?: { title?: string; hint?: string };
+  note?: { title?: string; hint?: string; value?: string };
   quantity?: { value: number };
   /** Text boxes the goal gives no value for (L-186). */
-  fields?: Array<{ id: string; label: string; required?: boolean; skip_label?: string }>;
+  fields?: ChoiceField[];
+}
+
+export interface ChoiceField {
+  id: string;
+  label: string;
+  required?: boolean;
+  skip_label?: string;
+  /** The option that leaves this box out (L-251). */
+  or_option?: string;
 }
 
 export interface PendingChoice {

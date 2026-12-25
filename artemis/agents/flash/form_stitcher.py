@@ -19,12 +19,11 @@ Replaces incremental per-screen group merging with a 4-stage geometric pipeline
 
 1. Detect pinned chrome (both text keys and geometric top/bottom boxes so price-changing
    bottom CTAs stay filtered).
-2. Measure scroll shifts between consecutive screens requiring >= 2 agreeing anchors;
-   unanchored transitions become hard boundaries instead of guessing ``span * height``.
+2. Measure scroll shifts on cleaned screens. Start a separate coordinate system at each gap.
 3. Deduplicate repeated controls and text rows across consecutive screen pairs via
    Union-Find (never merging two items from the same screen, immune to cumulative drift),
    electing each cluster's label by interior margin -> frequency -> length (language-agnostic).
-4. Score headings once across the stitched list using verified visual signals (``bold``,
+4. Score headings within each connected segment using verified visual signals (``bold``,
    text box height, left margin, adjacent rule chip, vertical gap, followed closely by an
    option row) and emit both ``groups`` and ``probe_map`` for ``FormApplierMixin``.
 """
@@ -32,12 +31,12 @@ Replaces incremental per-screen group merging with a 4-stage geometric pipeline
 from __future__ import annotations
 
 from difflib import SequenceMatcher
+from itertools import groupby
 import re
 from statistics import median
 from typing import Any
 
 from artemis.agents.flash.scroll_anchor import (
-    _anchor_texts,
     _bounds,
     drop_pinned,
     pinned_keys,
@@ -54,6 +53,7 @@ from artemis.agents.flash.svg_choice import (
     _same_row,
     _split_mark,
     _text,
+    whole_headings,
     without_overlay,
 )
 from artemis.agents.flash.user_choice import fold_choice_label, normalize_choice_label
@@ -61,6 +61,7 @@ from artemis.agents.flash.user_choice import fold_choice_label, normalize_choice
 _PRICE_RE = re.compile(r"^[+\-−]?\d[\d.,]*\s*(?:đ|₫|d|k)?$", re.IGNORECASE)
 _TOP_CHROME_BAND = 0.21
 _BOTTOM_CHROME_BAND = 0.83
+_MEASURED = 2  # counts like two agreeing anchors: enough to plan a swipe on
 
 
 # --------------------------------------------------------------------------- chrome & pair shifts
@@ -132,6 +133,7 @@ def drop_geometric_pinned(
 def _same_line_reading(a: str, b: str) -> bool:
     """Two folded readings that may be the same text line: same digits, and either close spelling or
     one is the head / tail of the other (a label cut at the screen edge, or one OCR line split in two)."""
+    a, b = (re.sub(r"\bo\b", "0", t) for t in (a, b))  # OCR reads a lone "0" as "O" and back (L-281)
     if a == b:
         return True
     if re.findall(r"\d", a) != re.findall(r"\d", b):
@@ -409,7 +411,8 @@ def _screen_items(
             row = [
                 t
                 for t in texts
-                if _same_row(b, t[1]) and id(t[0]) not in used_text and not _text(t[0]).startswith("+")
+                if _same_row(b, t[1]) and id(t[0]) not in used_text
+                and (not _text(t[0]).startswith("+") or _PRICE_RE.match(_text(t[0])))
             ]
             if row:
                 # The converter already names the control (``data-label``): keep that name. Another text on
@@ -427,7 +430,9 @@ def _screen_items(
                 )
                 for te, tb in row:
                     txt = _text(te)
-                    if _PRICE_RE.match(txt):
+                    if label and (normalize_choice_label(label) + " ").startswith(normalize_choice_label(txt) + " "):
+                        used_text.add(id(te))
+                    elif _PRICE_RE.match(txt):
                         detail.append(txt)
                     elif not own and label_el is None:
                         label, label_el = txt, te
@@ -538,11 +543,77 @@ def _x_overlap_ratio(a: tuple[int, int, int, int], b: tuple[int, int, int, int])
     return ov / max(1.0, float(min(a[2] - a[0], b[2] - b[0])))
 
 
+def _in_same_place(item: dict[str, Any], others: list[dict[str, Any]], shift: float, tol: float) -> int | None:
+    """The item drawn where ``item`` is, however its name was read: only for screens placed by their pictures."""
+    x, y = item["box"][0], item["y"] + shift
+    near = [
+        (abs(o["y"] - y), n) for n, o in enumerate(others)
+        if o["item_type"] == item["item_type"] and abs(o["y"] - y) <= tol / 2 and abs(o["box"][0] - x) <= tol / 2
+    ]
+    return min(near)[1] if near else None
+
+
+def _has_unnamed_control(page: list[dict[str, Any]], screen_items: list[list[dict[str, Any]]], tol: float) -> bool:
+    """A tick box whose name no screen could read: the list would lack it without a word (L-297)."""
+    named = [
+        (page[n]["segment"], page[n]["offset"] + it["y"], it["box"][0])
+        for n, items in enumerate(screen_items) for it in items if it["item_type"] == "option"
+    ]
+    for screen in page:
+        for e in screen["els"]:
+            b = _box(e)
+            if not b or _text(e) or _kind(e) not in ("radio", "checkbox", "switch"):
+                continue
+            y = screen["offset"] + (b[1] + b[3]) / 2.0
+            if not any(s == screen["segment"] and abs(ny - y) <= tol and abs(x - b[0]) <= tol for s, ny, x in named):
+                return True
+    return False
+
+
+def _without_half_read_rows(
+    items: list[dict[str, Any]], page: list[dict[str, Any]], width: int, tol: float
+) -> list[dict[str, Any]]:
+    """Drops what another screen shows to be part of a row: the text of a cut option is no heading, and the badge
+    of a heading is no option (L-297). Only for screens placed by their pictures."""
+
+    def beside(a: dict[str, Any], b: dict[str, Any]) -> bool:
+        return (
+            a["screen_idx"] != b["screen_idx"]
+            and page[a["screen_idx"]]["segment"] == page[b["screen_idx"]]["segment"]
+            and abs(a["y_page"] - b["y_page"]) <= tol / 2
+        )
+
+    controls = [i for i in items if i["item_type"] == "option" and i["ctrl_type"] != "chip"]
+    headings = [i for i in items if i["item_type"] == "text" and i["bold"] and i["x_left"] <= 0.2 * width]
+
+    def half_read(i: dict[str, Any]) -> bool:
+        if i["item_type"] == "text":
+            return any(beside(i, c) for c in controls)
+        return i["ctrl_type"] == "chip" and i["x_left"] >= 0.5 * width and any(beside(i, h) for h in headings)
+
+    return [i for i in items if not half_read(i)]
+
+
+def _without_lines_of_headings(items: list[dict[str, Any]], page: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A screen that cuts a heading of several lines shows some of its lines alone (L-301)."""
+    tall = [i for i in items if i["item_type"] == "text" and i["bold"]]
+
+    def is_line_of(i: dict[str, Any], whole: dict[str, Any]) -> bool:
+        return (
+            i is not whole and i["fold"] in whole["fold"] and 1.7 * i["text_h"] <= whole["text_h"]
+            and page[i["screen_idx"]]["segment"] == page[whole["screen_idx"]]["segment"]
+            and abs(i["y_page"] - whole["y_page"]) <= whole["text_h"] / 2
+        )
+
+    return [i for i in items if i["item_type"] != "text" or not any(is_line_of(i, w) for w in tall)]
+
+
 def _dedup_and_order(
     screen_items: list[list[dict[str, Any]]],
-    shifts: list[tuple[float, int] | None],
+    page: list[dict[str, Any]],
     width: int,
     height: int,
+    measured: bool = False,
 ) -> list[dict[str, Any]]:
     """Pairwise Union-Find deduplication across consecutive screens + global ordering."""
     flat: list[dict[str, Any]] = []
@@ -579,8 +650,18 @@ def _dedup_and_order(
         return True
 
     tol_y = max(20.0, 0.018 * height)
+    if measured:
+        for k in range(1, len(screen_items)):
+            for ci, c_it in enumerate(screen_items[k]):
+                for j in range(k - 1, -1, -1):
+                    if page[j]["segment"] != page[k]["segment"]:
+                        break
+                    pi = _in_same_place(c_it, screen_items[j], page[k]["offset"] - page[j]["offset"], tol_y)
+                    if pi is not None:
+                        union(idx_map[(j, pi)], idx_map[(k, ci)])
+                        break
     for k in range(1, len(screen_items)):
-        sh = shifts[k - 1]
+        sh = page[k]["shift"]
         if sh is None:
             continue  # unanchored boundary: do not merge across it
         shift_px = sh[0]
@@ -613,15 +694,6 @@ def _dedup_and_order(
             if best is not None:
                 union(idx_map[(k - 1, best[1])], idx_map[(k, ci)])
 
-    # Compute relative page Y per screen (anchored at 0 for each connected segment).
-    page_offsets = [0.0] * len(screen_items)
-    for k in range(1, len(screen_items)):
-        sh = shifts[k - 1]
-        if sh is not None:
-            page_offsets[k] = page_offsets[k - 1] + sh[0]
-        else:
-            page_offsets[k] = page_offsets[k - 1] + height * 0.65
-
     clusters: dict[int, list[dict[str, Any]]] = {}
     for gid in range(len(flat)):
         clusters.setdefault(find(gid), []).append(flat[gid])
@@ -652,7 +724,7 @@ def _dedup_and_order(
     merged: list[dict[str, Any]] = []
     for members in clusters.values():
         rep = dict(_pick_representative(members))
-        rep["y_page"] = float(median(m["y"] + page_offsets[m["screen_idx"]] for m in members))
+        rep["y_page"] = float(median(m["y"] + page[m["screen_idx"]]["offset"] for m in members))
         rep["bold"] = any(m.get("bold") for m in members)
         rep["unavailable"] = any(m.get("unavailable") for m in members)
         rep["selected"] = any(m.get("selected") for m in members)
@@ -664,7 +736,10 @@ def _dedup_and_order(
         rep["screen_refs"] = [(m["screen_idx"], round(float(m["y"]), 1)) for m in members]
         merged.append(rep)
 
-    merged.sort(key=lambda it: (it["y_page"], it["x_left"]))
+    if measured:
+        merged = _without_half_read_rows(merged, page, width, tol_y)
+    merged = _without_lines_of_headings(merged, page)
+    merged.sort(key=lambda it: (page[it["screen_idx"]]["segment"], it["y_page"], it["x_left"]))
     return merged
 
 
@@ -698,8 +773,12 @@ def stitch_and_group(
     *,
     width: int,
     height: int,
+    moves: list[float | None] | None = None,
 ) -> dict[str, Any]:
     """Stitch ``screens`` pairwise and group options in one visual pass.
+
+    ``moves``: how far the page went from each screen to the next one, measured on the pictures (L-297);
+    without it the names measure it.
 
     Returns ``{"groups": [...], "pinned_keys": set[str], "pinned_boxes": list[tuple],
     "probe_screens": list[dict]}``.
@@ -717,21 +796,77 @@ def stitch_and_group(
         drop_geometric_pinned(drop_pinned(s, p_keys, height), p_boxes, height)
         for s in screens
     ]
-    shifts = [pair_scroll_shift(cleaned_screens[k - 1], cleaned_screens[k], height) for k in range(1, len(cleaned_screens))]
-    per_screen_items = [_screen_items(s, width, height, content_band=content_band) for s in cleaned_screens]
-    stitched = _dedup_and_order(per_screen_items, shifts, width, height)
+    page: list[dict[str, Any]] = []
+    segment, offset = 0, 0.0
+    for i, els in enumerate(cleaned_screens):
+        if not i:
+            shift = None
+        elif moves is not None:
+            shift = None if (move := moves[i - 1]) is None else (move, _MEASURED)
+        else:
+            shift = pair_scroll_shift(cleaned_screens[i - 1], els, height)
+        if i and shift is None:
+            segment += 1
+            offset = 0.0
+        elif shift is not None:
+            offset += shift[0]
+        page.append({"screen_idx": i, "els": els, "rows": [], "segment": segment, "offset": offset, "shift": shift})
 
+    items = [_screen_items(whole_headings(s, width), width, height, content_band=content_band) for s in cleaned_screens]
+    stitched = _dedup_and_order(items, page, width, height, measured=moves is not None)
+    groups: list[dict[str, Any]] = []
+    for _, chunk in groupby(stitched, key=lambda it: page[it["screen_idx"]]["segment"]):
+        _group_segment(list(chunk), width, height, groups, page, items)
+    for screen in page:
+        screen["rows"].sort(key=lambda r: r["y"])
+    unnamed = moves is not None and _has_unnamed_control(page, items, 0.012 * height)
+    return {"groups": groups, "pinned_keys": p_keys, "pinned_boxes": p_boxes, "probe_screens": page, "unnamed": unnamed}
+
+
+def _continues_group(previous: list[dict], current: list[dict], group: dict, height: int) -> bool:
+    """A headerless tail may continue a list without providing a reliable scroll distance."""
+    prior = [o for o in previous if o["item_type"] == "option"]
+    if not prior or not current:
+        return False
+    if all(o["ctrl_type"] == "chip" for o in current):
+        return (
+            not group["title"] and len(prior) == len(current) >= 2
+            and all(a["box"] == b["box"] and a["norm"] == b["norm"] and b["y"] >= height * _BOTTOM_CHROME_BAND
+                    for a, b in zip(prior, current))
+        )
+    if not group["multi_select"] or not group["rule"] or len(current) < 2:
+        return False
+    last = max(prior, key=lambda o: o["y"])
+    if last["y"] < height / 2 or current[0]["y"] > height * _TOP_CHROME_BAND:
+        return False
+    tol = max(6, 0.006 * height)
+    return all(
+        o["ctrl_type"] == last["ctrl_type"]
+        and abs(o["box"][0] - last["box"][0]) <= tol
+        and abs(o["box"][2] - last["box"][2]) <= tol
+        for o in current
+    )
+
+
+def _already_listed(title: str, options: list[dict], groups: list[dict], screen: dict) -> bool:
+    """A stretch at an unknown place that repeats a listed group adds nothing; one of another title is a twin."""
+    if not screen["segment"]:
+        return False
+    names = {normalize_choice_label(o["label"]) for o in options}
+    return any(
+        names <= {normalize_choice_label(o["label"]) for o in g["options"]}
+        and (not title or fold_choice_label(title) == fold_choice_label(g["title"]))
+        for g in groups
+    )
+
+
+def _group_segment(
+    stitched: list[dict[str, Any]], width: int, height: int, groups: list[dict[str, Any]],
+    page: list[dict[str, Any]], screen_items: list[list[dict[str, Any]]],
+) -> None:
     options = [it for it in stitched if it["item_type"] == "option"]
     if not options:
-        return {
-            "groups": [],
-            "pinned_keys": p_keys,
-            "pinned_boxes": p_boxes,
-            "probe_screens": [
-                {"screen_idx": i, "els": cleaned_screens[i], "rows": []}
-                for i in range(len(cleaned_screens))
-            ],
-        }
+        return
 
     opt_hs = [float(o["label_box"][3] - o["label_box"][1]) for o in options if o.get("label_box")]
     med_opt_h = float(median(opt_hs)) if opt_hs else max(20.0, 0.025 * height)
@@ -751,7 +886,7 @@ def stitch_and_group(
         if it.get("clipped"):
             continue  # only seen clipped right under a pinned bar (garbled OCR line)
         lbl_str = str(it.get("label") or "")
-        if len(lbl_str) > 48 or it.get("text_h", 0.0) > 2.2 * med_opt_h:
+        if len(lbl_str) > 48 or it.get("text_h", 0.0) > (3.6 if it.get("bold") and it.get("rule") else 2.2) * med_opt_h:
             continue  # multi-line promotional description, not a group heading
         # a bold line or a line paired with a rule text ("Tuỳ chọn", "Chọn 1") is rarely a fragment: its OCR box
         # may come out a few px shorter than a checkbox's square label_box (run cd13fd68 / 169974ef: "Ghi chú
@@ -777,6 +912,8 @@ def stitch_and_group(
         if it.get("rule"):
             score += 1.5
         if it.get("names_box"):
+            if next_opt["ctrl_type"] in ("radio", "chip"):
+                continue  # the box is its content; only a switch or tick box can stand in for the box (L-281)
             score += 1.5
         if idx > 0 and (it["y_page"] - stitched[idx - 1]["y_page"]) >= 1.35 * med_row_gap:
             score += 0.75
@@ -786,9 +923,12 @@ def stitch_and_group(
 
     heading_idxs = _settle_twin_headings(stitched, heading_idxs, max(20.0, 0.018 * height))
 
-    # Partition options under their nearest preceding accepted heading.
-    groups: list[dict[str, Any]] = []
-    screen_rows: dict[int, list[dict[str, Any]]] = {i: [] for i in range(len(cleaned_screens))}
+    first = min(i for o in options for i, _ in o["screen_refs"])
+    continuation = (
+        not heading_idxs and first > 0 and page[first]["shift"] is None
+        and bool(groups) and any(r["group_idx"] == len(groups) - 1 for r in page[first - 1]["rows"])
+        and _continues_group(screen_items[first - 1], options, groups[-1], height)
+    )
 
     def _emit_group(title_raw: str, rule_raw: str, grp_opts: list[dict[str, Any]]) -> None:
         if not grp_opts:
@@ -803,7 +943,7 @@ def stitch_and_group(
         )
         opts_out: list[dict[str, Any]] = []
         seen_norms: set[str] = set()
-        g_idx = len(groups)
+        g_idx = len(groups) - 1 if continuation else len(groups)
         for o in grp_opts:
             nl = o["norm"]
             if not o["label"] or nl in seen_norms:
@@ -819,7 +959,7 @@ def stitch_and_group(
                 entry["unavailable"] = True
             opts_out.append(entry)
             for s_idx, y_scr in o.get("screen_refs") or []:
-                screen_rows[s_idx].append(
+                page[s_idx]["rows"].append(
                     {
                         "label": o["label"],
                         "label_fold": o["fold"],
@@ -828,7 +968,11 @@ def stitch_and_group(
                         "unavailable": bool(o.get("unavailable")),
                     }
                 )
-        if not opts_out:
+        if not opts_out or (not continuation and _already_listed(clean_title, opts_out, groups, page[first])):
+            return
+        if continuation:
+            existing = {normalize_choice_label(o["label"]) for o in groups[-1]["options"]}
+            groups[-1]["options"].extend(o for o in opts_out if normalize_choice_label(o["label"]) not in existing)
             return
         multi, max_sel = _multi(kind, opts_out, rule)
         groups.append(
@@ -854,15 +998,3 @@ def stitch_and_group(
             head_it = stitched[start_idx]
             slice_opts = [it for it in stitched[start_idx + 1 : end_idx] if it["item_type"] == "option"]
             _emit_group(head_it["label"], head_it.get("rule") or "", slice_opts)
-
-    probe_screens = []
-    for i in range(len(cleaned_screens)):
-        rows = sorted(screen_rows[i], key=lambda r: r["y"])
-        probe_screens.append({"screen_idx": i, "els": cleaned_screens[i], "rows": rows})
-
-    return {
-        "groups": groups,
-        "pinned_keys": p_keys,
-        "pinned_boxes": p_boxes,
-        "probe_screens": probe_screens,
-    }

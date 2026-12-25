@@ -2810,3 +2810,262 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Hồi quy.** `test_svg_icon_models.py` (thiếu model vẫn đọc được màn; code cũ ném `NO_SUCHFILE`). So trước/sau bằng `benchmarks/svg_snapshot.py`: 126 màn, 147 lần đọc, 0 khác.
 - **Bài học.** Bước "tuỳ chọn" phải được thử ở trạng thái thiếu thật; `try` quanh hàm tạo không bảo vệ việc nạp trễ.
 - **Còn lại.** Wheel cài từ PyPI kéo nhầm gói `artemis-client` của người khác (trùng tên); phải cài kèm wheel của `packages/artemis-client`.
+
+### [L-276] Tự tick sai món khi trang tự nhảy giữa lúc tick, vẫn báo đã chọn đúng (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 31–33, 57–58: "Trân châu khoai môn" được báo đã chọn, thực tế tick "Pudding phô mai"; trượt công tắc trong form địa chỉ.
+- **Nguyên nhân gốc.** `form_applier._apply_form_selections` bấm theo toạ độ đọc trước khi trang nhảy (bàn phím đóng, dòng mới hiện) và ghi `verified` cho radio/chip hoặc khi không có ảnh mà không cần thấy tick. Cú bấm "khôi phục" cũng dùng toạ độ cũ.
+- **Cách sửa.** `row_hold.RowNames` so phần tên của hàng sắp bấm và các hàng quanh nó với ảnh lúc đọc màn; lệch thì đọc lại màn, tìm theo tên + nhóm. Chỉ `verified` khi thấy tick và tên vẫn đúng chỗ. Lần xét cuối so tên + nhóm. Bỏ cú bấm khôi phục.
+- **Số liệu.** 293 cặp ảnh cũ: bắt 22/22 lần hàng đã dời, 0 báo nhầm trong 258 lần trang đứng yên. 4 lần còn lại trong 26 lần "đổi nhiều" xem ảnh thì hàng không dời.
+- **Hồi quy.** `test_flash_page_jump.py` (ảnh thật, `tests/fixtures/page_jump/`): 3 ca đỏ trên code cũ vì bấm nhầm món / nhầm nhóm, xanh sau khi sửa. `test_flash_form_applier.py` và `test_flash_user_choice.py` đổi mỗi file một ca: không có ảnh thì là "chưa xác nhận".
+- **Còn lại.** Chưa chạy trên máy thật.
+
+### [L-277] Đã gõ ghi chú mà báo chưa nhập; AI nhận màn trước khi hệ thống gõ (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 48, 50, 62: chữ đã nằm trong ô nhưng hệ thống nói chưa điền, AI gõ lại.
+- **Nguyên nhân gốc.** Đọc lại ô theo tên, trong khi ô có chữ thì tên biến thành chữ đó kèm bộ đếm "n/255". Sau khi hệ thống tự gõ, lượt sau vẫn dùng ảnh và danh sách mà công cụ trả về trước đó.
+- **Cách sửa.** `form_box_text.TypedBox` nhớ ô (vị trí, tên, chữ gợi ý) lúc gõ rồi đọc lại đúng ô đó. `observe()` ghi `ctx.last_look`; `runner._screen_as_left` đưa lần đọc mới nhất cho lượt sau, không đọc thêm.
+- **Hồi quy.** `test_flash_typed_box.py` (5 ca đỏ trên code cũ), `test_flash_runner_ledger.py::test_the_next_turn_starts_from_the_screen_the_system_left`.
+- **Còn lại.** Chưa chạy trên máy thật.
+
+### [L-278] Hỏi quyền vị trí 2 lần; chọn "Bật" mà không bấm vì nút bị ghi "already selected" (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 4–6: người dùng trả lời hai thẻ cho cùng một hộp thoại quyền.
+- **Nguyên nhân gốc.** Thẻ do AI hỏi trước không được tính là đã trả lời, vì chốt chỉ đếm từ cú bấm đầu tiên. Nút tô màu của hộp thoại đi qua bộ tick form nên bị coi là lựa chọn đã chọn sẵn và không được bấm.
+- **Cách sửa.** `permission_guard._settle_permission_dialogs` hiện thẻ ngay giữa hai lượt AI, `_press_dialog_button` tự bấm nút người dùng chọn (bấm lại tối đa 1 lần khi hộp thoại vẫn còn). Chỉ hỏi máy cửa sổ nào đang mở khi màn giống hộp thoại (`looks_like_dialog`). Hộp thoại quyền không đi qua bộ tick form; thẻ không có dòng "để AI tự chọn".
+- **Bổ sung.** Cách nhớ câu trả lời của mục này đã thay ở L-284.
+- **Hồi quy.** `test_flash_permission_on_sight.py`: 8 ca đỏ trên code cũ. Đối chứng: hộp thoại khác cùng nút vẫn hỏi, "Tôi tự thao tác" thì không bấm, hộp thoại đã đóng trong lúc chờ thì không bấm, màn thường không tốn lệnh hỏi máy.
+- **Còn lại.** Chưa chạy trên máy thật.
+
+### [L-279] Chờ vô ích 27 giây trên form đã điền xong và đang đứng yên (24/12/2026)
+
+- **Triệu chứng.** Run 758919ec bước 60: hệ thống gõ xong, AI tưởng form đang gửi nên gọi `wait_for_screen_change` và chờ hết giờ.
+- **Nguyên nhân gốc.** Lời báo không nói form chưa được gửi. Lệnh chờ không phân biệt trang đứng yên với trang đang tải.
+- **Cách sửa.** Lời báo trong `form_error_ask.py` nói rõ form chưa gửi lại, không có gì đang tải. `AdbActuator.wait_for_screen_change` với `after="my_action"` trả về sau 8 giây (`STILL_PAGE_S`) khi trang có nội dung (`screen_diff.shows_content`) và không có gì chuyển động (`something_moves`). `after="external"`, màn trắng, khung tải và vòng xoay vẫn chờ đủ.
+- **Số liệu.** Trace cũ: thay đổi chậm nhất sau thao tác của mình là 6,6 giây, nên không cắt ở 5–6 giây.
+- **Hồi quy.** `test_wait_still_page.py`: 2 ca đỏ trên code cũ (25,5 giây), 4 ca đối chứng xanh cả hai bên.
+
+### [L-280] Thẻ chọn món lấy dòng mô tả nhỏ làm tên món (24/12/2026)
+
+- **Nguyên nhân gốc.** `svg_choice._named_line` chọn khối chữ cao nhất; mô tả 2 dòng cao hơn tên 1 dòng.
+- **Cách sửa.** So chiều cao một dòng (`_type_size` ước số dòng từ độ dài chữ và khung), bằng nhau thì lấy dòng đậm, rồi dòng trên.
+- **Hồi quy.** `test_flash_run_758919ec.py`: "Trà sữa hạnh nhân" đỏ trên code cũ. So tên đọc được trên các màn đã lưu trước/sau: chỉ đúng một tên này đổi.
+
+### [L-281] Thẻ form hiện một nhóm 2 lần, lần sau mang tên ô ghi chú (24/12/2026)
+
+- **Nguyên nhân gốc.** Cú cuộn cuối chỉ dời 410 px và OCR đọc "0" ở màn này, "O" ở màn kia. `_same_line_reading` coi đó là hai dòng khác nhau, một va chạm trên quãng cuộn ngắn đủ để `pair_scroll_shift` trả `None`. Ngoài ra tên ô nhập được cộng điểm làm tiêu đề nhóm (L-251).
+- **Cách sửa** (`form_stitcher.py`). "O" đứng riêng đọc như "0". Tên ô nhập không làm tiêu đề cho radio/chip; vẫn làm tên cho công tắc thay cho ô đó. Không thêm luật gộp nhóm giống nhau.
+- **Hồi quy.** `test_flash_run_758919ec.py`; đối chứng: "Mức đá" và "Mức đường" cùng lựa chọn vẫn là hai nhóm.
+
+### [L-282] "Hệ thống làm thay" không nói AI định bấm gì và hệ thống đã bấm gì (24/12/2026)
+
+- **Cách sửa.** `block_notice.step_notice` ghi thêm `asked` và `done` (thao tác, mục, ai làm); `system-notice.util.ts` hiện "AI định bấm X → hệ thống đã bấm Y". Bước hệ thống tự cuộn ghi lý do (`why` của `_plain_swipe`). Run cũ thiếu dữ liệu vẫn hiện câu chung.
+- **Hồi quy.** `test_flash_block_notice.py`, `system-notice.util.spec.ts`.
+
+### [L-283] Thăm dò form chứng minh hết trang 2 lần, thừa 4,5 giây (24/12/2026)
+
+- **Nguyên nhân gốc.** Lần chứng minh đầu, OCR đọc lệch 3 px nên màn bị coi là đã đổi; lùi đọc bù rồi về đúng màn đó thì lại vuốt chứng minh lần nữa.
+- **Cách sửa.** `form_probe._collect_form_groups_across_scrolls` nhớ màn đã chứng minh là cuối trang, về đúng màn đó thì dừng (`page_end_revisited`).
+- **Hồi quy.** `test_flash_run_758919ec.py`; đối chứng: về màn khác thì vẫn cuộn tiếp.
+
+### [L-284] Chọn "Tôi tự thao tác" mà AI vẫn bấm nút quyền; câu trả lời của một hộp thoại quyền dùng luôn cho hộp thoại sau (24/12/2026)
+
+- **Triệu chứng.** Review L-278, tái hiện trên điện thoại giả: sau "Tôi tự thao tác" lượt AI kế tiếp bấm "Bật" vẫn được gửi. Hai hộp thoại chỉ khác một chữ thì hỏi 1 lần mà bấm 2 lần.
+- **Nguyên nhân gốc.** Câu trả lời nằm rải ở ba biến. "Không chọn nút nào" bị hiểu là "nút nào cũng được". Hộp thoại được nhận ra bằng chữ OCR giống 85%, trong khi hai quyền khác nhau có khi chỉ khác một chữ.
+- **Cách sửa.** Một bản ghi duy nhất `dialog_consent.DialogConsent`: hộp thoại nào, trả lời gì, được bấm nút nào; hết hiệu lực khi hộp thoại đổi hoặc đóng. Nhận ra hộp thoại bằng `same_writing`: so nét chữ của phần câu hỏi trên ảnh, bỏ đồng hồ, nút và hình lựa chọn bên trong. Bấm lần hai chỉ khi ảnh chụp ngay trước đó còn đúng hộp thoại; không có ảnh thì không bấm. "Tôi tự thao tác" xong mà hộp thoại còn mở thì hỏi lại, tối đa 3 thẻ rồi mới tới lượt AI. Bỏ `same_question`, bộ đếm câu trả lời theo phiên (L-216).
+- **Hồi quy.** `test_flash_permission_on_sight.py`, `test_flash_permission_guard.py`, `test_flash_real_pictures_758919ec.py` (ảnh thật). Đối chứng: OCR đọc sai chữ, đồng hồ đổi, nút đổi màu, đổi lựa chọn bên trong thì không hỏi lại.
+- **Còn lại.** Ngưỡng `_OTHER_WORDS` mới đo trên một loại hộp thoại thật. Hộp thoại đổi trong khoảng giữa lần chụp và cú bấm thì không thấy được.
+
+### [L-285] Tự tick: mất ảnh sau cú bấm thì mục kế tiếp dùng vị trí cũ; trang trượt muộn tick thừa món mà không báo (24/12/2026)
+
+- **Nguyên nhân gốc.** Không chụp được ảnh thì `form_applier` lấy lại ảnh trước cú bấm, nên trang trông như đứng yên. Trang trượt sau lần kiểm cuối thì cú bấm rơi vào hàng khác, không ai so hàng nào được bật thừa.
+- **Cách sửa.** Không có ảnh để đo thì đọc lại màn trước cú bấm kế. `ExtraTicks` so các lần đọc màn vốn có: hàng đang trống mà bật lên, người dùng không chọn, thì ghi vào `extra` và báo AI bỏ. Không chụp thêm ảnh nào trên đường chạy bình thường.
+- **Hồi quy.** `test_flash_page_jump.py`. Máy giả trong ba file test tick giờ trả ảnh sau cú bấm: trước đây chúng xanh nhờ chính chỗ lấy lại ảnh cũ.
+
+### [L-286] Ô nhập trên thẻ: màn đọc ra số khác mà không báo AI; lời nhắn chờ nói quá điều hệ thống thấy (24/12/2026)
+
+- **Cách sửa.** `card_fields._card_fields_note` kèm cảnh báo số khác như hai đường gõ kia. Lời nhắn dừng chờ sớm (`adb.py`, `STILL_PAGE_S`) chỉ nói không thấy thay đổi, app vẫn có thể đang xử lý.
+- **Hồi quy.** `test_flash_card_fields.py`, `test_wait_still_page.py`. Thêm ca đối chứng cho L-281: lựa chọn "O" và "0" trên cùng màn vẫn là hai.
+
+### [L-287] Gemini treo, tác vụ chết sau 180 giây vì gọi lại đúng key đang treo (24/12/2026)
+
+- **Triệu chứng.** Run `532fc83d`: "LLM call timed out after 180 seconds", dù key khác vẫn trả lời dưới 3 giây.
+- **Nguyên nhân gốc.** Timeout không đổi key (`services/llm.py`). Mỗi lần chờ 60 giây, thử lại cùng key tới khi chạm trần 180 giây của lượt. Log không ghi key nào treo.
+- **Cách sửa.** `_skip_hanging_google_key` + `GeminiKeyPool.skip_key`: timeout (kể cả 504 từ máy chủ) thì chuyển ngay sang key kế tiếp, không khoá key chậm. Lượt chính của Flash chờ Gemini tối đa 30 giây (`runner._GEMINI_TURN_TIMEOUT_S`); model chạy trên máy giữ giới hạn cũ. Mỗi key còn dùng được đều được thử một lần rồi mới tạm dừng; trần thời gian của lượt tính theo số key (`runner._turn_time_limit`). 503 và khi chỉ có 1 key thì giữ key, chờ rồi thử lại như cũ.
+- **Sửa lại lần hai.** Bản đầu giữ giới hạn 3 lần gọi nên run `74b34e17` dừng khi mới thử 3 trong 12 key (4 ca mới đỏ → xanh). Gửi lại yêu cầu của run đó 24 lượt trên 12 key: đều có trả lời trong 0,9–1,9 giây, nên lỗi là Google nghẽn từng lúc, không phải do key.
+- **Hồi quy.** `tests/unit/llm/test_gemini_key_timeout.py`: 5 ca đỏ → xanh, 3 ca đối chứng. Máy chủ giả bị treo, giới hạn 3 giây: đổi key và có kết quả sau 3,1 giây.
+- **Đo với key thật.** 24 lượt gọi trên 12 key, `gemini-3.1-flash-lite`: 1 lượt treo thật (về dưới dạng 504), tự đổi key, xong sau 30,8 giây; 24/24 có trả lời, không key nào bị khoá. Lượt treo rơi vào key vừa chạy tốt trước đó.
+- **Sửa kèm.** `reliability._RATE_LIMIT_MARKERS` nhận cả "resource exhausted" viết cách; trước đây lỗi hạn mức viết kiểu này bị coi là không rõ, làm `test_run_with_recovery_auto_key_switch` kẹt vô hạn.
+- **Còn lại.** Chưa chạy cả tác vụ trên điện thoại thật.
+
+### [L-288] Thẻ hiện lựa chọn và món bị lặp, tên lạ ("Z7", "1914"), nhiều topping dính thành một; mục đã chọn không được tick (24/12/2026)
+
+- **Triệu chứng.** Run `36ef56da`: thẻ topping có 16 mục thay vì 11, mục số 8 là tên của 4 hàng ghép lại; "Không đá" người dùng chọn không tìm thấy; thẻ món lặp món và thiếu hai món.
+- **Nguyên nhân gốc.** (1) VietOCR chỉ có chữ Latin nên đọc chữ Hán thành chữ bịa, mỗi màn một kiểu: cùng một hàng thành hai. (2) `merge_paragraphs` chạy trước khi biết ô tick, hàng sát nhau như các dòng của một đoạn nên bị gộp.
+- **Cách sửa.** Dòng VietOCR không chắc được đọc lại bằng model tiếng Trung có sẵn của RapidOCR (`utils/foreign_script.py`), chỉ để biết chỗ nào là chữ Hán; phần tiếng Việt vẫn do VietOCR đọc. Chữ Hán bỏ khỏi tên (`_without_han`), trừ trang tiếng Trung và khi hai tên chỉ khác nhau ở chữ Hán. `choice_controls.split_by_controls` cắt đoạn theo ô tick.
+- **Hai món bị thiếu.** Bộ nhớ danh sách có đủ (dựng lại bằng code cũ), nên nhiều khả năng AI loại vì tên lẫn chữ bịa (`_settle_doubtful_rows`); chưa có log xác nhận.
+- **Hồi quy.** `test_flash_run_36ef56da.py` trên 6 ảnh thật của run.
+
+### [L-289] Giá thêm bị đọc sai dấu: "+8.000" thành "48.000", "+5.000" thành "-5.000" (24/12/2026)
+
+- **Nguyên nhân gốc.** VietOCR yếu ở dấu và số. Gặp trên nhiều màn cũ, không liên quan chữ Hán.
+- **Cách sửa.** `foreign_script.read_again`: số tiền đủ dạng hàng nghìn, cùng các chữ số và model kia chắc >= 0,95 thì lấy theo model kia.
+- **Hồi quy.** `test_an_extra_price_keeps_its_plus`.
+
+### [L-290] Cuộn trang thì phần lớn dòng chữ bị đọc lại dù đã đọc ở màn trước (24/12/2026)
+
+- **Nguyên nhân gốc.** Bộ đệm dòng chữ so cả hộp OCR, hộp này lệch vài px sau khi cuộn.
+- **Cách sửa.** `_line_vec` / `_cache_lookup` so nét mực cắt sát chữ; `same_line` (L-183) vẫn quyết định theo từng ký tự. Đo trên 16 màn của run: trúng 37% → 63%. Trên 138 ảnh, 1.708 lần dùng lại: không thấy lần nào lấy nhầm chữ.
+- **Hồi quy.** `test_rows_that_only_scrolled_are_not_read_again`, `test_svg_line_cache.py`.
+
+### [L-291] Tự tick không thấy mục thì cuộn lên xuống giữa hai màn tới khi hết 30 giây (24/12/2026)
+
+- **Cách sửa.** `FormProgress.returns`: quay lại cùng một màn lần thứ ba mà không có gì mới thì dừng và báo mục còn thiếu.
+- **Hồi quy.** `test_going_back_and_forth_between_two_screens_ends_before_the_idle_window`.
+
+### [L-292] OCR đọc ký hiệu và chữ lạ thành chữ bịa: "★ Quán" thành "4 Quán", "$$" thành "SS", icon thành số cạnh chữ (24/12/2026)
+
+- **Triệu chứng.** "4 Dưới 18.000đ", "17:46 4 1", "4.7 (467) - SS", "test Wexample com"; chữ Hàn, Nhật ra "HISTIES", "1011001".
+- **Nguyên nhân gốc.** VietOCR không có các ký hiệu và chữ này trong bảng chữ, nên luôn chọn chữ gần giống nhất.
+- **Cách sửa.** `foreign_script._settle` so dòng không chắc với model thứ hai theo chữ bỏ dấu: ký hiệu `$` `@` `★` lấy theo model kia khi nó chắc và đúng vị trí; từ đứng ở đầu/cuối mà model kia không thấy thì bỏ; hai bên gần như không có chữ chung (< 0,35, từ 4 ký tự) thì là `UNREAD`. `★` đầu dòng phải được model icon xác nhận (`ocr_symbols.starts_with_star`). `img_to_svg.settle_labels` thay tên ở **bước cuối**: các bước dò hình cần chữ gốc, vì chính chữ sai ("4", "Đ") cho biết ở đó có icon; bỏ sớm thì mất cả nút quay lại. Hàng không đọc được giữ ô, tên thành "(unread text)".
+- **Giới hạn.** Chữ Thái, Nga và dòng chữ lạ dưới 4 ký tự vẫn lọt: siết thêm thì mất chữ tiếng Việt.
+- **Hồi quy.** `test_ocr_second_look.py`.
+
+### [L-293] Hết trang vẫn cuộn ngược, thẻ form lặp nhóm và đưa radio vào ô ghi chú (24/12/2026)
+
+- **Triệu chứng.** Run `48bcaeb0` có 3 nhóm nhưng thẻ hiện 5 nhóm. Sau khi bộ vuốt xác nhận hết trang, hộp chữ trên một hàng lệch 1–2 px.
+- **Nguyên nhân.** So khớp toạ độ tuyệt đối coi đây là màn mới. Không có neo dịch chuyển nên probe lùi tìm hàng bị bỏ qua. Màn lùi nằm trên vùng đã đọc, bị ghép thêm vào cuối.
+- **Sửa.** `form_probe._collect_form_groups_across_scrolls` dùng `_same_form_viewport` khi bộ vuốt báo hết trang. Neo giữa màn phải đứng yên, các hàng phải cùng chữ, cùng thứ tự và chỉ lệch nhẹ. Dừng trước bước tìm khoảng trống. Có thêm hàng vẫn giữ đường đọc bù.
+- **Hồi quy.** `test_flash_form_end.py::test_jitter_at_bottom_keeps_the_note_out_of_choice_groups` đỏ với 2 nhóm thừa → xanh với 11, 5, 5 lựa chọn và 5 lần vuốt xuống. `test_flash_run_758919ec.py` kiểm thêm rung 3 px và ca xuất hiện hàng mới. Đối chiếu điều kiện dừng trên 792 lượt vuốt xuống của 109 probe cũ, chỉ đổi ở `48bcaeb0` và `758919ec`.
+
+### [L-294] Mô tả lựa chọn trên thẻ form lặp tên của chính nó (24/12/2026)
+
+- **Nguyên nhân.** Cùng một nhãn có ở control và dòng chữ cùng hàng. `form_stitcher._screen_items` coi dòng chữ là mô tả.
+- **Sửa.** Đánh dấu đã dùng dòng chữ khớp toàn bộ tên sau chuẩn hoá, giữ chi tiết khác và phần nối tên.
+- **Hồi quy.** `test_control_label_is_not_its_own_description` đỏ với 4 tên lặp ở màn đầu `48bcaeb0` → xanh. `test_a_different_detail_on_the_same_row_survives` giữ chi tiết khác.
+
+### [L-295] Cuộn ngược ở cuối form khi OCR đổi chữ, mất icon hoặc đổi độ đậm (24/12/2026)
+
+- **Gốc lỗi.** L-293 so toàn bộ phần tử theo thứ tự và chữ chính xác. Hai lần đọc cùng vị trí trong `36ef56da` khác cả chữ lẫn số phần tử.
+- **Sửa.** `form_probe._same_form_viewport` chỉ xét khi bộ vuốt báo hết trang. Giữ kiểm tra neo giữa màn, đối chiếu vị trí và nhãn control bằng `_same_line_reading`, bỏ icon và kiểm tra hàng mới. Không bỏ qua số khác trong nhãn.
+- **Đỏ → xanh.** `test_jitter_at_bottom_keeps_the_note_out_of_choice_groups` trên `48bcaeb0` với lỗi dấu, mất icon, thêm hậu tố từng hiện 5 nhóm, nay đúng 3 nhóm và đủ 21 tên theo thứ tự. `test_noisy_end_still_distinguishes_a_new_option` dùng SVG lưu từ `36ef56da`, đổi 50 thành 60 vẫn phải đọc tiếp. `test_same_bottom_after_rereading_both_real_screens` chạy lại bộ đọc ảnh trên hai ảnh thật.
+
+### [L-296] Mất neo làm hàng cuối nhóm trước chen vào nhóm sau, tự tick dùng quãng cuộn khác thẻ (24/12/2026)
+
+- **Gốc lỗi.** Bỏ màn giữa trong `48bcaeb0` làm mất neo. Khi đó `_dedup_and_order` tự cộng 65% chiều cao màn, đưa một topping vào nhóm đá. Bộ áp lựa chọn tự đo lại, lệch 19 px ở cuối `caa16367`.
+- **Sửa.** `form_stitcher.stitch_and_group` lưu độ dịch, vị trí và đoạn trên từng màn đã lọc thanh ghim. `_dedup_and_order` và `_group_segment` chỉ so toạ độ trong một đoạn. `form_probe._collect_form_groups_across_scrolls` cảnh báo khi có đoạn mất neo. `form_applier.probe_screen_segments` dùng lại độ dịch đã lưu, không dùng một neo đơn để lập quãng vuốt dài.
+- **Giới hạn.** Đoạn chỉ có lựa chọn thiếu tiêu đề có thể tiếp tục nhóm chọn nhiều có luật nếu cùng kiểu, cùng cột và vị trí đầu/cuối phù hợp. Đây là suy luận, vẫn cảnh báo thiếu dữ liệu. Dãy nút ở đáy trùng cả nhãn và khung được giữ một lần.
+- **Đỏ → xanh.** `test_a_missing_middle_screen_cannot_move_an_option_into_the_next_group`, `test_applier_keeps_the_same_position_for_repeated_bottom_screens`, `test_fixed_pair_below_moving_text_appears_once`. Ca đối chứng `test_probe_merges_same_title_missing_rule_and_split_headerless_tail` giữ phần tiếp theo của nhóm.
+
+### [L-297] OCR đọc lệch một chữ số là thẻ form lại thừa nhóm: đo quãng cuộn bằng ảnh (24/12/2026)
+
+- **Triệu chứng.** Trên dữ liệu `48bcaeb0`, màn cuối đọc "0% đường" thành "O% đường" hoặc "50%" thành "5O%" thì thẻ ra 5 đến 7 nhóm thay vì 3. Form 3 ly `f8fa4fee` thiếu 9 topping của ly 3 và thừa một nhóm không tên.
+- **Gốc lỗi.** Vị trí màn trên trang suy ra từ tên hàng do OCR đọc, nên một chữ sai làm hệ thống không biết trang đứng yên, cuộn bù ngược rồi nối màn đó vào cuối. Các nhóm có lựa chọn trùng tên ("Ít", "Không") còn làm neo ra quãng cuộn sai.
+- **Sửa.** `scroll_picture.page_move` so nét vẽ của hai ảnh, tên hàng chỉ kiểm chéo khi ảnh chưa đủ rõ, không rõ thì trả `None`. `PageTrack` giữ vị trí từng màn kể cả khi cuộn ngược, `page_order` xếp màn theo trang. `form_stitcher._in_same_place` coi hai lần đọc ở cùng chỗ là một hàng dù chữ khác. `_without_half_read_rows` bỏ dòng bị cắt nửa và nhãn luật bị nhận nhầm. `_has_unnamed_control` và đoạn mất vị trí làm thẻ báo có thể thiếu. Thiếu ảnh thì dùng lại đường neo cũ (L-293 đến L-296).
+- **Bất biến.** Phải giới hạn hướng dò theo hướng vuốt: Ly 2 và Ly 3 vẽ giống hệt nhau, dò cả hai hướng thì ảnh khớp tuyệt đối ở quãng sai.
+- **Đo.** 773 cặp màn cũ: 617 khớp neo, 7 khác neo (neo sai), 137 cặp neo không đo được thì ảnh đo được, 12 không rõ. 15 form đọc lại từ 176 ảnh qua cả vòng cuộn: 14 giống bản trước, `f8fa4fee` đủ lại 23 topping cho cả ba ly.
+- **Giới hạn.** OCR sót hẳn cả ô chọn lẫn tên ở mọi màn thì không biết là thiếu. Tên AI tự đưa khác tên OCR thì giữ cả hai dòng, vì có thể là hai món thật.
+- **Đỏ → xanh.** `tests/unit/agents/test_flash_scroll_picture.py`. Ca đối chứng: hàng chỉ đọc được ở lần thứ hai vẫn được giữ, không ai biết vị trí thì báo thiếu.
+
+### [L-298] Vuốt đóng bảng khuyến mãi đầu run báo lỗi `'McpActionExecutor' object has no attribute '_held_drag'` (24/12/2026)
+
+- **Gốc lỗi.** `_held_drag` chỉ được gán trong nhánh cuộn trang của `_translate_swipe`; kéo thanh nắm bảng, thanh trượt và banner trả về trước đó, nên lần vuốt đầu chưa có biến, lần sau dùng nhầm cách vuốt của lần trước.
+- **Sửa.** `action_executor._translate_swipe` đặt lại `_held_drag` ngay đầu hàm.
+- **Đỏ → xanh.** `tests/unit/agents/test_drag_handle.py::test_a_sheet_dragged_shut_is_not_read_as_a_held_page_scroll`.
+
+### [L-299] Form có nhiều nhóm giống hệt nhau (combo 5 ly): tự tick lạc nhóm, báo "không tìm thấy", trả trang về giữa chừng (24/12/2026)
+
+- **Triệu chứng.** Trên máy thật, combo 5 ly chỉ tick được 3/6 rồi 5/6, dừng với `reached_top` khi trang còn ở ly 2. Đọc form xong, trang trả về dừng ở ly 4 thay vì đầu trang. Combo mua 1 tặng 1 vuốt sai hướng.
+- **Gốc lỗi.** Bộ tự tick biết mình ở đâu nhờ tên hàng; ly 1 đến ly 5 có cùng 10 tên nên khớp nhầm ly khác. Phép kiểm "đã về đầu trang" (`same_scroll_position`) cũng khớp nhầm. Hướng vuốt tính theo số thứ tự màn chứ không theo vị trí trên trang.
+- **Sửa.** `form_applier.drag_toward_pick` tính hướng và độ dài vuốt theo vị trí mục trên trang. `form_applier._locate_after_drag` dùng quãng `scroll_picture.page_move` đo trên ảnh, bỏ kết quả khớp tên trái với nó. `page_move` nhận thêm `finger`: quãng ngón tay kéo (kéo giữ, trang đi kém ngón tay dưới 6% chiều cao màn) để chọn giữa các chỗ vẽ giống nhau. `_scroll_form_probe_back` theo dõi bằng `PageTrack.at_start`.
+- **Đỏ → xanh.** `test_flash_apply_position.py`: trang combo thật ghép từ 12 ảnh, chạy trọn đọc → tick → trả về đầu trang. Chạy lại máy thật: 6/6, và 6/6 trên một combo 4 nhóm nước giống nhau của quán khác.
+
+### [L-300] Thẻ form không có giá cộng thêm của từng lựa chọn; món hết hàng lặp tên trong mô tả (24/12/2026)
+
+- **Gốc lỗi.** `form_stitcher._screen_items` loại mọi dòng bắt đầu bằng "+" để không lấy giá làm tên, nên mất luôn giá. Tên của món hết hàng nằm trong nhãn "tên + trạng thái" nên phép so bằng nhau không bắt được.
+- **Sửa.** Dòng "+" là giá thì vào mô tả; dòng là phần đầu của chính nhãn thì bỏ.
+- **Đỏ → xanh.** `test_the_card_tells_the_extra_price_of_each_option_and_never_repeats_its_name`.
+
+### [L-301] Tiêu đề nhóm xuống hai dòng: thẻ chỉ còn dòng cuối ("đậu)") và mất luật "tối đa 6" (24/12/2026)
+
+- **Gốc lỗi.** Bộ đọc ảnh lúc gộp hai dòng thành một khối, lúc để rời. Để rời thì dòng gần lựa chọn nhất thành tên nhóm; gộp thì khối cao bị coi là đoạn mô tả.
+- **Sửa.** `svg_choice.whole_headings` nối dòng in đậm khi từ đầu của dòng dưới không còn chỗ ở dòng trên. Dùng chung ở `svg_form_groups`, `stitch_and_group` và `visible_group_headings` (thiếu chỗ cuối thì hàng bị gán cho nhóm phía trên). `_rule_text` tìm luật cạnh dòng đầu.
+- **Đỏ → xanh.** `test_flash_wrapped_heading.py`; ca đối chứng: hai tiêu đề còn chỗ trống ở giữa vẫn là hai.
+
+### [L-302] Mục app đã chọn sẵn không được tick trên thẻ, bỏ tick cũng không có tác dụng (24/12/2026)
+
+- **Gốc lỗi.** Trạng thái đã chọn có trong SVG nhưng chỉ đi tới thẻ dưới dạng chữ "already selected".
+- **Sửa.** `merge_form_options_across_screens` giữ cờ `selected`; thẻ tick sẵn và gửi `unselected_ids` cho mục người dùng bỏ tick. Module `preselected.py` kiểm câu trả lời, `form_applier` bấm bỏ tick và kiểm lại dấu tick. Câu trả lời không có `unselected_ids` (dòng lệnh) thì không bỏ gì.
+- **Đỏ → xanh.** `test_flash_preselected.py`, 2 ca trong `user-choice-card.component.spec.ts`. Máy thật: bỏ một, thêm một, giữ một, đúng cả ba.
+
+### [L-303] Danh sách món, quán, sản phẩm trên thẻ sai tên, thiếu mục, trùng mục (24/12/2026)
+
+- **Triệu chứng (máy thật).** Shopee: thẻ lấy chữ in trên ảnh và nhãn làm tên, 0 sản phẩm đúng. Grab: sót quán, lẫn món vào danh sách quán, tên hai dòng bị cắt, "Quán trứ danh Grab" thành món.
+- **Gốc lỗi.** Danh sách được tìm theo ảnh thẻ rồi lấy chữ gần ảnh; mỗi app đặt chữ một kiểu. Ghép các màn chỉ theo tên, nên một tên đọc hai kiểu thành hai mục.
+- **Sửa.**
+  - `vision/text_look.py`: phần tử chữ mang màu chữ, màu nền, cỡ chữ (`ink`, `paper`, `line_h`).
+  - `flash/list_cards.py` `text_cards`: tên là nhóm chữ cùng kiểu, lặp lại, có giá hoặc điểm đi kèm; bỏ chữ trên ảnh, nhãn, tiêu đề trang, dải món dưới quán. Trang không có giá/điểm vẫn đọc theo ảnh như cũ; form thì không đọc.
+  - `list_memory.py`: nhớ kiểu chữ của tên; ghép thẻ theo vị trí đo trên ảnh (`PageTrack`) trước, theo tên sau; mục do hệ thống thêm có giá, điểm, phút giao trong `detail`.
+  - `scroll_picture.page_move`: tên trong phần đầu trang đứng yên không còn chứng minh "trang đứng yên". Trước đó hai quán khác nhau bị gộp làm một.
+  - `list_cards.style_across`: trang mỗi màn chỉ có một quán thì học kiểu chữ từ hai màn, rồi đọc lại các màn đã qua. Trước đó danh sách rỗng.
+  - Thẻ của một danh sách phải có giá/điểm cùng phía với tên (quán: điểm ở dưới, món dưới quán: giá ở trên). Độ đậm của chữ đôi khi đọc sai nên không dùng một mình.
+  - `list_cards._left_out`: chữ đầu dòng hai bị bộ đọc bỏ rơi được trả về tên của nó.
+- **Giới hạn.** Thứ tự chữ trong tên bị tách có thể đảo; Lazada còn sót vài mục khi thẻ quảng cáo có cỡ chữ khác.
+- **Đỏ → xanh.** `test_flash_list_cards.py` (dữ liệu bốn app), ảnh `shopee_product_grid.jpg`. Kỳ vọng đổi có chủ ý: `test_flash_svg_choice.py` (thứ tự theo hàng, thêm món bị sót), `test_flash_run_5737f914.py` (thêm quán thứ ba có thật trên ảnh), `test_flash_list_choice.py` ("Giao hàng" không còn là món), `test_flash_twin_items_l257.py` (mục đứng một mình cũng có mô tả).
+
+### [L-304] Số tiền đọc sai khi có biểu tượng đứng trước: 39.000 thành 30.000, 17.000 thành 0011.000 (24/12/2026)
+
+- **Gốc lỗi.** Biểu tượng bị cắt chung với số nên VietOCR đọc sai chữ số (độ chắc 11–17%). Model thứ hai đọc đúng nhưng bị bỏ: nó đọc "đ" thành "g" nên không khớp mẫu số tiền, và luật cũ chỉ cho sửa dấu.
+- **Sửa.** `utils/foreign_script.py` `_amount`: dòng số tiền VietOCR không chắc thì lấy chữ số của model thứ hai khi mọi chữ số đạt 0,9. "g" chỉ giữ khi cả hai cùng đọc là "g". Dấu "·" sau số được bỏ qua khi so mẫu; "10.0000" (4 số sau dấu chấm) luôn được đọc lại.
+- **Đo.** 195 dòng số tiền không chắc của màn cũ: hai model lệch nhau 23 lần, model thứ hai đúng cả 23.
+- **Đỏ → xanh.** `test_ocr_second_look.py` (7 ca số tiền, ảnh `prices_after_a_badge.png`).
+
+### [L-305] Trang đang tải với thanh xám mảnh, nhạt không được nhận ra, AI bấm lại nút vừa bấm (24/12/2026)
+
+- **Triệu chứng.** Run 48bcaeb0: bấm "Trà sữa" đã ăn, trang đang tải, AI bấm lần nữa thành bỏ chọn.
+- **Gốc lỗi.** Thanh mảnh hơn 1% chiều cao nên không vào SVG; phần đầu trang cao hơn 35% màn nên chữ trên đó bị tính là nội dung.
+- **Sửa.** `mcp/loading_wait.py` `pale_bars`: tìm thanh xám nhạt trên ảnh, chỉ khi giữa trang gần như không có chữ; thanh phải trải qua 45–65% màn.
+- **Đo.** 3.191 ảnh cũ: báo 10, cả 10 đang tải thật. 184 màn đã tải: 0 báo nhầm. Khoảng 12 ms mỗi lần đọc.
+- **Đỏ → xanh.** `test_loading_wait.py` (`pale_skeleton_669f403f.jpg`, 2 ca đối chứng).
+
+### [L-306] Ô ghi chú đã có chữ không hiện trên thẻ; dấu "-" thừa sau tên có chữ Hán ở dòng dưới (24/12/2026)
+
+- **Ghi chú.** `find_note_box` bỏ mọi ô có chữ đậm để tránh nhầm nút. Giờ ô cao mà chữ nằm ở nửa trên là ô nhập; chữ nằm giữa vẫn là nút. Thẻ ghi "Đang có sẵn: …", để trống thì giữ nguyên, gõ mới thì thay.
+- **Dấu "-".** `merge_paragraphs` bỏ dòng chữ Hán nhưng để lại dấu nối ở cuối dòng trên.
+- **Giới hạn.** Ô chứa nhiều dòng chữ kín quá nửa ô thì chưa nhận ra.
+- **Đỏ → xanh.** `test_flash_form_safety_and_extras.py`, `test_flash_run_36ef56da.py`, `user-choice-card.component.spec.ts`. `system.service.spec.ts` hết 7 ca đỏ: test chưa trả lời hai yêu cầu mà service gửi lúc khởi tạo.
+
+### [L-307] Nhóm có tiêu đề 2 chữ cái bị nhập vào nhóm trên, nhãn "Chọn 1" thành một lựa chọn (24/12/2026)
+
+- **Triệu chứng.** Máy thật: nhóm "Ớt" mất tiêu đề, ba lựa chọn của nó nằm trong "Nước Chấm".
+- **Gốc lỗi.** `img_to_svg._short_word` chỉ tin chữ 2 ký tự khi khung rộng từ 1,3 lần chiều cao; "Ớt" là 1,25 nên bị vẽ thành icon.
+- **Sửa.** `foreign_script.same_word`: hai model OCR đọc giống nhau thì là chữ (`El.word`). Không nới ngưỡng hình học. Ảnh cũ: chữ thật (QC, Ít, HA, he) đều giống, hình và chữ cắt dở đều khác.
+- **Đỏ → xanh.** `test_ocr_second_look.py::test_a_two_letter_title_is_a_word_and_starts_its_group` (`two_letter_group_title.jpg`).
+
+### [L-308] Mở danh sách quán giữa một dải món: thẻ liệt kê món của dải thay vì quán (24/12/2026)
+
+- **Gốc lỗi.** `list_cards.py` chỉ bỏ dải món còn sót ở đầu màn khi đã biết có dải khác; logo ít màu được đọc là khối màu nên quán đó không có ảnh.
+- **Sửa.** Có quán trên màn thì dải ở đầu màn cũng bị bỏ; khối gần vuông được tính là logo (`_is_flat_logo`).
+- **Đo.** 150 màn cũ: danh sách không đổi.
+- **Đỏ → xanh.** `test_flash_list_cards.py::test_a_list_opened_at_the_dishes_of_a_shop_that_scrolled_away`.
+
+### [L-309] Bấm từ khoá vô hại cũng bị hỏi "Cho bấm lần này?" vì Gemini treo 30 giây (25/12/2026)
+
+- **Triệu chứng.** Run `fdfbd945` step 6: bấm gợi ý "trà sữa", người dùng phải tự cho phép.
+- **Gốc lỗi.** `ask_twice` gọi lần hai sau 6 giây nhưng vẫn trên key đang treo; việc đổi key (L-287) chỉ xảy ra sau 30 giây, đúng lúc bước kiểm hết giờ.
+- **Sửa.** Lần gọi đầu còn treo thì `services/llm.leave_slow_google_key` chuyển sang key khác trước khi gọi lần hai; không khoá key nào. Chỉ có một key thì gọi lại như cũ. Vẫn không có trả lời thì vẫn hỏi người dùng.
+- **Đỏ → xanh.** `test_gemini_key_timeout.py::test_the_second_call_of_a_short_question_goes_out_on_another_key`; đối chứng: 1 key, trả lời nhanh thì giữ key.
+
+### [L-310] Thẻ chọn món hiện dòng mô tả thay cho tên món (25/12/2026)
+
+- **Triệu chứng.** Run `fdfbd945` step 15: "Kem vani mát lạnh…" thay cho "(Lạnh) Super Sundae Trân Châu Đường Đen (MT)", không có giá.
+- **Gốc lỗi.** `svg_choice._text` coi mọi chữ mở đầu "(" và kết thúc ")" là tên icon, nên tên món bị bỏ và dòng dưới thế chỗ. Món đọc theo ảnh (chỉ một món hiện đủ) lại được coi là chắc chắn, không mang theo giá.
+- **Sửa.** Tên icon là đúng một cặp ngoặc (`_ICON_NAME`, `scroll_anchor._ICON`). Món đọc theo ảnh là "chưa chắc" và mang đủ các dòng (`rows_with_lines`). Trước khi hiện thẻ, AI chỉ xem **một món mẫu cho mỗi kiểu trình bày** và trả về số dòng của tên và của giá/sao/thời gian; hệ thống áp cho các món cùng kiểu chữ (`_ask_row_lines`). AI không viết lại chữ. Kiểu chữ của tên trùng với dòng khác thì không suy ra cho món khác mà hỏi tiếp, tối đa 3 lượt. Câu mô tả không có số bị bỏ, giá gạch ngang ghi "giá cũ".
+- **Đỏ → xanh.** `test_flash_run_fdfbd945.py` (`dishes_fdfbd945.json`).
+
+### [L-311] Thẻ địa chỉ: mất dấu * bắt buộc, ô nhập nằm xa công tắc của nó, gửi rồi mới báo "chỉ chọn một" (25/12/2026)
+
+- **Gốc lỗi.** OCR bỏ hẳn dấu * đỏ, `required_mark` chỉ xét ký tự cuối đã đọc được. Giao diện vẽ mọi ô nhập sau tất cả nhóm và không biết `or_option`.
+- **Sửa.** `mark_after`: dấu nhỏ, nhô cao, có màu, đứng ngay sau dòng chữ không màu thì là "*". `merge_text_fields` giữ dấu bắt buộc khi AI đã khai cùng ô. Giao diện đặt ô ngay trên công tắc, bật công tắc thì khoá ô và không gửi chữ, thiếu mục bắt buộc thì báo trước khi gửi.
+- **Đo.** 5.540 dòng chữ của 1.047 màn form cũ: 29 dấu *, đều đúng.
+- **Đỏ → xanh.** `test_flash_run_fdfbd945.py` (`address_form_red_stars.jpg`), 4 ca trong `user-choice-card.component.spec.ts`.

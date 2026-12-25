@@ -27,7 +27,7 @@ def _runner(pages, at, *, reads_back=True, offsets=None):
         state.indexed_elements = pages[r.pos]
         return True
 
-    async def swipe(direction, state, tc_id, span=None):
+    async def swipe(direction, state, tc_id, span=None, why=""):
         r.swipes.append((direction, span))
         new = min(len(pages) - 1, max(0, r.pos + (1 if direction == "down" else -1)))
         moved, r.pos = new != r.pos, new
@@ -75,6 +75,14 @@ def test_a_text_that_was_not_read_back_is_not_called_done():
     assert "already typed" not in note and "not read back" in note and "empty" in note and "type over" in note
     assert "already typed" in r._card_fields_note(FIELDS, FIELDS, {"f1": out["f1"]._replace(ok=True)})
     assert "type exactly 'abc'" in fields_instruction(FIELDS, FIELDS)
+
+
+def test_a_number_the_screen_reads_otherwise_is_told_for_a_card_box_too():
+    r, state = _runner([FORM], 0)
+    out = _fill(r, state, [FORM])
+    seen = {"f1": out["f1"]._replace(unlike=" (the screen reads '0905': compare the digits)")}
+    assert "the screen reads '0905'" in r._card_fields_note(FIELDS, FIELDS, seen)
+    assert "the screen reads" not in r._card_fields_note(FIELDS, FIELDS, out)
 
 
 def _shifted(els, dy):

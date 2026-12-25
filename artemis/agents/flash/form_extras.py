@@ -39,6 +39,7 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 NOTE_MAX_CHARS = 200
+_UNREAD_VALUE = "chữ chưa đọc được"
 QUANTITY_MAX = 99
 _MAX_EXTRA_REFUSALS = 2
 _MAX_SWIPES_TO_EXTRAS = 12
@@ -169,14 +170,15 @@ def _holds_picture(b: tuple[int, int, int, int], els: list[tuple]) -> bool:
 
 
 def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | None:
-    """``{"el", "title", "hint", "box"}`` of the lowest empty text box on the screen, else ``None``."""
+    """``{"el", "title", "hint", "value", "box"}`` of the lowest text box on the screen, else ``None``; ``value`` is the
+    text it holds already."""
     if img is None:
         return None
     h, w = img.shape[:2]
     els = [(e, b) for e in without_overlay(elements) if (b := _box(e))]
     best = None
     for e, b in els:
-        hint = _text(e)
+        hint = _text(e) or (_UNREAD_VALUE if e.get("text") == "(unread text)" else "")
         if _kind(e) not in ("block", "outline", "input") or not hint:
             continue
         if _holds_picture(b, els):
@@ -193,8 +195,11 @@ def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | Non
             continue  # filled: a button or a card
         diff = np.abs(inner - fill).sum(axis=2)
         ys, xs = np.nonzero(diff > 60)
-        if len(xs) < 30 or diff.max() > 520:
-            continue  # no text, or dark text: a card, or a box that already holds a value
+        if len(xs) < 30:
+            continue  # no text
+        filled = diff.max() > 520
+        if filled and (bh < 0.08 * h or np.nonzero(diff > 520)[0].max() > 0.5 * inner.shape[0]):
+            continue  # dark text in the middle of its height: a card or a button; a tall text box starts at its top
         left, right = xs.min(), inner.shape[1] - xs.max()
         if left > 0.12 * inner.shape[1] or right < left:
             continue  # centred text: a button
@@ -212,7 +217,8 @@ def find_note_box(elements: Any, img: np.ndarray | None) -> dict[str, Any] | Non
             and b[1] <= (tb[1] + tb[3]) / 2 <= b[3] and "low-contrast" in str(t.get("data_state") or "").split()
         )
         if best is None or b[1] > best["box"][1]:
-            best = {"el": e, "title": title, "hint": inner_hint or hint, "box": b}
+            value = re.sub(r"\s*\d+\s?/\s?\d+$", "", hint) if filled else ""  # "3/255": how much may be typed
+            best = {"el": e, "title": title, "hint": "" if filled else inner_hint or hint, "value": value, "box": b}
     return best
 
 
@@ -244,7 +250,10 @@ def merge_text_fields(found: list[dict[str, Any]], given: list[dict[str, Any]] |
     note_names = [_fold_text(str((note or {}).get(k) or "")) for k in ("title", "hint")]
     for f in found:
         key = _fold_text(f["label"])
-        if not key or any(key == t or key in t or t in key for t in taken if t):
+        known = next((n for n, t in enumerate(taken) if t and key and (key in t or t in key)), None)
+        if known is not None:
+            out[known]["required"] = bool(out[known].get("required") or f.get("required"))
+        if not key or known is not None:
             continue
         if any(n and (key == n or key in n or n in key) for n in note_names):
             continue
@@ -267,7 +276,7 @@ def detect_form_extras(screens: list[tuple[Any, Any]]) -> dict[str, Any]:
         if "quantity" not in out and (st := find_stepper(els, img)):
             out["quantity"] = {"value": st["value"]}
         if "note" not in out and (nb := find_note_box(els, img)):
-            out["note"] = {"title": nb["title"], "hint": nb["hint"]}
+            out["note"] = {"title": nb["title"], "hint": nb["hint"], **({"value": nb["value"]} if nb["value"] else {})}
     found: list[dict[str, Any]] = []
     for els, shot in screens:
         img = decode_shot(shot)
@@ -424,6 +433,12 @@ def note_seen(note: str, texts: Any) -> bool:
     return False
 
 
+def reads_note(box: Any) -> str:
+    """For the model: the text is in, but a digit of it looks different on the screen."""
+    reads = getattr(box, "reads", "")
+    return f" (the screen reads '{reads}': compare the digits; type again only if they are wrong there)" if reads else ""
+
+
 def note_in_box(note: str, elements: Any, box: tuple[int, int, int, int] | None) -> bool:
     """Read the saved note rectangle after dismissing the keyboard."""
     if not box:
@@ -449,7 +464,7 @@ class FormExtrasMixin:
         """Apply ``note`` / ``quantity`` on the current screen (the probe leaves it at the end of the form) and
         return the text for the model. What could not be confirmed stays in ``_pending_form_extras``."""
         todo = {k: answer[k] for k in ("quantity", "note") if answer.get(k)}
-        self._note_box_bounds = None
+        self._note_box_bounds = self._note_box = None
         self._pending_form_extras = dict(todo)
         self._form_extras_refusals = 0
         if not todo:
@@ -467,7 +482,8 @@ class FormExtrasMixin:
                 ok = False
             if ok:
                 self._pending_form_extras.pop(key, None)
-                done.append(f"quantity {todo[key]}" if key == "quantity" else f"note '{todo[key]}'")
+                done.append(f"quantity {todo[key]}" if key == "quantity" else
+                            f"note '{todo[key]}'" + reads_note(self._note_box))
         text = f" System also set: {', '.join(done)}." if done else ""
         left = self._extras_left_text()
         return text + (f" Still to do before the form's main button: {left}" if left else "")
@@ -478,7 +494,7 @@ class FormExtrasMixin:
         for n in range(_MAX_SWIPES_TO_EXTRAS):
             if not getattr(state, "indexed_elements", None):
                 return None  # the screen could not be read, or is no longer the form
-            moved = await self._plain_swipe("down", state, f"{tc_id}_way_{n}") == MOVED
+            moved = await self._plain_swipe("down", state, f"{tc_id}_way_{n}", why="find_box") == MOVED
             found = find(getattr(state, "indexed_elements", None), decode_shot(getattr(state, "latest_screenshot", None)))
             if found is not None or not moved:
                 return found
@@ -566,9 +582,10 @@ class FormExtrasMixin:
                 shot = getattr(state, "latest_screenshot", None)
         if box is None:
             return False
-        from artemis.agents.flash.form_box_text import box_holding, boxes_holding
+        from artemis.agents.flash.form_box_text import TypedBox, box_holding, boxes_holding
 
         self._note_box_bounds = box["box"]
+        self._note_box = TypedBox(box["el"], getattr(state, "indexed_elements", None), box["title"], box["hint"])
         self._note_text_elsewhere = bool(boxes_holding(note, getattr(state, "indexed_elements", None)))
         data = await self._frame_bytes(shot, state)
         if data and hasattr(self.executor, "pre_screenshot_bytes"):
@@ -592,7 +609,7 @@ class FormExtrasMixin:
             state.indexed_elements = []  # the page may have jumped: nothing may aim at the old rows (L-268)
             return False
         els = getattr(state, "indexed_elements", None)
-        if note_in_box(note, els, box["box"]):
+        if note_in_box(note, els, box["box"]) or self._note_box.holds(note, els):
             return True
         moved = None if self._note_text_elsewhere else box_holding(note, els)
         if moved is None:
@@ -621,7 +638,9 @@ class FormExtrasMixin:
         if "note" in left:
             from artemis.agents.flash.form_box_text import box_holding
 
+            typed = getattr(self, "_note_box", None)
             if note_in_box(str(left["note"]), els, getattr(self, "_note_box_bounds", None)) or (
+                    typed is not None and typed.holds(str(left["note"]), els)) or (
                     not getattr(self, "_note_text_elsewhere", False) and box_holding(str(left["note"]), els)):
                 left.pop("note")
         self._form_extras_refusals = int(getattr(self, "_form_extras_refusals", 0) or 0) + 1

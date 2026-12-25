@@ -618,6 +618,7 @@ export class AgentService {
       type: 'option' | 'options' | 'auto' | 'custom' | 'manual';
       option_id?: string;
       option_ids?: string[];
+      unselected_ids?: string[];
       text?: string;
       note?: string;
       quantity?: number;

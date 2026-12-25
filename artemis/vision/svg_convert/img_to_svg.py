@@ -38,11 +38,14 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image
+
+from artemis.utils.foreign_script import UNREAD, Reading, has_han, is_han_only, is_han_page, latin_only, lone_han, same_word
 
 from .captioned_icons import detect_pictorial, find_captioned_icons
 from .icon_vector import paths_svg, vectorize
 from .icon_vector import compact_path
-from .ocr_symbols import clean_repeated_ocr_words, reattach as reattach_symbols, split_symbols
+from .ocr_symbols import clean_repeated_ocr_words, reattach as reattach_symbols, split_symbols, starts_with_star
 from .wireframe import _absolute, _text_fit, _text_x, to_wireframe
 from .svg_compact import compact_svg, prune_dividers
 from .glyph_icons import clean_block_labels, strip_text_from_icons, merge_split_icons, drop_cut_by_screen_edge, drop_cut_by_sheet, drop_glyph_text_in_icons, fill_empty_buttons, ink_box, solid_glyph_icon, trail_icon
@@ -62,6 +65,7 @@ from .tab_bar import bottom_tab_bar
 from .line_glyphs import fix_range_dash, merge_line_glyphs
 from .line_match import ink_of, same_line
 
+_REREAD: list[tuple[tuple, str, str]] = []  # (box, text as read, text without the invented words) of this screen
 _DROPPED_LINES: list = []  # hộp các dòng chữ bị bỏ vì nằm trên ảnh (dùng làm nhãn để tìm icon trên hình nền)
 
 
@@ -87,6 +91,7 @@ class El:
     i: int = -1                    # số thứ tự cho phần tử bấm được (-2: thêm sau bước đánh số, chờ đánh lại)
     thick: bool = False            # thanh trượt rãnh dày (viên thuốc tô một phần), không phải nét mảnh
     icon: str = ""                 # tên icon do model nhận icon đặt (icon_names.py) -> data-icon
+    word: bool = False             # chữ: 2 ký tự mà cả hai model OCR đọc giống nhau (không phải icon)
     fill: str = ""                 # "solid" | "outline": độ đặc của icon trên ảnh thật (icon_names.py) -> data-fill
 
     @property
@@ -147,29 +152,24 @@ def _dist(c1, c2) -> float:
 # 1. Chữ (OCR của ARTEMIS)
 # --------------------------------------------------------------------------- #
 
-_LINE_CACHE: list = []  # [(vector ảnh dòng, w, h, chữ, nét mực)]: màn sau (chờ, cuộn) không phải đọc lại dòng đã gặp
+_LINE_CACHE: list = []  # [(vector nét mực, chữ, nét mực)]: màn sau (chờ, cuộn) không phải đọc lại dòng đã gặp
 _CACHE_MAX = 600
 
 
-def _line_vec(crop):
-    """Ảnh dòng chữ -> vector xám 64x16 đã chuẩn hoá (so khớp bằng tương quan, chịu được nén lại / lệch 1–2 px)."""
-    if crop is None or not crop.size or crop.shape[0] < 4 or crop.shape[1] < 4:
+def _line_vec(ink):
+    """Nét mực cắt sát chữ -> vector 64x16 đã chuẩn hoá. Hộp OCR của cùng một dòng lệch vài px sau khi cuộn, nét mực
+    thì không (L-290)."""
+    if ink is None:
         return None
-    g = cv2.cvtColor(cv2.resize(crop, (64, 16), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    g = cv2.resize(ink, (64, 16), interpolation=cv2.INTER_AREA).astype(np.float32)
     g -= g.mean()
     n = float(np.linalg.norm(g))
     return g.ravel() / n if n > 1e-3 else None
 
 
-def _cache_lookup(vec, w, h, ink) -> str | None:
+def _cache_lookup(vec, ink) -> str | None:
     """Chữ của dòng đã đọc có cùng hình: tương quan cả dòng để lọc nhanh, rồi so từng ký tự (line_match)."""
-    near = []
-    for v2, w2, h2, t2, ink2 in _LINE_CACHE:
-        if abs(w2 - w) > 0.06 * w + 3 or abs(h2 - h) > 0.12 * h + 2:
-            continue
-        c = float(vec @ v2)
-        if c >= 0.95:
-            near.append((c, t2, ink2))
+    near = [(c, t2, ink2) for v2, t2, ink2 in _LINE_CACHE if (c := float(vec @ v2)) >= 0.9]
     near.sort(key=lambda n: -n[0])
     return next((t2 for _, t2, ink2 in near[:6] if same_line(ink, ink2)), None)
 
@@ -334,6 +334,75 @@ def _lines_on_images(img, res) -> set[int]:
     return drop
 
 
+def _han_beside(boxes: list, texts: list[str], n: int) -> int | None:
+    """The Chinese text right after line ``n`` on its row, cut off by ``_split_line``; a dash may stand between."""
+    x1, y1, x2, y2 = boxes[n]
+    return next((m for m, b in enumerate(boxes) if m != n and is_han_only(texts[m]) and 0 <= b[0] - x2 <= 2 * (y2 - y1)
+                 and y1 < (b[1] + b[3]) / 2 < y2), None)
+
+
+def _read_wrapped_han(img, res: list[dict], fresh) -> None:
+    """One Chinese character alone on a line may be an icon; right below a line that has them it is the rest of it."""
+    texts, boxes = [r.get("text") or "" for r in res], [_box_of(r) for r in res]
+    for n in fresh:
+        if not 0 < len(texts[n]) <= 3 or has_han(texts[n]):
+            continue
+        x1, y1, x2, y2 = boxes[n]
+        h = y2 - y1
+        if any(abs(b[0] - x1) <= h // 2 and -h // 2 <= y1 - b[3] <= h
+               and (has_han(texts[m]) or _han_beside(boxes, texts, m) is not None)
+               for m, b in enumerate(boxes) if m != n):
+            crop = img[max(0, y1 - h // 7):y2 + h // 7, max(0, x1 - h // 7):x2 + h // 7]
+            res[n]["text"] = lone_han(Image.fromarray(crop[:, :, ::-1])) or texts[n]
+
+
+def _confirm_stars(img, res: list[dict], fresh) -> None:
+    """A "★" that starts a line is a picture: the icon model has the last word, not the recognizer (L-292)."""
+    for n in fresh:
+        text = res[n].get("text") or ""
+        if text.startswith("★ ") and not starts_with_star(img, _box_of(res[n])):
+            res[n]["text"] = text[2:]
+
+
+def settle_labels(els: list[El], reread: list[tuple[tuple, str, str]]) -> None:
+    """Take the invented words out of the finished labels. A row that cannot be read at all stays, under a neutral
+    name; an icon has none."""
+    for box, read, settled in reread:
+        cx, cy, h = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[3] - box[1]
+        for e in els:
+            if e.kind in ("radio", "checkbox", "switch"):  # its label stands beside it, on up to three lines
+                here = e.box[1] - 2 * h <= cy <= e.box[3] + 2 * h
+            else:
+                here = e.box[0] <= cx <= e.box[2] and e.box[1] <= cy <= e.box[3]
+            if read not in e.label or not here:
+                continue
+            if settled != UNREAD:
+                e.label = e.label.replace(read, settled, 1)
+            elif e.label != read:
+                e.label = " ".join(e.label.replace(read, " ", 1).split())
+            else:
+                e.label = "" if e.kind in ("icon", "image", "tile") else "(unread text)"
+
+
+def _without_han(res: list[dict]) -> list[dict]:
+    """The lines of a page that is not in Chinese, without the Chinese added to its names. A piece that was cut off its
+    line goes back into it, so its ink is not taken for an icon."""
+    if not any(has_han(r["text"]) for r in res) or is_han_page([r["text"] for r in res]):
+        return res
+    texts, boxes = [r["text"] for r in res], [_box_of(r) for r in res]
+    joined: set[int] = set()
+    for n, text in enumerate(texts):
+        m = None if n in joined or is_han_only(text) else _han_beside(boxes, texts, n)
+        if m is not None and m not in joined:
+            a, b = boxes[n], boxes[m]
+            joined |= {m, *(k for k, c in enumerate(boxes) if a[2] <= c[0] and c[2] <= b[0] and a[1] < (c[1] + c[3]) / 2 < a[3])}
+            x1, y1, x2, y2 = a[0], min(a[1], b[1]), b[2], max(a[3], b[3])
+            res[n] = {**res[n], "text": f"{text} {texts[m]}", "position": [
+                {"x": x1, "y": y1}, {"x": x2, "y": y1}, {"x": x2, "y": y2}, {"x": x1, "y": y2}]}
+    res = [r for n, r in enumerate(res) if n not in joined]
+    return [{**r, "text": t} for r, t in zip(res, latin_only([r["text"] for r in res]))]
+
+
 def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recognizer: str | None = None,
                 skip_on_images: bool = True) -> list[El]:
     """OCR: tìm dòng (có thể trên ảnh thu nhỏ `det_width`), đọc chữ trên ảnh gốc; dòng đã gặp lấy từ cache."""
@@ -366,36 +435,44 @@ def detect_text(img_bytes: bytes, img=None, det_width: int | None = None, recogn
         for n, r in enumerate(res):
             if r.get("unread"):
                 xs, ys = [p["x"] for p in r["position"]], [p["y"] for p in r["position"]]
-                w, h = max(xs) - min(xs), max(ys) - min(ys)
-                crop = img[max(0, min(ys)):max(ys), max(0, min(xs)):max(xs)]
-                vec = _line_vec(crop)
+                ink = ink_of(img[max(0, min(ys)):max(ys), max(0, min(xs)):max(xs)])
+                vec = _line_vec(ink)
                 if vec is None:
                     continue
-                ink = ink_of(crop)
-                hit = _cache_lookup(vec, w, h, ink)
+                hit = _cache_lookup(vec, ink)
                 if hit is None:  # dòng đã có trong bộ đệm thì không cần ghi thêm
-                    vecs[n] = (vec, w, h, ink)
+                    vecs[n] = (vec, ink)
                 if hit is not None:
                     r["text"] = hit
                     r.pop("unread", None)
     read_unread(img_bytes, res, cfg)
     if img is not None:
         reattach_symbols(res)
+        _read_wrapped_han(img, res, vecs)
+        _confirm_stars(img, res, vecs)
+    for n, (vec, ink) in vecs.items():
+        if res[n].get("text") and not res[n].get("unread"):
+            _LINE_CACHE.append((vec, res[n]["text"], ink))
+    del _LINE_CACHE[:-_CACHE_MAX]
+    _REREAD.clear()
     for r in res:
         if r.get("text"):
-            r["text"] = clean_repeated_ocr_words(str(r["text"]).strip())
-    for n, (vec, w, h, ink) in vecs.items():
-        if res[n].get("text") and not res[n].get("unread"):
-            _LINE_CACHE.append((vec, w, h, res[n]["text"], ink))
-    del _LINE_CACHE[:-_CACHE_MAX]
+            read, r["text"] = r["text"], clean_repeated_ocr_words(str(r["text"]).strip())
+            if isinstance(read, Reading) and r.get("position"):
+                _REREAD.append((_box_of(r), r["text"], clean_repeated_ocr_words(read.settled)))
     out = []
-    for r in res:
-        t = (r.get("text") or "").strip()
+    for r in _without_han([r for r in res if (r.get("text") or "").strip() and r.get("position")]):
+        t = r["text"].strip()
         pts = r.get("position") or []
         if not t or not pts:
             continue
         xs, ys = [p["x"] for p in pts], [p["y"] for p in pts]
         out.append(El("text", (min(xs), min(ys), max(xs), max(ys)), label=t))
+    if img is not None:
+        for t in out:
+            x1, y1, x2, y2 = (max(0, v) for v in t.box)
+            if len(t.label) == 2 and t.label.isalpha() and t.w < 1.3 * t.h and x2 > x1 and y2 > y1:
+                t.word = same_word(Image.fromarray(np.ascontiguousarray(img[y1:y2, x1:x2, ::-1])), t.label)
     return out
 
 
@@ -763,8 +840,9 @@ def merge_paragraphs(texts: list[El], unit: float) -> list[El]:
             if similar_h and same_col and -0.2 * lh <= gap <= 0.6 * lh and t.state == prev.state:
                 if not prev.lines:
                     prev.lines = [(prev.box, prev.label, prev.color, prev.state)]
-                prev.lines.append((t.box, t.label, t.color, t.state))
-                prev.label = f"{prev.label} {t.label}"
+                label = "" if is_han_only(t.label) and not has_han(prev.label) else t.label  # see latin_only
+                prev.lines.append((t.box, label, t.color, t.state))
+                prev.label = f"{prev.label} {label}".strip() if label or not t.label else prev.label.rstrip(" -–—·")
                 prev.box = (min(prev.box[0], t.box[0]), prev.box[1], max(prev.box[2], t.box[2]), t.box[3])
                 merged = True
             break  # chỉ xét dòng gần nhất phía trên trong cùng cột
@@ -2193,7 +2271,7 @@ def _chip_rows(cands: list[El], unit: float, H: int | None = None, page_bg=None)
 def _short_word(t: El) -> bool:
     """Từ 2 chữ cái thật (AM, PM, OK): hộp rộng >= 1.3 lần cao. Icon bị OCR đọc nhầm ("ID", "B") có hộp gần
     vuông theo hình icon, nên giữ luật icon cho chúng (đo trên clock_time_picker: AM 1.70, PM 1.51, OK 1.47)."""
-    return len(t.label) == 2 and t.label.isalpha() and t.w >= 1.3 * t.h
+    return t.word or (len(t.label) == 2 and t.label.isalpha() and t.w >= 1.3 * t.h)
 
 
 def assemble(texts, blocks, outlines, icons, unit, H: int | None = None, page_bg=None) -> list[El]:
@@ -2387,6 +2465,8 @@ def to_svg(W, H, bg, els: list[El], dividers: list[El], show_index: bool = False
             parts = e.lines or [(e.box, e.label, e.color, e.state)]
             spans = []
             for (lx1, ly1, lx2, ly2), lab, col, st in parts:
+                if not lab:
+                    continue
                 lh = ly2 - ly1
                 spans.append(f'<tspan {_text_x(lx1, lx2, lab)} y="{ly2 - lh * 0.2:.0f}" font-size="{max(10, int(lh * 0.78))}"'
                              + (' font-weight="bold"' if e.bold else "") + ' '
@@ -2611,6 +2691,7 @@ def convert(img_bytes: bytes, shape_width: int | None = 720, det_width: int | No
     normalize_key_rows(els, unit)  # sau fit_short_labels: chữ cùng hàng phím về chung cỡ/vị trí
     dividers = prune_dividers(dividers, els, unit)  # đường kẻ trùng đôi / trùng cạnh khung: nét thừa
     timing["shapes"] = time.perf_counter() - t
+    settle_labels(els, _REREAD)
     if icon_names:  # icon nhận trên ảnh thật, trước khi bị đơn giản hoá thành path
         t = time.perf_counter()
         from .icon_names import name_icons
@@ -2747,7 +2828,8 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
                 o.color = _hex(img[int(o.box[1] + 0.2 * o.h), int(o.cx)])
                 texts = [t for t in texts if t not in inner]
     # options come in columns of equal boxes: a box like its neighbours is an option, a lone one must look exact
-    from .choice_controls import check_lone, drop_enclosed, measure_label_ink, rescue_in_columns
+    from .choice_controls import (check_lone, drop_enclosed, measure_label_ink, rescue_in_columns,
+                                  split_by_controls)
     enclosed = drop_enclosed(img, outlines)  # app-icon glyphs (a folder in its disc) are icons, not options
     outlines = [o for o in outlines if o not in enclosed]
     icons = icons + enclosed
@@ -2768,6 +2850,7 @@ def _shapes(img, texts: list[El], bg, shape_width: int | None, for_wire: bool = 
     from .choice_controls import unify_column_kinds
     unify_column_kinds(outlines)  # an empty circle in a column of ticked circles is a checkbox (L-166)
     measure_label_ink(img, outlines, texts)
+    texts = split_by_controls(texts, outlines)
     overlay = [o for o in detect_overlay_buttons(img, imgs)  # đĩa nằm gọn trong một khối (ô tìm kiếm) không phải nút nổi
                if not any(_inside(o.box, b.box, 0.8) for b in blocks)
                # dòng chữ chạy xuyên qua và vượt ra ngoài đĩa: là đầu/đuôi một nút chữ (pill), không phải nút tròn

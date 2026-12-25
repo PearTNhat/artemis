@@ -215,6 +215,33 @@ def compare_screen_pixels(
     return (changed_cells >= cell_threshold), changed_cells
 
 
+def _small_grey(img: Image.Image) -> Any:
+    import numpy as np
+
+    return np.asarray(img.convert("L").resize((320, max(1, round(img.height * 320 / img.width)))), dtype=np.int16)
+
+
+def shows_content(img: Image.Image) -> bool:
+    """Writing or pictures over a good part of the page. A blank page, a skeleton of pale bars or a lone spinner has
+    under 1% of rows with ink; 60 recorded pages with content had 17% or more."""
+    import numpy as np
+
+    grey = _small_grey(img)
+    body = grey[int(0.15 * len(grey)) : int(0.95 * len(grey))]
+    return bool((np.abs(body - np.median(body)) > 80).any(axis=1).mean() >= 0.1)
+
+
+def something_moves(before: Image.Image, after: Image.Image) -> bool:
+    """A spinner or an animation too small for ``compare_screen_pixels``; a blinking caret is thinner than this."""
+    import numpy as np
+
+    a, b = _small_grey(before), _small_grey(after)
+    if a.shape != b.shape:
+        return True
+    ys, xs = np.nonzero(np.abs(a - b) > 40)
+    return len(xs) > 0 and int(min(np.ptp(xs), np.ptp(ys))) >= 5
+
+
 def compare_xml_hierarchy(
     elements1: list[dict[str, Any]] | None,
     elements2: list[dict[str, Any]] | None,

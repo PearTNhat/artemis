@@ -1772,7 +1772,8 @@ async def test_form_probe_across_scrolls_and_visual_tick_reminder(tmp_path, monk
     ]
     assert len(applied_clicks) == 1 and applied_clicks[0].get("target_description") == "Đá vừa"
     tool_content = msgs[0].content
-    assert "System applied all 1/1 user form selections (Mức Đá: 'Đá vừa')" in tool_content
+    # this phone has no picture to show the tick, and a tap alone proves nothing (L-276)
+    assert "NOT confirmed: " in tool_content and "Đá vừa" in tool_content.split("NOT confirmed: ")[1]
     assert "Topping -> (none chosen: leave unselected)" in tool_content
 
 

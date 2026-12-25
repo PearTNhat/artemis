@@ -17,8 +17,14 @@ import cv2
 import numpy as np
 
 
-def trailing_mark(img: np.ndarray | None, box: Any) -> bool:
-    """True when the last glyph group inside the text ``box`` is a small raised (or differently coloured) mark."""
+def mark_after(img: np.ndarray | None, box: Any) -> bool:
+    """True when a small mark, raised and in another colour, stands right after the text ``box``: OCR left it out."""
+    return trailing_mark(img, box, outside=True)
+
+
+def trailing_mark(img: np.ndarray | None, box: Any, outside: bool = False) -> bool:
+    """True when the last glyph group inside the text ``box`` is a small raised (or differently coloured) mark.
+    ``outside``: the first one after the box, raised and coloured."""
     if img is None or not box:
         return False
     h_img, w_img = img.shape[:2]
@@ -27,7 +33,7 @@ def trailing_mark(img: np.ndarray | None, box: Any) -> bool:
     if bh < 8 or x2 - x1 < 2 * bh:
         return False
     # look past the OCR box on the right: a glyph the box cuts in half (an "open link" icon) must be seen whole
-    X1, Y1, X2, Y2 = max(0, x1 - 2), max(0, y1 - 2), min(w_img, x2 + int(0.6 * bh)), min(h_img, y2 + 2)
+    X1, Y1, X2, Y2 = max(0, x1 - 2), max(0, y1 - 2), min(w_img, x2 + int((0.9 if outside else 0.6) * bh)), min(h_img, y2 + 2)
     crop = img[Y1:Y2, X1:X2]
     if crop.ndim == 2:
         crop = cv2.cvtColor(crop, cv2.COLOR_GRAY2BGR)
@@ -49,6 +55,11 @@ def trailing_mark(img: np.ndarray | None, box: Any) -> bool:
         else:
             groups.append([c])
     inside = [g for g in groups if min(c[0] for c in g) < x2 - X1]  # groups starting inside the OCR box
+    if outside:
+        after = [g for g in groups if min(c[0] for c in g) >= x2 - X1 - 0.12 * bh]
+        inside = groups[:len(groups) - len(after)] + after[:1]
+        if len(after) != 1:
+            return False  # nothing, or words
     if len(inside) < 2:
         return False
     mark, rest = inside[-1], [c for g in inside[:-1] for c in g]
@@ -72,13 +83,22 @@ def trailing_mark(img: np.ndarray | None, box: Any) -> bool:
     tall = float(max(c[3] for c in letters))  # a capital / an ascender
     raised = mh <= 0.75 * tall and my2 <= base - 0.3 * lh
     rest_mask = np.isin(lab, [c[4] for c in rest])
-    colour = float(np.linalg.norm(c16[m.astype(bool)].mean(axis=0) - c16[rest_mask].mean(axis=0))) > 90
-    return raised or colour
+    hue, words = c16[m.astype(bool)].mean(axis=0), c16[rest_mask].mean(axis=0)
+    if outside:
+        return raised and float(np.ptp(hue)) >= 60 and float(np.ptp(words)) <= 30  # a coloured mark after plain words
+    return raised or float(np.linalg.norm(hue - words)) > 90
+
+
+def _one_line(label: str, box: Any) -> bool:
+    if not box or label.endswith("*") or sum(ch.isalpha() for ch in label) < 2:
+        return False
+    return len(label) * 0.35 * (box[3] - box[1]) <= 1.3 * (box[2] - box[0])
 
 
 def fix_required_marks(svgs: tuple[str, str], els: list[dict[str, Any]], img: np.ndarray | None,
                        relabel) -> tuple[str, str]:
-    """Text elements read "<words> <one char>" whose last glyph is a required mark: label "<words> *".
+    """Text elements read "<words> <one char>" whose last glyph is a required mark, or with the mark right after
+    them (L-311): label "<words> *".
     ``relabel(svg, index, old, new)`` rewrites one element in an SVG; ``els`` is changed in place."""
     trimmed, full = svgs
     if img is None:
@@ -86,6 +106,11 @@ def fix_required_marks(svgs: tuple[str, str], els: list[dict[str, Any]], img: np
     for e in els:
         label = str(e.get("label") or "")
         mt = re.fullmatch(r"(.*\S)\s+(\S)", label)
+        if e.get("kind") == "text" and _one_line(label, e.get("bounds")) and mark_after(img, e["bounds"]):
+            new = f"{label} *"
+            trimmed, full = (relabel(t, int(e["index"]), label, new) for t in (trimmed, full))
+            e["label"] = new
+            continue
         if e.get("kind") != "text" or not mt or mt.group(2) == "*" or sum(ch.isalpha() for ch in mt.group(1)) < 2:
             continue
         if trailing_mark(img, e.get("bounds")):

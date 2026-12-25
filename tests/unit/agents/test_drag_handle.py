@@ -40,3 +40,19 @@ def test_swipe_on_grab_bar_drags_it_to_the_bottom():
     assert ex._sheet_handle_swipe({"direction": "up", "target": 2}, SimpleNamespace(), els) is None
     els[0]["data_kind"] = "block"
     assert ex._sheet_handle_swipe({"direction": "up", "target": 1}, SimpleNamespace(), els) is None
+
+
+def test_a_sheet_dragged_shut_is_not_read_as_a_held_page_scroll():
+    """Run 48bcaeb0: the first swipe of the run closed a sheet, and the note after it broke the whole swipe (L-298).
+    After a page scroll, the sheet drag must not inherit that scroll's manner either."""
+    from artemis.mcp.action_executor import McpActionExecutor
+
+    ex = McpActionExecutor(SimpleNamespace(actuator=SimpleNamespace(controller=None)))
+    ex._screen_size = lambda: (W, H)
+    sheet = [{"index": 1, "data_kind": "drag-handle", "bounds": [576, 196, 708, 210]}]
+    before = [{"text": t, "data_kind": "text", "bounds": [50, y, 400, y + 50]} for t, y in (("Deal", 900), ("Gift", 1300))]
+    for held in (None, True):
+        if held:
+            ex._held_drag = True
+        ex._translate_swipe({"direction": "up", "target": 1}, SimpleNamespace(), index_elements=sheet)
+        assert ex._lost_rows_note(before, [], "up", H, retried=False) == ""

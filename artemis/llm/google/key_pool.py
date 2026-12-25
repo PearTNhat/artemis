@@ -41,7 +41,8 @@ def classify_google_key_rotation(failure: Failure) -> tuple[bool, bool]:
     - Retryable ``RATE_LIMIT`` (RPM/TPM) puts the key on temporary cooldown
       and switches to another active key if available.
     - Server/network/transient failures (503/5xx, timeout, connection, unknown)
-      do NOT lock the key so the caller's retry/backoff/pause policy runs.
+      do NOT lock the key so the caller's retry/backoff/pause policy runs. A
+      timeout still moves on to another key, see ``GeminiKeyPool.skip_key``.
     """
     if failure.category is FailureCategory.AUTHENTICATION:
         return (True, True)
@@ -348,6 +349,29 @@ class GeminiKeyPool:
                 "🔄 [Gemini Key Pool] Đã tự động chuyển sang key %s.",
                 self.mask_key(next_key),
             )
+            return next_key
+
+    def skip_key(self, slow_key: str, hung: set[str], in_use: str | None = None) -> str | None:
+        """The key to use after ``slow_key`` hung. No key is blocked: later calls may use it again (L-287).
+
+        ``hung``: every key this call already waited for in vain.
+        ``in_use``: the key the shared model holds now; kept when a parallel call already moved off ``slow_key``.
+        None when no key is left to try.
+        """
+        self._ensure_initialized()
+        with self._lock:
+            self._purge_expired_cooldowns_locked()
+            active = [
+                k for k in self._keys
+                if k not in self._permanent_bad_keys and k not in self._disabled_keys
+            ]
+            if in_use in active and in_use not in hung:
+                return in_use
+            start = self._keys.index(slow_key) + 1 if slow_key in self._keys else 0
+            in_turn = self._keys[start:] + self._keys[:start]
+            next_key = next((k for k in in_turn if k in active and k not in hung), None)
+            if next_key:
+                self._current_index = active.index(next_key)
             return next_key
 
     def find_google_model(self, model: Any) -> Any | None:

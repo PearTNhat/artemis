@@ -19,7 +19,7 @@
  * else in its place. Written by `artemis/agents/flash/block_notice.py`.
  */
 export interface SystemNotice {
-  kind: 'blocked' | 'corrected' | 'taken_over';
+  kind: 'blocked' | 'corrected' | 'taken_over' | 'scrolled';
   label: string;
   reason: string;
 }
@@ -27,7 +27,16 @@ export interface SystemNotice {
 const LABELS: Record<SystemNotice['kind'], string> = {
   blocked: 'Hệ thống chặn',
   corrected: 'Hệ thống sửa đích',
-  taken_over: 'Hệ thống làm thay'
+  taken_over: 'Hệ thống làm thay',
+  scrolled: 'Hệ thống tự cuộn'
+};
+
+const REASONS_TO_SCROLL: Record<string, string> = {
+  read_list: 'Cuộn để đọc thêm các mục trong danh sách trước khi hỏi bạn.',
+  more_items: 'Cuộn để tìm thêm mục theo yêu cầu của bạn.',
+  read_skipped: 'Cuộn ngược lại để đọc phần vừa bị lướt qua.',
+  find_pick: 'Cuộn tới mục đã chọn.',
+  find_box: 'Cuộn tới ô cần điền.'
 };
 
 const REASONS: Record<string, string> = {
@@ -67,18 +76,45 @@ const CORRECTED = 'AI trỏ nhầm chỗ, hệ thống đã bấm đúng mục m
 const TAKEN_OVER = 'Hệ thống đã xử lý theo lựa chọn của bạn thay cho cú bấm này.';
 const UNKNOWN = 'Hệ thống chưa cho thực hiện thao tác này.';
 
+const VERBS: Record<string, string> = {
+  click: 'bấm',
+  long_press: 'nhấn giữ',
+  click_sequence: 'bấm lần lượt',
+  input_text: 'gõ chữ vào',
+  swipe: 'vuốt trên'
+};
+
+function deed(part: any): string {
+  const verb = VERBS[part?.action];
+  const target = String(part?.target || '').trim();
+  return verb && target ? `${verb} "${target}"` : '';
+}
+
+/** "AI định bấm X → hệ thống đã bấm Y"; empty for what was not recorded. */
+function whatHappened(noted: any): string {
+  const asked = deed(noted?.asked);
+  const done = deed(noted?.done);
+  const who = noted?.done?.by === 'user' ? 'bạn' : 'hệ thống';
+  if (asked && done) return `AI định ${asked} → ${who} đã ${done}.`;
+  if (done) return `${who === 'bạn' ? 'Bạn' : 'Hệ thống'} đã ${done}.`;
+  return asked ? `AI định ${asked}.` : '';
+}
+
 /** The notice of a step; runs recorded before L-272 carry the executor's guard on the action only. */
 export function getSystemNotice(step: any): SystemNotice | null {
   const noted = step?.extra_metadata?.system_notice;
   const old = step?.action_taken?._executor_guard;
+  if (noted?.kind === 'scrolled') {
+    const why = REASONS_TO_SCROLL[noted.why];
+    return why ? { kind: 'scrolled', label: LABELS.scrolled, reason: why } : null;
+  }
   const guard: string = noted?.guard || old?.guard || '';
   if (!guard) return null;
   const kind: SystemNotice['kind'] = noted?.kind in LABELS ? noted.kind : 'blocked';
-  return {
-    kind,
-    label: LABELS[kind],
-    reason: kind === 'corrected' ? CORRECTED : kind === 'taken_over' ? TAKEN_OVER : REASONS[guard] || UNKNOWN
-  };
+  const known = whatHappened(noted);
+  const why =
+    kind === 'corrected' ? CORRECTED : kind === 'taken_over' && !(known && REASONS[guard]) ? TAKEN_OVER : REASONS[guard] || UNKNOWN;
+  return { kind, label: LABELS[kind], reason: known ? `${known} ${why}` : why };
 }
 
 /** A refused "the task is done": a log trace, because no action was sent. */

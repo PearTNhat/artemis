@@ -193,7 +193,7 @@ async def test_model_factory_does_not_bypass_locked_pool_with_settings_key(monke
 
 
 @pytest.mark.asyncio
-async def test_503_and_timeout_do_not_lock_keys_and_retry_with_backoff(monkeypatch, tmp_path):
+async def test_503_backs_off_timeout_changes_key_and_neither_locks_one(monkeypatch, tmp_path):
     from unittest.mock import AsyncMock, patch
     from artemis.services import llm as llm_service
 
@@ -235,7 +235,7 @@ async def test_503_and_timeout_do_not_lock_keys_and_retry_with_backoff(monkeypat
 
     assert result == "ok_after_retry"
     assert calls == 3
-    assert mock_sleep.await_count == 2
+    assert mock_sleep.await_count == 1
     assert not pool._permanent_bad_keys
     assert not pool._disabled_keys
     assert not llm_service.PAUSE_FILE.exists()

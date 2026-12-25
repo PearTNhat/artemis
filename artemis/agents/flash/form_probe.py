@@ -23,6 +23,7 @@ from typing import Any
 from artemis.agents.flash.probe_shots import screenshot_of
 from artemis.agents.flash.unavailable_options import apply_unavailable_to_options, unavailable_pairs
 from artemis.agents.flash.scroll_anchor import (
+    END_OF_PAGE,
     drop_pinned,
     pinned_keys,
     same_scroll_position,
@@ -30,6 +31,7 @@ from artemis.agents.flash.scroll_anchor import (
     swipe_stood_still,
     title_is_option_text,
 )
+from artemis.agents.flash.scroll_picture import PageTrack, page_order
 from artemis.agents.flash.user_choice import (
     build_option_groups,
     extract_form_groups,
@@ -43,6 +45,62 @@ from artemis.utils.ai_io_logger import log_diagnostic_event
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+def _same_form_viewport(before: Any, after: Any, height: int) -> bool:
+    from artemis.agents.flash.form_stitcher import _same_line_reading
+    from artemis.agents.flash.svg_choice import _box, _kind, _same_row, without_overlay
+    from artemis.utils.screen_diff import flatten_hierarchy
+
+    old = without_overlay(flatten_hierarchy(before))
+    new = without_overlay(flatten_hierarchy(after))
+    if not same_scroll_position(old, new, height):
+        return False
+
+    def rows(elements):
+        return [(e, b) for e in elements if _kind(e) != "icon" and (b := _box(e))]
+
+    def controls(items):
+        return sorted(
+            (b[1], b[0], _kind(e), fold_choice_label(e.get("text") or ""))
+            for e, b in items
+            if _kind(e) in {"radio", "checkbox", "switch", "chip", "input"} or e.get("editable")
+        )
+
+    a, b = rows(old), rows(new)
+    left, right = controls(a), controls(b)
+    if len(left) != len(right):
+        return False
+    tolerance = max(6, height * 0.006)
+    for (y, x, kind, label), (ny, nx, new_kind, name) in zip(left, right):
+        if kind != new_kind or max(abs(y - ny), abs(x - nx)) > tolerance:
+            return False
+        if not _same_line_reading(label, name):
+            return False
+
+    # OCR can split a row into several fragments, but a new line needs another look.
+    for e, box in b:
+        aligned = [old for old, prev in a if _same_row(box, prev)]
+        if not aligned:
+            return False
+        if e.get("bold") and not any(
+            _same_line_reading(fold_choice_label(e.get("text") or ""), fold_choice_label(old.get("text") or ""))
+            for old in aligned
+        ):
+            return False
+    return True
+
+
+def _rows_read_first(before: Any, after: Any) -> list[dict[str, Any]]:
+    """The rows of controls a page that stood still shows only on the second look."""
+    from artemis.agents.flash.svg_choice import _box, _kind, _same_row, without_overlay
+
+    def controls(els):
+        return [b for e in without_overlay(els or []) if _kind(e) in {"radio", "checkbox", "switch"} and (b := _box(e))]
+
+    old = controls(before)
+    new = [b for b in controls(after) if not any(_same_row(b, o) and abs(b[0] - o[0]) < b[2] - b[0] for o in old)]
+    return [e for e in after or [] if isinstance(e, dict) and (eb := _box(e)) and any(_same_row(b, eb) for b in new)]
 
 
 def _title_y(els: Any, title: str) -> float | None:
@@ -523,9 +581,10 @@ class FormProbeMixin:
                 "msg": "initial_screen",
                 "screenshot_path": _snapshot_shot("initial", None),
                 "els": init_els,
-                "shot": getattr(state, "latest_screenshot", None),
             }
         ]
+        track = PageTrack(init_els, getattr(state, "latest_screenshot", None), sh_eff)
+        screens[0]["place"] = track.here
         seen_labels: set[tuple[str, int]] = set()
 
         def _new_labels(els: Any, offset: float) -> int:
@@ -564,7 +623,7 @@ class FormProbeMixin:
                 if isinstance(e, dict)
             )
 
-        from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
+        from artemis.agents.flash.form_applier import extract_swipe_coords, finger_px, record_internal_step
 
         async def _probe_swipe(direction: str, span: int, tag: str) -> Any:
             pre_shot = getattr(state, "latest_screenshot", None)
@@ -610,6 +669,7 @@ class FormProbeMixin:
         end_steps: list[dict[str, Any]] = []
         side_steps: list[dict[str, Any]] = []  # revisits: logged, not merged
         recorded_sigs = {prev_sig}
+        page_end_sig = None  # the screen on which the end of the page was proven
         effective_max_swipes = 0 if is_permission_dialog else max_swipes
         for step_idx in range(1, effective_max_swipes + 1):
             try:
@@ -625,8 +685,16 @@ class FormProbeMixin:
             status_val = str(getattr(res, "status", "") or "")
             curr_els = getattr(state, "indexed_elements", None)
             curr_sig = _sig(curr_els)
+            at_end = END_OF_PAGE in summary.lower()
+            before = track.here
+            move = track.follow(curr_els, screenshot_of(res, state), "down", finger_px(res, sh_eff))
+            first_read = _rows_read_first(device_els, curr_els) if move == 0 else []
+            same_end = at_end and not first_read and (
+                move == 0 or (not track.pictured and _same_form_viewport(device_els, curr_els, sh_eff))
+            )
             changed = (
                 status_val == "success"
+                and not same_end
                 and "no visible change" not in summary
                 and "did not move when swiped" not in summary
                 and curr_sig != prev_sig
@@ -635,7 +703,9 @@ class FormProbeMixin:
             res_meta = getattr(res, "metadata", None) or {}
             swipe_dbg = res_meta.get("swipe_debug") if isinstance(res_meta.get("swipe_debug"), dict) else None
             if not changed:
-                if "did not move when swiped" in summary:
+                if same_end and status_val == "success":
+                    stop_reason = "page_end"
+                elif "did not move when swiped" in summary:
                     stop_reason = "did_not_move"
                 elif "no visible change" in summary:
                     stop_reason = "no_visible_change"
@@ -659,7 +729,12 @@ class FormProbeMixin:
             prev_els = device_els
             prev_sig = curr_sig
             scrolled += 1
-            if curr_sig in recorded_sigs:
+            if at_end:
+                page_end_sig = curr_sig
+            known = next((s for s in screens if track.same_place(s["place"], track.here)), None) if track.pictured else None
+            if curr_sig in recorded_sigs or (
+                known is not None and before is not known["place"] and not _rows_read_first(known["els"], curr_els)
+            ):
                 # Back on a screen already read (after a gap check): nothing new to merge.
                 device_els = curr_els
                 side_steps.append(
@@ -673,6 +748,9 @@ class FormProbeMixin:
                         "els": curr_els,
                     }
                 )
+                if curr_sig == page_end_sig:  # proving it again costs two more swipes (L-283)
+                    stop_reason = "page_end_revisited"
+                    break
                 stale_swipes += 1
                 if stale_swipes >= 2:
                     stop_reason = "stale_swipes"
@@ -686,15 +764,18 @@ class FormProbeMixin:
                 "msg": summary,
                 **({"swipe_debug": swipe_dbg} if swipe_dbg else {}),
                 "screenshot_path": shot_ref,
-                "els": curr_els,
-                "shot": screenshot_of(res, state),
+                # the same rows read a second time only bring a second reading of their names
+                "els": first_read if move == 0 else curr_els,
+                "place": track.here,
             }
             # Anchor check: rows present on both screens give the real scroll distance.
             shift, n_anchor = scroll_shift(prev_els, curr_els, sh_eff)
             screen["anchor"] = {"shift_px": shift, "anchors": n_anchor, "span": span}
             recovered: dict[str, Any] | None = None
             device_els = curr_els
-            if n_anchor == 0 and gaps < 3:
+            if track.pictured:
+                shift = move
+            if (move is None if track.pictured else n_anchor == 0) and gaps < 3:
                 # Nothing from the last screen is still visible: the page may have jumped
                 # past rows nobody saw. Go back half a swipe to read them, then swipe shorter.
                 gaps += 1
@@ -710,6 +791,9 @@ class FormProbeMixin:
                     self._raise_if_device_offline(exec_result=back_res)
                     gap_els = getattr(state, "indexed_elements", None)
                     gap_sig = _sig(gap_els)
+                    track.follow(gap_els, screenshot_of(back_res, state), "up", finger_px(back_res, sh_eff))
+                    if track.pictured:
+                        track.join(before, [screen["place"]])
                     if str(getattr(back_res, "status", "")) == "success" and gap_sig != curr_sig:
                         device_els = gap_els
                         prev_sig = gap_sig
@@ -727,13 +811,13 @@ class FormProbeMixin:
                                 "msg": str(getattr(back_res, "text_summary", "") or ""),
                                 "screenshot_path": _snapshot_shot(f"gap_{step_idx}", back_res),
                                 "els": gap_els,
-                                "shot": screenshot_of(back_res, state),
+                                "place": track.here,
                             }
             elif shift is not None and shift > 0.62 * sh_eff:
                 # Moved much further than dragged (fling on a device without the no-fling
                 # drag): shorten the next swipes so consecutive screens keep overlapping.
                 span = max(220, int(span * 0.8))
-            if recovered is not None:
+            if recovered is not None and not track.pictured:
                 from artemis.agents.flash.form_stitcher import gap_screen_is_above
 
                 if gap_screen_is_above([x["els"] for x in screens[:-1]], prev_els, curr_els, recovered["els"]):
@@ -764,6 +848,11 @@ class FormProbeMixin:
                     break
             else:
                 stale_swipes = 0
+
+        moves: list[float | None] | None = None
+        if track.pictured:
+            order, moves = page_order([s["place"] for s in screens])
+            screens = [screens[i] for i in order]
 
         # Merge every screen now that the pinned chrome is known: a sticky title that first
         # appears after the first swipe is not a group header on any screen (L-167).
@@ -803,6 +892,7 @@ class FormProbeMixin:
                     [s["els"] for s in screens],
                     width=dev_w or 1000,
                     height=sh_eff,
+                    moves=moves,
                 )
             except Exception as exc:  # a layout the stitcher cannot read must not cost the card
                 logger.warning(f"[FormProbe] stitch grouping failed, using legacy merge: {exc}")
@@ -817,7 +907,7 @@ class FormProbeMixin:
             pinned_boxes = list(stitched.get("pinned_boxes") or [])
             probe_map_screens = list(stitched["probe_screens"])
             for s in screens:
-                step = {k: v for k, v in s.items() if k not in ("els", "shot")}
+                step = {k: v for k, v in s.items() if k not in ("els", "place")}
                 step.update(
                     {
                         "groups": _batch_summary(accum),
@@ -869,7 +959,7 @@ class FormProbeMixin:
                 prev_screen_labels.update(
                     normalize_choice_label(o.get("label", "")) for g in batch for o in g.get("options") or []
                 )
-                step = {k: v for k, v in s.items() if k not in ("els", "shot")}
+                step = {k: v for k, v in s.items() if k not in ("els", "place")}
                 step.update(
                     {
                         "groups": _batch_summary(batch),
@@ -880,7 +970,7 @@ class FormProbeMixin:
                 )
                 probe_steps.append(step)
         for s in side_steps + end_steps:
-            step = {k: v for k, v in s.items() if k not in ("els", "shot")}
+            step = {k: v for k, v in s.items() if k not in ("els", "place")}
             step.update({"groups": [], "merge_decisions": [], "elements": _compact_els(s["els"])})
             probe_steps.append(step)
         if final_pinned:
@@ -896,6 +986,7 @@ class FormProbeMixin:
                 snapshot_fn=_snapshot_shot,
                 compact_fn=_compact_els,
                 start_els=init_els,
+                track=track,
                 span=span,
             )
         elif scrolled and keep_at_bottom:
@@ -905,9 +996,10 @@ class FormProbeMixin:
                 " Note: the form could not be scrolled; groups below may be missing from this card."
             )
 
-        if accum:
+        if accum and not is_permission_dialog:  # its buttons act at once: nothing there is ticked (L-278)
             self._form_probe_map = {
                 "start_els": init_els,
+                "track": track,
                 "pinned_keys": set(final_pinned),
                 "pinned_boxes": pinned_boxes,
                 "scrolled": scrolled,
@@ -916,6 +1008,10 @@ class FormProbeMixin:
                 "group_titles": [str(g.get("title") or "").strip() for g in accum],
                 "screens": probe_map_screens,
             }
+
+        if stitched and (stitched.get("unnamed") or any(s.get("segment", 0) for s in probe_map_screens)):
+            norm_args["question"] = f'Có đoạn chưa đọc đủ, một số lựa chọn có thể bị thiếu. {norm_args.get("question", "")}'
+            self._form_probe_note = " Some of the form could not be placed or read. The card may be incomplete."
 
         all_steps = probe_steps + back_steps
         back_count = sum(1 for s in back_steps if s.get("changed"))
@@ -1001,7 +1097,7 @@ class FormProbeMixin:
             from artemis.agents.flash.form_extras import detect_form_extras
 
             try:
-                extras = detect_form_extras([(s["els"], s.get("shot")) for s in screens])
+                extras = detect_form_extras([(s["els"], s["place"].shot) for s in screens])
             except Exception as exc:  # the card is still useful without them
                 logger.warning(f"[FormProbe] note / quantity detection failed: {exc}")
                 extras = {}
@@ -1020,7 +1116,7 @@ class FormProbeMixin:
                     merged.pop("fields", None)
                 norm_args["extras"] = merged
 
-        if not accum:
+        if not accum or is_permission_dialog:
             return
         max_form = getattr(self, "_user_choice_max_form_options", 100)
         ai_base_snapshot = [
@@ -1142,6 +1238,7 @@ class FormProbeMixin:
         compact_fn: Any = None,
         start_els: Any = None,
         span: int = 520,
+        track: PageTrack | None = None,
     ) -> list[dict[str, Any]]:
         """Swipes back up as many times as the form probe swiped down (L-092).
 
@@ -1163,7 +1260,7 @@ class FormProbeMixin:
                 if isinstance(e, dict)
             )
 
-        from artemis.agents.flash.form_applier import extract_swipe_coords, record_internal_step
+        from artemis.agents.flash.form_applier import extract_swipe_coords, finger_px, record_internal_step
 
         prev_back_sig = _back_sig()
         for step_idx in range(1, scrolled + 1):
@@ -1228,7 +1325,12 @@ class FormProbeMixin:
             prev_back_sig = curr_back_sig
             back += 1
             dev_h = int(getattr(getattr(self.ctx, "device", None), "device_height", 0) or 0) or 1000
-            if start_els and same_scroll_position(start_els, getattr(state, "indexed_elements", None), dev_h):
+            now_els = getattr(state, "indexed_elements", None)
+            if track is not None:
+                track.follow(now_els, screenshot_of(res, state), "up", finger_px(res, dev_h))
+            if track.at_start() if track is not None and track.pictured and track.here.stretch == 0 else (
+                start_els and same_scroll_position(start_els, now_els, dev_h)
+            ):
                 # back where the probe started: one more pull at the top of a page reloads it
                 # (Chrome pull-to-refresh, run 5567b4ab), so stop here
                 back_steps[-1]["at_start"] = True

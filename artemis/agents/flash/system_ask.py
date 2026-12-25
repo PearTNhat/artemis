@@ -35,7 +35,7 @@ logger = get_logger(__name__)
 
 async def system_card(
     runner: Any, question: str, labels: list[str], reason: str, state: Any = None, *, multi: bool = False,
-    reread: bool = True,
+    reread: bool = True, kind: str = "",
 ) -> dict[str, Any]:
     """One card with fixed answers ("1", "2"...); waits for the user without a time limit. ``state`` is the screen of
     now when it returns (L-269), unless the caller reads it itself (``reread=False``). ``multi``: several answers."""
@@ -46,14 +46,14 @@ async def system_card(
     answer, waited_s = await _wait_for_user_choice_fn()(
         trace_dir=runner._user_choice_trace_dir(),
         session_id=str(session_id) if session_id else None,
-        kind="form_options" if multi else CONFIRM_TAP_KIND,
+        kind=kind or ("form_options" if multi else CONFIRM_TAP_KIND),
         question=question,
         options=[{"id": str(i + 1), "label": lb} for i, lb in enumerate(labels)],
         reason=reason,
         screenshot_path=getattr(state, "latest_screenshot", None),
         data_engine=engine,
         poll_interval_s=float(getattr(runner, "_user_choice_poll_interval_s", 0.5)),
-        **({"multi_select": True, "allow_auto": False} if multi else {}),
+        **({"multi_select": multi, "allow_auto": False} if multi or kind else {}),
     )
     read = getattr(runner, "_read_after_wait", None)
     if state is not None and reread and callable(read):
@@ -61,9 +61,6 @@ async def system_card(
     timing = getattr(runner, "_turn_timing", None)
     if isinstance(timing, dict):
         timing["user_wait_s"] = round(float(timing.get("user_wait_s") or 0.0) + waited_s, 3)
-    note = getattr(runner, "_note_card_answer", None)
-    if callable(note):
-        note([{"label": lb} for lb in labels], answer)
     return answer
 
 

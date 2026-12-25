@@ -1,0 +1,2548 @@
+{
+"toppings": [
+{
+"index": 1,
+"text": "(close icon)",
+"bounds": [
+91,
+230,
+142,
+281
+],
+"center": [
+116,
+255
+],
+"data_kind": "icon"
+},
+{
+"index": 2,
+"text": "Trà sữa hạnh nhân",
+"bounds": [
+200,
+227,
+746,
+286
+],
+"center": [
+473,
+256
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 3,
+"text": "(share icon)",
+"bounds": [
+1130,
+223,
+1192,
+288
+],
+"center": [
+1161,
+255
+],
+"data_kind": "icon"
+},
+{
+"index": 4,
+"text": "Thạch Xoài",
+"bounds": [
+84,
+345,
+151,
+412
+],
+"center": [
+117,
+378
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 5,
+"text": "48.000",
+"bounds": [
+1022,
+346,
+1205,
+407
+],
+"center": [
+1113,
+376
+],
+"data_kind": "text"
+},
+{
+"index": 6,
+"text": "Thạch nổ củ năng",
+"bounds": [
+84,
+487,
+152,
+555
+],
+"center": [
+118,
+521
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 7,
+"text": "+8.000",
+"bounds": [
+1023,
+492,
+1204,
+547
+],
+"center": [
+1113,
+519
+],
+"data_kind": "text"
+},
+{
+"index": 8,
+"text": "Topping thập cẩm",
+"bounds": [
+84,
+630,
+152,
+698
+],
+"center": [
+118,
+664
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 9,
+"text": "+18.000",
+"bounds": [
+1000,
+635,
+1202,
+691
+],
+"center": [
+1101,
+663
+],
+"data_kind": "text"
+},
+{
+"index": 10,
+"text": "Trân châu khoai môn",
+"bounds": [
+84,
+773,
+151,
+841
+],
+"center": [
+117,
+807
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 11,
+"text": "+8.000",
+"bounds": [
+1022,
+776,
+1202,
+834
+],
+"center": [
+1112,
+805
+],
+"data_kind": "text"
+},
+{
+"index": 12,
+"text": "Thủy tinh dưa lưới",
+"bounds": [
+84,
+916,
+152,
+984
+],
+"center": [
+118,
+950
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 13,
+"text": "48.000",
+"bounds": [
+1022,
+918,
+1204,
+979
+],
+"center": [
+1113,
+948
+],
+"data_kind": "text"
+},
+{
+"index": 14,
+"text": "Phô mai tươi",
+"bounds": [
+84,
+1059,
+152,
+1126
+],
+"center": [
+118,
+1092
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 15,
+"text": "+8.000",
+"bounds": [
+1022,
+1060,
+1205,
+1123
+],
+"center": [
+1113,
+1091
+],
+"data_kind": "text"
+},
+{
+"index": 16,
+"text": "Pudding phô mai",
+"bounds": [
+84,
+1203,
+152,
+1270
+],
+"center": [
+118,
+1236
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 17,
+"text": "+8.000",
+"bounds": [
+1024,
+1208,
+1204,
+1261
+],
+"center": [
+1114,
+1234
+],
+"data_kind": "text"
+},
+{
+"index": 18,
+"text": "Pudding trứng",
+"bounds": [
+84,
+1345,
+152,
+1413
+],
+"center": [
+118,
+1379
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 19,
+"text": "48.000",
+"bounds": [
+1022,
+1347,
+1205,
+1408
+],
+"center": [
+1113,
+1377
+],
+"data_kind": "text"
+},
+{
+"index": 20,
+"text": "+8.000",
+"bounds": [
+1022,
+1493,
+1202,
+1549
+],
+"center": [
+1112,
+1521
+],
+"data_kind": "text"
+},
+{
+"index": 21,
+"text": "Phô mai dăm",
+"bounds": [
+84,
+1489,
+151,
+1556
+],
+"center": [
+117,
+1522
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 22,
+"text": "+8.000",
+"bounds": [
+1023,
+1634,
+1204,
+1693
+],
+"center": [
+1113,
+1663
+],
+"data_kind": "text"
+},
+{
+"index": 23,
+"text": "Nha đam tươi",
+"bounds": [
+84,
+1631,
+152,
+1699
+],
+"center": [
+118,
+1665
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 24,
+"text": "48.000",
+"bounds": [
+1022,
+1776,
+1204,
+1837
+],
+"center": [
+1113,
+1806
+],
+"data_kind": "text"
+},
+{
+"index": 25,
+"text": "Thạch sương sáo",
+"bounds": [
+84,
+1774,
+152,
+1842
+],
+"center": [
+118,
+1808
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 26,
+"text": "Thạch phô mai",
+"bounds": [
+84,
+1917,
+151,
+1985
+],
+"center": [
+117,
+1951
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 27,
+"text": "+8.000",
+"bounds": [
+1023,
+1922,
+1202,
+1975
+],
+"center": [
+1112,
+1948
+],
+"data_kind": "text"
+},
+{
+"index": 28,
+"text": "Thạch dừa",
+"bounds": [
+84,
+2060,
+152,
+2128
+],
+"center": [
+118,
+2094
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 29,
+"text": "+8.000",
+"bounds": [
+1022,
+2063,
+1205,
+2123
+],
+"center": [
+1113,
+2093
+],
+"data_kind": "text"
+},
+{
+"index": 30,
+"text": "Trân châu trắng 3q",
+"bounds": [
+84,
+2203,
+152,
+2270
+],
+"center": [
+118,
+2236
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 31,
+"text": "+8.000",
+"bounds": [
+1023,
+2208,
+1202,
+2264
+],
+"center": [
+1112,
+2236
+],
+"data_kind": "text"
+},
+{
+"index": 32,
+"text": "Bạn tiết kiệm được",
+"bounds": [
+82,
+2418,
+485,
+2468
+],
+"center": [
+283,
+2443
+],
+"data_kind": "text"
+},
+{
+"index": 33,
+"text": "7.000đ",
+"bounds": [
+502,
+2418,
+651,
+2468
+],
+"center": [
+576,
+2443
+],
+"data_kind": "text"
+},
+{
+"index": 34,
+"text": "sau khi giảm giá",
+"bounds": [
+667,
+2418,
+1022,
+2468
+],
+"center": [
+844,
+2443
+],
+"data_kind": "text"
+},
+{
+"index": 35,
+"text": "Thêm vào giỏ hàng - 22.000",
+"bounds": [
+80,
+2487,
+1204,
+2668
+],
+"center": [
+642,
+2577
+],
+"data_kind": "block",
+"data_state": "low-contrast",
+"unavailable": true,
+"bold": true
+}
+],
+"toppings_jumped": [
+{
+"index": 1,
+"text": "(close icon)",
+"bounds": [
+91,
+230,
+142,
+281
+],
+"center": [
+116,
+255
+],
+"data_kind": "icon"
+},
+{
+"index": 2,
+"text": "Trà sữa hạnh nhân",
+"bounds": [
+200,
+226,
+744,
+285
+],
+"center": [
+472,
+255
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 3,
+"text": "(share icon)",
+"bounds": [
+1130,
+223,
+1192,
+288
+],
+"center": [
+1161,
+255
+],
+"data_kind": "icon"
+},
+{
+"index": 4,
+"text": "Trân châu khoai môn",
+"bounds": [
+84,
+343,
+152,
+411
+],
+"center": [
+118,
+377
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 5,
+"text": "+8.000",
+"bounds": [
+1023,
+346,
+1204,
+405
+],
+"center": [
+1113,
+375
+],
+"data_kind": "text"
+},
+{
+"index": 6,
+"text": "Thủy tinh dưa lưới",
+"bounds": [
+84,
+486,
+152,
+554
+],
+"center": [
+118,
+520
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 7,
+"text": "+8.000",
+"bounds": [
+1023,
+491,
+1202,
+547
+],
+"center": [
+1112,
+519
+],
+"data_kind": "text"
+},
+{
+"index": 8,
+"text": "Phô mai tươi",
+"bounds": [
+84,
+629,
+151,
+697
+],
+"center": [
+117,
+663
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 9,
+"text": "+8.000",
+"bounds": [
+1023,
+632,
+1204,
+691
+],
+"center": [
+1113,
+661
+],
+"data_kind": "text"
+},
+{
+"index": 10,
+"text": "Pudding phô mai",
+"bounds": [
+84,
+772,
+152,
+840
+],
+"center": [
+118,
+806
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 11,
+"text": "+8.000",
+"bounds": [
+1022,
+777,
+1202,
+832
+],
+"center": [
+1112,
+804
+],
+"data_kind": "text"
+},
+{
+"index": 12,
+"text": "Pudding trứng",
+"bounds": [
+84,
+915,
+152,
+982
+],
+"center": [
+118,
+948
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 13,
+"text": "+8.000",
+"bounds": [
+1022,
+920,
+1204,
+976
+],
+"center": [
+1113,
+948
+],
+"data_kind": "text"
+},
+{
+"index": 14,
+"text": "Phô mai dầm",
+"bounds": [
+84,
+1058,
+152,
+1126
+],
+"center": [
+118,
+1092
+],
+"data_kind": "checkbox",
+"data_state": "checked",
+"checked": true
+},
+{
+"index": 15,
+"text": "+8.000",
+"bounds": [
+1024,
+1061,
+1202,
+1120
+],
+"center": [
+1113,
+1090
+],
+"data_kind": "text"
+},
+{
+"index": 16,
+"text": "Nha đam tươi",
+"bounds": [
+84,
+1201,
+152,
+1269
+],
+"center": [
+118,
+1235
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 17,
+"text": "+8.000",
+"bounds": [
+1023,
+1206,
+1202,
+1261
+],
+"center": [
+1112,
+1233
+],
+"data_kind": "text"
+},
+{
+"index": 18,
+"text": "Thạch sương sáo",
+"bounds": [
+84,
+1345,
+151,
+1412
+],
+"center": [
+117,
+1378
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 19,
+"text": "+8.000",
+"bounds": [
+1023,
+1349,
+1204,
+1405
+],
+"center": [
+1113,
+1377
+],
+"data_kind": "text"
+},
+{
+"index": 20,
+"text": "Thạch phô mai",
+"bounds": [
+84,
+1487,
+152,
+1555
+],
+"center": [
+118,
+1521
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 21,
+"text": "+8.000",
+"bounds": [
+1022,
+1493,
+1202,
+1548
+],
+"center": [
+1112,
+1520
+],
+"data_kind": "text"
+},
+{
+"index": 22,
+"text": "Thạch dừa",
+"bounds": [
+84,
+1630,
+152,
+1698
+],
+"center": [
+118,
+1664
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 23,
+"text": "48.000",
+"bounds": [
+1022,
+1635,
+1204,
+1690
+],
+"center": [
+1113,
+1662
+],
+"data_kind": "text"
+},
+{
+"index": 24,
+"text": "48.000",
+"bounds": [
+1023,
+1776,
+1204,
+1835
+],
+"center": [
+1113,
+1805
+],
+"data_kind": "text"
+},
+{
+"index": 25,
+"text": "Trân châu trắng 3q",
+"bounds": [
+84,
+1773,
+151,
+1841
+],
+"center": [
+117,
+1807
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 26,
+"text": "Trân châu đường đen",
+"bounds": [
+84,
+1916,
+152,
+1984
+],
+"center": [
+118,
+1950
+],
+"data_kind": "checkbox",
+"data_state": "unchecked"
+},
+{
+"index": 27,
+"text": "+8.000",
+"bounds": [
+1024,
+1922,
+1204,
+1975
+],
+"center": [
+1114,
+1948
+],
+"data_kind": "text"
+},
+{
+"index": 28,
+"text": "Không bắt buộc",
+"bounds": [
+878,
+2135,
+1230,
+2217
+],
+"center": [
+1054,
+2176
+],
+"data_kind": "block"
+},
+{
+"index": 29,
+"text": "Thêm lưu ý cho quán",
+"bounds": [
+51,
+2151,
+657,
+2217
+],
+"center": [
+354,
+2184
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 30,
+"text": "Bạn tiết kiệm được",
+"bounds": [
+82,
+2415,
+485,
+2471
+],
+"center": [
+283,
+2443
+],
+"data_kind": "text"
+},
+{
+"index": 31,
+"text": "7.0000",
+"bounds": [
+502,
+2415,
+651,
+2471
+],
+"center": [
+576,
+2443
+],
+"data_kind": "text"
+},
+{
+"index": 32,
+"text": "sau khi giảm giá",
+"bounds": [
+667,
+2415,
+1023,
+2471
+],
+"center": [
+845,
+2443
+],
+"data_kind": "text"
+},
+{
+"index": 33,
+"text": "Bạn tiết kiệm được",
+"bounds": [
+80,
+2487,
+1204,
+2668
+],
+"center": [
+642,
+2577
+],
+"data_kind": "block"
+}
+],
+"address": [
+{
+"index": 1,
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"center": [
+116,
+255
+],
+"data_kind": "icon"
+},
+{
+"index": 2,
+"text": "Chi tiết địa chỉ",
+"bounds": [
+209,
+228,
+619,
+287
+],
+"center": [
+414,
+257
+],
+"data_kind": "text"
+},
+{
+"index": 3,
+"text": "Không áp dụng cho địa chỉ này",
+"bounds": [
+52,
+609,
+708,
+663
+],
+"center": [
+380,
+636
+],
+"data_kind": "text"
+},
+{
+"index": 4,
+"text": "Không áp dụng cho địa chỉ này",
+"bounds": [
+1105,
+595,
+1223,
+662
+],
+"center": [
+1164,
+628
+],
+"data_kind": "switch",
+"data_state": "off"
+},
+{
+"index": 5,
+"text": "Hướng dẫn giao đơn",
+"bounds": [
+49,
+855,
+634,
+923
+],
+"center": [
+341,
+889
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 6,
+"text": "(shopping bag search icon)",
+"bounds": [
+117,
+1025,
+246,
+1164
+],
+"center": [
+181,
+1094
+],
+"data_kind": "icon"
+},
+{
+"index": 7,
+"text": "Giao trực tiếp đến tôi",
+"bounds": [
+300,
+1076,
+834,
+1130
+],
+"center": [
+567,
+1103
+],
+"data_kind": "text"
+},
+{
+"index": 8,
+"text": "Gặp mặt ở sảnh",
+"bounds": [
+1080,
+1278,
+1144,
+1342
+],
+"center": [
+1112,
+1310
+],
+"data_kind": "radio",
+"data_state": "unchecked"
+},
+{
+"index": 9,
+"text": "Khác",
+"bounds": [
+1080,
+1434,
+1144,
+1498
+],
+"center": [
+1112,
+1466
+],
+"data_kind": "radio",
+"data_state": "unchecked"
+},
+{
+"index": 10,
+"text": "Giao gián tiếp 0",
+"bounds": [
+53,
+1636,
+1230,
+1908
+],
+"center": [
+641,
+1772
+],
+"data_kind": "block",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 11,
+"text": "(shopping bag icon)",
+"bounds": [
+128,
+1698,
+246,
+1827
+],
+"center": [
+187,
+1762
+],
+"data_kind": "icon"
+},
+{
+"index": 12,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"bounds": [
+51,
+1965,
+1055,
+2020
+],
+"center": [
+553,
+1992
+],
+"data_kind": "text"
+},
+{
+"index": 13,
+"text": "Ví dụ: Rẽ phải ở lối vào, đi thang máy lên tầng 2",
+"bounds": [
+100,
+2113,
+1121,
+2172
+],
+"center": [
+610,
+2142
+],
+"data_kind": "text",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 14,
+"text": "sau đó rẽ trái",
+"bounds": [
+103,
+2183,
+390,
+2229
+],
+"center": [
+246,
+2206
+],
+"data_kind": "text",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 15,
+"text": "0/255",
+"bounds": [
+1062,
+2329,
+1182,
+2376
+],
+"center": [
+1122,
+2352
+],
+"data_kind": "text"
+},
+{
+"index": 16,
+"text": "Xác nhận địa chỉ",
+"bounds": [
+82,
+2519,
+1202,
+2695
+],
+"center": [
+642,
+2607
+],
+"data_kind": "block"
+},
+{
+"index": 17,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"bounds": [
+55,
+2059,
+1228,
+2432
+],
+"center": [
+641,
+2245
+],
+"data_kind": "block",
+"data_state": "empty"
+}
+],
+"address_keyboard": [
+{
+"index": 1,
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"center": [
+116,
+255
+],
+"data_kind": "icon"
+},
+{
+"index": 2,
+"text": "Chi tiết địa chỉ",
+"bounds": [
+209,
+230,
+617,
+285
+],
+"center": [
+413,
+257
+],
+"data_kind": "text"
+},
+{
+"index": 3,
+"text": "(paw off icon)",
+"bounds": [
+120,
+360,
+243,
+404
+],
+"center": [
+181,
+382
+],
+"data_kind": "icon"
+},
+{
+"index": 4,
+"text": "Gặp mặt ở sảnh",
+"bounds": [
+1080,
+518,
+1144,
+582
+],
+"center": [
+1112,
+550
+],
+"data_kind": "radio",
+"data_state": "unchecked"
+},
+{
+"index": 5,
+"text": "Khác",
+"bounds": [
+1080,
+672,
+1144,
+736
+],
+"center": [
+1112,
+704
+],
+"data_kind": "radio",
+"data_state": "checked",
+"checked": true
+},
+{
+"index": 6,
+"text": "Giao gián tiếp 0",
+"bounds": [
+53,
+875,
+1230,
+1147
+],
+"center": [
+641,
+1011
+],
+"data_kind": "block",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 7,
+"text": "",
+"bounds": [
+114,
+939,
+256,
+1081
+],
+"center": [
+185,
+1010
+],
+"data_kind": "image"
+},
+{
+"index": 8,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"bounds": [
+52,
+1206,
+1078,
+1260
+],
+"center": [
+565,
+1233
+],
+"data_kind": "text"
+},
+{
+"index": 9,
+"text": "Ví",
+"bounds": [
+68,
+1321,
+184,
+1436
+],
+"center": [
+126,
+1378
+],
+"data_kind": "text"
+},
+{
+"index": 10,
+"text": "dụ: Rẽ phải ở lối vào, đi thang máy lên tầng 2",
+"bounds": [
+160,
+1352,
+1120,
+1413
+],
+"center": [
+640,
+1382
+],
+"data_kind": "text",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 11,
+"text": "Xác nhận địa chỉ",
+"bounds": [
+84,
+1515,
+1202,
+1687
+],
+"center": [
+643,
+1601
+],
+"data_kind": "block"
+},
+{
+"index": 12,
+"text": "(grid icon)",
+"bounds": [
+45,
+1808,
+105,
+1868
+],
+"center": [
+75,
+1838
+],
+"data_kind": "icon"
+},
+{
+"index": 13,
+"text": "GIF",
+"bounds": [
+314,
+1813,
+401,
+1863
+],
+"center": [
+357,
+1838
+],
+"data_kind": "text",
+"bold": true
+},
+{
+"index": 14,
+"text": "(clipboard list icon)",
+"bounds": [
+613,
+1805,
+666,
+1863
+],
+"center": [
+639,
+1834
+],
+"data_kind": "icon"
+},
+{
+"index": 15,
+"text": "(settings icon)",
+"bounds": [
+893,
+1808,
+950,
+1867
+],
+"center": [
+921,
+1837
+],
+"data_kind": "icon"
+},
+{
+"index": 16,
+"text": "(microphone icon)",
+"bounds": [
+1152,
+1785,
+1260,
+1895
+],
+"center": [
+1206,
+1840
+],
+"data_kind": "block"
+},
+{
+"index": 17,
+"text": "1",
+"bounds": [
+18,
+1938,
+126,
+2050
+],
+"center": [
+72,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 18,
+"text": "2",
+"bounds": [
+144,
+1938,
+252,
+2050
+],
+"center": [
+198,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 19,
+"text": "3",
+"bounds": [
+270,
+1938,
+379,
+2050
+],
+"center": [
+324,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 20,
+"text": "4",
+"bounds": [
+395,
+1938,
+505,
+2050
+],
+"center": [
+450,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 21,
+"text": "5",
+"bounds": [
+521,
+1938,
+631,
+2050
+],
+"center": [
+576,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 22,
+"text": "6",
+"bounds": [
+649,
+1938,
+757,
+2050
+],
+"center": [
+703,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 23,
+"text": "7",
+"bounds": [
+775,
+1938,
+885,
+2050
+],
+"center": [
+830,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 24,
+"text": "8",
+"bounds": [
+903,
+1938,
+1012,
+2050
+],
+"center": [
+957,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 25,
+"text": "9",
+"bounds": [
+1029,
+1938,
+1140,
+2050
+],
+"center": [
+1084,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 26,
+"text": "0",
+"bounds": [
+1157,
+1938,
+1266,
+2050
+],
+"center": [
+1211,
+1994
+],
+"data_kind": "block"
+},
+{
+"index": 27,
+"text": "(nine icon)",
+"bounds": [
+18,
+2073,
+126,
+2190
+],
+"center": [
+72,
+2131
+],
+"data_kind": "block"
+},
+{
+"index": 28,
+"text": "(nine icon)",
+"bounds": [
+15,
+2071,
+124,
+2188
+],
+"center": [
+69,
+2129
+],
+"data_kind": "icon"
+},
+{
+"index": 29,
+"text": "(w icon)",
+"bounds": [
+141,
+2071,
+250,
+2185
+],
+"center": [
+195,
+2128
+],
+"data_kind": "icon"
+},
+{
+"index": 30,
+"text": "e",
+"bounds": [
+288,
+2069,
+360,
+2173
+],
+"center": [
+324,
+2121
+],
+"data_kind": "text"
+},
+{
+"index": 31,
+"text": "(letter r small icon)",
+"bounds": [
+438,
+2110,
+457,
+2149
+],
+"center": [
+447,
+2129
+],
+"data_kind": "icon"
+},
+{
+"index": 32,
+"text": "t",
+"bounds": [
+545,
+2080,
+607,
+2169
+],
+"center": [
+576,
+2124
+],
+"data_kind": "text"
+},
+{
+"index": 33,
+"text": "y",
+"bounds": [
+649,
+2073,
+757,
+2190
+],
+"center": [
+703,
+2131
+],
+"data_kind": "block"
+},
+{
+"index": 34,
+"text": "(letter u small icon)",
+"bounds": [
+775,
+2073,
+885,
+2190
+],
+"center": [
+830,
+2131
+],
+"data_kind": "block"
+},
+{
+"index": 35,
+"text": "",
+"bounds": [
+903,
+2073,
+1140,
+2190
+],
+"center": [
+1021,
+2131
+],
+"data_kind": "block"
+},
+{
+"index": 36,
+"text": "(nine icon)",
+"bounds": [
+1157,
+2073,
+1266,
+2190
+],
+"center": [
+1211,
+2131
+],
+"data_kind": "block"
+},
+{
+"index": 37,
+"text": "(letter p small icon)",
+"bounds": [
+1193,
+2112,
+1228,
+2162
+],
+"center": [
+1210,
+2137
+],
+"data_kind": "icon"
+},
+{
+"index": 38,
+"text": "a",
+"bounds": [
+80,
+2217,
+188,
+2334
+],
+"center": [
+134,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 39,
+"text": "s",
+"bounds": [
+206,
+2217,
+315,
+2334
+],
+"center": [
+260,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 40,
+"text": "d",
+"bounds": [
+332,
+2217,
+441,
+2334
+],
+"center": [
+386,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 41,
+"text": "f",
+"bounds": [
+459,
+2217,
+567,
+2334
+],
+"center": [
+513,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 42,
+"text": "g",
+"bounds": [
+585,
+2217,
+693,
+2334
+],
+"center": [
+639,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 43,
+"text": "h",
+"bounds": [
+711,
+2217,
+821,
+2334
+],
+"center": [
+766,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 44,
+"text": "j",
+"bounds": [
+839,
+2217,
+948,
+2334
+],
+"center": [
+893,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 45,
+"text": "k",
+"bounds": [
+965,
+2217,
+1076,
+2334
+],
+"center": [
+1020,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 46,
+"text": "l",
+"bounds": [
+1093,
+2217,
+1202,
+2334
+],
+"center": [
+1147,
+2275
+],
+"data_kind": "block"
+},
+{
+"index": 47,
+"text": "",
+"bounds": [
+20,
+2363,
+188,
+2476
+],
+"center": [
+104,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 48,
+"text": "z",
+"bounds": [
+206,
+2361,
+315,
+2478
+],
+"center": [
+260,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 49,
+"text": "x",
+"bounds": [
+332,
+2361,
+441,
+2478
+],
+"center": [
+386,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 50,
+"text": "c",
+"bounds": [
+459,
+2361,
+567,
+2478
+],
+"center": [
+513,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 51,
+"text": "v",
+"bounds": [
+585,
+2361,
+693,
+2478
+],
+"center": [
+639,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 52,
+"text": "b",
+"bounds": [
+711,
+2361,
+821,
+2478
+],
+"center": [
+766,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 53,
+"text": "n",
+"bounds": [
+839,
+2361,
+948,
+2478
+],
+"center": [
+893,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 54,
+"text": "m",
+"bounds": [
+965,
+2361,
+1076,
+2478
+],
+"center": [
+1020,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 55,
+"text": "",
+"bounds": [
+1095,
+2363,
+1264,
+2476
+],
+"center": [
+1179,
+2419
+],
+"data_kind": "block"
+},
+{
+"index": 56,
+"text": "(face grinning icon)",
+"bounds": [
+241,
+2524,
+276,
+2559
+],
+"center": [
+258,
+2541
+],
+"data_kind": "icon"
+},
+{
+"index": 57,
+"text": "2123",
+"bounds": [
+18,
+2508,
+188,
+2631
+],
+"center": [
+103,
+2569
+],
+"data_kind": "block"
+},
+{
+"index": 58,
+"text": "",
+"bounds": [
+210,
+2508,
+315,
+2633
+],
+"center": [
+262,
+2570
+],
+"data_kind": "block"
+},
+{
+"index": 59,
+"text": "(globe code icon)",
+"bounds": [
+332,
+2507,
+441,
+2633
+],
+"center": [
+386,
+2570
+],
+"data_kind": "block"
+},
+{
+"index": 60,
+"text": "Tiếng Việt",
+"bounds": [
+459,
+2507,
+948,
+2633
+],
+"center": [
+703,
+2570
+],
+"data_kind": "block"
+},
+{
+"index": 61,
+"text": "(more options icon)",
+"bounds": [
+967,
+2507,
+1074,
+2631
+],
+"center": [
+1020,
+2569
+],
+"data_kind": "block"
+},
+{
+"index": 62,
+"text": "",
+"bounds": [
+1095,
+2508,
+1266,
+2631
+],
+"center": [
+1180,
+2569
+],
+"data_kind": "block"
+}
+],
+"address_end": [
+{
+"index": 1,
+"text": "(left arrow icon)",
+"bounds": [
+84,
+230,
+149,
+281
+],
+"center": [
+116,
+255
+],
+"data_kind": "icon"
+},
+{
+"index": 2,
+"text": "Chi tiết địa chỉ",
+"bounds": [
+208,
+225,
+619,
+289
+],
+"center": [
+413,
+257
+],
+"data_kind": "text"
+},
+{
+"index": 3,
+"text": "Gặp mặt ở sảnh",
+"bounds": [
+1080,
+394,
+1144,
+458
+],
+"center": [
+1112,
+426
+],
+"data_kind": "radio",
+"data_state": "unchecked"
+},
+{
+"index": 4,
+"text": "Khác",
+"bounds": [
+1080,
+549,
+1144,
+613
+],
+"center": [
+1112,
+581
+],
+"data_kind": "radio",
+"data_state": "checked",
+"checked": true
+},
+{
+"index": 5,
+"text": "Giao gián tiếp O",
+"bounds": [
+53,
+750,
+1230,
+1024
+],
+"center": [
+641,
+887
+],
+"data_kind": "block",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 6,
+"text": "(shopping bag up icon)",
+"bounds": [
+128,
+814,
+246,
+943
+],
+"center": [
+187,
+878
+],
+"data_kind": "icon"
+},
+{
+"index": 7,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"bounds": [
+51,
+1079,
+1080,
+1135
+],
+"center": [
+565,
+1107
+],
+"data_kind": "text"
+},
+{
+"index": 8,
+"text": "Ví dụ: Rẽ phải ở lối vào, đi thang máy lên tầng 2",
+"bounds": [
+100,
+1229,
+1122,
+1288
+],
+"center": [
+611,
+1258
+],
+"data_kind": "text",
+"data_state": "low-contrast",
+"unavailable": true
+},
+{
+"index": 9,
+"text": "sau đó rẽ trái",
+"bounds": [
+103,
+1300,
+388,
+1345
+],
+"center": [
+245,
+1322
+],
+"data_kind": "text"
+},
+{
+"index": 10,
+"text": "0/255",
+"bounds": [
+1063,
+1446,
+1180,
+1490
+],
+"center": [
+1121,
+1468
+],
+"data_kind": "text"
+},
+{
+"index": 11,
+"text": "(photo plus icon)",
+"bounds": [
+175,
+1692,
+246,
+1763
+],
+"center": [
+210,
+1727
+],
+"data_kind": "icon"
+},
+{
+"index": 12,
+"text": "Thêm ảnh",
+"bounds": [
+111,
+1783,
+304,
+1828
+],
+"center": [
+207,
+1805
+],
+"data_kind": "text"
+},
+{
+"index": 13,
+"text": "Thêm vào Địa điểm đã lưu",
+"bounds": [
+55,
+1986,
+1228,
+2219
+],
+"center": [
+641,
+2102
+],
+"data_kind": "block"
+},
+{
+"index": 14,
+"text": "(heart icon)",
+"bounds": [
+1083,
+2076,
+1139,
+2128
+],
+"center": [
+1111,
+2102
+],
+"data_kind": "icon"
+},
+{
+"index": 15,
+"text": "Việc xác nhận tương đương với việc bạn đồng ý với của Grab.",
+"bounds": [
+52,
+2279,
+1137,
+2391
+],
+"center": [
+594,
+2335
+],
+"data_kind": "text"
+},
+{
+"index": 16,
+"text": "Thông báo Bảo mật",
+"bounds": [
+55,
+2346,
+467,
+2391
+],
+"center": [
+261,
+2368
+],
+"data_kind": "text"
+},
+{
+"index": 17,
+"text": "Xác nhận địa chỉ",
+"bounds": [
+82,
+2519,
+1202,
+2695
+],
+"center": [
+642,
+2607
+],
+"data_kind": "block",
+"bold": true
+},
+{
+"index": 18,
+"text": "Thêm hướng dẫn để giúp tài xế giao nhanh hơn",
+"bounds": [
+55,
+1173,
+1228,
+1548
+],
+"center": [
+641,
+1360
+],
+"data_kind": "block",
+"data_state": "empty"
+}
+]
+}

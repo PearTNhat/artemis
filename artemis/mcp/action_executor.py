@@ -3746,6 +3746,7 @@ class McpActionExecutor(CommitmentGateMixin):
         retry_mid: bool = False,
         avoid_x: int | None = None,
     ) -> tuple[str, dict[str, Any], Any, dict[str, Any]]:
+        self._held_drag = False
         width, height = self._screen_size()
         banner = self._banner_swipe(args, state, index_elements, width, height)
         if banner is not None:
@@ -3757,7 +3758,6 @@ class McpActionExecutor(CommitmentGateMixin):
         if handle is not None:
             return handle
         probe_ov = self._swipe_manner(args, self._index_elements(state, index_elements), width, height, retry_mid)
-        self._held_drag = False
         default_duration = args.get("duration", probe_ov.get("duration", 400))
         kind, target, final_duration = parse_swipe_parameters(
             dict(args), default_duration=default_duration

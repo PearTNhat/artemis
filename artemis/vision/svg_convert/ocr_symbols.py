@@ -113,6 +113,22 @@ def split_symbols(img: np.ndarray, r: dict, is_star=None) -> dict:
     return out
 
 
+def starts_with_star(img: np.ndarray, box, is_star=None) -> bool:
+    """The first glyph of a line is a star for the icon model, which needs it cut out tightly."""
+    x1, y1, x2, y2 = box
+    crop = img[y1:y2, x1:x2].astype(np.int16)
+    if crop.size == 0:
+        return False
+    ink = np.linalg.norm(crop - np.median(crop.reshape(-1, 3), axis=0), axis=2) > 60
+    n, _, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), 8)
+    h = y2 - y1
+    glyphs = sorted((st[j] for j in range(1, n) if 0.25 * h <= st[j, 3] and 0.25 * h <= st[j, 2] <= h), key=lambda c: c[0])
+    if not glyphs or glyphs[0][0] > h:
+        return False
+    x, y, w, g = (int(v) for v in glyphs[0][:4])
+    return (is_star or _is_star)(img, (x1 + x, y1 + y, x1 + x + w, y1 + y + g))
+
+
 def _is_star(img: np.ndarray, box) -> bool:
     from PIL import Image
 

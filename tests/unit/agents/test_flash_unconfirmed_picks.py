@@ -32,6 +32,7 @@ def _runner(labels, *, asks=True):
     r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400, device_id="t"))
     r.executor = SimpleNamespace(session=None, execute=AsyncMock(
         return_value=SimpleNamespace(status="success", text_summary="OK")))
+    r._capture_live_shot_bytes = AsyncMock(return_value=b"img")
     r.controller = MagicMock()
     r.user_choice_enabled = asks
     r._current_user_choice_mode = lambda: (asks, False)

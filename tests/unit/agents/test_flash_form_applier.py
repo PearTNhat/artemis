@@ -162,6 +162,7 @@ async def test_applier_right_side_radio_and_checkbox_toggle_recovery():
             return SimpleNamespace(status="success", text_summary="Tapped.", metadata={})
 
     runner = object.__new__(FlashRunner)
+    runner._capture_live_shot_bytes = AsyncMock(return_value=b"img")
     runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400, device_id="t"))
     runner.executor = _Exec()
     runner.controller = MagicMock()
@@ -185,8 +186,13 @@ async def test_applier_right_side_radio_and_checkbox_toggle_recovery():
 
     def _fake_tick(pre, post, boxes, sw):
         tick_boxes_seen.append(list(boxes))
-        # First call (Meet at lobby radio): filled; second call (Extra napkins checkbox): cleared -> triggers restore!
-        return "filled" if len(tick_boxes_seen) == 1 else "cleared"
+        # the radio fills; the tap on "Extra napkins" cleared a box that was on; the second tap fills it
+        return ("filled", "cleared", "filled")[len(tick_boxes_seen) - 1]
+
+    async def look(state):
+        state.indexed_elements = [{**e, "data_state": "unchecked"} if e["index"] == 5 else e for e in els]
+
+    runner._refresh_live_state = look
 
     with (
         patch("artemis.agents.flash.form_applier.tick_change", side_effect=_fake_tick),
@@ -200,7 +206,7 @@ async def test_applier_right_side_radio_and_checkbox_toggle_recovery():
     # App-locked/unavailable pick is released from hard CTA blocking (L-212, run de0134c1)
     sold_out_sel = runner._pending_form_selections[2]
     assert sold_out_sel["verified"] is True and sold_out_sel.get("unavailable_skipped") is True
-    # Radio tapped once (idx 3), checkbox tapped twice (idx 5 + restore idx 5), unavailable never tapped
+    # Radio tapped once (idx 3), checkbox again after the look showed it empty (L-276), unavailable never tapped
     assert [c["target"] for c in clicks] == [3, 5, 5]
     # tick_change received the exact RIGHT-side control boxes (x=920..972), not left of label
     assert tick_boxes_seen[0] == [(920, 218, 972, 270)]
@@ -237,6 +243,7 @@ async def test_applier_replays_real_promo_form_screens_bottom_up():
 
     ex = _Exec()
     runner = object.__new__(FlashRunner)
+    runner._capture_live_shot_bytes = AsyncMock(return_value=b"img")
     runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"))
     runner.executor = ex
     runner.controller = MagicMock()
@@ -300,6 +307,7 @@ async def test_applier_stops_on_timeout_offline_cancel_and_dynamic_layout():
 
     def _make_runner(exec_obj):
         r = object.__new__(FlashRunner)
+        r._capture_live_shot_bytes = AsyncMock(return_value=b"img")
         r.ctx = SimpleNamespace(device=SimpleNamespace(device_width=1080, device_height=2400, device_id="t"))
         r.executor = exec_obj
         r.controller = MagicMock()
@@ -501,7 +509,8 @@ async def test_applier_rearms_prompt2_when_note_arrives_mid_apply():
         return None, None
 
     r._read_injected_instruction = fake_read_injected
-    r._capture_live_shot_bytes = AsyncMock(return_value=None)
+    r._refresh_live_state = AsyncMock(return_value=True)
+    r._capture_live_shot_bytes = AsyncMock(return_value=b"img")
     r._frame_bytes = AsyncMock(return_value=None)
     r._raise_if_device_offline = lambda **kw: None
     r._configure_commitment_gate = lambda: None
@@ -806,6 +815,7 @@ async def test_applier_long_strides_skip_screens_without_picks():
     base = 10**6  # probe drags: one screen each, whatever their span
     ex = _Exec()
     runner = object.__new__(FlashRunner)
+    runner._capture_live_shot_bytes = AsyncMock(return_value=b"img")
     runner.ctx = SimpleNamespace(device=SimpleNamespace(device_width=w, device_height=h, device_id="t"))
     runner.executor = ex
     runner.controller = MagicMock()

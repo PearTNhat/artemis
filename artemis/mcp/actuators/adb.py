@@ -45,10 +45,16 @@ from artemis.utils.screen_diff import (
     compare_xml_hierarchy,
     find_matching_text_elements,
     mask_noise,
+    shows_content,
+    something_moves,
 )
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+#: a page that shows its content and stands still this long does not answer the last action any more. In the recorded
+#: runs the slowest change after an own action came at 6.6 s.
+STILL_PAGE_S = 8.0
 
 __all__ = ["AdbActuator", "find_element_at_coords", "ensure_focus_at_coords"]
 
@@ -450,8 +456,18 @@ class AdbActuator:
         except Exception as e:
             logger.warning(f"Failed to capture baseline for wait_for_screen_change: {e}")
 
+        still = after == "my_action" and base_img is not None and shows_content(base_img)
+        last_img = base_img
+        why_early = ""
+
         # 2. Polling loop
         while time.monotonic() - start_time < timeout_s:
+            if still and time.monotonic() - start_time >= STILL_PAGE_S:
+                why_early = (
+                    f" Không thấy thay đổi nào trong {STILL_PAGE_S:.0f} giây nên dừng chờ sớm; app vẫn có thể đang xử lý. "
+                    "Nếu còn phải chờ phản hồi (người khác, máy chủ), hãy chờ tiếp với after='external'."
+                )
+                break
             await asyncio.sleep(0.7)
             try:
                 curr_data = await self.controller.get_screen_data()
@@ -479,6 +495,9 @@ class AdbActuator:
                     pix_changed, changed_cells = compare_screen_pixels(
                         base_img, curr_masked, region=region, width=width, height=height
                     )
+                    if still and something_moves(last_img, curr_masked):
+                        still = False
+                    last_img = curr_masked
                     if pix_changed:
                         elapsed = round(time.monotonic() - start_time, 1)
                         self._reset_wait_tracking()
@@ -496,7 +515,7 @@ class AdbActuator:
         msg = (
             f"[TIMEOUT_REACHED] Đã chờ {elapsed}s chưa thấy màn hình thay đổi "
             f"(lần chờ thứ {self._wait_count}, tổng {round(self._cumulative_wait_s, 1)}s). "
-            f"Màn hình hiện tại được đính kèm để bạn đánh giá tiếp tục chờ hay thao tác."
+            f"Màn hình hiện tại được đính kèm để bạn đánh giá tiếp tục chờ hay thao tác.{why_early}"
         )
         return ActionResult.success(
             "wait_for_screen_change",

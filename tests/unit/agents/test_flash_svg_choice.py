@@ -327,8 +327,8 @@ def test_real_screenshot_two_line_menu_grid_returns_full_titles():
     assert any("Trà Sữa Trân Châu Phô Mai" in ts for ts in card_texts.values())
     items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
     assert items == [
-        "COMBO 5 LY BEST SELLER",
         "Trà Sữa Trân Châu Phô Mai",
+        "COMBO 5 LY BEST SELLER",
         "COMBO 3 LY TRÁI CÂY TƯƠI",
         "Milo Dầm Trân Châu Hồ Phách XL",
     ]
@@ -350,9 +350,10 @@ def test_real_screenshot_pale_photo_does_not_swallow_title_and_merges_two_lines(
     assert "Mai" not in texts
     items = svg_comparable_items(obs["elements"], obs["w"], obs["h"])
     assert items == [
+        "MUA 1 MÓN MỚI - TẶNG BEST SELLER",
         "COMBO 3 LY SIGNATURE MAYCHA",
-        "COMBO 5 LY BEST SELLER",
         "Trà Sữa Trân Châu Phô Mai",
+        "COMBO 5 LY BEST SELLER",
     ]
 
 
@@ -398,9 +399,13 @@ def test_a_wide_icon_is_no_tag():
     assert "KOI THé - TTTM Estella" not in svg_comparable_items(els, 1280, 2772)
 
 
-def test_real_search_screen_lists_the_three_shops():
+def test_real_search_screen_lists_the_three_shops(monkeypatch):
     pytest.importorskip("cv2")
+    from artemis.vision.svg_convert import img_to_svg
     from artemis.vision.svg_observation import build_svg_observation
+
+    # another test may have read the same line on a scrolled screen, with one dot less at its cut-off end
+    monkeypatch.setattr(img_to_svg, "_LINE_CACHE", [])
 
     img = (Path(__file__).resolve().parents[2] / "fixtures" / "svg_regression"
            / "grab_search_shops_icon_tag_f8fa4fee.jpg").read_bytes()
