@@ -250,7 +250,10 @@ def merge_text_fields(found: list[dict[str, Any]], given: list[dict[str, Any]] |
     note_names = [_fold_text(str((note or {}).get(k) or "")) for k in ("title", "hint")]
     for f in found:
         key = _fold_text(f["label"])
-        if not key or any(key == t or key in t or t in key for t in taken if t):
+        known = next((n for n, t in enumerate(taken) if t and key and (key in t or t in key)), None)
+        if known is not None:
+            out[known]["required"] = bool(out[known].get("required") or f.get("required"))
+        if not key or known is not None:
             continue
         if any(n and (key == n or key in n or n in key) for n in note_names):
             continue

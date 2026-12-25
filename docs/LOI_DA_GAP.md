@@ -3048,3 +3048,24 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Sửa.** Có quán trên màn thì dải ở đầu màn cũng bị bỏ; khối gần vuông được tính là logo (`_is_flat_logo`).
 - **Đo.** 150 màn cũ: danh sách không đổi.
 - **Đỏ → xanh.** `test_flash_list_cards.py::test_a_list_opened_at_the_dishes_of_a_shop_that_scrolled_away`.
+
+### [L-309] Bấm từ khoá vô hại cũng bị hỏi "Cho bấm lần này?" vì Gemini treo 30 giây (25/12/2026)
+
+- **Triệu chứng.** Run `fdfbd945` step 6: bấm gợi ý "trà sữa", người dùng phải tự cho phép.
+- **Gốc lỗi.** `ask_twice` gọi lần hai sau 6 giây nhưng vẫn trên key đang treo; việc đổi key (L-287) chỉ xảy ra sau 30 giây, đúng lúc bước kiểm hết giờ.
+- **Sửa.** Lần gọi đầu còn treo thì `services/llm.leave_slow_google_key` chuyển sang key khác trước khi gọi lần hai; không khoá key nào. Chỉ có một key thì gọi lại như cũ. Vẫn không có trả lời thì vẫn hỏi người dùng.
+- **Đỏ → xanh.** `test_gemini_key_timeout.py::test_the_second_call_of_a_short_question_goes_out_on_another_key`; đối chứng: 1 key, trả lời nhanh thì giữ key.
+
+### [L-310] Thẻ chọn món hiện dòng mô tả thay cho tên món (25/12/2026)
+
+- **Triệu chứng.** Run `fdfbd945` step 15: "Kem vani mát lạnh…" thay cho "(Lạnh) Super Sundae Trân Châu Đường Đen (MT)", không có giá.
+- **Gốc lỗi.** `svg_choice._text` coi mọi chữ mở đầu "(" và kết thúc ")" là tên icon, nên tên món bị bỏ và dòng dưới thế chỗ. Món đọc theo ảnh (chỉ một món hiện đủ) lại được coi là chắc chắn, không mang theo giá.
+- **Sửa.** Tên icon là đúng một cặp ngoặc (`_ICON_NAME`, `scroll_anchor._ICON`). Món đọc theo ảnh là "chưa chắc" và mang đủ các dòng (`rows_with_lines`). Trước khi hiện thẻ, AI chỉ xem **một món mẫu cho mỗi kiểu trình bày** và trả về số dòng của tên và của giá/sao/thời gian; hệ thống áp cho các món cùng kiểu chữ (`_ask_row_lines`). AI không viết lại chữ. Kiểu chữ của tên trùng với dòng khác thì không suy ra cho món khác mà hỏi tiếp, tối đa 3 lượt. Câu mô tả không có số bị bỏ, giá gạch ngang ghi "giá cũ".
+- **Đỏ → xanh.** `test_flash_run_fdfbd945.py` (`dishes_fdfbd945.json`).
+
+### [L-311] Thẻ địa chỉ: mất dấu * bắt buộc, ô nhập nằm xa công tắc của nó, gửi rồi mới báo "chỉ chọn một" (25/12/2026)
+
+- **Gốc lỗi.** OCR bỏ hẳn dấu * đỏ, `required_mark` chỉ xét ký tự cuối đã đọc được. Giao diện vẽ mọi ô nhập sau tất cả nhóm và không biết `or_option`.
+- **Sửa.** `mark_after`: dấu nhỏ, nhô cao, có màu, đứng ngay sau dòng chữ không màu thì là "*". `merge_text_fields` giữ dấu bắt buộc khi AI đã khai cùng ô. Giao diện đặt ô ngay trên công tắc, bật công tắc thì khoá ô và không gửi chữ, thiếu mục bắt buộc thì báo trước khi gửi.
+- **Đo.** 5.540 dòng chữ của 1.047 màn form cũ: 29 dấu *, đều đúng.
+- **Đỏ → xanh.** `test_flash_run_fdfbd945.py` (`address_form_red_stars.jpg`), 4 ca trong `user-choice-card.component.spec.ts`.

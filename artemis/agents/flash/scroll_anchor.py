@@ -37,7 +37,7 @@ from typing import Any
 from artemis.agents.flash.user_choice import normalize_choice_label
 
 # Icon placeholders ("(close icon)") and bare prices repeat on every row: not anchors.
-_ICON = re.compile(r"^\(.*\)$")
+_ICON = re.compile(r"^\([^)]*\)$")
 _NUMERIC = re.compile(r"^[\s+\-−.,\d%đ₫$€]*$")
 
 # Pinned chrome lives in these bands (share of screen height).

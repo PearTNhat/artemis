@@ -48,6 +48,7 @@ class TextCard(NamedTuple):
     box: Box  # its picture, or the place where the picture is
     name_box: Box
     area: Box  # picture, name and lines
+    struck: frozenset[str] = frozenset()  # lines crossed out
 
 
 class CardsRead(NamedTuple):
@@ -74,6 +75,7 @@ class _Row(NamedTuple):
     index: int | None
     left: int  # where the words begin
     on_page: bool  # printed on the paper of the page, not on a button or a photo
+    struck: bool = False
 
 
 def _rgb(c: Any) -> tuple[int, int, int]:
@@ -146,7 +148,7 @@ def _rows(elements: list[dict[str, Any]], w: int) -> list[_Row]:
                 taken.add(id(o))
         text = text.strip()
         row = _Row(text, (start, line[1], line[2], line[3]), ink, _rgb(e["paper"]), lh, bool(e.get("bold")), e.get("index"),
-                   b[0], _far(_rgb(e["paper"]), page) <= _PAPER)
+                   b[0], _far(_rgb(e["paper"]), page) <= _PAPER, "strikethrough" in str(e.get("data_state") or "").split())
         out.extend(_price_apart(row))
     for b, e, tag in marks:
         if tag and e.get("ink") and id(e) not in taken:
@@ -409,7 +411,7 @@ def text_cards(elements: Any, w: int, h: int, style: NameStyle | None = None) ->
         parts = [picture, n.box, *(r.box for r in own)]
         right = w if picture[2] <= n.box[0] + 0.02 * w else max(b[2] for b in parts)
         area = (min(b[0] for b in parts), min(b[1] for b in parts), right, int(max(b[3] for b in parts) + 0.01 * h))
-        cards.append(TextCard(n.text, lines, n.index, picture, n.box, area))
+        cards.append(TextCard(n.text, lines, n.index, picture, n.box, area, frozenset(r.text for r in own if r.struck)))
     middle = sorted(names, key=lambda n: n.line_h)[len(names) // 2]
     figures = [r for r in rows if _FIGURE.match(r.text)]
     seen = [_figure_sides(n, figures, rows, w, h) for n in names]

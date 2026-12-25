@@ -25,6 +25,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ChoiceField } from '../../core/models/session.model';
 import { AgentService, PendingChoice } from '../../services/agent.service';
 
 @Component({
@@ -101,9 +102,9 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                   @for (grp of choiceGroups(); track grp.id) {
                     <div class="uc-group-box">
                       <div class="uc-group-header">
-                        <span class="uc-group-title">{{ grp.title || 'Tùy chọn khác' }}</span>
+                        <span class="uc-group-title">{{ grp.title || 'Tùy chọn khác' }}{{ grp.required ? ' *' : '' }}</span>
                         <div class="uc-group-meta">
-                          @if (grp.rule) {
+                          @if (grp.rule && grp.rule !== 'required') {
                             <span class="uc-group-rule">{{ grp.rule }}</span>
                           }
                           @if (!grp.multi_select && isGroupActive(grp.id) && !hasPreselected(grp.options)) {
@@ -118,6 +119,23 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                         </div>
                       </div>
                       <div class="uc-group-options">
+                        @for (f of fieldsOf(grp); track f.id) {
+                          <div class="uc-extra-note">
+                            @if (f.label !== grp.title) {
+                              <span class="uc-group-title">{{ f.label }}{{ f.required ? ' *' : '' }}</span>
+                            }
+                            <textarea
+                              class="uc-custom-input"
+                              rows="1"
+                              maxlength="200"
+                              [attr.aria-label]="f.label"
+                              [placeholder]="isReplaced(f) ? 'Không cần nhập vì bạn đã chọn mục bên dưới' : 'Nhập chữ, hoặc chọn mục bên dưới'"
+                              [disabled]="isReplaced(f)"
+                              [ngModel]="fieldText()[f.id] || ''"
+                              (ngModelChange)="setFieldText(f.id, $event)"
+                            ></textarea>
+                          </div>
+                        }
                         @for (opt of grp.options; track opt.id) {
                           <label
                             class="uc-option-row"
@@ -193,9 +211,9 @@ import { AgentService, PendingChoice } from '../../services/agent.service';
                   }
                 }
 
-                @if (choice.extras?.fields?.length) {
+                @if (freeFields().length) {
                   <div class="uc-group-box uc-extras">
-                    @for (f of choice.extras!.fields!; track f.id) {
+                    @for (f of freeFields(); track f.id) {
                       <div class="uc-extra-note">
                         <span class="uc-group-title">{{ f.label }}{{ f.required ? ' *' : '' }}</span>
                         <textarea
@@ -712,6 +730,43 @@ export class UserChoiceCardComponent {
     this.errorMsg.set(null);
   }
 
+  /** Boxes that an option of this group replaces: shown with it, as on the phone. */
+  public fieldsOf(group: { options: PendingChoice['options'] }): ChoiceField[] {
+    return this.fields().filter((f) => !!f.or_option && group.options.some((o) => o.id === f.or_option));
+  }
+
+  public freeFields = computed(() => {
+    const inGroups = this.choiceGroups().flatMap((g) => this.fieldsOf(g));
+    return this.fields().filter((f) => !inGroups.includes(f));
+  });
+
+  /** The option that leaves this box out is chosen. */
+  public isReplaced(f: ChoiceField): boolean {
+    return !!f.or_option && (this.selectedItems().includes(f.or_option) || this.selectedOption() === f.or_option
+      || Object.values(this.selectedByGroup()).some((ids) => ids.includes(f.or_option!)));
+  }
+
+  private fields(): ChoiceField[] {
+    return this.choiceSignal()?.extras?.fields || [];
+  }
+
+  private typed(f: ChoiceField): string {
+    return this.isReplaced(f) ? '' : (this.fieldText()[f.id] || '').trim();
+  }
+
+  /** What the form marks as required and this answer leaves open; said before anything is sent. */
+  private missingAnswer(): string {
+    for (const g of this.choiceGroups()) {
+      if (!g.required || !g.options.some((o) => !o.unavailable) || (this.selectedByGroup()[g.id] || []).length) continue;
+      const boxes = this.fieldsOf(g);
+      if (boxes.some((f) => this.typed(f)) || this.fields().some((f) => f.label === g.title && this.typed(f))) continue;
+      return boxes.length
+        ? `'${g.title}': nhập chữ hoặc chọn '${g.options.find((o) => o.id === boxes[0].or_option)?.label}'.`
+        : `Vui lòng chọn mục '${g.title}'.`;
+    }
+    return '';
+  }
+
   public hasPreselected(options: PendingChoice['options']): boolean {
     return options.some((o) => o.selected);
   }
@@ -752,7 +807,7 @@ export class UserChoiceCardComponent {
   }
 
   private hasFields(): boolean {
-    return !!this.choiceSignal()?.extras?.fields?.length;
+    return this.fields().length > 0;
   }
 
   /** A number typed into the quantity box (1-99); anything else keeps the last valid value. */
@@ -774,8 +829,8 @@ export class UserChoiceCardComponent {
       parts.push(`Số lượng -> ${payload.quantity}`);
     }
     const values: Array<{ id: string; text: string }> = [];
-    for (const f of extras?.fields || []) {
-      const text = (this.fieldText()[f.id] || '').trim();
+    for (const f of this.fields()) {
+      const text = this.typed(f);
       if (text) {
         values.push({ id: f.id, text });
         parts.push(`${f.label} -> "${text}"`);
@@ -803,6 +858,7 @@ export class UserChoiceCardComponent {
         id: g.id,
         title: g.title,
         rule: g.rule || '',
+        required: !!g.required,
         multi_select: g.multi_select !== false,
         max_select: g.max_select ?? null,
         options: (g.option_ids || [])
@@ -848,6 +904,7 @@ export class UserChoiceCardComponent {
         id: `g${idx + 1}`,
         title: entry.title,
         rule: entry.rule,
+        required: false,
         multi_select: Boolean(multi),
         max_select: maxSel,
         options: entry.options,
@@ -1021,6 +1078,11 @@ export class UserChoiceCardComponent {
     if (!c || !sel || this.isSending()) return;
     if (sel === 'manual') {
       this.manualWaitingMode.set(true);
+      return;
+    }
+    const missing = ['groups', 'fields'].includes(sel) ? this.missingAnswer() : '';
+    if (missing) {
+      this.errorMsg.set(missing);
       return;
     }
 

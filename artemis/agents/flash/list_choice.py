@@ -27,7 +27,7 @@ from typing import Any
 from artemis.agents.flash.goal_pick import listed_entries, verified_pick
 from artemis.agents.flash.item_choice_guard import (
     add_control_item, addable_items, is_nameless_add, nameless_add_photo)
-from artemis.agents.flash.svg_choice import _letters, _text
+from artemis.agents.flash.svg_choice import _letters, _text, alike_looks
 from artemis.agents.flash.twin_items import same_item
 from artemis.agents.flash.user_rules import unpack_note
 from third_party.mobile_use.utils.logger import get_logger
@@ -72,49 +72,103 @@ Do these words by themselves say WHICH entry to take, by its place in the list o
 Return ONLY one JSON object: {{"says_which": true | false}}"""
 
 
-ROW_NAME_PROMPT = """A screen reader found the rows of a list on a phone screen, but it is not sure which line of a row is the name (title) of its entry. The name is what a person would call the entry; a delivery fee, a rating, a price, a badge, a distance or an opening time is not. In some rows the name is scrolled out of view and no line is the name.
+ROW_NAME_PROMPT = """A screen reader found the rows of a list on a phone screen, but it is not sure what each line of a row is. The user will see the name of every entry with the few facts that help to choose it.
 
 SURE NAMES OF THIS LIST:
 {names}
 
+EXAMPLE
+Row 1:
+  1. New
+  2. (Hot) Green tea (L)
+  3. Fresh leaves picked by hand, with a light smell of flowers
+  4. 25.000
+  5. 4.8 (120)
+Answer: {{"names": {{"1": 2}}, "facts": {{"1": [4, 5]}}}}
+
 ROWS:
 {rows}
 
-For each row give the number of the line that is the name, or 0 when none of its lines is. Leave out a row you are not sure about.
-Return ONLY one JSON object: {{"names": {{"<row number>": <line number>}}}}"""
+For each row give:
+- "names": the number of the line that is the name (title), what a person would call the entry. A description under the name, a delivery fee, a rating, a price, a badge, a distance or an opening time is not. 0 when the name is scrolled out of view and no line is the name. Leave out a row you are not sure about.
+- "facts": the numbers of the lines with its price, rating, delivery fee, time or distance. Not the description, not a badge.
+Return ONLY one JSON object: {{"names": {{"<row number>": <line number>}}, "facts": {{"<row number>": [<line numbers>]}}}}"""
+
+_SAMPLE_ROUNDS = 3
+
+
+def _samples(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One row for each way the rows are set, the one with the most lines; a row of unknown type stands for itself."""
+    groups: list[list[dict[str, Any]]] = []
+    for it in rows:
+        look = it["looks"].get(it["title"])
+        group = next((g for g in groups if alike_looks(look, g[0]["looks"].get(g[0]["title"]))), None)
+        groups.append([it]) if group is None else group.append(it)
+    return [max(g, key=lambda it: len(it["lines"])) for g in groups]
+
+
+def _set_like(it: dict[str, Any], look: Any) -> list[str]:
+    return [x for x in (it["title"], *it["lines"]) if alike_looks(it["looks"].get(x), look)]
 
 
 class ListChoiceMixin:
     """Turns the tap that would choose an entry for the user into the pick card."""
 
     async def _settle_doubtful_rows(self) -> None:
-        """One question before a card is shown: which line is the name, for the rows the type on the screen did not
-        settle. Without an answer they stay: a junk row is better than a lost entry."""
-        memory = getattr(self, "_list_memory", None)
+        """Asked before a card is shown, for the rows the type on the screen did not settle: what the lines of one
+        sample are. The rows set like it follow. Without an answer they stay: a junk row is better than a lost entry."""
         fold = self._label_fold
         dropped = getattr(self, "_not_list_items", None) or set()
-        listed = [it for it in getattr(memory, "items", None) or [] if it["label"] and fold(it["label"]) not in dropped]
-        open_rows = [it for it in listed if it.get("open")]
-        if not open_rows:
-            return
-        names = [it["label"] for it in listed if not it.get("open")]
-        lines = [[it["title"], *it["lines"]][:8] for it in open_rows]
+        for _ in range(_SAMPLE_ROUNDS):
+            listed = [it for it in getattr(getattr(self, "_list_memory", None), "items", None) or []
+                      if it["label"] and fold(it["label"]) not in dropped]
+            open_rows = [it for it in listed if it.get("open")]
+            if not open_rows:
+                return
+            samples = _samples(open_rows)
+            names = [it["label"] for it in listed if not it.get("open")]
+            if not await self._ask_row_lines(samples, open_rows, names):
+                break
+        for it in getattr(getattr(self, "_list_memory", None), "items", None) or []:
+            it["open"] = False
+
+    async def _ask_row_lines(self, samples: list[dict[str, Any]], open_rows: list[dict[str, Any]], names: list[str]) -> bool:
+        """``False``: the model did not answer."""
+        lines = [[it["title"], *it["lines"]][:8] for it in samples]
         shown = [f"Row {n}:\n" + "\n".join(f"  {k}. {line[:80]}" for k, line in enumerate(row, 1))
                  for n, row in enumerate(lines, 1)]
         data = await self._ask_pick_model(ROW_NAME_PROMPT.format(
             names="\n".join(f"- {n}" for n in names[:20]) or "- (none)", rows="\n".join(shown)))
-        found = (data or {}).get("names")
-        wrong = getattr(self, "_wrong_titles", None)
-        if not isinstance(wrong, set):
-            wrong = self._wrong_titles = set()
-        for n, (it, row) in enumerate(zip(open_rows, lines), 1):
-            line = found.get(str(n)) if isinstance(found, dict) else None
+        found, facts = ((data or {}).get(k) if isinstance((data or {}).get(k), dict) else {} for k in ("names", "facts"))
+        for n, (it, row) in enumerate(zip(samples, lines), 1):
+            line = found.get(str(n))
             if type(line) is not int or not 0 <= line <= len(row):
                 it["open"] = False
                 continue
-            if line != 1:
-                wrong |= {fold(it["label"]), fold(it["title"])}
-            memory.settle(it, row[line - 1] if line else None, fold)
+            told = facts.get(str(n))
+            hidden = [x for k, x in enumerate(row, 1) if k not in (line, *told)] if isinstance(told, list) else []
+            name = row[line - 1] if line else None
+            look = it["looks"].get(name)
+            twins = [o for o in open_rows if o is not it and alike_looks(o["looks"].get(o["title"]), it["looks"].get(it["title"]))]
+            self._settle_row(it, name, hidden)
+            if name is None or len(_set_like(it, look)) != 1:
+                continue  # its type does not single the name out: the others are asked about
+            shown_looks = [it["looks"].get(x) for x in row if x not in hidden]
+            hidden_looks = [k for x in hidden if (k := it["looks"].get(x)) and not any(alike_looks(k, s) for s in shown_looks)]
+            for other in twins:
+                if same := _set_like(other, look):
+                    self._settle_row(other, same[0], [x for k in hidden_looks for x in _set_like(other, k)])
+        return data is not None
+
+    def _settle_row(self, it: dict[str, Any], name: str | None, hidden: list[str]) -> None:
+        fold = self._label_fold
+        wrong = getattr(self, "_wrong_titles", None)
+        if not isinstance(wrong, set):
+            wrong = self._wrong_titles = set()
+        if name != it["title"]:
+            wrong |= {fold(it["label"]), fold(it["title"])}
+        it["hidden"] |= set(hidden)
+        self._list_memory.settle(it, name, fold)
 
     async def _judge_list(self, items: list[str], elements: Any) -> str:
         """``ask``, ``decided`` (``_goal_pick`` is the item) or ``passing``; asked once per list and per user

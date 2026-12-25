@@ -244,8 +244,7 @@ _SCROLL_CHANGE_MIN_DISTANCE = 6
 _MORE_BELOW_NOTICE = (
     "Report not accepted yet: this page had more content below. The system scrolled down"
     " once and the screen changed, so part of the page was never reviewed. Look at the"
-    " newly visible part (required choices, options, quantities, delivery, payment,"
-    " promotions, notes, totals), keep scrolling to the end if needed, act on anything"
+    " newly visible part (required fields, options, values, messages), keep scrolling to the end if needed, act on anything"
     " required, then report again with what you found and chose."
 )
 

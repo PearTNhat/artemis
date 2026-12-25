@@ -235,6 +235,78 @@ describe('UserChoiceCardComponent', () => {
     expect(agentSpy.answerChoice.calls.mostRecent().args[0].note).toBeUndefined();
   });
 
+  describe('a text box and the switch that leaves it out', () => {
+    const open = (required = true) => {
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.componentInstance.choice.set({
+        choice_id: 'c_box', session_id: 'sess-1', kind: 'form_options', question: '?', multi_select: true,
+        options: [
+          { id: '1', label: 'Không áp dụng', group: 'Thông tin khác' },
+          { id: '2', label: 'Ở sảnh', group: 'Giao' },
+          { id: '3', label: 'Khác', group: 'Giao' }
+        ],
+        groups: [
+          { id: 'g1', title: 'Thông tin khác', rule: 'x', required, multi_select: true, option_ids: ['1'] },
+          { id: 'g2', title: 'Giao', rule: 'required', required, multi_select: false, option_ids: ['2', '3'] }
+        ],
+        extras: { fields: [
+          { id: 'f1', label: 'Thông tin khác', required, or_option: '1' },
+          { id: 'f2', label: 'Tên', required: false }
+        ] }
+      } as PendingChoice);
+      fixture.detectChanges();
+      const comp = fixture.debugElement.children[0].componentInstance as UserChoiceCardComponent;
+      const sent = spyOn(TestBed.inject(AgentService), 'answerChoice').and.returnValue(of({ ok: true }) as any);
+      return { fixture, comp, sent };
+    };
+
+    it('stand together in one group, the other boxes below', () => {
+      const { fixture } = open();
+      const groups = fixture.nativeElement.querySelectorAll('.uc-group-box');
+      expect(groups[0].querySelector('.uc-group-options').firstElementChild.querySelector('textarea')).toBeTruthy();
+      expect(groups[0].querySelector('.uc-group-title').textContent).toContain('Thông tin khác *');
+      expect(groups[2].querySelectorAll('textarea').length).toBe(1);
+      expect(groups[2].textContent).toContain('Tên');
+      expect(groups[1].textContent).not.toContain('required');
+    });
+
+    it('locks the box while the switch is chosen and sends no text for it', async () => {
+      const { fixture, comp, sent } = open();
+      comp.setFieldText('f1', 'tầng 3');
+      comp.toggleGroupItem('g1', '1', null);
+      comp.selectGroupRadio('g2', '3');
+      comp.setFieldText('f2', 'An');
+      fixture.detectChanges();
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.uc-group-options textarea').disabled).toBeTrue();
+      comp.submit();
+      expect(sent.calls.mostRecent().args[0].option_ids).toEqual(['1', '3']);
+      expect(sent.calls.mostRecent().args[0].field_values).toEqual([{ id: 'f2', text: 'An' }]);
+    });
+
+    it('names what is still open before anything is sent', () => {
+      const { comp, sent } = open();
+      comp.selectGroupRadio('g2', '2');
+      comp.submit();
+      expect(comp.errorMsg()).toContain("nhập chữ hoặc chọn 'Không áp dụng'");
+      comp.clearGroup('g2');
+      comp.setFieldText('f1', 'tầng 3');
+      comp.submit();
+      expect(comp.errorMsg()).toContain("'Giao'");
+      expect(sent).not.toHaveBeenCalled();
+      comp.selectGroupRadio('g2', '2');
+      comp.submit();
+      expect(sent.calls.mostRecent().args[0].field_values).toEqual([{ id: 'f1', text: 'tầng 3' }]);
+    });
+
+    it('may stay empty when the form does not ask for them', () => {
+      const { comp, sent } = open(false);
+      comp.submit();
+      expect(sent).toHaveBeenCalled();
+    });
+  });
+
   describe('options the app has already chosen', () => {
     const card = (): PendingChoice => ({
       choice_id: 'c_pre',

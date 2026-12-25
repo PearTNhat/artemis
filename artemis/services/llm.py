@@ -552,6 +552,14 @@ def _skip_hanging_google_key(
     return True
 
 
+def leave_slow_google_key(model: Any) -> None:
+    """Before a second call while the first one hangs: the next call goes out on another key, none is blocked (L-309)."""
+    provider = getattr(getattr(model, "endpoint", None), "provider", None)
+    held = _held_google_key(provider, model)
+    if held:
+        _skip_hanging_google_key(provider, model, held, {held})
+
+
 def _all_google_keys_session_locked(provider: str | None, model_wrapper: Any) -> bool:
     """True when a Google key pool is active and every key has been locked in this session."""
     if not is_google_provider(provider) or model_wrapper is None:

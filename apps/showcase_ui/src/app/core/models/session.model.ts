@@ -41,6 +41,7 @@ export interface PendingChoiceGroup {
   id: string;
   title: string;
   rule?: string;
+  required?: boolean;
   multi_select?: boolean;
   max_select?: number | null;
   option_ids: string[];
@@ -51,7 +52,16 @@ export interface PendingChoiceExtras {
   note?: { title?: string; hint?: string; value?: string };
   quantity?: { value: number };
   /** Text boxes the goal gives no value for (L-186). */
-  fields?: Array<{ id: string; label: string; required?: boolean; skip_label?: string }>;
+  fields?: ChoiceField[];
+}
+
+export interface ChoiceField {
+  id: string;
+  label: string;
+  required?: boolean;
+  skip_label?: string;
+  /** The option that leaves this box out (L-251). */
+  or_option?: string;
 }
 
 export interface PendingChoice {

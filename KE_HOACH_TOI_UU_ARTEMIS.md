@@ -10,6 +10,7 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+- **L-309 đến L-311 (25/12/2026).** Bước kiểm an toàn đổi key khi Gemini treo; thẻ món hiện đúng tên và giá, AI chỉ xem một món mẫu; thẻ form giữ dấu * bắt buộc, ô nhập nằm cạnh công tắc của nó.
 - **L-304 đến L-308 (24/12/2026).** Nhóm có tiêu đề 2 chữ cái không còn nhập vào nhóm trên; mở danh sách quán giữa dải món vẫn ra quán. Số tiền có biểu tượng đứng trước đọc đúng; nhận ra trang đang tải có thanh mảnh; ô ghi chú có sẵn chữ hiện trên thẻ.
 - **L-303 (24/12/2026).** Danh sách món, quán, sản phẩm đọc theo kiểu chữ lặp lại thay vì theo ảnh; ghép các màn theo vị trí đo trên ảnh; thẻ có giá, điểm, phút giao. Đo trên máy thật với Grab, Shopee, Lazada, Tiki.
 - **L-299 đến L-302 (24/12/2026).** Form nhiều nhóm giống nhau được tick theo vị trí đo trên ảnh; thẻ có giá cộng thêm, tên nhóm hai dòng đầy đủ, mục app chọn sẵn được tick và bỏ tick được. Chạy máy thật trên 6 form của 4 quán.
@@ -879,6 +880,7 @@ Nhánh chặn L-075 chưa được kích hoạt trên thiết bị (ở `cada99e
 | **Tick form nhiều nhóm trùng tên, giá, tiêu đề hai dòng, mục chọn sẵn** (L-299 đến L-302) | ✅ Xong, đã chạy máy thật | Combo 5 ly 3/6 → 6/6. 2305 test đạt. |
 | **Danh sách món, quán, sản phẩm đúng tên, đủ mục, không trùng** (L-303) | ✅ Xong, đã đọc trên máy thật | Shopee 0/8 → 8/8 và 12/12, Grab 20 quán và 20 món qua 6 lượt đọc; 2324 test đạt. Test: `test_flash_list_cards.py`. |
 | **Số tiền, trang đang tải, ghi chú có sẵn** (L-304 đến L-308) | ✅ Xong, ghi chú và số lượng đã chạy máy thật | 23/23 số tiền lệch được sửa đúng; 10/10 trang tải, 0 báo nhầm. |
+| **Kiểm an toàn, tên món, thẻ địa chỉ** (L-309 đến L-311) | ✅ Xong, chưa chạy lại trên máy thật | Test từ ảnh của run `fdfbd945`; dấu *: 29/29 đúng trên 1.047 màn cũ. |
 | **Bản đồ form theo đoạn** (L-295, L-296) | ✅ Xong | 8 ca mới về OCR, tách đoạn, hàng ghim và quãng tự cuộn. |
 | **Thẻ form khi cuộn đến cuối** (L-293, L-294) | ✅ Xong | Kiểm neo và từng hàng trước khi cuộn bù, bỏ mô tả trùng tên. 4 ca mới, đối chiếu điều kiện dừng trên 109 probe đã lưu. |
 | **Chống lặp vô hạn Flash** (chốt vòng lặp theo nội dung màn + thao tác) | ✅ Xong | Bản 3.11; bắt 2/2 vòng lặp thật, chặn nhầm 1/57 phiên offline; chưa chạy lại trên máy (Colab hết giờ) |

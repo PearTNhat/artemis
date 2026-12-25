@@ -165,3 +165,43 @@ def test_flash_gives_a_gemini_turn_30_seconds_and_a_local_model_its_own_limit(
         llm_config=SimpleNamespace(get_agent=lambda name: cfg), data_engine=None)
 
     assert runner._init_llm().endpoint.timeout_seconds == seconds
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("n_keys,want", [(4, ["key_1", "key_2"]), (1, ["key_1", "key_1"])])
+async def test_the_second_call_of_a_short_question_goes_out_on_another_key(pool, monkeypatch, n_keys, want):
+    """Run fdfbd945: both calls of the safety check hung on one key for 30 s and the user was asked (L-309)."""
+    from artemis.mcp import tap_safety_judge
+
+    pool._keys = pool._keys[:n_keys]
+    monkeypatch.setattr(tap_safety_judge, "_SECOND_CALL_AFTER_S", 0.05)
+    model, sent = gemini(), []
+
+    class Judge:
+        base_model, endpoint = model, SimpleNamespace(provider="google")
+
+        async def ainvoke(self, _msgs):
+            key = model.google_api_key.get_secret_value()
+            sent.append(key)
+            if len(sent) == 1:
+                await asyncio.Event().wait()
+            return f"from {key}"
+
+    assert await tap_safety_judge.ask_twice(Judge(), [], 2.0) == f"from {want[1]}"
+    assert sent == want and not pool._disabled_keys and not pool._permanent_bad_keys
+
+
+@pytest.mark.asyncio
+async def test_a_quick_answer_keeps_the_key(pool):
+    from artemis.mcp.tap_safety_judge import ask_twice
+
+    model = gemini()
+
+    class Judge:
+        base_model, endpoint = model, SimpleNamespace(provider="google")
+
+        async def ainvoke(self, _msgs):
+            return "ok"
+
+    assert await ask_twice(Judge(), [], 2.0) == "ok"
+    assert model.google_api_key.get_secret_value() == "key_1"

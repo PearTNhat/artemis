@@ -29,7 +29,8 @@ from artemis.agents.flash.form_applier import extract_swipe_coords, finger_px, r
 from artemis.agents.flash.pick_applier import resolve_pick_tap_target
 from artemis.agents.flash.scroll_picture import PageTrack
 from artemis.agents.flash.list_cards import style_across
-from artemis.agents.flash.svg_choice import ListRow, list_rows, read_text_cards, rows_of_cards
+from artemis.agents.flash.svg_choice import (
+    ListRow, _text, list_rows, read_text_cards, rows_of_cards, rows_with_lines)
 from artemis.agents.flash.scroll_anchor import same_scroll_position, scroll_shift
 from artemis.agents.flash.twin_items import (
     SILENT, UNCLEAR, is_mark, marked, same_card, same_item, same_lines, shortest_mark, telling_lines, which_card,
@@ -48,7 +49,7 @@ _ENOUGH_NEW = 4
 _MAX_OPENED = 8
 _BACK_SPAN = 225  # half a held drag
 _MAX_UNREAD = 4
-_FACTS, _MAX_FACT = 4, 60  # lines of a card shown beside its name; a longer one is a description
+_FACTS, _MAX_FACT, _MAX_WORDS = 4, 60, 30  # lines of a card shown beside its name; a longer one is a description
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
 
 
@@ -57,7 +58,8 @@ class ListMemory:
     label adds to the name), ``title`` (the line it was read by), ``lines``, ``page``, ``open`` (the name is still to be
     asked), ``seen`` (the screens it was on), ``same`` (cards that read exactly like it). A row is known by its card,
     never by the title alone (L-256). ``at``: its place on the page, measured on the pictures: two readings at one place are
-    one item, whatever was read there (L-303). ``was``: names a card may have shown for it before."""
+    one item, whatever was read there (L-303). ``was``: names a card may have shown for it before. ``hidden``: lines the
+    card does not show, ``struck``: old prices."""
 
     def __init__(self) -> None:
         self.items: list[dict[str, Any]] = []
@@ -116,7 +118,8 @@ class ListMemory:
         own = [without_name(o["lines"], it["name"], fold) for o in family]
         rest = [x for x in telling_lines(family.index(it), own, fold) if x not in it["mark"]][:3] if it in family else []
         if len(family) < 2 and not it["mark"]:
-            rest = [x for x in own[0] if len(x) <= _MAX_FACT][:_FACTS] if own else []
+            facts = [x for x in own[0] if x not in it["hidden"] and _is_fact(x)] if own else []
+            rest = [f"giá cũ {x}" if x in it["struck"] else x for x in facts[:_FACTS]]
         if it["same"] > 1:
             rest.append(f"có {it['same']} mục giống nhau trên màn")
         return " · ".join(rest)
@@ -193,7 +196,7 @@ class ListMemory:
                 continue
             self.items.append({"name": row.title, "label": row.title, "mark": (), "title": row.title, "lines": row.lines,
                                "page": self.page, "open": row.doubtful, "seen": set(), "same": row.same,
-                               "at": spots[n], "was": set()})
+                               "at": spots[n], "was": set(), "looks": {}, "struck": set(), "hidden": set()})
             self._take(len(self.items) - 1, row, taken, fold)
         self._relabel(fold)
 
@@ -202,6 +205,8 @@ class ListMemory:
         taken.add(i)
         it["seen"].add(self.screens)
         it["same"] = max(it["same"], row.same)
+        it["looks"].update(row.looks)
+        it["struck"] |= row.struck
         if len(row.lines) >= len(it["lines"]):
             it["lines"] = row.lines
         if it["label"] and not it["mark"] and len(row.title) > len(it["name"]) and same_item(it["name"], row.title, fold):
@@ -247,6 +252,11 @@ class ListMemory:
         if any(it["seen"] & o["seen"] for o in others):
             return not any(it["seen"] & o["seen"] and same_lines(own, x, fold) for o, x in zip(others, lines))
         return len(others) >= 2 and which_card(own, lines, fold)[1] == SILENT and not any(within(own, x, fold) for x in lines)
+
+
+def _is_fact(line: str) -> bool:
+    """A price, a rating, a time, a short word on it; a sentence without a number describes the item."""
+    return len(line) <= _MAX_FACT and (any(c.isdigit() for c in line) or sum(c.isalpha() for c in line) <= _MAX_WORDS)
 
 
 def complete_options(options: list[dict[str, Any]], labels: list[str], fold: Any) -> list[dict[str, Any]]:
@@ -295,7 +305,7 @@ def without_more_option(answer: dict[str, Any], mid: str | None) -> dict[str, An
 
 def _worded(elements: Any) -> set[str]:
     return {t for e in elements or [] if isinstance(e, dict)
-            and len(t := _key(str(e.get("text") or "").lower())) >= 4 and not str(e.get("text")).startswith("(")}
+            and len(t := _key(str(e.get("text") or "").lower())) >= 4 and _text(e)}
 
 
 def swipe_outcome(before: Any, after: Any, summary: str, height: int) -> str:
@@ -348,14 +358,16 @@ class ListMemoryMixin:
         self._track_cart_bar(elements)
 
     def _rows_on(self, elements: Any) -> list[ListRow]:
-        from artemis.agents.flash.item_choice_guard import addable_items
+        from artemis.agents.flash.item_choice_guard import addable_cards
 
         w, h = self._screen_size(elements)
         memory = getattr(self, "_list_memory", None)
         style = memory.style if isinstance(memory, ListMemory) else None
         rows = rows_of_cards(read_text_cards(elements, w, h, style).cards) if style else list_rows(elements, w, h)
-        return rows + [ListRow(a) for a in addable_items(elements, w, h)
-                       if not any(same_item(a, r.title, self._label_fold) for r in rows)]
+        for more in rows_with_lines(addable_cards(elements, w, h), elements, w, h):
+            if not any(same_item(more.title, r.title, self._label_fold) for r in rows):
+                rows = [*rows, more]
+        return rows
 
     def _items_lost(self, before: Any, after: Any) -> bool:
         """Both screens show items and none is on both: a pinned title that stayed proves nothing about them, two

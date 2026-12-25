@@ -37,9 +37,12 @@ def _kind(el: dict[str, Any]) -> str:
     return str(el.get("data_kind") or el.get("kind") or "")
 
 
+_ICON_NAME = re.compile(r"^\([^)]*\)$")  # "(Iced) Milk tea (M)" is a name (L-310)
+
+
 def _text(el: dict[str, Any]) -> str:
     t = str(el.get("text") or "").strip()
-    if t.startswith("(") and t.endswith(")"):  # icon name, not a label
+    if _ICON_NAME.match(t):
         return ""
     return re.sub(r"\s+", " ", t)
 
@@ -494,6 +497,23 @@ def svg_comparable_items(
     return list(dict.fromkeys(r.title for r in list_rows(elements, width, height)))
 
 
+class Look(NamedTuple):
+    ink: str
+    size: float
+    bold: bool
+
+
+def _look(e: dict[str, Any]) -> Look | None:
+    return Look(str(e["ink"]), float(e["line_h"]), _flag(e, "bold")) if e.get("ink") and e.get("line_h") else None
+
+
+def alike_looks(a: Look | None, b: Look | None) -> bool:
+    if a is None or b is None:
+        return False
+    far = sum((int(a.ink[k:k + 2], 16) - int(b.ink[k:k + 2], 16)) ** 2 for k in (1, 3, 5)) ** 0.5
+    return a.bold == b.bold and far <= 60 and 0.8 <= a.size / b.size <= 1.25
+
+
 class ListRow(NamedTuple):
     """One card of a list. ``lines``: its other lines, top to bottom. ``doubtful``: the type does not show that
     ``title`` is the name (L-255). ``same``: how many cards on screen read exactly like it."""
@@ -505,6 +525,8 @@ class ListRow(NamedTuple):
     box: tuple[int, int, int, int] | None = None
     same: int = 1
     spot: tuple[int, int, int] | None = None  # left, top and bottom of the name on screen
+    looks: dict[str, Look] = {}  # how each line is set
+    struck: frozenset[str] = frozenset()  # crossed out: the old price
 
 
 def _lines_of_cards(cards, elements, width: int | None, height: int | None):
@@ -524,6 +546,20 @@ def _lines_of_cards(cards, elements, width: int | None, height: int | None):
 
 def _other_lines(title: str, own) -> tuple[str, ...]:
     return tuple(dict.fromkeys(s for _, s, e in own if s not in title and _kind(e) == "text"))
+
+
+def _looks(own) -> dict[str, Look]:
+    return {s: look for _, s, e in own if (look := _look(e))}
+
+
+def _struck(own) -> frozenset[str]:
+    return frozenset(s for _, s, e in own if "strikethrough" in str(e.get("data_state") or "").split())
+
+
+def rows_with_lines(cards: list[tuple[tuple[int, int, int, int], str]], elements: Any, w: int, h: int) -> list[ListRow]:
+    """Cards read by their picture alone: nothing on screen proves that the title is the name (L-310)."""
+    return [ListRow(title, _other_lines(title, own), True, box=box, looks=_looks(own), struck=_struck(own))
+            for (box, title), own in zip(cards, _lines_of_cards(cards, elements, w, h))]
 
 
 def _is_choice(items, elements, w: int, h: int) -> bool:
@@ -548,7 +584,8 @@ def rows_of_cards(cards: list[TextCard]) -> list[ListRow]:
     for c in cards:
         k = next((k for k, r in enumerate(out) if r.title == c.title and r.lines == c.lines), None)
         if k is None:
-            out.append(ListRow(c.title, c.lines, False, c.index, c.box, 1, (c.name_box[0], c.name_box[1], c.name_box[3])))
+            out.append(ListRow(c.title, c.lines, False, c.index, c.box, 1, (c.name_box[0], c.name_box[1], c.name_box[3]),
+                               struck=c.struck))
         else:
             out[k] = out[k]._replace(same=out[k].same + bool(c.lines))
     return out
@@ -582,7 +619,7 @@ def list_rows(
         if alike is not None:
             out[alike] = out[alike]._replace(same=out[alike].same + bool(lines))
             continue
-        out.append(ListRow(title, lines, signs[n] == _DOUBTFUL, index, t))
+        out.append(ListRow(title, lines, signs[n] == _DOUBTFUL, index, t, looks=_looks(own[n]), struck=_struck(own[n])))
         kept.append(t)
     return out if len(out) >= 2 else []
 

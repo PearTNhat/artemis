@@ -466,7 +466,10 @@ _SECOND_CALL_AFTER_S = 6.0
 
 async def ask_twice(llm: Any, msgs: list[Any], timeout_s: float) -> Any:
     """The first answer of two calls, the second one sent when the first is slow or fails: an overloaded service
-    answers 503 after about 8 s and the client then sleeps, which turned harmless taps into questions (L-254)."""
+    answers 503 after about 8 s and the client then sleeps, which turned harmless taps into questions (L-254). A call
+    that hangs may hang on its key: the second one leaves it (L-309)."""
+    from artemis.services.llm import leave_slow_google_key
+
     loop = asyncio.get_running_loop()
     end = loop.time() + timeout_s
     calls = [asyncio.ensure_future(llm.ainvoke(msgs))]
@@ -474,6 +477,8 @@ async def ask_twice(llm: Any, msgs: list[Any], timeout_s: float) -> Any:
         await asyncio.wait(calls, timeout=min(_SECOND_CALL_AFTER_S, timeout_s / 2))
         if calls[0].done() and calls[0].exception() is None:
             return calls[0].result()
+        if not calls[0].done():
+            leave_slow_google_key(llm)
         calls.append(asyncio.ensure_future(llm.ainvoke(msgs)))
         waiting = {c for c in calls if not c.done()}
         while waiting:
