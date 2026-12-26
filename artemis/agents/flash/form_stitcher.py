@@ -387,6 +387,18 @@ def _join_split_line(head: str, tail: str) -> str:
     return head + tail if tail[:1].islower() else head + " " + tail
 
 
+def name_alone(label: str, box: tuple[int, int, int, int], elements: Any, height: int) -> str:
+    """The option's name without the words of its state ("sold out"), when the screen also shows it as its own line at
+    the option; else ''. Matching the start of the label instead takes "Pearl" for "Pearl Sugar sold out" (L-347)."""
+    fold = fold_choice_label(label) + " "
+    names = [
+        t for e in elements or []
+        if isinstance(e, dict) and _kind(e) == "text" and (b := _box(e)) and (t := fold_choice_label(_text(e)))
+        and fold != t + " " and fold.startswith(t + " ") and abs((b[1] + b[3]) - (box[1] + box[3])) / 2 <= 0.035 * height
+    ]
+    return max(names, key=len, default="")
+
+
 def _screen_items(
     els: list[dict[str, Any]],
     width: int,
@@ -464,6 +476,7 @@ def _screen_items(
                         _flag(e, "unavailable")
                         or (isinstance(label_el, dict) and _flag(label_el, "unavailable"))
                     ),
+                    "name": name_alone(label, b, els, height),
                 }
             )
         elif _chip_candidate(e, b, width, height) and not _is_rule_chip_beside_heading(e, b, texts, width):
@@ -957,6 +970,8 @@ def _group_segment(
                 entry["detail"] = ", ".join(detail)
             if o.get("unavailable"):
                 entry["unavailable"] = True
+                if o.get("name"):
+                    entry["name"] = o["name"]
             opts_out.append(entry)
             for s_idx, y_scr in o.get("screen_refs") or []:
                 page[s_idx]["rows"].append(

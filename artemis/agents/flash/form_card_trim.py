@@ -30,6 +30,28 @@ def _same_title(a: Any, b: Any) -> bool:
         for x, y in zip(one, two)) and 2 * sum(x == y for x, y in zip(one, two)) >= len(one)
 
 
+def groups_from_memory(groups: list[dict[str, Any]], known: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The groups of a page read from its middle, with the title and the options they had when the form was read whole
+    (L-342). Only a group whose every option is in exactly one known group: a new group stays as it was read."""
+    out: list[dict[str, Any]] = []
+    for g in groups:
+        options = [o for o in g.get("options") or [] if isinstance(o, dict)]
+        names = {_name(o.get("label")) for o in options} - {""}
+        fits = [k for k in known if names and names <= {_name(x) for x in k.get("options") or []}]
+        if len(names) < 2 or len(fits) != 1 or not fits[0].get("title"):
+            out.append(g)
+            continue
+        here = {_name(o.get("label")): o for o in options}
+        if (same := next((o for o in out if o.get("title") == fits[0]["title"]), None)) is not None:
+            same["options"] = [here.get(_name(o.get("label")), o) for o in same["options"]]
+            continue
+        gone = {_name(x) for x in fits[0].get("unavailable") or []}
+        out.append({**g, "title": fits[0]["title"], "options": [
+            here.get(_name(x)) or {"label": x, **({"unavailable": True} if _name(x) in gone else {})}
+            for x in fits[0]["options"]]})
+    return out
+
+
 def _controls(pages: Iterable[Any]) -> list[dict[str, Any]]:
     return [e for page in pages for e in page or [] if isinstance(e, dict) and _kind(e) in _CONTROLS]
 

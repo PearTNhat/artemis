@@ -28,7 +28,7 @@ from typing import Any
 from artemis.agents.flash.form_applier import extract_swipe_coords, finger_px, record_internal_step
 from artemis.agents.flash.pick_applier import resolve_pick_tap_target
 from artemis.agents.flash.scroll_picture import PageTrack
-from artemis.agents.flash.list_cards import style_across
+from artemis.agents.flash.list_cards import cut_names, style_across
 from artemis.agents.flash.svg_choice import (
     ListRow, _text, list_rows, read_text_cards, rows_of_cards, rows_with_lines)
 from artemis.agents.flash.scroll_anchor import same_scroll_position, scroll_shift
@@ -48,6 +48,7 @@ _MORE_SWIPES = 4  # screens read for one "show more"
 _ENOUGH_NEW = 4
 _MAX_OPENED = 8
 _BACK_SPAN = 225  # half a held drag
+_REST_SPAN = 150  # room for the rest of a name and its price
 _MAX_UNREAD = 4
 _MAX_FACT, _MAX_WORDS = 60, 30  # a longer line of a card is a description
 MOVED, END, FAILED, LEFT = "moved", "end", "failed", "left"
@@ -556,19 +557,54 @@ class ListMemoryMixin:
             outcome = FAILED
         if still == 2:
             memory.ended = True
+        elif outcome == MOVED and not memory.full:
+            await self._finish_cut_cards(state, tc_id)
         # items read before the failure are worth a card; without any the model takes over
         if outcome == LEFT or (outcome == FAILED and len(memory.items) == known):
             return outcome
         return MOVED
+
+    async def _finish_cut_cards(self, state: Any, tc_id: str) -> bool:
+        """The last row may stop at the edge of the screen in the middle of its name: a short scroll shows the rest
+        before the card opens (L-344). ``True``: the page moved."""
+        els = getattr(state, "indexed_elements", None)
+        if not els or not cut_names(els, *self._screen_size(els)):
+            return False
+        try:
+            if await self._plain_swipe("down", state, f"{tc_id}_rest", _REST_SPAN, why="more_items") != MOVED:
+                return False
+        except DeviceOfflineError:
+            raise
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            logger.warning(f"Rest of the last row not read: {exc!r}")
+            return False
+        self._see_list(getattr(state, "indexed_elements", None), 1, getattr(state, "latest_screenshot", None))
+        return True
+
+    def _without_cut_items(self, options: list[dict[str, Any]], state: Any) -> list[dict[str, Any]]:
+        """The card without the items whose name or price is still below the edge: "show more" brings them back whole
+        (L-346). An item read whole on another screen stays."""
+        els, memory = getattr(state, "indexed_elements", None), getattr(self, "_list_memory", None)
+        if not els or not isinstance(memory, ListMemory) or memory.ended:
+            return options
+        cut = {self._label_fold(t) for t in cut_names(els, *self._screen_size(els))}
+        half = {it["label"] for it in memory.items if it["label"] and not it["lines"] and self._label_fold(it["title"]) in cut}
+        kept = [o for o in options if o.get("label") not in half]
+        return [{**o, "id": str(n)} for n, o in enumerate(kept, 1)] if 2 <= len(kept) < len(options) else options
 
     async def _ask_from_list(self, show: Any, norm_args: dict[str, Any], state: Any, tc_id: str,
                              screenshot: Any) -> tuple[dict[str, Any], float]:
         """The pick card. "Show more" scrolls and shows it again, without a model turn (L-250)."""
         waited = 0.0
         question = norm_args["question"]
+        if await self._finish_cut_cards(state, tc_id):
+            # an index belongs to the screen it was read from
+            norm_args["options"] = self._complete_pick_options(
+                [{k: v for k, v in o.items() if k != "index"} for o in norm_args["options"]])
+            screenshot = getattr(state, "latest_screenshot", None) or screenshot
         while True:
             await self._settle_doubtful_rows()
-            norm_args["options"] = self._corrected_options(norm_args["options"])
+            norm_args["options"] = self._without_cut_items(self._corrected_options(norm_args["options"]), state)
             self._offered_pick_options = [dict(o) for o in norm_args["options"]]
             memory = getattr(self, "_list_memory", None)
             done = isinstance(memory, ListMemory) and (memory.ended or memory.full)

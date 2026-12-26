@@ -721,6 +721,10 @@ def build_svg_observation(img_bytes: bytes, kb_top: int | None = None, backdrop:
     from artemis.vision.drag_handle import mark_drag_handles
 
     trimmed, full_drawing = mark_drag_handles((trimmed, full_drawing), els, w, h)
+    if not any(e.get("kind") == "drag-handle" for e in els) and not kb_top:
+        from artemis.vision.popup_panel import mark_close
+
+        trimmed, full_drawing = mark_close((trimmed, full_drawing), els, img_bytes)
     card_map = _card_membership(trimmed)
     elements = [_element(e) for e in els]
     bars = pinned_bottom_bars(full_drawing, w, h)

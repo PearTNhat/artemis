@@ -21,6 +21,8 @@ _INK = 40  # grey levels between the writing and its background; a label that tu
 _CELL_DIFFERS = 0.15
 _OTHER_WORDS = 3  # cells: two pictures of one dialog had 0, one word replaced 11 or more
 
+APP_DIALOG = "app dialog"  # in place of the package: drawn by the app over its own page
+
 #: what the user's answer allows on the dialog
 NOTHING, PICKED, WORDS, MANUAL = "", "picked", "words", "manual"
 

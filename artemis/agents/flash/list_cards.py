@@ -27,6 +27,7 @@ from typing import Any, NamedTuple
 # a price, a rating or a count: "28.000", "4.7 (307)", "$9.99", "10k+", "36%"
 _FIGURE = re.compile(r"^\W*[₫$€£¥đ]?\s?(?:\d{1,3}(?:[.,]\d{3})+\d?|\d+[.,]\d{1,2}|\d+(?:[.,]\d+)?\s?(?=[kK]\b|%|[₫$€£¥đ]))(?![.,:]?\d)")
 _GAP = 0.022  # the widest space between two lines of one card, of the screen height
+_PRICE_GAP = 0.075  # to its price: a line of the name between them may not be readable (L-344)
 _UNREAD = "(unread text)"
 _WORDS = 10  # letters that make a line starting with a number ("6.0 LED display") a line of a name
 _MAX_TAG = 12
@@ -221,7 +222,7 @@ def _figure_sides(r: _Row, figures: list[_Row], rows: list[_Row], w: int, h: int
         if not -0.03 * w <= f.box[0] - r.box[0] <= 0.09 * w:
             continue
         below, above = f.box[1] - r.box[3], r.box[1] - f.box[3]
-        if -5 <= below <= 0.075 * h and not any(o.box[1] >= r.box[3] and o.box[3] <= f.box[1] + 5 for o in words):
+        if -5 <= below <= _PRICE_GAP * h and not any(o.box[1] >= r.box[3] and o.box[3] <= f.box[1] + 5 for o in words):
             sides.add("below")
         if -5 <= above <= 0.055 * h and not any(o.box[1] >= f.box[1] and o.box[3] <= r.box[1] + 5 for o in words):
             sides.add("above")
@@ -348,11 +349,14 @@ def _in_card(n: _Row, names: list[_Row], rows: list[_Row], w: int, h: int) -> li
     right = min((x for x in rights if x >= n.box[2] - 0.02 * w), default=w)
     column = [r for r in rows if r is not n and n.box[0] - 0.03 * w <= r.box[0] < right - 0.01 * w and r not in names]
     own: list[_Row] = []
+    figures = [r for r in rows if _FIGURE.match(r.text)]
+    price_under = _figure_sides(n, figures, rows, w, h) == {"below"}
     for down in (True, False):
         edge = n.box[3] if down else n.box[1]
         for r in sorted(column, key=lambda r: r.box[1] if down else -r.box[3]):
             gap = r.box[1] - edge if down else edge - r.box[3]
-            if (r.box[1] >= n.box[1] if down else r.box[1] < n.box[1]) and gap <= _GAP * h and (down or r.on_page) and r not in own:
+            reach = _PRICE_GAP if down and price_under and not own and r in figures else _GAP
+            if (r.box[1] >= n.box[1] if down else r.box[1] < n.box[1]) and gap <= reach * h and (down or r.on_page) and r not in own:
                 if r.box[0] - n.box[0] > 0.12 * w and not any(_on_line(o.box, r.box) for o in own):
                     if sum(c.isalnum() for c in r.text) < 2:
                         continue  # an icon read as one tall letter, ahead of the line it stands on (L-328)
@@ -424,3 +428,17 @@ def text_cards(elements: Any, w: int, h: int, style: NameStyle | None = None) ->
     seen = [_figure_sides(n, figures, rows, w, h) for n in names]
     sides = frozenset(s for s in ("below", "above") if sum(s in x for x in seen) * 2 > len(seen))
     return CardsRead(cards, style or NameStyle(middle.bold, middle.line_h, middle.ink, middle.left, sides), priced)
+
+
+def cut_names(elements: Any, w: int, h: int) -> list[str]:
+    """The names of the lowest row when it stands at the edge of the screen, without the price the other cards have
+    under theirs: the rest of the card is still below."""
+    read = text_cards(elements, w, h)
+    if read.style is None or "below" not in read.style.sides or not any(c.lines for c in read.cards):
+        return []
+    lowest = max(c.name_box[3] for c in read.cards)
+    edge = min((e["bounds"][1] for e in elements if isinstance(e, dict) and e.get("bounds")
+                and e["bounds"][1] >= lowest), default=h)
+    if edge - lowest > _PRICE_GAP * h:
+        return []
+    return [c.title for c in read.cards if not c.lines and lowest - c.name_box[3] <= 0.03 * h]

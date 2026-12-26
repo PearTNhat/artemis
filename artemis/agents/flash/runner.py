@@ -57,6 +57,7 @@ from langchain_core.messages import (
 
 from artemis.core.tool_declaration import ToolDeclaration
 from artemis.agents.flash.completion_evidence import CompletionEvidenceMixin
+from artemis.agents.flash.app_consent import AppConsentMixin
 from artemis.agents.flash.choice_handler import ChoiceHandlerMixin, _pixels_changed
 from artemis.agents.flash.after_wait import AfterWaitMixin
 from artemis.agents.flash.block_notice import publish_report_refusals, step_notice
@@ -427,6 +428,7 @@ class FlashRunner(
     ItemChoiceGuardMixin,
     ListChoiceMixin,
     OfferPanelMixin,
+    AppConsentMixin,
     ListMemoryMixin,
     TwinItemsMixin,
     GoalPickMixin,
@@ -1575,6 +1577,10 @@ class FlashRunner(
                 )
                 if declined_note:
                     declined_guard_name = "typing_target"
+            if not declined_note:
+                declined_note = await self._typing_behind_offer(name, args, state)
+                if declined_note:
+                    declined_guard_name = "typing_behind_offer"
             if not declined_note:
                 declined_note = await self._unsourced_text(name, args, state, index_elements)
                 if declined_note:

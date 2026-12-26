@@ -1370,7 +1370,7 @@ class TapGuardsMixin:
             return None
 
         list_key = frozenset(_fold(it).strip() for it in items)
-        if list_key in (getattr(self, "_pick_escape_screens", None) or set()):
+        if self._list_is_left_to_ai(items):
             return None  # the user let the AI choose / skip on this list (L-100)
 
         # L-203: the user already answered for this list and the tap aims at another item of it. Do not

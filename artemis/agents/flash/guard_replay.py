@@ -21,6 +21,7 @@ SUPPORTED = (
 UNSUPPORTED = {
     "rule_check_tap": "asks the model",
     "tap_under_banner": "swipes on the phone",
+    "typing_behind_offer": "closes the panel on the phone",
     "unsourced_text": "asks the model",
     "system_permission_tap": "reads the focused window of the phone",
     "unpicked_form_option": "needs the form memory",

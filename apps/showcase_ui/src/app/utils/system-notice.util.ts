@@ -37,7 +37,8 @@ const REASONS_TO_SCROLL: Record<string, string> = {
   more_items: 'Cuộn để tìm thêm mục theo yêu cầu của bạn.',
   read_skipped: 'Cuộn ngược lại để đọc phần vừa bị lướt qua.',
   find_pick: 'Cuộn tới mục đã chọn.',
-  find_box: 'Cuộn tới ô cần điền.'
+  find_box: 'Cuộn tới ô cần điền.',
+  close_offer: 'Đóng bảng quảng cáo app tự hiện ra.'
 };
 
 const REASONS: Record<string, string> = {
@@ -51,7 +52,8 @@ const REASONS: Record<string, string> = {
   unasked_add_tap: 'AI định thêm một món mà bạn chưa chọn.',
   unasked_form_tap: 'Form còn lựa chọn mà bạn chưa được hỏi.',
   goal_pick: 'AI bấm khác mục mà yêu cầu của bạn chỉ ra.',
-  offer_panel: 'Danh sách này nằm trong bảng quảng cáo app tự hiện ra, không phải thứ bạn yêu cầu. AI cần đóng bảng rồi làm tiếp.',
+  typing_behind_offer: 'Bảng quảng cáo đang che trang này nên chưa gõ chữ vào đó; phải đóng bảng trước.',
+  offer_panel: 'Danh sách này nằm trong bảng quảng cáo app tự hiện ra, không phải thứ bạn yêu cầu, nên không chọn trong đó.',
   required_field_tap: 'Form còn mục bắt buộc chưa điền.',
   old_cart_tap: 'Giỏ hàng có món từ trước lần chạy này.',
   unsourced_text: 'AI định gõ nội dung mà bạn không cung cấp.',

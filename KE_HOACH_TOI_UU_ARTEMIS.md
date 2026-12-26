@@ -10,6 +10,12 @@
 
 ## LỊCH SỬ PHIÊN BẢN (VERSION CHANGELOG)
 
+- **L-351 (26/12/2026).** Tấm khuyến mãi không X, không thanh kéo: bấm ra ngoài, không được thì AI bấm nút duy nhất trên tấm (0/6 → 6/6).
+- **L-350 (26/12/2026).** Hộp thoại app xin đồng ý được hỏi người dùng như hộp thoại quyền; AI không gõ chữ xuống trang nằm dưới quảng cáo.
+- **L-349 (26/12/2026).** Dấu X của quảng cáo được ghi vào SVG; khung bảng chỉ vẽ khi đã xác nhận là quảng cáo mà chưa tắt được. AI tự tắt đúng 6/30 → 24/30.
+- **L-348 (26/12/2026).** Tắt quảng cáo: tìm dấu X theo hình trên ảnh, không có X thì bấm chỗ trống bên cạnh. Đã tự tắt một popup thật trên điện thoại.
+- **L-346, L-347 (26/12/2026).** Thẻ chọn món không còn hiện món đọc dở. Popup quảng cáo không có thanh kéo được nhận ra và tự đóng. Sửa hai lỗi do L-342/L-343 gây ra (bỏ sót món còn hàng, "Để AI tự chọn" lan sang danh sách khác). `scripts/ai_cases.py` + `tests/fixtures/ai_cases/turns.json`: phát lại các lượt AI từng làm sai, so cách cũ với cách mới, có ca đối chứng.
+- **L-340 → L-345 (26/12/2026).** Form: nhóm của một hàng lấy từ bản đồ form thay vì đoán lại trên từng màn, nên tick đủ khi trang mọc thêm dòng, không chặn nhầm, không hỏi lại; món hết hàng không chọn được. Danh sách: đủ giá, tên không cụt, "Để AI tự chọn" được giữ. Bảng quảng cáo: hệ thống tự kéo xuống.
 - **L-334 → L-339 (25/12/2026).** Form: nhận ô có dấu `*`, một chỗ hỏi chung "form còn thiếu gì" trước nút đáy và "Đi tiếp", đọc được ghi chú một chữ cái. Bộ đo: chấm đúng khi bỏ tick, so sánh trước/sau đếm đúng, màn đã lưu tìm theo lượt.
 - **L-332, L-333 (25/12/2026).** Thẻ chọn ghi đúng tên từng mục như app và hiện tag đặt trước tên (QC, Mall…); tick xong thì tự cuộn xem hàng bị khuất, bớt 2 lượt AI.
 - **L-331 (25/12/2026).** Chốt "bấm nhầm tên" xét cả thẻ, tiêu đề và icon: ca có đáp án 39 → 47/47, lựa chọn bên cạnh bị chặn 816 → 1273/1280, không chặn thêm cú đúng nào.

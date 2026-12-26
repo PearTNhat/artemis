@@ -42,6 +42,7 @@ _LETTER = re.compile(r"[^\W_]")
 _AMOUNT = re.compile(r"([+\-−]?\d{1,3}(?:[.,]\d{3})+)([gdđ₫]?)")  # it reads "đ" as "g"
 _NO_AMOUNT = re.compile(r"\d{1,3}(?:[.,]\d{3})*[.,]\d{4}")  # "10.0000": the last digit is a "đ"
 _SURE_HAN = 0.85
+_SURE_HAN_LINE = 0.75  # three or more and nothing else on the line: no Vietnamese line of 70 screens (L-344)
 _SURE_AMOUNT = 0.9
 _SURE_SYMBOL = 0.9
 _SURE_LINE = 0.85
@@ -195,7 +196,8 @@ def read_again(img: Any, read: str, vietnamese: Callable[[Any], str]) -> str:
     other = "".join(c.text for c in chars)
     if amount := _AMOUNT.fullmatch(other.rstrip("·•.")):  # the "·" before the next fact on the line
         return _amount(read, *amount.groups(), chars)
-    if not any(has_han(c.text) for c in chars) or _han_score(chars) < _SURE_HAN:
+    han_line = len(chars) >= 3 and all(has_han(c.text) for c in chars)
+    if not any(has_han(c.text) for c in chars) or _han_score(chars) < (_SURE_HAN_LINE if han_line else _SURE_HAN):
         return _settle(read, [c for c in chars if not has_han(c.text)])
     if len(chars) < 2:
         return _settle(read, [])

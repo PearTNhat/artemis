@@ -271,7 +271,9 @@ class FormProbeMixin:
                 focused_pkg = await focus_fn(state)
             except Exception:  # pylint: disable=broad-exception-caught
                 focused_pkg = ""
-            is_permission_dialog = focused_pkg in SYSTEM_PERMISSION_PACKAGES
+            # a consent dialog of the app is one too: its buttons act at once (L-350)
+            is_permission_dialog = focused_pkg in SYSTEM_PERMISSION_PACKAGES or (
+                getattr(self, "_dialog_consent", None) is not None and await self._open_dialog(state) is not None)
 
         if not is_permission_dialog:
             await self._undo_own_scroll(state, tc_id)
@@ -1129,6 +1131,9 @@ class FormProbeMixin:
             for o in (norm_args.get("options") or [])
             if isinstance(o, dict)
         ]
+        from artemis.agents.flash.form_card_trim import groups_from_memory
+
+        accum = groups_from_memory(accum, (getattr(self, "_form_memory", None) or {}).get("groups") or [])
         merged_opts = merge_form_options_across_screens(
             norm_args["options"], accum, max_options=max_form
         )

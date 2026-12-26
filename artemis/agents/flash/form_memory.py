@@ -18,6 +18,7 @@ from typing import Any
 
 from artemis.agents.flash.form_errors import open_required_items
 from artemis.agents.flash.required_field_guard import is_bottom_cta
+from artemis.agents.flash.svg_choice import whole_headings
 from artemis.agents.flash.tap_targets import tap_targets
 from artemis.agents.flash.tick_pixels import control_boxes, tick_change
 
@@ -582,6 +583,8 @@ class FormMemoryMixin:
                 g = by_title[title] = new_g
                 groups.append(g)
             g["options"].append(str(opt["label"]))
+            if opt.get("unavailable"):
+                g.setdefault("unavailable", []).append(str(opt["label"]))
         before = [dict(g) for g in norm_args.get("answered_groups") or []]
         if not groups and not before:
             self._form_memory = None
@@ -732,9 +735,14 @@ class FormMemoryMixin:
         eb = el.get("bounds") if isinstance(el, dict) else None
         if not titles or not (isinstance(eb, (list, tuple)) and len(eb) == 4):
             return None
+        name = self._label_fold(el.get("text") or el.get("content_desc"))
+        listed_in = [t for t, g in zip(order, mem.get("groups") or [])
+                     if name and name in {self._label_fold(o) for o in g.get("options") or []}]
+        if len(listed_in) == 1 and listed_in[0]:
+            return listed_in[0]  # the form was read once; the title on screen may be cut or read in pieces (L-341)
         above: tuple[int, str] | None = None
         below: tuple[int, str] | None = None
-        for e in elements:
+        for e in whole_headings(elements):
             if not isinstance(e, dict) or e is el:
                 continue
             t = self._label_fold(e.get("text") or e.get("content_desc"))
@@ -777,7 +785,7 @@ class FormMemoryMixin:
 
         def _titles_on(els: list[dict]) -> list[tuple[int, str]]:
             out = []
-            for e in els:
+            for e in whole_headings(els):
                 b = e.get("bounds") if isinstance(e, dict) else None
                 t = self._label_fold(e.get("text") or e.get("content_desc")) if isinstance(e, dict) else ""
                 if t in titles and isinstance(b, (list, tuple)) and len(b) == 4:
@@ -974,6 +982,14 @@ class FormMemoryMixin:
             "leave any that already shows as selected."
         )
 
+    def _picks_the_system_can_tick(self) -> bool:
+        from artemis.agents.flash.form_applier import _MAX_REAPPLY
+
+        page = getattr(self, "_form_probe_map", None)
+        return bool(page and page.get("screens")) and int(getattr(self, "_form_reapply_tries", 0) or 0) < _MAX_REAPPLY and any(
+            isinstance(s, dict) and not s.get("verified") and not s.get("tapped")
+            for s in getattr(self, "_pending_form_selections", None) or [])
+
     def _form_reask_decision(
         self, norm_args: dict[str, Any], elements: list[dict] | None
     ) -> tuple[str, str]:
@@ -1036,7 +1052,8 @@ class FormMemoryMixin:
                 matched.append(hit)
         if any(not g.get("chosen") for g in matched):
             return "card", "group_left_empty"
-        if any(isinstance(g.get("max_select"), int) and len(g["chosen"]) < g["max_select"] for g in matched) and any(
+        waiting = self._picks_the_system_can_tick()  # they explain a dimmed button (L-341)
+        if not waiting and any(isinstance(g.get("max_select"), int) and len(g["chosen"]) < g["max_select"] for g in matched) and any(
             isinstance(e, dict) and e.get("unavailable") and is_bottom_cta(e, *self._screen_size(elements)) for e in elements or []
         ):
             # its main button still waits: for another item left open (L-318), or for more picks here (L-314)
@@ -1065,7 +1082,7 @@ class FormMemoryMixin:
         if not isinstance(done, set):
             done = mem["auto_answered"] = set()
         keys = {mem_groups.index(g) for g in matched}
-        if keys & done:
+        if keys & done and not waiting:
             return "card", "already_auto_answered"
         done.update(keys)
         parts = "; ".join(

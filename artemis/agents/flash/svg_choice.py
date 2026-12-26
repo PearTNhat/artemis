@@ -178,15 +178,22 @@ _PRICE = re.compile(r"^[+\-−]?\s*\d{1,3}(?:[.,]\d{3})+\s*[đ₫d]?$")
 def _wraps_onto(a: tuple[int, int, int, int], b: tuple[int, int, int, int], b_text: str, right: float) -> bool:
     """``b`` goes on with the line ``a``: right under it, as large, and its first word had no room left beside ``a``."""
     ha, hb = a[3] - a[1], b[3] - b[1]
-    if not 0 <= b[1] - a[3] <= 0.9 * min(ha, hb) or max(ha, hb) > 1.4 * min(ha, hb) or abs(a[0] - b[0]) > 0.35 * ha:
+    if not 0 <= b[1] - a[3] <= 0.9 * min(ha, hb) or max(ha, hb) > 1.45 * min(ha, hb) or abs(a[0] - b[0]) > 0.35 * ha:
         return False
     first_word = (b[2] - b[0]) * len(b_text.split()[0]) / len(b_text)
     return a[2] + first_word + 0.3 * ha > right
 
 
+def _goes_on_beside(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
+    """``b`` is the next words of the line ``a``: no more than a space apart and as large."""
+    ha, hb = a[3] - a[1], b[3] - b[1]
+    return 0 <= b[0] - a[2] <= 0.7 * min(ha, hb) and max(ha, hb) <= 1.3 * min(ha, hb) \
+        and abs(a[1] + a[3] - b[1] - b[3]) <= 0.5 * min(ha, hb)
+
+
 def whole_headings(elements: Any, width: int | None = None) -> list[dict[str, Any]]:
-    """The elements with each bold text that wraps read as one block, as the converter reads most of them: the last
-    line alone is no name (L-301)."""
+    """The elements with each bold text that wraps, or is read in pieces, as one block, as the converter reads most of
+    them: the last line alone is no name (L-301, L-341)."""
     els = [e for e in elements or [] if isinstance(e, dict)]
     boxes = {id(e): b for e in els if (b := _box(e))}
     w = width or max((b[2] for b in boxes.values()), default=0)
@@ -199,6 +206,12 @@ def whole_headings(elements: Any, width: int | None = None) -> list[dict[str, An
             continue
         box = last = boxes[id(first)]
         text = _text(first)
+        for e in sorted(lines, key=lambda e: boxes[id(e)][0]):
+            if id(e) not in joined and e is not first and _goes_on_beside(last, boxes[id(e)]):
+                b = boxes[id(e)]
+                text, last = f"{text} {_text(e)}", (last[0], min(last[1], b[1]), b[2], max(last[3], b[3]))
+                box = last
+                joined.add(id(e))
         for e in lines[n + 1:]:
             b = boxes[id(e)]
             right = min((o[0] for o in boxes.values() if o[0] > last[2] and _same_row(last, o)), default=0.97 * w)

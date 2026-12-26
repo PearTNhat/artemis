@@ -112,6 +112,7 @@ Mỗi khi AI Agent hoàn thành bất kỳ thay đổi mã nguồn, tính năng 
    ```bash
    uv run python scripts/test_fast.py
    ```
+   Đổi prompt hoặc lời nhắc cho AI: chạy `uv run python scripts/ai_cases.py -n 20` (gọi Gemini, không cần điện thoại), không ca đối chứng nào được `WORSE`.
    Script chạy đủ mọi ca của `tests/unit/{mcp,agents,llm}` trên nhiều tiến trình (~1 phút), tự giảm số tiến trình khi thiếu RAM. Chạy tuần tự khi cần đối chiếu: `uv run pytest tests/unit/mcp/ tests/unit/agents/ tests/unit/llm/`.
    Chỉ được kết luận hoàn thành khi **toàn bộ test cases đều pass 100%**.
 
@@ -211,14 +212,15 @@ AI đọc code theo đoạn. Một tính năng rải ở nhiều chỗ trong fil
 | `flash/after_wait.py` | `AfterWaitMixin` + hàm thuần: xem lại màn sau khi chờ người dùng, còn đúng form không, cú bấm dự định trước thẻ còn đúng chỗ không (L-269) |
 | `flash/unconfirmed_picks.py` | `UnconfirmedPicksMixin` + hàm thuần: lựa chọn đã bấm mà chưa thấy tick: tự kiểm lại, tick ô trống, hỏi mục không rõ, giới hạn bấm lại (L-268, L-269) |
 | `flash/list_choice.py` | `ListChoiceMixin`: danh sách nào người dùng phải chọn (một câu hỏi riêng cho AI), tự mở thẻ, "+" chưa rõ tên món, bù thẻ một lựa chọn (L-254); báo xong ở danh sách chưa ai chọn thì hiện thẻ chọn món (L-261); nhìn màn giữa hai lượt AI: thấy danh sách món chưa ai chọn thì hiện thẻ ngay, câu chung chung không được coi là chọn theo thứ tự (L-265) |
-| `flash/list_cards.py` | Hàm thuần: tìm thẻ của danh sách theo kiểu chữ của tên lặp lại và giá/điểm đi kèm (`text_cards`), dùng màu và cỡ chữ do `vision/text_look.py` đo (L-303) |
+| `flash/list_cards.py` | Hàm thuần: tìm thẻ của danh sách theo kiểu chữ của tên lặp lại và giá/điểm đi kèm (`text_cards`), dùng màu và cỡ chữ do `vision/text_look.py` đo (L-303); `cut_names`: món ở mép dưới mới đọc được một phần (L-346) |
 | `flash/list_memory.py` | `ListMemoryMixin` + hàm thuần: nhớ mọi mục của danh sách đã cuộn qua (theo thẻ, không theo một dòng chữ, L-256), bù vào thẻ chọn món, cuộn lại tới mục được chọn (L-249); tự cuộn mà mất hết mục cũ thì lùi nửa quãng đọc phần bị nhảy qua (L-265) |
 | `flash/twin_items.py` | `TwinItemsMixin` + hàm thuần: phân biệt các mục cùng tên bằng cả thẻ, tên ngắn nhất đủ để không trùng, hỏi khi không rõ, chặn AI bấm sang mục cùng tên khác (L-257) |
 | `flash/goal_pick.py` | `GoalPickMixin` + hàm thuần: mục mà chính yêu cầu chỉ ra (theo tên hoặc quy tắc), kiểm bằng chứng trên thẻ, bấm mục khác thì hệ thống mở mục đúng (L-258) |
-| `flash/form_card_trim.py` | Hàm thuần: thẻ form chỉ còn phần người dùng chưa trả lời, ô nhập không lặp lại thành lựa chọn (L-259); nhóm đã trả lời nhận theo tiêu đề và dấu tick của chính nó (L-260) |
+| `flash/form_card_trim.py` | Hàm thuần: thẻ form chỉ còn phần người dùng chưa trả lời, ô nhập không lặp lại thành lựa chọn (L-259); nhóm đã trả lời nhận theo tiêu đề và dấu tick của chính nó (L-260); `groups_from_memory` trả tên và lựa chọn đã biết cho form đọc từ giữa trang (L-342) |
 | `flash/go_on_consent.py` | `GoOnConsent` + hàm thuần: quyền "Đi tiếp" thuộc đúng bước người dùng đồng ý, khi nào hệ thống được tự bấm lại (L-260) |
 | `flash/form_either_or.py` | `FormEitherOrMixin` + hàm thuần: ô nhập và công tắc thay cho ô đó là một lựa chọn trên thẻ, AI đọc nghĩa công tắc một lần (L-251) |
-| `flash/offer_panel.py` | `OfferPanelMixin` + hàm thuần: danh sách nằm trong bảng quảng cáo app tự trượt lên thì trả lại cho AI một lần, không lập thẻ chọn (L-322) |
+| `flash/offer_panel.py` | `OfferPanelMixin` + hàm thuần: danh sách nằm trong bảng quảng cáo app tự trượt lên thì hệ thống tự kéo xuống một lần, không đóng được mới trả lại cho AI (L-322, L-345); popup và tấm trượt trên trang bị làm tối (`vision/popup_panel.py`) được xét ngay giữa hai lượt AI (L-346); tìm X theo hình, không có X thì bấm chỗ trống bên cạnh (L-348); tắt không được thì vẽ khung bảng vào SVG cho AI (L-349) |
+| `flash/app_consent.py` | `AppConsentMixin` + hàm thuần: hộp thoại của app xin người dùng đồng ý → hiện thẻ, bấm nút người dùng chọn (L-350) |
 | `flash/step_note.py` | Hàm thuần: tham số `note` bắt buộc của thao tác, giữ trong lịch sử, bỏ trước khi chạy; lượt nào thật sự thiếu note (L-316) |
 | `flash/guard_replay.py` | Hàm thuần: chạy lại quyết định của các chốt chỉ cần một màn (`decide`), danh sách chốt chưa chạy lại được kèm lý do; dùng bởi `scripts/replay_guards.py` và `test_flash_guard_cases.py` (L-327). Thêm chốt mới thì ghi tên vào `SUPPORTED` hoặc `UNSUPPORTED` |
 | `flash/required_answers.py` | Hàm thuần: mỗi mục bắt buộc của thẻ được đáp ứng bằng lựa chọn hoặc ô nào, giao diện và máy chủ cùng đọc (L-315) |

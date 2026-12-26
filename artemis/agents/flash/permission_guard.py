@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from artemis.agents.flash.dialog_consent import MANUAL, NOTHING, PICKED, DialogConsent, plain
+from artemis.agents.flash.dialog_consent import APP_DIALOG, MANUAL, NOTHING, PICKED, DialogConsent, plain
 from artemis.agents.flash.form_applier import record_internal_step
 from artemis.agents.flash.svg_choice import _box
 from artemis.agents.flash.system_ask import dialog_buttons, is_text_box, permission_ask_args, system_card
@@ -85,7 +85,8 @@ class PermissionGuardMixin:
         package = await self._focused_package_for_screen(state)
         known = getattr(self, "_dialog_consent", None)
         if package not in SYSTEM_PERMISSION_PACKAGES:
-            self._dialog_consent = None
+            if known is None or known.package != APP_DIALOG or not known.is_on(APP_DIALOG, els, shot):
+                self._dialog_consent = None
         elif known is None or not known.is_on(package, els, shot):
             self._dialog_consent = DialogConsent(package, els, shot, self._user_notes())
         return self._dialog_consent
@@ -191,8 +192,10 @@ class PermissionGuardMixin:
                 f"Tap not sent: the user picked [{buttons[0].get('index')}] '{buttons[0].get('text')}' on this "
                 "system dialog, and this tap aims elsewhere. Tap that index."
             )
+        what = ("a dialog of the app that asks the user to agree to something" if dialog.package == APP_DIALOG
+                else "an Android system permission / settings dialog")
         return (
-            "Tap not sent: this is an Android system permission / settings dialog. Allowing or refusing "
+            f"Tap not sent: this is {what}. Allowing or refusing "
             "it is the user's decision, not yours, even when the goal does not need it. Call "
             "ask_user_choice (kind='form_options', multi_select=false) with the dialog's buttons as the "
             "options and the dialog's question, then tap what the user picks."

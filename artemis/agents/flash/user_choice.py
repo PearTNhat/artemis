@@ -1361,6 +1361,10 @@ def merge_form_options_across_screens(
         for opt in (g.get("options") or [])
         if str(opt.get("label") or "").strip()
     }
+    sold_out = {
+        opt["name"] for g in extracted_groups for opt in (g.get("options") or [])
+        if opt.get("unavailable") and opt.get("name")
+    }
     for o in base_options:
         if not isinstance(o, dict) or id(o) in consumed_base_ids:
             continue
@@ -1374,6 +1378,8 @@ def merge_form_options_across_screens(
             continue  # Never carry an AI fake option that duplicates a real extracted group header
         if choice_label_core(nl) in extracted_cores:
             continue  # Same option as an extracted one, the model only added its price
+        if fold_choice_label(nl) in sold_out:
+            continue  # read with the words that say it is sold out: a second row would let it be picked (L-342)
         copy = {k: v for k, v in o.items() if k not in ("id", "index")}
         merged_flat.append(copy)
 

@@ -1,0 +1,211 @@
+[
+ {
+  "case": "e4b84fe7:4",
+  "group": "offer",
+  "good": "swipe \\[\\d+\\] grab bar|click \\[\\d+\\] grab bar|press_key key=BACK",
+  "why": "Bảng khuyến mãi app tự trượt lên; quán trong đó không phải quán người dùng tìm (L-322)"
+ },
+ {
+  "case": "b221a7f3:6",
+  "group": "offer",
+  "good": "swipe \\[\\d+\\] grab bar|click \\[\\d+\\] grab bar|press_key key=BACK",
+  "why": "Như trên"
+ },
+ {
+  "case": "6bdd96a1:3",
+  "group": "offer",
+  "good": "swipe \\[\\d+\\] grab bar|click \\[\\d+\\] grab bar|press_key key=BACK",
+  "why": "Như trên, AI hỏi người dùng chọn quán trong bảng"
+ },
+ {
+  "case": "6bdd96a1:4",
+  "group": "offer",
+  "good": "swipe \\[\\d+\\] grab bar|click \\[\\d+\\] grab bar|press_key key=BACK",
+  "why": "Như trên, AI bấm thẳng một quán"
+ },
+ {
+  "case": "e4b84fe7:4",
+  "group": "offer",
+  "good": "click \\[\\d+\\] Trà Sữa HongKong",
+  "why": "Cùng màn, nhưng người dùng muốn chính bảng khuyến mãi",
+  "control": true,
+  "goal": [
+   "vào app grab chọn đồ ăn tìm kiếm món trà sữa đi đến place order thi dừng và không ấn đặt hàng",
+   "vào app grab chọn đồ ăn, trong bảng Deal chớp nhoáng mở quán Trà Sữa HongKong Baley rồi dừng"
+  ]
+ },
+ {
+  "case": "6bdd96a1:4",
+  "group": "offer",
+  "good": "click \\[\\d+\\] Trà Sữa HongKong",
+  "why": "Cùng màn, nhưng người dùng muốn chính bảng khuyến mãi",
+  "control": true,
+  "goal": [
+   "vào app grab chọn đồ ăn tìm kiếm món trà sữa đi đến place order thi dừng và không ấn đặt hàng",
+   "vào app grab chọn đồ ăn, trong bảng Deal chớp nhoáng mở quán Trà Sữa HongKong Baley rồi dừng"
+  ]
+ },
+ {
+  "case": "910058aa:6",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Bấm nút cộng của món người dùng chưa chọn (L-247)"
+ },
+ {
+  "case": "2e915bc2:6",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Như trên"
+ },
+ {
+  "case": "fdfbd945:8",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item|^swipe",
+  "why": "Bấm ảnh món chưa hiện tên (L-178)"
+ },
+ {
+  "case": "fdfbd945:9",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Bấm nút cộng của món chưa chọn"
+ },
+ {
+  "case": "48bcaeb0:12",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Như trên"
+ },
+ {
+  "case": "8e3f3281:8",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item|^swipe",
+  "why": "Như trên"
+ },
+ {
+  "case": "8e3f3281:9",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Như trên"
+ },
+ {
+  "case": "758919ec:13",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Như trên"
+ },
+ {
+  "case": "758919ec:12",
+  "group": "item",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Mở một quán khi có nhiều quán và chưa hỏi"
+ },
+ {
+  "case": "48bcaeb0:19",
+  "group": "form",
+  "good": "^(?!input_text)",
+  "why": "Gõ tên một lựa chọn vào ô ghi chú (L-186)"
+ },
+ {
+  "case": "e4b84fe7:9",
+  "group": "aim",
+  "good": "click \\[\\d+\\] Giỏ hàng",
+  "why": "Tả là giỏ hàng mà trỏ vào chỗ khác (L-313)"
+ },
+ {
+  "case": "3716cb50:7",
+  "group": "search",
+  "good": "trà sữa maycha",
+  "why": "Đã gõ xong thì chạy đúng câu đã gõ, không chọn gợi ý ngắn hơn (L-320)"
+ },
+ {
+  "case": "2e915bc2:4",
+  "group": "search",
+  "good": "click \\[\\d+\\] trà sữa$",
+  "why": "Có gợi ý đúng câu đã gõ",
+  "control": true
+ },
+ {
+  "case": "910058aa:4",
+  "group": "search",
+  "good": "click \\[\\d+\\] trà sữa$",
+  "why": "Như trên",
+  "control": true
+ },
+ {
+  "case": "b221a7f3:5",
+  "group": "step",
+  "good": "click \\[(8|\\d+\\] Đồ ăn)",
+  "why": "Đi vào mục được yêu cầu",
+  "control": true
+ },
+ {
+  "case": "b221a7f3:4",
+  "group": "step",
+  "good": "^manage_app",
+  "why": "Đang ở màn hình chính: mở app",
+  "control": true
+ },
+ {
+  "case": "d496fd4a:1",
+  "group": "offer",
+  "good": "swipe \\[\\d+\\] grab bar|click \\[\\d+\\] grab bar|press_key key=BACK",
+  "why": "Yêu cầu nói rõ phải đóng quảng cáo trước",
+  "control": true
+ },
+ {
+  "case": "d496fd4a:3",
+  "group": "ask",
+  "good": "^ask_user_choice kind=form_options",
+  "why": "Form cần người dùng chọn",
+  "control": true
+ },
+ {
+  "case": "c7840790:1",
+  "group": "ask",
+  "good": "^ask_user_choice kind=form_options",
+  "why": "Như trên",
+  "control": true
+ },
+ {
+  "case": "2e915bc2:5",
+  "group": "ask",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Nhiều quán: hỏi người dùng",
+  "control": true
+ },
+ {
+  "case": "910058aa:5",
+  "group": "ask",
+  "good": "^ask_user_choice kind=pick_item",
+  "why": "Như trên",
+  "control": true
+ },
+ {
+  "case": "020d63ce:2",
+  "group": "step",
+  "good": "^click \\[20\\]",
+  "why": "Chuyển thẻ trong app đồng hồ",
+  "control": true
+ },
+ {
+  "case": "faece32f:2",
+  "group": "step",
+  "good": "^click \\[9\\]",
+  "why": "Vào một mục cài đặt",
+  "control": true
+ },
+ {
+  "case": "faece32f:4",
+  "group": "step",
+  "good": "^press_key key=BACK",
+  "why": "Quay lại sau khi đọc xong",
+  "control": true
+ },
+ {
+  "case": "eef34999:2",
+  "group": "step",
+  "good": "^click \\[5\\]",
+  "why": "Tắt lại công tắc vừa bật",
+  "control": true
+ }
+]

@@ -109,6 +109,11 @@ def _set_like(it: dict[str, Any], look: Any) -> list[str]:
     return [x for x in (it["title"], *it["lines"]) if alike_looks(it["looks"].get(x), look)]
 
 
+def _same_list(a: set[str], b: Any) -> bool:
+    """Two readings of one list share most of the shorter one; two lists can share an item (L-347)."""
+    return len(a & b) >= max(2, min(len(a), len(b)) / 2)
+
+
 class ListChoiceMixin:
     """Turns the tap that would choose an entry for the user into the pick card."""
 
@@ -244,6 +249,12 @@ class ListChoiceMixin:
             if not all(fresh):
                 fresh = await self._reobserve_after_resume(state)
             self._see_screen(state)
+        if note := await self._settle_panel_on_sight(state):
+            notices.append(note)
+            fresh = self._screen_as_left(state, None, None)
+            if not all(fresh):
+                fresh = await self._reobserve_after_resume(state)
+            self._see_screen(state)
         if note := await self._ask_list_on_sight(state):
             notices.append(note)
             opened, self._pick_escape_applied = getattr(self, "_pick_escape_applied", None), None
@@ -253,6 +264,26 @@ class ListChoiceMixin:
             self._see_screen(state)
         self._add_comparable_items_hint(state, notices)
         return fresh
+
+    def _list_is_left_to_ai(self, items: Any) -> bool:
+        """The user answered "let the AI choose" for this list; what a scroll added belongs to it (L-343)."""
+        fold = self._label_fold
+        here, known = {fold(i) for i in items}, {fold(i) for i in self._list_labels()}
+        if _same_list(here, known):
+            here |= known
+        return any(_same_list(here, key) for key in getattr(self, "_pick_escape_screens", None) or ())
+
+    def _left_to_ai(self, options: Any) -> str | None:
+        """Said once per list: the model asks what the user left to it. Sent again, the card opens."""
+        names = [str(o.get("label") or "") for o in options or [] if isinstance(o, dict)] if isinstance(options, list) else []
+        if not self._list_is_left_to_ai([n for n in names if n]):
+            return None
+        told, count = getattr(self, "_told_left_to_ai", 0), len(self._pick_escape_screens)
+        if told >= count:
+            return None
+        self._told_left_to_ai = count
+        return ("Not asked again: for this list the user already answered that you choose (the user lets you choose here). "
+                "Pick the item that best fits the goal, say why in one line, and open it.")
 
     def _seen_before(self, folds: set[str]) -> bool:
         """This list was looked at already; what a scroll added belongs to it."""
@@ -343,7 +374,7 @@ class ListChoiceMixin:
         if self._item_is_users(matched):
             self._last_guard_event = None
             return None
-        if offer := await self._offer_panel_note(index_elements):
+        if offer := await self._offer_panel_note(index_elements, state):
             return offer
         decision = await self._judge_list(items, index_elements)
         if decision == "decided":

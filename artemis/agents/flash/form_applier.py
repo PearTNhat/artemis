@@ -541,8 +541,17 @@ def match_screen_rows(
                 ref_sources.append((probe_screens[nb].get("rows") or [], nb_match[0]))
 
     y_tol = max(40.0, 0.045 * height)
+    # A name the form has once is that row wherever it stands: a title that wraps after a tick moves only what is
+    # under it, and no single shift fits the screen any more (run 6bdd96a1, L-340).
+    once: dict[str, dict[str, Any] | None] = {}
+    for r in (r for screen in probe_screens for r in screen.get("rows") or []):
+        known = once.setdefault(r["label_fold"], r)
+        if known is not None and known["group_idx"] != r["group_idx"]:
+            once[r["label_fold"]] = None
     ctrls = _all_controls(curr_els, width, height)
     matched: list[dict[str, Any]] = []
+    from artemis.agents.flash.form_stitcher import name_alone
+
     for c in ctrls:
         el = c["el"]
         label_el = c.get("label_el")
@@ -564,9 +573,9 @@ def match_screen_rows(
                 dist = abs(float(r["y"]) - expected_y)
                 if dist <= y_tol and (best_ref is None or dist < best_ref[0]):
                     best_ref = (dist, r)
-        if best_ref is None:
+        ref = best_ref[1] if best_ref else once.get(lf)
+        if ref is None:
             continue
-        ref = best_ref[1]
         g_idx = int(ref["group_idx"])
         owner = heading_group_above(headings, box[1])
         if owner is not None and owner != g_idx:
@@ -589,6 +598,8 @@ def match_screen_rows(
                     or (isinstance(label_el, dict) and _flag(label_el, "unavailable"))
                     or ref.get("unavailable")
                 ),
+                # a name that is a row of its own means that row
+                "name": "" if (name := name_alone(c["label"], box, curr_els, height)) in once else name,
                 "y": cy,
             }
         )
@@ -710,7 +721,10 @@ def _rows_of(target: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[st
     """The rows on the screen that are this pick, by name and group."""
     return [
         r for r in rows
-        if r["label_fold"] == target["label_fold"] and target["group_idx"] in (None, r["group_idx"])
+        if target["group_idx"] in (None, r["group_idx"]) and (
+            r["label_fold"] == target["label_fold"]
+            # the words that say it is sold out are read as part of the name (L-342)
+            or (r.get("unavailable") and r.get("name") == target["label_fold"]))
     ]
 
 

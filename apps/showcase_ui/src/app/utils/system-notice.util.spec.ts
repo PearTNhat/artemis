@@ -45,6 +45,7 @@ describe('system notice', () => {
   it('says why the system scrolled', () => {
     const scroll = (why?: string) => getSystemNotice({ extra_metadata: { system_notice: { kind: 'scrolled', why } } });
     expect(scroll('read_list')?.reason).toContain('danh sách');
+    expect(scroll('close_offer')?.reason).toContain('quảng cáo');
     expect(scroll()).toBeNull();
     expect(getSystemNotice({ extra_metadata: { internal_phase: 'system_scroll' } })).toBeNull();
   });

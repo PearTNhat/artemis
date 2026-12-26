@@ -3137,7 +3137,7 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 
 - **Triệu chứng (`e4b84fe7` step 5, `b221a7f3` step 5).** Vào mục đồ ăn, bảng "Deal chớp nhoáng" trượt lên; hệ thống lập thẻ chọn quán từ bảng đó.
 - **Gốc lỗi.** Câu hỏi về danh sách không biết danh sách nằm trong bảng. Thêm ý đó vào `LIST_PURPOSE_PROMPT` không đủ: Gemini vẫn trả "choose" 8/8.
-- **Sửa.** `flash/offer_panel.py`: có thanh kéo của bảng và sắp hiện thẻ chọn thì hỏi AI một câu riêng "quảng cáo hay một bước cần làm". Là quảng cáo mà yêu cầu không nhắc tới thì trả lại cho AI một lần kèm cách đóng; hệ thống không tự đóng. Gemini đúng 23/23 lần có trả lời (quảng cáo, gợi ý; đối chứng địa chỉ, chi nhánh, size, người dùng muốn xem deal).
+- **Sửa.** `flash/offer_panel.py`: có thanh kéo của bảng và sắp hiện thẻ chọn thì hỏi AI một câu riêng "quảng cáo hay một bước cần làm". Là quảng cáo mà yêu cầu không nhắc tới thì trả lại cho AI một lần kèm cách đóng; hệ thống không tự đóng (từ L-345: tự kéo xuống một lần). Gemini đúng 23/23 lần có trả lời (quảng cáo, gợi ý; đối chứng địa chỉ, chi nhánh, size, người dùng muốn xem deal).
 - **Giới hạn.** Bảng không có thanh kéo thì không nhận ra.
 - **Đỏ → xanh.** `test_flash_run_b221a7f3.py` (điện thoại giả). Không có bảng thì không thêm câu hỏi nào.
 
@@ -3266,3 +3266,89 @@ Review L-235..L-237 (chưa chạy máy thật) tìm ra 5 chỗ:
 - **Triệu chứng.** Chưa gặp trên trace thật (35 màn đã lưu không trùng ảnh); rủi ro thấy khi đọc code.
 - **Sửa.** `KeptScreens` tìm theo (lượt, ảnh), lượt lấy từ mã bước qua `turn_debug.turn_of_step`; không cần thêm mã mới vào log.
 - **Đỏ → xanh.** `test_trace_scripts.py`.
+
+### [L-340] Tự tick form cứ cuộn lên cuộn xuống, có mục không bao giờ được tick (26/12/2026)
+
+- **Triệu chứng.** Run `6bdd96a1`: hệ thống vuốt lên, vuốt xuống nhiều lần rồi dừng, "Để đá riêng -" không được chọn dù người dùng đã chọn trên thẻ.
+- **Gốc lỗi.** Tick một mức đường làm nhãn cạnh tiêu đề dài ra, tiêu đề xuống dòng, mọi hàng bên dưới tụt khoảng 102 px. Bản đồ form chỉ có một độ lệch cho cả màn, nên `match_screen_rows` bỏ mất các hàng đang nằm ngay trên màn.
+- **Sửa.** Tên chỉ có ở một nhóm của form thì nhận theo tên, ở đâu cũng được. Tên có ở nhiều nhóm vẫn phải đúng vị trí hoặc tiêu đề.
+- **Đỏ → xanh.** `test_flash_run_6bdd96a1.py`: màn thật của run; trang giả mọc thêm một dòng (code cũ tick 3/4 sau 5–6 lần vuốt, code mới 4/4 sau tối đa 3 lần).
+
+### [L-341] Chặn nhầm "lựa chọn này ở nhóm khác", hỏi lại form đã trả lời (26/12/2026)
+
+- **Triệu chứng.** Run `6bdd96a1`: topping bị coi là thuộc nhóm đường; thẻ form hiện lại dù người dùng đã điền đủ.
+- **Gốc lỗi.** Tiêu đề bị đọc thành 3 mảnh nên không khớp tên nhóm. Nút đáy mờ vì còn lựa chọn hệ thống chưa tick xong, nhưng lại bị hiểu là nhóm topping cần chọn thêm.
+- **Sửa.** `_owning_form_group` hỏi bản đồ form trước, chỉ dùng tiêu đề trên màn khi tên có ở nhiều nhóm. `whole_headings` nối mảnh cùng dòng. `_form_reask_decision` không hiện thẻ khi hệ thống còn tự tick được: tick luôn, tối đa `_MAX_REAPPLY` lần; không có bản đồ form thì hiện thẻ như cũ.
+- **Kiểm phụ.** Ghép lại 116 form đã lưu: không form nào đổi kết quả.
+- **Đỏ → xanh.** `test_flash_run_6bdd96a1.py`.
+
+### [L-342] Món đã hết hàng vẫn chọn được trên thẻ, rồi chặn nút "Thêm vào giỏ" (26/12/2026)
+
+- **Gốc lỗi.** Hệ thống đọc "Trân Châu Đường Đen Đã hết" (mờ), AI ghi "Trân Châu Đường Đen": thẻ có hai dòng, dòng của AI chọn được. Form đọc lại từ giữa trang nên nhóm đầu mất tên.
+- **Sửa.** `merge_form_options_across_screens` coi hai dòng là một khi dòng đọc được đang mờ. `form_card_trim.groups_from_memory` trả lại tên nhóm và các lựa chọn đã biết. Đã lỡ chọn thì `_rows_of` nhận ra hàng hết hàng và bỏ qua, không giữ nút.
+- **Đỏ → xanh.** `test_flash_run_6bdd96a1.py`.
+
+### [L-343] Chọn "Để AI tự chọn" mà AI vẫn hỏi lại danh sách đó (26/12/2026)
+
+- **Gốc lỗi.** Hai lời nhắc trái nhau trong cùng một lượt: "người dùng cho bạn chọn" và "có nhiều mục, hãy hỏi người dùng". AI làm theo câu sau.
+- **Sửa.** `ListChoiceMixin._list_is_left_to_ai` là chỗ hỏi chung cho lời nhắc, chốt bấm và `ask_user_choice`. AI vẫn hỏi thì bị trả lại một lần; hỏi lại lần nữa thì thẻ hiện.
+- **Đỏ → xanh.** `test_flash_run_6bdd96a1.py`.
+
+### [L-344] Thẻ chọn món mất giá, tên cụt "… Đài", chữ Hán thành "LÊ F" (26/12/2026)
+
+- **Gốc lỗi.** Dòng chữ Hán không đọc được để lại khoảng trống giữa tên và giá, lớn hơn mức cho phép. Hàng cuối dừng ngay mép màn nên mất dòng hai. "烏龍茶" được mô hình thứ hai đọc với độ chắc 0,80, dưới ngưỡng 0,85.
+- **Sửa.** `list_cards._in_card` cho giá đứng xa tên hơn khi danh sách để giá dưới tên. `cut_names` + `_finish_cut_cards`: sau "Xem thêm", hàng cuối bị cắt thì cuộn thêm một đoạn ngắn. `foreign_script`: dòng từ 3 chữ và toàn chữ Hán dùng ngưỡng 0,75 (70 màn: không dòng tiếng Việt nào rơi vào).
+- **Tiếp theo.** Thẻ đầu tiên cũng cuộn thêm khi hàng cuối cụt: L-346.
+- **Đỏ → xanh.** `test_flash_run_6bdd96a1.py`.
+
+### [L-345] Bảng quảng cáo: hệ thống biết nhưng để AI tự đóng (26/12/2026)
+
+- **Sửa.** `offer_panel._close_offer_panel`: đã xác định là quảng cáo mà yêu cầu không nhắc tới thì hệ thống tự kéo thanh kéo xuống một lần rồi đọc lại màn. Bảng còn đó thì trả lại cho AI như L-322. Bảng là một bước cần làm (địa chỉ, chi nhánh, size) thì không đụng tới.
+- **Đỏ → xanh.** `test_flash_run_b221a7f3.py` (điện thoại giả, đổi kỳ vọng của L-322); câu hiển thị trong `system-notice.util.spec.ts`.
+
+### [L-346] Thẻ hiện món đọc dở ở hàng cuối; popup quảng cáo không có thanh kéo không được nhận ra (26/12/2026)
+
+- **Hàng cuối.** `cut_names` tìm món ở mép dưới còn thiếu giá trong khi món khác có giá. Trước khi hiện thẻ đầu tiên, hệ thống cuộn thêm một đoạn ngắn. Món vẫn đọc dở thì chưa hiện (`_without_cut_items`), bấm "Xem thêm" sẽ có.
+- **Quảng cáo.** `vision/popup_panel.panel_box` nhận bảng nằm trên trang bị làm tối: 48 lần báo trên 8.642 màn cũ, 47 lần là bảng thật. `_close_offer_on_sight` xét bảng giữa hai lượt AI: hỏi AI một câu cho mỗi bảng, là quảng cáo thì bấm X, kéo thanh kéo hoặc kéo tấm xuống. Không có lối đóng thì để AI xử lý, không tự bấm BACK (popup GrabMore tự biến mất, BACK sẽ thoát khỏi quán).
+- **Bẫy đã gặp khi đo.** Câu hỏi chỉ có chữ trên bảng thì bảng chọn chi nhánh có nhãn "QUẢNG CÁO" bị coi là quảng cáo 8/8 lần. Thêm thao tác vừa làm vào câu hỏi: còn 1/8. Tên vừa bấm có trên bảng thì không hỏi nữa, coi là một bước cần làm.
+- **Đỏ → xanh.** `test_flash_offer_popup.py`, `test_flash_run_6bdd96a1.py`.
+
+### [L-347] Bỏ sót món còn hàng vì tên giống phần đầu của món hết hàng; "Để AI tự chọn" lan sang danh sách khác (26/12/2026)
+
+- **Gốc lỗi 1.** L-342 so phần đầu của tên: chọn "Trân Châu" thì hàng "Trân Châu Đường Đen Đã hết" bị coi là chính nó. Gặp hàng đó trước là bỏ qua lựa chọn mà vẫn báo xong; lúc ghép thẻ thì "Trân Châu" biến mất.
+- **Sửa 1.** `form_stitcher.name_alone` lấy tên đứng riêng, không kèm chữ báo hết hàng. `_rows_of` và `merge_form_options_across_screens` chỉ nhận khi tên đó trùng khít.
+- **Gốc lỗi 2.** Trùng một tên món là coi như cùng danh sách. **Sửa 2.** `list_choice._same_list`: phải trùng ít nhất hai món và nửa danh sách ngắn hơn.
+- **Đỏ → xanh.** `test_flash_run_6bdd96a1.py`, có ca chạy cả luồng tick, gặp hàng hết hàng trước.
+
+### [L-348] Quảng cáo có dấu X mà hệ thống không thấy X, hoặc không có X nào để bấm (26/12/2026)
+
+- **Triệu chứng.** Popup Shopee trên máy thật: danh sách phần tử không có dấu X. Cùng một dấu X, model icon lúc gọi "close", lúc "auto delete", lúc không đặt tên, chỉ do ảnh nén lại. Popup GrabMore không có X.
+- **Sửa.** `vision/popup_panel.close_mark` tìm hình hai nét chéo trên ảnh ở góc trên phải, góc trên trái và dưới giữa bảng, không dùng tên icon. Trên 48 bảng thật: mọi X đạt từ 0,877, phần còn lại cao nhất 0,625, ngưỡng 0,8. Không có X: `empty_spot` chọn chỗ trống nhất của trang bị làm tối để bấm, vì popup có thể vừa tự biến mất và cú bấm sẽ rơi xuống trang. Tấm sát đáy không có X, không có thanh kéo: chỉ bấm ra ngoài, không kéo (L-351). Tối đa hai cách, không bao giờ BACK. `panel_box` nối các phần của popup màu tối.
+- **Chậm.** Lần đầu trên máy thật mất 23 giây vì đọc lại cả màn trước khi bấm; nay so một ảnh chụp mới (`_still_there`). Chưa đo lại trên máy.
+- **Bảng nói về món vừa chọn.** Bấm vào ảnh món thì không có tên để so, bảng chi nhánh bị coi là quảng cáo 6/6 lần. `_is_about` so thêm với món người dùng đã chọn (`_chosen_pick_items`).
+- **Đã đo, không làm.** Gửi thêm ảnh của bảng cho AI: đúng ngang với chỉ gửi chữ trên 11 ca.
+- **Đỏ → xanh.** `test_flash_offer_popup.py`.
+
+### [L-349] SVG gửi AI thiếu dấu X của quảng cáo, AI không tắt được khi hệ thống tắt không xong (26/12/2026)
+
+- **Triệu chứng.** Popup ShopeeVIP: SVG không có dấu X và không cho biết phần nào là bảng, phần nào là trang phía sau. Có lời nhắc "đóng nó" AI vẫn gõ vào ô tìm kiếm bên dưới.
+- **Sửa.** `popup_panel.mark_close` (gọi trong `build_svg_observation`) luôn ghi dấu X vào SVG: đặt tên `close` cho phần tử có sẵn, hoặc thêm phần tử mới ở cuối. `popup_panel.framed` vẽ khung `data-kind="popup"` **chỉ khi** AI đã xác nhận là quảng cáo mà bảng vẫn mở (`_frame_offer`). Lời nhắc nói rõ thao tác kế tiếp là đóng bảng (`Panel.still_open`).
+- **Đã thử, bỏ.** Vẽ khung cho mọi bảng: AI đóng luôn tấm "mua ngay" mà tác vụ đang cần (6/6 lần), kể cả khi chú thích trung tính. Bảng nào liên quan tới bước đang làm phải do câu hỏi quảng cáo/bước quyết định, không do SVG gợi ý.
+- **Đo (Gemini, màn dựng lại, mỗi ca 6 lần).** 5 quảng cáo thật: tắt đúng 6/30 → 24/30; tấm trượt không X vẫn 0/6. 4 bảng cần thiết: giữ 24/24. Hộp thoại dịch: AI hay gõ xuống trang dưới, trước đó cũng vậy.
+- **Đỏ → xanh.** `test_flash_offer_popup.py` (`reads_the_x_of_an_offer_in_the_svg`, `stays_open_is_framed_for_the_model`).
+
+### [L-350] Hộp thoại xin đồng ý của app bị AI bỏ qua hoặc tự trả lời; AI gõ chữ xuống trang nằm dưới quảng cáo (26/12/2026)
+
+- **Triệu chứng.** Thông báo "chữ bạn gõ sẽ gửi cho Google" (Cancel / OK) và tấm khuyến mãi không có X: AI gõ luôn vào ô ở trang phía sau (6/6 lần mỗi màn).
+- **Sửa, xin đồng ý.** Câu hỏi về bảng (`OFFER_PANEL_PROMPT`) có thêm loại `consent`. `app_consent.py` hiện thẻ cho người dùng rồi bấm đúng nút đã chọn, dùng chung `DialogConsent`, `_carry_out` và chốt `_system_permission_tap` với hộp thoại quyền; không thêm lượt AI. `form_probe` không cuộn thử trên hộp thoại này.
+- **Sửa, gõ chữ.** `_typing_behind_offer`: quảng cáo chưa đóng được mà AI gõ xuống trang dưới thì đóng bảng trước rồi bảo gõ lại; chỉ chặn một lần cho mỗi bảng.
+- **Đo (Gemini, 8 lần mỗi ca, 17 ca).** Xin đồng ý (dịch, bật thông báo, điều khoản), quảng cáo, và bước của tác vụ (xoá món, rời trang, chọn ngày, mua ngay) đều đúng 8/8. "Đánh giá app 5 sao" lúc là quảng cáo (5), lúc là xin đồng ý (3). Bảng chi nhánh có nhãn quảng cáo vẫn sai 8/8, do `_is_about` giữ lại.
+- **Đỏ → xanh.** `test_flash_app_consent.py`, ảnh `consent_dialog_over_page.jpg`.
+
+### [L-351] Tấm khuyến mãi không X, không thanh kéo: hệ thống kéo xuống vô ích, AI không biết bấm gì (26/12/2026)
+
+- **Triệu chứng.** Người dùng báo tấm này không kéo được. Lời nhắc cũ bảo AI "bấm ra ngoài" lần nữa, AI gõ luôn vào trang phía sau (0/6).
+- **Sửa.** `_ways_out` chỉ kéo khi có thanh kéo. Bấm ra ngoài không được thì `Panel.still_open` nêu đúng nút duy nhất trên tấm (`Panel.button`) để AI bấm rồi nhìn màn mới.
+- **Nút trả tiền.** Dặn "trừ nút mua, đăng ký" trong lời nhắc không có tác dụng: nút "Mua gói 99.000đ/tháng" vẫn bị bấm 6/6. Câu hỏi về bảng trả thêm `button_commits`; không phải `false` thì lời nhắc cấm bấm nút và bảo dùng BACK (6/6 làm theo). Còn sót: "Thanh toán 1 chạm" bị coi là không trả tiền (4/4), lúc đó chỉ còn chốt cam kết chặn.
+- **Đo (Gemini, 6 lần).** Bấm đúng nút 0/6 → 6/6.
+- **Đỏ → xanh.** `test_flash_offer_popup.py`, ảnh `sheet_without_bar_or_x.jpg`.

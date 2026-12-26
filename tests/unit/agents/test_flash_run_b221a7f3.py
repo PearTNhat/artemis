@@ -125,13 +125,15 @@ def test_a_detail_of_an_entry_that_was_never_read_is_kept():
 
 # --- an offer the app slid over the page (L-322) ---
 
-def _panel_phone(tmp_path, monkeypatch, panel, names_it=False, goal=GOAL):
+def _panel_phone(tmp_path, monkeypatch, panel, names_it=False, goal=GOAL, stuck=False):
     """The real panel, over a page with a search box."""
     from tests.unit.agents.flash_phone import Phone, text
 
     grab = next(e["text"] for e in SCREENS["promo_sheet"] if e.get("data_kind") == "drag-handle")
-    screens = {"panel": SCREENS["promo_sheet"], "page": [text(1, "Tìm món", 200)], "shop": [text(1, SHOP, 200)]}
+    screens = {"panel": SCREENS["promo_sheet"], "page": [text(1, "Tìm món", 200, center=[510, 230])], "shop": [text(1, SHOP, 200)]}
     moves = {("panel", grab): "page", ("panel", "swipe down"): "page", ("panel", "back"): "page", ("panel", SHOP): "shop"}
+    if stuck:
+        del moves["panel", grab], moves["panel", "swipe down"]
     asked = []
 
     def think(prompt):
@@ -158,17 +160,27 @@ async def _ask(phone):
 async def test_shops_of_an_offer_nobody_asked_for_are_no_question_for_the_user(tmp_path, monkeypatch, move):
     phone = _panel_phone(tmp_path, monkeypatch, "offer")
     said = await (phone.tap(SHOP) if move == "tap" else _ask(phone))
+    assert phone.cards == [] and phone.sent == ["swipe down"] and phone.at == "page"
+    assert "closed the panel" in said and phone.ai == 1
+    assert [e["text"] for e in phone.state.indexed_elements] == ["Tìm món"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("move", ["tap", "ask"])
+async def test_a_panel_that_does_not_close_is_left_to_the_model(tmp_path, monkeypatch, move):
+    phone = _panel_phone(tmp_path, monkeypatch, "offer", stuck=True)
+    said = await (phone.tap(SHOP) if move == "tap" else _ask(phone))
     grab = next(e["index"] for e in SCREENS["promo_sheet"] if e.get("data_kind") == "drag-handle")
-    assert phone.cards == [] and phone.sent == []
+    assert phone.cards == [] and phone.sent == ["swipe down"]
     assert f"target=[{grab}]" in said and "BACK" in said
     assert phone.r._last_guard_event["guard"] == "offer_panel" and phone.ai == 1
 
 
 @pytest.mark.asyncio
 async def test_the_model_that_insists_gets_the_card_and_the_panel_is_judged_once(tmp_path, monkeypatch):
-    phone = _panel_phone(tmp_path, monkeypatch, "offer")
+    phone = _panel_phone(tmp_path, monkeypatch, "offer", stuck=True)
     await phone.tap(SHOP)
-    assert phone.sent == []
+    assert phone.sent == ["swipe down"]
     await phone.tap(SHOP)
     assert len(phone.cards) == 1
     assert sum("slid up over the page" in p for p in phone.asked) == 1
@@ -179,7 +191,7 @@ async def test_the_model_that_insists_gets_the_card_and_the_panel_is_judged_once
 async def test_a_panel_the_goal_needs_is_asked_about_as_before(tmp_path, monkeypatch, panel, names_it):
     phone = _panel_phone(tmp_path, monkeypatch, panel, names_it)
     await phone.tap(SHOP)
-    assert len(phone.cards) == 1
+    assert len(phone.cards) == 1 and "swipe down" not in phone.sent
 
 
 @pytest.mark.asyncio
@@ -189,3 +201,16 @@ async def test_a_list_without_a_panel_costs_no_question_about_one(tmp_path, monk
     phone._show(phone.state)
     await phone.tap(SHOP)
     assert len(phone.cards) == 1 and not any("slid up over the page" in p for p in phone.asked)
+
+
+@pytest.mark.asyncio
+async def test_after_the_panel_closed_the_way_goes_on_and_the_same_panel_is_not_judged_again(tmp_path, monkeypatch):
+    phone = _panel_phone(tmp_path, monkeypatch, "offer")
+    phone.moves["page", "Tìm món"] = "shop"
+    await phone.tap(SHOP)
+    await phone.tap("Tìm món")
+    assert phone.at == "shop" and phone.sent == ["swipe down", "Tìm món"] and phone.cards == []
+    phone.at = "panel"  # the app shows it once more: closing it over and over would be a loop
+    phone.xml = phone._show(phone.state)
+    await phone.tap(SHOP)
+    assert phone.sent.count("swipe down") == 1

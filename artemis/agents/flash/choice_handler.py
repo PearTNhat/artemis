@@ -485,9 +485,13 @@ class ChoiceHandlerMixin:
                 )
             return True, pre_screenshot_bytes, xml_list
 
-        if kind_raw == "pick_item" and (offer := await self._offer_panel_note(getattr(state, "indexed_elements", None))):
+        if kind_raw == "pick_item" and (offer := await self._offer_panel_note(getattr(state, "indexed_elements", None), state)):
             messages.append(ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=offer, status="error"))
             turn.actions.append(("ask_user_choice", "error", offer))
+            return False, pre_screenshot_bytes, xml_list
+        if kind_raw == "pick_item" and (told := self._left_to_ai(args.get("options"))):
+            messages.append(ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=told, status="error"))
+            turn.actions.append(("ask_user_choice", "error", told))
             return False, pre_screenshot_bytes, xml_list
         args = await self._fill_pick_args(args, getattr(state, "indexed_elements", None))
         ok, val_err, norm_args = validate_ask_user_choice_args(
@@ -516,6 +520,8 @@ class ChoiceHandlerMixin:
                 session_id=sid,
             )
         if reask == "auto":
+            if done := await self._reapply_pending_form_selections(state, f"{tc_id}_reask"):
+                reask_info = f"{reask_info} {done} The screen may have moved: look at it again."
             messages.append(ToolMessage(tool_call_id=tc_id, name="ask_user_choice", content=reask_info, status="success"))
             turn.actions.append(("ask_user_choice", "success", reask_info))
             return False, pre_screenshot_bytes, xml_list
@@ -1287,6 +1293,8 @@ class ChoiceHandlerMixin:
             return
         self._pending_comparable_pick = list(texts)
         self._note_seen_items(texts)
+        if self._list_is_left_to_ai(texts):
+            return  # the note would ask for the card the user just answered (L-343)
         group = frozenset(texts)
         hinted = getattr(self, "_comparable_groups_hinted", set())
         if any(len(group & (seen[1] if isinstance(seen, tuple) else seen)) >= 2 for seen in hinted):
